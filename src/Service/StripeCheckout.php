@@ -136,11 +136,13 @@ class StripeCheckout
 
     /**
      * Cancela uma assinatura imediatamente no Stripe (não espera fim do período).
+     * Usa o StripeClient porque cancel() não é estático em versões recentes do SDK.
      */
     public function cancelSubscription(string $stripeSubId): StripeSubscription
     {
-        $this->configure();
-        return StripeSubscription::cancel($stripeSubId);
+        $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
+        $client = new \Stripe\StripeClient($secret);
+        return $client->subscriptions->cancel($stripeSubId);
     }
 
     /**
@@ -148,8 +150,9 @@ class StripeCheckout
      */
     public function cancelSubscriptionAtPeriodEnd(string $stripeSubId): StripeSubscription
     {
-        $this->configure();
-        return StripeSubscription::update($stripeSubId, ['cancel_at_period_end' => true]);
+        $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
+        $client = new \Stripe\StripeClient($secret);
+        return $client->subscriptions->update($stripeSubId, ['cancel_at_period_end' => true]);
     }
 
     public function retrieveSubscription(string $stripeSubId): StripeSubscription

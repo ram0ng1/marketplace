@@ -9,12 +9,19 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use Carbon\Carbon;
+use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\DigitalProduct;
+use Ramon\Marketplace\DigitalVersion;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\ZipPostProcessor;
 
 class UploadDigitalFileController extends AbstractAdminController
 {
-    public function __construct(protected Paths $paths) {}
+    public function __construct(
+        protected Paths $paths,
+        protected ZipPostProcessor $zipProcessor,
+        protected LoggerInterface $logger,
+    ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
@@ -42,11 +49,22 @@ class UploadDigitalFileController extends AbstractAdminController
         $ext = pathinfo($original, PATHINFO_EXTENSION) ?: 'bin';
         $stored = 'dl_' . $product->id . '_' . bin2hex(random_bytes(6)) . '.' . strtolower($ext);
         $file->moveTo($dir . '/' . $stored);
+        $fullPath = $dir . '/' . $stored;
+
+        // Pós-processa se for ZIP: normaliza separadores de path e ofusca PHP
+        $processing = ['normalized' => false, 'obfuscated_count' => 0];
+        if (strtolower($ext) === 'zip' && $product->package_name) {
+            try {
+                $processing = $this->zipProcessor->process($fullPath, true);
+            } catch (\Throwable $e) {
+                $this->logger->warning('[marketplace] zip post-process failed: ' . $e->getMessage());
+            }
+        }
 
         $payload = [
             'file_path'        => $stored,
             'original_filename'=> $original,
-            'file_size'        => (int) filesize($dir . '/' . $stored),
+            'file_size'        => (int) filesize($fullPath),
             'mime_type'        => $file->getClientMediaType(),
             'download_limit'   => max(0, $limit),
         ];
@@ -63,12 +81,29 @@ class UploadDigitalFileController extends AbstractAdminController
             $payload
         );
 
+        // Histórico: grava essa versão no repositório de versões para que
+        // o Composer possa oferecer múltiplas versões.
+        if ($version !== '' && $product->package_name) {
+            DigitalVersion::updateOrCreate(
+                ['product_id' => $product->id, 'version' => $version],
+                [
+                    'file_path'        => $stored,
+                    'original_filename'=> $original,
+                    'file_size'        => (int) filesize($fullPath),
+                    'mime_type'        => $file->getClientMediaType(),
+                    'changelog'        => $changelog ?: null,
+                    'released_at'      => Carbon::now(),
+                ]
+            );
+        }
+
         return new JsonResponse(['data' => [
             'file_path'       => $digital->file_path,
             'original'        => $digital->original_filename,
             'size'            => $digital->file_size,
             'download_limit'  => $digital->download_limit,
             'version'         => $digital->version,
+            'processing'      => $processing,
         ]]);
     }
 }

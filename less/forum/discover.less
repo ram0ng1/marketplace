@@ -1,0 +1,548 @@
+// ==========================================================================
+// Discover — layout estilo Flarum ExtensionManager
+// Ativado quando o marketplace está em modo "só digital" (físicos off).
+// ==========================================================================
+
+.MarketplaceDiscover {
+  padding: 18px 0 48px;
+
+  // ── Tabs ──────────────────────────────────────────────────────────────
+  .Tabs-nav {
+    margin-bottom: -1px;
+    display: flex;
+    column-gap: 4px;
+    padding: 0 0;
+    border-bottom: 1px solid var(--mp-border);
+
+    > .Button {
+      border-radius: 0;
+      font-size: 15px;
+      padding: 12px 14px;
+      border-bottom: 2px solid transparent;
+      background: transparent !important;
+      color: var(--mp-muted-strong);
+      font-weight: 500;
+
+      &[active="true"] {
+        border-color: var(--mp-accent);
+        color: var(--mp-text);
+        font-weight: 700;
+      }
+      &:hover { color: var(--mp-text); }
+    }
+  }
+
+  .Tabs-divider { display: none; }
+  .Tabs-content { padding-top: 18px; }
+
+  // ── Toolbar (busca) ───────────────────────────────────────────────────
+  &-toolbar {
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+
+    &-primary {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .Input {
+      position: relative;
+      flex: 1;
+      max-width: 420px;
+    }
+    .Input-prefix-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--mp-muted);
+      font-size: 14px;
+      pointer-events: none;
+    }
+    .FormControl {
+      height: 40px;
+      padding: 0 16px 0 36px;
+      font-size: 14px;
+      border-radius: var(--mp-radius);
+      border: 1px solid var(--mp-border);
+      background: var(--mp-surface-alt);
+
+      &:focus {
+        border-color: var(--mp-accent);
+        background: var(--mp-surface-raised);
+      }
+    }
+  }
+
+  // ── Grid ──────────────────────────────────────────────────────────────
+  &-list {
+    margin-bottom: 8px;
+  }
+
+  &-list-inner {
+    --cards: 1;
+    --gap: 18px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--gap);
+
+    @media (min-width: 768px)  { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+    @media (min-width: 1200px) { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  }
+
+  &-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 64px 20px;
+    color: var(--mp-muted);
+
+    i {
+      font-size: 40px;
+      opacity: 0.35;
+      margin-bottom: 12px;
+      display: block;
+    }
+    p { margin: 0; font-weight: 500; }
+  }
+}
+
+// ==========================================================================
+// Página individual — estilo ExtensionManager detail
+// ==========================================================================
+.MarketplaceDiscoverProduct {
+  padding: 22px 0 64px;
+
+  &-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--mp-muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    margin-bottom: 18px;
+
+    &:hover { color: var(--mp-accent); text-decoration: none; }
+  }
+
+  &-header {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--mp-border);
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  &-headerLeft {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    flex: 1;
+    min-width: 0;
+
+    .ExtensionIcon {
+      width: 72px;
+      height: 72px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      flex-shrink: 0;
+      overflow: hidden;
+
+      img { width: 100%; height: 100%; object-fit: cover; }
+    }
+  }
+
+  &-headerMeta {
+    min-width: 0;
+    flex: 1;
+
+    h1 {
+      margin: 4px 0 8px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      color: var(--mp-text);
+    }
+  }
+
+  &-package {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--mp-muted);
+    flex-wrap: wrap;
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 12px;
+      background: var(--mp-surface);
+      padding: 2px 8px;
+      border-radius: var(--mp-radius-xs);
+    }
+    .version {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      color: var(--mp-muted);
+    }
+  }
+
+  &-category {
+    font-size: 12px;
+    color: var(--mp-muted);
+    margin-bottom: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    i { font-size: 10px; }
+  }
+
+  &-headerBadges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+
+    .Badge {
+      width: 20px;
+      height: 20px;
+      border-radius: var(--mp-radius-xs);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--mp-accent);
+      color: #fff;
+      box-shadow: none;
+      font-size: 10px;
+    }
+  }
+
+  &-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 4px;
+    font-size: 13px;
+    color: var(--mp-text);
+    font-weight: 600;
+
+    small { color: var(--mp-muted); font-weight: 400; }
+  }
+
+  &-headerActions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  &-price {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--mp-text);
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+
+    .free { color: var(--mp-success); font-size: 20px; }
+    small { font-size: 14px; color: var(--mp-muted); font-weight: 500; }
+  }
+
+  &-buyBtn {
+    border-radius: var(--mp-radius) !important;
+    padding: 10px 22px !important;
+    font-weight: 600 !important;
+    height: auto;
+  }
+
+  &-copyBtn {
+    background: var(--mp-surface) !important;
+    color: var(--mp-muted-strong) !important;
+    border: 1px solid var(--mp-border) !important;
+    border-radius: var(--mp-radius-sm) !important;
+    padding: 6px 12px !important;
+    font-size: 11px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      background: transparent;
+      color: var(--mp-text);
+    }
+    &:hover { border-color: var(--mp-border-strong) !important; }
+  }
+
+  // ── Tabs ──────────────────────────────────────────────────────────────
+  &-tabs {
+    .Tabs-nav > .Button {
+      font-size: 14px;
+      padding: 10px 14px;
+    }
+  }
+
+  // ── Overview ──────────────────────────────────────────────────────────
+  &-overview {
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    gap: 32px;
+
+    @media (max-width: 767px) { grid-template-columns: 1fr; gap: 18px; }
+  }
+
+  &-description {
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--mp-text-soft);
+    margin: 0 0 16px;
+  }
+
+  &-section {
+    margin: 20px 0;
+
+    h3 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--mp-muted);
+      font-weight: 700;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+
+      i { color: var(--mp-accent); }
+    }
+    pre {
+      white-space: pre-wrap;
+      font-family: inherit;
+      margin: 0;
+      color: var(--mp-text-soft);
+      line-height: 1.6;
+      background: var(--mp-surface);
+      padding: 14px 16px;
+      border-radius: var(--mp-radius-sm);
+    }
+  }
+
+  &-meta {
+    background: var(--mp-surface);
+    border-radius: var(--mp-radius);
+    padding: 16px 18px;
+    font-size: 13px;
+
+    > div {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--mp-border-soft);
+
+      &:last-child { border-bottom: none; }
+    }
+    dt {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--mp-muted);
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    dd {
+      margin: 0;
+      color: var(--mp-text);
+      font-weight: 500;
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        background: var(--mp-surface-raised);
+        padding: 2px 8px;
+        border-radius: var(--mp-radius-xs);
+        font-size: 12px;
+      }
+    }
+  }
+
+  &-changelog {
+    white-space: pre-wrap;
+    font-family: inherit;
+    margin: 0;
+    color: var(--mp-text-soft);
+    line-height: 1.65;
+    background: var(--mp-surface);
+    padding: 16px 18px;
+    border-radius: var(--mp-radius-sm);
+    font-size: 14px;
+  }
+
+  &-reviews {
+    > ul {
+      list-style: none;
+      padding: 0;
+      margin: 16px 0 0;
+    }
+  }
+}
+
+// ==========================================================================
+// ExtensionCard — card compacto estilo Flarum ExtensionManager
+// ==========================================================================
+.MarketplaceDiscover .ExtensionCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: var(--mp-radius);
+  padding: 14px;
+  border: 1px solid var(--mp-border);
+  background: var(--mp-surface-raised);
+  transition: border-color var(--mp-t-fast), box-shadow var(--mp-t-fast);
+
+  &:hover {
+    border-color: var(--mp-border-strong);
+    box-shadow: var(--mp-shadow-sm);
+  }
+
+  &-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .ExtensionIcon {
+    width: 36px;
+    height: 36px;
+    background: var(--mp-surface);
+    color: var(--mp-muted-strong);
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    text-decoration: none !important;
+    overflow: hidden;
+
+    img { width: 100%; height: 100%; object-fit: cover; }
+    i { line-height: 1; }
+  }
+
+  h4 {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.3;
+    color: var(--mp-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+
+    a {
+      color: inherit;
+      text-decoration: none;
+      &:hover { color: var(--mp-accent); }
+    }
+  }
+
+  &-badges {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+
+    .Badge {
+      width: 18px;
+      height: 18px;
+      border-radius: var(--mp-radius-xs);
+      background: var(--mp-accent);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      box-shadow: none;
+    }
+  }
+
+  &-actions {
+    margin-inline-start: 0;
+
+    .Button {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px !important;
+      padding: 0 !important;
+      background: transparent !important;
+      color: var(--mp-muted-strong) !important;
+      border: none !important;
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+
+      &:hover {
+        background: var(--mp-accent-soft) !important;
+        color: var(--mp-accent) !important;
+      }
+
+      .Button-icon { margin: 0; font-size: 14px; }
+      .Button-label { display: none; }
+    }
+  }
+
+  &-body {
+    flex-grow: 1;
+
+    p {
+      margin: 0;
+      color: var(--mp-text-soft);
+      font-size: 13px;
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  }
+
+  &-footer {
+    padding-top: 2px;
+  }
+
+  &-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    > span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mp-text);
+
+      i { color: var(--mp-muted); font-size: 11px; }
+      small { color: var(--mp-muted); font-weight: 500; }
+    }
+
+    a {
+      color: var(--mp-muted);
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+
+      &:hover { color: var(--mp-accent); }
+    }
+  }
+}

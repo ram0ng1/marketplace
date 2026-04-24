@@ -9,6 +9,7 @@ import OrdersView from './views/OrdersView';
 import OrderDetailView from './views/OrderDetailView';
 import SubscriptionsView from './views/SubscriptionsView';
 import PackagesView from './views/PackagesView';
+import LicensesView from './views/LicensesView';
 import CustomersView from './views/CustomersView';
 import SettingsView from './views/SettingsView';
 
@@ -23,6 +24,9 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         break;
       case 'packages':
         child = <PackagesView page={this} />;
+        break;
+      case 'licenses':
+        child = <LicensesView page={this} />;
         break;
       case 'categories':
         child = <CategoriesView page={this} />;

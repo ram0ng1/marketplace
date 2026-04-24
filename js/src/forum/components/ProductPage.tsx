@@ -5,6 +5,7 @@ import Button from 'flarum/common/components/Button';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { cartStore } from '../../common/utils/cartStore';
+import DiscoverProductView from './DiscoverProductView';
 
 type Review = {
   id: number;
@@ -54,6 +55,23 @@ export default class ProductPage extends Page {
   }
 
   view() {
+    // Modo "só digital" → layout estilo Flarum ExtensionManager
+    if (app.forum.attribute('marketplace_physical_enabled') === false) {
+      return (
+        <DiscoverProductView
+          product={this.product}
+          reviews={this.reviews}
+          reviewMeta={this.reviewMeta}
+          loading={this.loading}
+          submitReview={async (rating: number, comment: string) => {
+            this.myRating = rating;
+            this.myComment = comment;
+            await this.submitReview();
+          }}
+        />
+      );
+    }
+
     if (this.loading) return <div className="container"><LoadingIndicator /></div>;
     if (!this.product) return <div className="container"><p>Not found</p></div>;
     const p = this.product;

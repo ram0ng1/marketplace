@@ -24,7 +24,7 @@ class OrderItem extends AbstractModel
     protected $fillable = [
         'order_id', 'product_id', 'product_name', 'product_type',
         'quantity', 'price', 'download_count', 'download_limit',
-        'license_key',
+        'license_key', 'license_revoked_at', 'license_domain',
     ];
 
     protected $casts = [
@@ -33,6 +33,7 @@ class OrderItem extends AbstractModel
         'download_count'     => 'int',
         'download_limit'     => 'int',
         'last_checked_at'    => 'datetime',
+        'license_revoked_at' => 'datetime',
     ];
 
     public static function generateLicenseKey(): string

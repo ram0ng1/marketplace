@@ -5,6 +5,7 @@ namespace Ramon\Marketplace\Service;
 use Flarum\Foundation\Config;
 use Flarum\Foundation\Paths;
 use Flarum\User\User;
+use Ramon\Marketplace\DigitalVersion;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Subscription;
 
@@ -91,39 +92,59 @@ class PackageRegistry
 
         foreach ($this->itemsForUser($user) as $item) {
             $product = $item->product;
-            $digital = $product?->digital;
-            if (! $product || ! $digital || ! $product->package_name) continue;
-
-            $version = $digital->version ?: '0.0.0';
+            if (! $product || ! $product->package_name) continue;
             $packageName = $product->package_name;
-            $filePath = $this->paths->storage . '/marketplace/digital/' . basename($digital->file_path);
-            if (! is_file($filePath)) continue;
 
-            $shasum = sha1_file($filePath);
-            $downloadUrl = $this->downloadUrl($item->id);
+            // Busca TODAS as versões registradas (histórico). Fallback para o
+            // DigitalProduct quando não houver linhas em digital_versions.
+            $versions = DigitalVersion::where('product_id', $product->id)
+                ->orderBy('released_at')
+                ->get();
 
-            $packages[$packageName][$version] = [
-                'name'    => $packageName,
-                'version' => $version,
-                'type'    => $this->detectComposerType($filePath) ?: 'library',
-                'dist'    => [
-                    'type'   => 'zip',
-                    'url'    => $downloadUrl,
-                    'shasum' => $shasum,
-                ],
-                'time'    => $digital->version_updated_at?->toIso8601String() ?? $item->created_at?->toIso8601String(),
-            ];
+            if ($versions->isEmpty() && $product->digital) {
+                // Compatibilidade com produtos pré-histórico: usa a versão atual
+                $versions = collect([(object) [
+                    'version'           => $product->digital->version ?: '0.0.0',
+                    'file_path'         => $product->digital->file_path,
+                    'released_at'       => $product->digital->version_updated_at,
+                    'changelog'         => $product->digital->changelog,
+                    'original_filename' => $product->digital->original_filename,
+                ]]);
+            }
 
-            // Merge composer.json embutido no ZIP para preservar require/require-dev/autoload
-            $embedded = $this->readComposerJson($filePath);
-            if ($embedded) {
-                foreach (['require', 'require-dev', 'autoload', 'autoload-dev', 'extra', 'description', 'keywords', 'license', 'authors'] as $k) {
-                    if (isset($embedded[$k])) {
-                        $packages[$packageName][$version][$k] = $embedded[$k];
+            foreach ($versions as $v) {
+                $filePath = $this->paths->storage . '/marketplace/digital/' . basename($v->file_path);
+                if (! is_file($filePath)) continue;
+
+                $version = $v->version ?: '0.0.0';
+                $shasum = sha1_file($filePath);
+                $downloadUrl = $this->downloadUrl($item->id, $version);
+
+                $packages[$packageName][$version] = [
+                    'name'    => $packageName,
+                    'version' => $version,
+                    'type'    => $this->detectComposerType($filePath) ?: 'library',
+                    'dist'    => [
+                        'type'   => 'zip',
+                        'url'    => $downloadUrl,
+                        'shasum' => $shasum,
+                    ],
+                    'time'    => $v->released_at instanceof \DateTimeInterface
+                        ? $v->released_at->format(DATE_ATOM)
+                        : ($item->created_at?->toIso8601String() ?? null),
+                ];
+
+                // Merge composer.json embutido no ZIP para preservar require/autoload
+                $embedded = $this->readComposerJson($filePath);
+                if ($embedded) {
+                    foreach (['require', 'require-dev', 'autoload', 'autoload-dev', 'extra', 'description', 'keywords', 'license', 'authors'] as $k) {
+                        if (isset($embedded[$k])) {
+                            $packages[$packageName][$version][$k] = $embedded[$k];
+                        }
                     }
-                }
-                if (isset($embedded['type'])) {
-                    $packages[$packageName][$version]['type'] = $embedded['type'];
+                    if (isset($embedded['type'])) {
+                        $packages[$packageName][$version]['type'] = $embedded['type'];
+                    }
                 }
             }
         }
@@ -132,13 +153,17 @@ class PackageRegistry
     }
 
     /**
-     * URL absoluta para baixar o ZIP de um OrderItem específico.
+     * URL absoluta para baixar o ZIP de um OrderItem + versão específica.
      * Usamos o forum URL configurado no Flarum.
      */
-    protected function downloadUrl(int $orderItemId): string
+    protected function downloadUrl(int $orderItemId, ?string $version = null): string
     {
         $base = rtrim((string) $this->config->url(), '/');
-        return $base . '/api/marketplace/composer/download/' . $orderItemId . '.zip';
+        $url = $base . '/api/marketplace/composer/download/' . $orderItemId . '.zip';
+        if ($version !== null && $version !== '') {
+            $url .= '?v=' . urlencode($version);
+        }
+        return $url;
     }
 
     /**

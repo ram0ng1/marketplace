@@ -499,8 +499,94 @@
   font-weight: 600;
 }
 
-.MarketplaceAdmin-table tr.is-inactive {
+.MarketplaceAdmin-table tr.is-inactive,
+.MarketplaceAdmin-table tr.is-revoked {
   opacity: 0.6;
+}
+
+.MarketplaceAdmin-licensesTable {
+  code { word-break: break-all; }
+}
+
+// ============ Gerenciador de versões ============
+.MarketplaceAdmin-versionCurrent {
+  background: var(--mp-surface-alt);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+
+  .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--mp-muted);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .fields {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+
+    .FormControl { flex: 1; }
+  }
+  .helpText { display: block; margin-top: 6px; color: var(--mp-muted); font-size: 11px; }
+}
+
+.MarketplaceAdmin-versionHistory {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--mp-border);
+
+  h4 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mp-text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  > .helpText {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--mp-muted);
+
+    code {
+      background: var(--mp-surface);
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+    }
+  }
+  .empty {
+    text-align: center;
+    padding: 32px 20px;
+    background: var(--mp-surface);
+    border: 1px dashed var(--mp-border);
+    border-radius: var(--mp-radius-sm);
+    color: var(--mp-muted);
+
+    i { font-size: 26px; opacity: 0.4; margin-bottom: 10px; display: block; }
+    p { margin: 0; font-size: 13px; }
+  }
+}
+
+.MarketplaceAdmin-versionsTable {
+  tr.is-current {
+    background: var(--mp-accent-soft);
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    background: var(--mp-surface);
+    padding: 2px 8px;
+    border-radius: var(--mp-radius-xs);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  td small { font-size: 12px; }
 }
 
 .MarketplaceAdmin-stripeSync {

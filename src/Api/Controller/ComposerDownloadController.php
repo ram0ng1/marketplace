@@ -9,6 +9,7 @@ use Laminas\Diactoros\Stream;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Ramon\Marketplace\DigitalVersion;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Subscription;
 
@@ -60,7 +61,23 @@ class ComposerDownloadController implements RequestHandlerInterface
         }
 
         $storageDir = $this->paths->storage . '/marketplace/digital';
-        $filePath = $storageDir . '/' . basename($item->product->digital->file_path);
+
+        // Se houver ?v=X.Y.Z, tenta servir essa versão específica do histórico
+        $requestedVersion = (string) ($request->getQueryParams()['v'] ?? '');
+        $filePath = null;
+        if ($requestedVersion !== '') {
+            $v = DigitalVersion::where('product_id', $item->product_id)
+                ->where('version', $requestedVersion)
+                ->first();
+            if ($v) {
+                $filePath = $storageDir . '/' . basename($v->file_path);
+            }
+        }
+        // Fallback: versão corrente do DigitalProduct
+        if (! $filePath || ! is_file($filePath)) {
+            $filePath = $storageDir . '/' . basename($item->product->digital->file_path);
+        }
+
         if (! is_file($filePath)) {
             return new TextResponse('File missing', 500);
         }

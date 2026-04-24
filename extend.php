@@ -103,6 +103,10 @@ return [
         ->delete('/marketplace/admin/products/{id:[0-9]+}', 'marketplace.admin.products.delete', A\DeleteProductController::class)
         ->post('/marketplace/admin/products/{id:[0-9]+}/image', 'marketplace.admin.products.image', A\UploadProductImageController::class)
         ->post('/marketplace/admin/products/{id:[0-9]+}/file', 'marketplace.admin.products.file', A\UploadDigitalFileController::class)
+        ->delete('/marketplace/admin/products/{id:[0-9]+}/file', 'marketplace.admin.products.file.delete', A\DeleteDigitalFileController::class)
+        ->get('/marketplace/admin/products/{id:[0-9]+}/versions', 'marketplace.admin.versions.index', A\ListVersionsController::class)
+        ->patch('/marketplace/admin/products/{product:[0-9]+}/versions/{version}', 'marketplace.admin.versions.update', A\UpdateVersionController::class)
+        ->delete('/marketplace/admin/products/{product:[0-9]+}/versions/{version}', 'marketplace.admin.versions.delete', A\DeleteVersionController::class)
 
         ->get('/marketplace/admin/categories', 'marketplace.admin.categories.index', A\ListCategoriesAdminController::class)
         ->post('/marketplace/admin/categories', 'marketplace.admin.categories.create', A\CreateCategoryController::class)
@@ -119,6 +123,9 @@ return [
         ->get('/marketplace/admin/products/{id:[0-9]+}/access', 'marketplace.admin.products.access', A\ProductAccessController::class)
 
         ->get('/marketplace/admin/packages', 'marketplace.admin.packages.index', A\ListPackagesAdminController::class)
+
+        ->get('/marketplace/admin/licenses', 'marketplace.admin.licenses.index', A\ListLicensesController::class)
+        ->patch('/marketplace/admin/licenses/{scope}/{id:[0-9]+}', 'marketplace.admin.licenses.update', A\RevokeLicenseController::class)
 
         ->get('/marketplace/admin/customers', 'marketplace.admin.customers.index', A\ListCustomersController::class),
 

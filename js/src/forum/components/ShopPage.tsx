@@ -4,6 +4,7 @@ import Button from 'flarum/common/components/Button';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { cartStore } from '../../common/utils/cartStore';
+import DiscoverView from './DiscoverView';
 import type Mithril from 'mithril';
 
 type Product = {
@@ -77,6 +78,12 @@ export default class ShopPage extends Page {
   }
 
   view() {
+    // Marketplace "só digital" (físicos desativados nas settings):
+    // usa o layout estilo Flarum ExtensionManager.
+    if (app.forum.attribute('marketplace_physical_enabled') === false) {
+      return <DiscoverView />;
+    }
+
     const t = (k: string, vars?: any) => app.translator.trans('ramon-marketplace.forum.shop.' + k, vars);
     const physicalCount = this.products.filter((p) => p.type === 'physical').length;
     const digitalCount = this.products.filter((p) => p.type === 'digital').length;

@@ -5,6 +5,7 @@ export default function AdminNav(current: string) {
     ['dashboard',  'fas fa-chart-line',    'dashboard'],
     ['products',   'fas fa-box',           'products'],
     ['packages',   'fab fa-php',           'packages'],
+    ['licenses',   'fas fa-key',           'licenses'],
     ['categories', 'fas fa-tags',          'categories'],
     ['orders',     'fas fa-shopping-bag',  'orders'],
     ['subscriptions', 'fas fa-sync-alt',   'subscriptions'],

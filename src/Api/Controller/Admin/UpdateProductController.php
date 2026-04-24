@@ -92,12 +92,11 @@ class UpdateProductController extends AbstractAdminController
                 $digital->download_limit = max(0, (int) $body['download_limit']);
                 $touched = true;
             }
-            if ($touched && $digital->exists) {
-                $digital->save();
-            } elseif ($touched && $digital->file_path) {
+            // Sempre persiste se houve mudança. Com file_path nullable, dá pra
+            // armazenar apenas metadados (version/changelog) antes do upload.
+            if ($touched) {
                 $digital->save();
             }
-            // se ainda não há arquivo digital, não cria registro só com metadados
         }
         return new JsonResponse(['data' => ['id' => $product->id]]);
     }

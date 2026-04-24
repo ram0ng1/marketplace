@@ -12,102 +12,102 @@ use Ramon\Marketplace\Subscription;
 
 /**
  * POST /api/marketplace/license/check
+ * body: key=xxx&package=vendor/name&domain=site.com
  *
- * Body: { key: "mp_lic_xxx", package?: "ramon/foo", domain?: "cliente.com" }
+ * Público — extensão do cliente bate aqui periodicamente. Retorna se a
+ * licença ainda é válida para o pacote especificado.
  *
- * Resposta:
- *  {
- *    "valid": bool,
- *    "reason": "active|sub_cancelled|expired|not_paid|package_mismatch|not_found|revoked",
- *    "kind": "subscription|one_time",
- *    "package": "ramon/foo",
- *    "expires_at": "2026-05-24T..." | null,
- *    "grace_until": "2026-06-07T..." | null,
- *    "checked_at": "2026-04-24T..."
- *  }
- *
- * Endpoint público (CSRF isento). Validação baseada SÓ no license_key.
- * Não expõe PII do comprador — só o que a extensão precisa decidir enforcement.
+ * Aproveita para gravar o domínio e last_checked_at (auditoria do admin).
  */
 class CheckLicenseController implements RequestHandlerInterface
 {
-    /** Tempo que uma license past_due/cancelled mantém acesso em grace period */
-    private const GRACE_DAYS = 7;
-
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $body = (array) $request->getParsedBody();
-        $key  = trim((string) ($body['key'] ?? ''));
-        $pkg  = trim((string) ($body['package'] ?? ''));
+        $body    = (array) $request->getParsedBody();
+        $key     = trim((string) ($body['key']     ?? ''));
+        $package = trim((string) ($body['package'] ?? ''));
+        $domain  = trim((string) ($body['domain']  ?? ''));
 
         if ($key === '') {
             return $this->respond(false, 'missing_key');
         }
 
-        // 1) Procura em subscriptions
         $sub = Subscription::with('product')->where('license_key', $key)->first();
         if ($sub) {
-            $this->touch($sub);
-            if ($pkg && $sub->product?->package_name && $sub->product->package_name !== $pkg) {
-                return $this->respond(false, 'package_mismatch', 'subscription', $sub->product?->package_name);
-            }
-
-            $status = $sub->status;
-            $valid  = in_array($status, Subscription::ACTIVE_STATUSES, true);
-            $grace  = in_array($status, Subscription::GRACE_STATUSES, true);
-
-            if ($valid) {
-                return $this->respond(true, 'active', 'subscription', $sub->product?->package_name, [
-                    'expires_at'  => $sub->current_period_end?->toIso8601String(),
-                    'cancel_at_period_end' => (bool) $sub->cancel_at_period_end,
-                ]);
-            }
-            if ($grace) {
-                $graceUntil = Carbon::now()->addDays(self::GRACE_DAYS);
-                return $this->respond(true, 'grace', 'subscription', $sub->product?->package_name, [
-                    'expires_at'  => $sub->current_period_end?->toIso8601String(),
-                    'grace_until' => $graceUntil->toIso8601String(),
-                ]);
-            }
-            // cancelled, unpaid, incomplete_expired etc.
-            return $this->respond(false, 'sub_' . $status, 'subscription', $sub->product?->package_name, [
-                'ended_at' => $sub->ended_at?->toIso8601String(),
-            ]);
+            return $this->checkSubscription($sub, $package, $domain);
         }
 
-        // 2) Procura em order_items (one-time)
         $item = OrderItem::with('order', 'product')->where('license_key', $key)->first();
         if ($item) {
-            $this->touch($item);
-            if ($pkg && $item->product?->package_name && $item->product->package_name !== $pkg) {
-                return $this->respond(false, 'package_mismatch', 'one_time', $item->product?->package_name);
-            }
-            if ($item->order?->payment_status !== 'paid') {
-                return $this->respond(false, 'not_paid', 'one_time', $item->product?->package_name);
-            }
-            return $this->respond(true, 'active', 'one_time', $item->product?->package_name);
+            return $this->checkOrderItem($item, $package, $domain);
         }
 
         return $this->respond(false, 'not_found');
     }
 
-    protected function touch($model): void
+    protected function checkSubscription(Subscription $sub, string $package, string $domain): JsonResponse
     {
-        try {
-            $model->last_checked_at = Carbon::now();
-            $model->save();
-        } catch (\Throwable) { /* ignora — não é crítico */ }
+        $this->recordCheck($sub, $domain);
+
+        if ($sub->license_revoked_at) {
+            return $this->respond(false, 'revoked', ['kind' => 'subscription', 'package' => $sub->product?->package_name]);
+        }
+
+        if ($package !== '' && $sub->product?->package_name && $sub->product->package_name !== $package) {
+            return $this->respond(false, 'package_mismatch');
+        }
+
+        $valid = in_array($sub->status, [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES], true);
+        $reason = match (true) {
+            $sub->status === 'active'    => 'active',
+            $sub->status === 'trialing'  => 'trialing',
+            $sub->status === 'past_due'  => 'grace',
+            $sub->status === 'cancelled' => 'sub_cancelled',
+            $sub->status === 'unpaid'    => 'sub_unpaid',
+            default                      => 'sub_' . $sub->status,
+        };
+
+        return $this->respond($valid, $reason, [
+            'kind'                 => 'subscription',
+            'package'              => $sub->product?->package_name,
+            'expires_at'           => $sub->current_period_end?->toIso8601String(),
+            'cancel_at_period_end' => (bool) $sub->cancel_at_period_end,
+        ]);
     }
 
-    protected function respond(bool $valid, string $reason, ?string $kind = null, ?string $pkg = null, array $extra = []): JsonResponse
+    protected function checkOrderItem(OrderItem $item, string $package, string $domain): JsonResponse
+    {
+        $this->recordCheck($item, $domain);
+
+        if ($item->license_revoked_at) {
+            return $this->respond(false, 'revoked', ['kind' => 'one_time', 'package' => $item->product?->package_name]);
+        }
+
+        if ($package !== '' && $item->product?->package_name && $item->product->package_name !== $package) {
+            return $this->respond(false, 'package_mismatch');
+        }
+
+        $paid = $item->order?->payment_status === 'paid';
+        return $this->respond($paid, $paid ? 'paid' : 'not_paid', [
+            'kind'    => 'one_time',
+            'package' => $item->product?->package_name,
+        ]);
+    }
+
+    protected function recordCheck($record, string $domain): void
+    {
+        $record->last_checked_at = Carbon::now();
+        if ($domain !== '' && strlen($domain) <= 255) {
+            $record->license_domain = $domain;
+        }
+        $record->save();
+    }
+
+    protected function respond(bool $valid, string $reason, array $extra = []): JsonResponse
     {
         return new JsonResponse(array_merge([
             'valid'      => $valid,
             'reason'     => $reason,
-            'kind'       => $kind,
-            'package'    => $pkg,
-            'expires_at' => null,
-            'grace_until'=> null,
             'checked_at' => Carbon::now()->toIso8601String(),
         ], $extra));
     }

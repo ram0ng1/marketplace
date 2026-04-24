@@ -30,6 +30,11 @@ export default class ProductFormModal extends Modal<Attrs> {
     stripe_price_id: '',
   };
   saving = false;
+  deletingFile = false;
+  versionsLoaded = false;
+  versions: any[] = [];
+  editingVersion: string | null = null;
+  editingChangelog = '';
   digitalFile: File | null = null;
   imageFile: File | null = null;
   imagePreview: string | null = null;
@@ -374,6 +379,15 @@ export default class ProductFormModal extends Modal<Attrs> {
               <div className="name">{this.form.original_filename || this.form.file_path}</div>
               <div className="size">{this.t('current_file')}</div>
             </div>
+            <button
+              type="button"
+              className="remove"
+              title={this.t('remove_file') as string}
+              disabled={this.deletingFile}
+              onclick={() => this.removeCurrentFile()}
+            >
+              <i className={this.deletingFile ? 'fas fa-spinner fa-spin' : 'fas fa-trash'} />
+            </button>
           </div>
         ) : null}
 
@@ -484,33 +498,35 @@ export default class ProductFormModal extends Modal<Attrs> {
     const updatedAt = this.form.version_updated_at
       ? new Date(this.form.version_updated_at).toLocaleString()
       : null;
+
+    if (!this.versionsLoaded && this.attrs.product?.id) this.loadVersions();
+
     return (
       <div className="MarketplaceProductModal-panel">
         <h4>{this.t('section_version_title')}</h4>
         <p className="helpText">{this.t('section_version_hint')}</p>
 
-        <div className="MarketplaceAdmin-row2">
-          <div className="Form-group">
-            <label>{this.t('version')}</label>
+        <div className="MarketplaceAdmin-versionCurrent">
+          <div className="label">{this.t('current_version')}</div>
+          <div className="fields">
             <input
               className="FormControl"
               placeholder="1.0.0"
               value={this.form.version || ''}
               oninput={(e: InputEvent) => (this.form.version = (e.target as HTMLInputElement).value)}
             />
-            {updatedAt && <small className="helpText">{this.t('version_updated_at')}: {updatedAt}</small>}
-          </div>
-          <div className="Form-group">
-            <label>{this.t('download_limit')}</label>
             <input
               className="FormControl"
               type="number"
               min="0"
               value={this.downloadLimit}
+              placeholder={this.t('download_limit') as string}
               oninput={(e: InputEvent) => (this.downloadLimit = Number((e.target as HTMLInputElement).value))}
+              title={this.t('download_limit_hint') as string}
+              style={{ maxWidth: 140 }}
             />
-            <small className="helpText">{this.t('download_limit_hint')}</small>
           </div>
+          {updatedAt && <small className="helpText">{this.t('version_updated_at')}: {updatedAt}</small>}
         </div>
 
         <div className="Form-group">
@@ -524,8 +540,172 @@ export default class ProductFormModal extends Modal<Attrs> {
           />
           <small className="helpText">{this.t('changelog_hint')}</small>
         </div>
+
+        {this.attrs.product?.id && (
+          <div className="MarketplaceAdmin-versionHistory">
+            <h4>{this.t('version_history')}</h4>
+            <p className="helpText">{this.t('version_history_hint')}</p>
+            {this.versions.length === 0 ? (
+              <div className="empty">
+                <i className="fas fa-code-branch" />
+                <p>{this.t('no_versions_yet')}</p>
+              </div>
+            ) : (
+              <table className="MarketplaceAdmin-table MarketplaceAdmin-versionsTable">
+                <thead>
+                  <tr>
+                    <th>{this.t('version')}</th>
+                    <th>{this.t('released')}</th>
+                    <th>{this.t('changelog')}</th>
+                    <th>{this.t('file')}</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {this.versions.map((v: any) => (
+                    <tr key={v.id} className={v.is_current ? 'is-current' : ''}>
+                      <td>
+                        <code>{v.version}</code>
+                        {v.is_current && (
+                          <span className="MarketplaceBadge MarketplaceBadge--paid" style={{ marginLeft: 6, fontSize: 9 }}>
+                            {this.t('current')}
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        <small>{v.released_at ? new Date(v.released_at).toLocaleDateString() : '—'}</small>
+                      </td>
+                      <td>
+                        {this.editingVersion === v.version ? (
+                          <textarea
+                            className="FormControl"
+                            rows="2"
+                            value={this.editingChangelog}
+                            oninput={(e: InputEvent) => (this.editingChangelog = (e.target as HTMLTextAreaElement).value)}
+                          />
+                        ) : (
+                          <small title={v.changelog || ''}>
+                            {v.changelog
+                              ? (v.changelog.length > 60 ? v.changelog.substring(0, 60) + '…' : v.changelog)
+                              : <em style={{ color: 'var(--mp-muted)' }}>—</em>}
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        {v.file_path ? (
+                          <small style={{ color: 'var(--mp-muted)' }}>
+                            <i className="fas fa-file-archive" /> {this.formatSize(v.file_size || 0)}
+                          </small>
+                        ) : (
+                          <small style={{ color: 'var(--mp-warning)' }}>{this.t('no_file_for_version')}</small>
+                        )}
+                      </td>
+                      <td>
+                        {this.editingVersion === v.version ? (
+                          <>
+                            <button type="button" className="Button Button--text"
+                              onclick={() => this.saveVersionEdit(v)}>
+                              <i className="fas fa-check" /> {this.t('save')}
+                            </button>
+                            <button type="button" className="Button Button--text"
+                              onclick={() => { this.editingVersion = null; }}>
+                              <i className="fas fa-times" />
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            {!v.is_current && v.file_path && (
+                              <button type="button" className="Button Button--text"
+                                title={this.t('make_current') as string}
+                                onclick={() => this.makeCurrent(v)}>
+                                <i className="fas fa-star" />
+                              </button>
+                            )}
+                            <button type="button" className="Button Button--text"
+                              title={this.t('edit_changelog') as string}
+                              onclick={() => this.startEditVersion(v)}>
+                              <i className="fas fa-pen" />
+                            </button>
+                            <button type="button" className="Button Button--text"
+                              style={{ color: 'var(--mp-danger)' }}
+                              title={this.t('delete_version') as string}
+                              onclick={() => this.deleteVersion(v)}>
+                              <i className="fas fa-trash" />
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
       </div>
     );
+  }
+
+  async loadVersions() {
+    if (!this.attrs.product?.id) return;
+    this.versionsLoaded = true;
+    try {
+      const r = await api('GET', `/marketplace/admin/products/${this.attrs.product.id}/versions`);
+      this.versions = r.data ?? [];
+    } catch {
+      this.versions = [];
+    }
+    m.redraw();
+  }
+
+  startEditVersion(v: any) {
+    this.editingVersion = v.version;
+    this.editingChangelog = v.changelog || '';
+  }
+
+  async saveVersionEdit(v: any) {
+    try {
+      await api('PATCH', `/marketplace/admin/products/${this.attrs.product.id}/versions/${encodeURIComponent(v.version)}`, {
+        changelog: this.editingChangelog,
+      });
+      v.changelog = this.editingChangelog;
+      this.editingVersion = null;
+      app.alerts.show({ type: 'success' }, this.t('version_saved'));
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('version_save_error'));
+    }
+    m.redraw();
+  }
+
+  async makeCurrent(v: any) {
+    if (!window.confirm(this.t('confirm_make_current', { version: v.version }) as string)) return;
+    try {
+      await api('PATCH', `/marketplace/admin/products/${this.attrs.product.id}/versions/${encodeURIComponent(v.version)}`, {
+        make_current: true,
+      });
+      await this.loadVersions();
+      // Reflete na UI do form
+      this.form.version = v.version;
+      this.form.changelog = v.changelog || '';
+      app.alerts.show({ type: 'success' }, this.t('version_set_current'));
+      this.attrs.onSaved?.();
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('version_save_error'));
+    }
+    m.redraw();
+  }
+
+  async deleteVersion(v: any) {
+    if (!window.confirm(this.t('confirm_delete_version', { version: v.version }) as string)) return;
+    try {
+      await api('DELETE', `/marketplace/admin/products/${this.attrs.product.id}/versions/${encodeURIComponent(v.version)}`);
+      await this.loadVersions();
+      app.alerts.show({ type: 'success' }, this.t('version_deleted'));
+      this.attrs.onSaved?.();
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('version_delete_error'));
+    }
+    m.redraw();
   }
 
   renderFooter() {
@@ -557,6 +737,30 @@ export default class ProductFormModal extends Modal<Attrs> {
       m.redraw();
     };
     reader.readAsDataURL(file);
+  }
+
+  async removeCurrentFile() {
+    if (this.deletingFile) return;
+    if (!this.attrs.product?.id) return;
+    const confirmRemove = window.confirm(this.t('remove_file_confirm') as string);
+    if (!confirmRemove) return;
+
+    const keepHistory = window.confirm(this.t('keep_version_history') as string);
+    const url = `/marketplace/admin/products/${this.attrs.product.id}/file` + (keepHistory ? '' : '?all=1');
+
+    this.deletingFile = true;
+    try {
+      await api('DELETE', url);
+      this.form.file_path = null;
+      this.form.original_filename = null;
+      app.alerts.show({ type: 'success' }, this.t('file_removed'));
+      this.attrs.onSaved?.();
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('file_remove_error'));
+    } finally {
+      this.deletingFile = false;
+      m.redraw();
+    }
   }
 
   formatSize(bytes: number) {
