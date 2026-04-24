@@ -1,0 +1,620 @@
+import app from 'flarum/admin/app';
+import Modal from 'flarum/common/components/Modal';
+import Button from 'flarum/common/components/Button';
+import { api } from '../../common/utils/api';
+
+interface Attrs {
+  product: any | null;
+  categories: any[];
+  onSaved: () => void;
+}
+
+type TabKey = 'basic' | 'media' | 'digital' | 'version';
+
+export default class ProductFormModal extends Modal<Attrs> {
+  form: any = {
+    name: '',
+    category_id: 0,
+    price: 0,
+    shipping_cost: 0,
+    stock: 0,
+    type: 'physical',
+    description: '',
+    features: '',
+    active: true,
+    is_open_source: false,
+    version: '',
+    changelog: '',
+    package_name: '',
+    billing_cycle: 'one_time',
+    stripe_price_id: '',
+  };
+  saving = false;
+  digitalFile: File | null = null;
+  imageFile: File | null = null;
+  imagePreview: string | null = null;
+  downloadLimit = 5;
+  activeTab: TabKey = 'basic';
+  dragOver: 'image' | 'digital' | null = null;
+
+  oninit(vnode: any) {
+    super.oninit(vnode);
+    if (this.attrs.product) {
+      Object.assign(this.form, this.attrs.product);
+      this.downloadLimit = this.attrs.product.download_limit || 5;
+    } else if (this.attrs.categories.length) {
+      this.form.category_id = this.attrs.categories[0].id;
+    }
+    // Força digital quando físicos estão globalmente desabilitados
+    if (!this.physicalEnabled() && this.form.type === 'physical') {
+      this.form.type = 'digital';
+    }
+  }
+
+  physicalEnabled(): boolean {
+    // Em admin, settings ficam em app.data.settings — e o valor vem como string
+    // ('1' | '0') porque settings são persistidas como string no banco.
+    const v = (app as any).data?.settings?.['marketplace.physical_enabled'];
+    return v !== '0' && v !== 0 && v !== false;
+  }
+
+  className() {
+    return 'Modal--large MarketplaceProductModal';
+  }
+
+  title() {
+    return this.attrs.product
+      ? app.translator.trans('ramon-marketplace.admin.products.edit')
+      : app.translator.trans('ramon-marketplace.admin.products.new');
+  }
+
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.admin.products.' + k, vars);
+  }
+
+  content() {
+    return [
+      this.renderTabs(),
+      <div key="panel">
+        {this.activeTab === 'basic' && this.renderBasic()}
+        {this.activeTab === 'media' && this.renderMedia()}
+        {this.activeTab === 'digital' && this.renderDigital()}
+        {this.activeTab === 'version' && this.renderVersion()}
+      </div>,
+      this.renderFooter(),
+    ];
+  }
+
+  renderTabs() {
+    const tabs: { k: TabKey; icon: string; label: string }[] = [
+      { k: 'basic',   icon: 'fa-info-circle',        label: this.t('tab_basic') as string   || 'Básico' },
+      { k: 'media',   icon: 'fa-image',              label: this.t('tab_media') as string   || 'Mídia' },
+      { k: 'digital', icon: 'fa-cloud-download-alt', label: this.t('tab_digital') as string || 'Digital' },
+      { k: 'version', icon: 'fa-code-branch',        label: this.t('tab_version') as string || 'Versão' },
+    ];
+    return (
+      <div className="MarketplaceProductModal-tabs" key="tabs">
+        {tabs.map((tab) => (
+          <button
+            key={tab.k}
+            type="button"
+            className={this.activeTab === tab.k ? 'active' : ''}
+            disabled={tab.k === 'digital' && this.form.type !== 'digital'}
+            onclick={() => (this.activeTab = tab.k)}
+          >
+            <i className={`fas ${tab.icon}`} />
+            {tab.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  renderBasic() {
+    return (
+      <div className="MarketplaceProductModal-panel">
+        <h4>{this.t('section_basic_title')}</h4>
+        <p className="helpText">{this.t('section_basic_hint')}</p>
+
+        {this.physicalEnabled() ? (
+          <div className="MarketplaceTypeChooser">
+            {this.renderTypeOption('physical', 'fa-box', this.t('type_physical_title'), this.t('type_physical_hint'))}
+            {this.renderTypeOption('digital', 'fa-cloud-download-alt', this.t('type_digital_title'), this.t('type_digital_hint'))}
+          </div>
+        ) : (
+          <div className="MarketplaceAdmin-physicalDisabledHint">
+            <i className="fas fa-info-circle" /> {this.t('physical_disabled_hint')}
+          </div>
+        )}
+
+        <div className="Form-group">
+          <label>{this.t('name')}</label>
+          <input
+            className="FormControl"
+            value={this.form.name}
+            placeholder={this.t('name_placeholder') as string}
+            oninput={(e: InputEvent) => (this.form.name = (e.target as HTMLInputElement).value)}
+          />
+        </div>
+
+        <div className="MarketplaceAdmin-row2">
+          <div className="Form-group">
+            <label>{this.t('category')}</label>
+            <select
+              className="FormControl"
+              value={this.form.category_id}
+              onchange={(e: Event) => (this.form.category_id = Number((e.target as HTMLSelectElement).value))}
+            >
+              {this.attrs.categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="Form-group">
+            <label>{this.t('price')}</label>
+            <input
+              className="FormControl"
+              type="number"
+              step="0.01"
+              min="0"
+              value={this.form.price}
+              oninput={(e: InputEvent) => (this.form.price = Number((e.target as HTMLInputElement).value))}
+            />
+          </div>
+        </div>
+
+        {this.form.type === 'physical' && (
+          <div className="MarketplaceAdmin-row2">
+            <div className="Form-group">
+              <label>{this.t('shipping')}</label>
+              <input
+                className="FormControl"
+                type="number"
+                step="0.01"
+                min="0"
+                value={this.form.shipping_cost}
+                oninput={(e: InputEvent) => (this.form.shipping_cost = Number((e.target as HTMLInputElement).value))}
+              />
+              <small className="helpText">{this.t('shipping_hint')}</small>
+            </div>
+            <div className="Form-group">
+              <label>{this.t('stock')}</label>
+              <input
+                className="FormControl"
+                type="number"
+                min="0"
+                value={this.form.stock}
+                oninput={(e: InputEvent) => (this.form.stock = Number((e.target as HTMLInputElement).value))}
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="Form-group">
+          <label>{this.t('description')}</label>
+          <textarea
+            className="FormControl"
+            rows="4"
+            placeholder={this.t('description_placeholder') as string}
+            value={this.form.description || ''}
+            oninput={(e: InputEvent) => (this.form.description = (e.target as HTMLTextAreaElement).value)}
+          />
+        </div>
+
+        <div className="Form-group">
+          <label>{this.t('features')}</label>
+          <textarea
+            className="FormControl"
+            rows="3"
+            placeholder={this.t('features_placeholder') as string}
+            value={this.form.features || ''}
+            oninput={(e: InputEvent) => (this.form.features = (e.target as HTMLTextAreaElement).value)}
+          />
+          <small className="helpText">{this.t('features_hint')}</small>
+        </div>
+
+        <div className="Form-group">
+          <label className="MarketplaceToggle">
+            <input
+              type="checkbox"
+              checked={this.form.active}
+              onchange={(e: Event) => (this.form.active = (e.target as HTMLInputElement).checked)}
+            />
+            <span className="MarketplaceToggle-track" />
+            <span className="MarketplaceToggle-label">
+              {this.t('active')}
+              <small>{this.t('active_hint')}</small>
+            </span>
+          </label>
+        </div>
+
+        <div className="Form-group">
+          <label className="MarketplaceToggle">
+            <input
+              type="checkbox"
+              checked={this.form.is_open_source}
+              onchange={(e: Event) => (this.form.is_open_source = (e.target as HTMLInputElement).checked)}
+            />
+            <span className="MarketplaceToggle-track" />
+            <span className="MarketplaceToggle-label">
+              {this.t('open_source')}
+              <small>{this.t('open_source_hint')}</small>
+            </span>
+          </label>
+        </div>
+      </div>
+    );
+  }
+
+  renderTypeOption(type: 'physical' | 'digital', icon: string, title: any, hint: any) {
+    return (
+      <label className={`MarketplaceTypeChooser-opt ${this.form.type === type ? 'active' : ''}`}>
+        <input
+          type="radio"
+          name="type"
+          value={type}
+          checked={this.form.type === type}
+          onchange={() => {
+            this.form.type = type;
+            if (type === 'digital') {
+              this.form.shipping_cost = 0;
+              this.form.stock = 0;
+            }
+          }}
+        />
+        <span className="MarketplaceTypeChooser-icon">
+          <i className={`fas ${icon}`} />
+        </span>
+        <span className="MarketplaceTypeChooser-text">
+          <strong>{title}</strong>
+          <small>{hint}</small>
+        </span>
+      </label>
+    );
+  }
+
+  renderMedia() {
+    const previewSrc =
+      this.imagePreview ||
+      (this.form.image ? `/assets/marketplace/${this.form.image}` : null);
+    return (
+      <div className="MarketplaceProductModal-panel">
+        <h4>{this.t('section_media_title')}</h4>
+        <p className="helpText">{this.t('section_media_hint')}</p>
+
+        {previewSrc ? (
+          <div className="MarketplaceImagePreview">
+            <div className="MarketplaceImagePreview-thumb">
+              <img src={previewSrc} alt="" />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 600, marginBottom: 4 }}>
+                {this.imageFile ? this.imageFile.name : this.form.image}
+              </div>
+              <small className="helpText">
+                {this.imageFile ? this.formatSize(this.imageFile.size) : this.t('current_image')}
+              </small>
+              <div style={{ marginTop: 10 }}>
+                <Button
+                  className="Button Button--text"
+                  icon="fas fa-trash"
+                  onclick={() => {
+                    this.imageFile = null;
+                    this.imagePreview = null;
+                    this.form.image = null;
+                  }}
+                >
+                  {this.t('remove_image')}
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div
+            className={`MarketplaceDropzone ${this.dragOver === 'image' ? 'dragover' : ''}`}
+            ondragover={(e: DragEvent) => {
+              e.preventDefault();
+              this.dragOver = 'image';
+            }}
+            ondragleave={() => (this.dragOver = null)}
+            ondrop={(e: DragEvent) => {
+              e.preventDefault();
+              this.dragOver = null;
+              const f = e.dataTransfer?.files?.[0];
+              if (f) this.setImage(f);
+            }}
+          >
+            <input
+              type="file"
+              accept="image/*"
+              onchange={(e: Event) => {
+                const f = (e.target as HTMLInputElement).files?.[0];
+                if (f) this.setImage(f);
+              }}
+            />
+            <i className="fas fa-cloud-upload-alt MarketplaceDropzone-icon" />
+            <div className="MarketplaceDropzone-title">
+              {this.t('drop_or_click')} <strong>{this.t('choose_image')}</strong>
+            </div>
+            <div className="MarketplaceDropzone-hint">{this.t('image_hint')}</div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  renderDigital() {
+    if (this.form.type !== 'digital') return null;
+    return (
+      <div className="MarketplaceProductModal-panel">
+        <h4>{this.t('section_digital_title')}</h4>
+        <p className="helpText">{this.t('section_digital_hint')}</p>
+
+        {this.digitalFile ? (
+          <div className="MarketplaceDropzone-file">
+            <div className="MarketplaceDropzone-file-icon">
+              <i className="fas fa-file-archive" />
+            </div>
+            <div className="MarketplaceDropzone-file-info">
+              <div className="name">{this.digitalFile.name}</div>
+              <div className="size">{this.formatSize(this.digitalFile.size)} · {this.t('ready_to_upload')}</div>
+            </div>
+            <button type="button" className="remove" onclick={() => (this.digitalFile = null)}>
+              <i className="fas fa-times" />
+            </button>
+          </div>
+        ) : this.form.file_path ? (
+          <div className="MarketplaceDropzone-file">
+            <div className="MarketplaceDropzone-file-icon">
+              <i className="fas fa-file-alt" />
+            </div>
+            <div className="MarketplaceDropzone-file-info">
+              <div className="name">{this.form.original_filename || this.form.file_path}</div>
+              <div className="size">{this.t('current_file')}</div>
+            </div>
+          </div>
+        ) : null}
+
+        <div
+          className={`MarketplaceDropzone ${this.dragOver === 'digital' ? 'dragover' : ''}`}
+          style={{ marginTop: 14 }}
+          ondragover={(e: DragEvent) => {
+            e.preventDefault();
+            this.dragOver = 'digital';
+          }}
+          ondragleave={() => (this.dragOver = null)}
+          ondrop={(e: DragEvent) => {
+            e.preventDefault();
+            this.dragOver = null;
+            const f = e.dataTransfer?.files?.[0];
+            if (f) this.digitalFile = f;
+          }}
+        >
+          <input
+            type="file"
+            onchange={(e: Event) => (this.digitalFile = (e.target as HTMLInputElement).files?.[0] ?? null)}
+          />
+          <i className="fas fa-file-upload MarketplaceDropzone-icon" />
+          <div className="MarketplaceDropzone-title">
+            {this.t('drop_or_click')} <strong>{this.t('choose_file')}</strong>
+          </div>
+          <div className="MarketplaceDropzone-hint">{this.t('digital_hint')}</div>
+        </div>
+
+        <div className="Form-group" style={{ marginTop: 18 }}>
+          <label>{this.t('download_limit')}</label>
+          <input
+            className="FormControl"
+            type="number"
+            min="0"
+            style={{ maxWidth: 180 }}
+            value={this.downloadLimit}
+            oninput={(e: InputEvent) => (this.downloadLimit = Number((e.target as HTMLInputElement).value))}
+          />
+          <small className="helpText">{this.t('download_limit_hint')}</small>
+        </div>
+
+        <div className="Form-group">
+          <label>{this.t('package_name')}</label>
+          <input
+            className="FormControl"
+            placeholder="vendor/nome-do-pacote"
+            value={this.form.package_name || ''}
+            oninput={(e: InputEvent) => (this.form.package_name = (e.target as HTMLInputElement).value)}
+          />
+          <small className="helpText">{this.t('package_name_hint')}</small>
+        </div>
+
+        <div className="Form-group">
+          <label>{this.t('billing_cycle')}</label>
+          <select
+            className="FormControl"
+            value={this.form.billing_cycle || 'one_time'}
+            onchange={(e: Event) => (this.form.billing_cycle = (e.target as HTMLSelectElement).value)}
+          >
+            <option value="one_time">{this.t('billing_one_time')}</option>
+            <option value="monthly">{this.t('billing_monthly')}</option>
+            <option value="yearly">{this.t('billing_yearly')}</option>
+          </select>
+          <small className="helpText">{this.t('billing_cycle_hint')}</small>
+        </div>
+
+        {this.form.billing_cycle && this.form.billing_cycle !== 'one_time' && (
+          <div className="MarketplaceAdmin-stripeSync">
+            {this.form.stripe_price_id ? (
+              <div className="MarketplaceAdmin-stripeSync-current">
+                <i className="fab fa-stripe-s" />
+                <div>
+                  <strong>{this.t('stripe_price_linked')}</strong>
+                  <code>{this.form.stripe_price_id}</code>
+                </div>
+                <small className="helpText">{this.t('stripe_price_auto_hint')}</small>
+              </div>
+            ) : (
+              <div className="MarketplaceAdmin-stripeSync-pending">
+                <i className="fas fa-magic" />
+                <div>
+                  <strong>{this.t('stripe_price_will_create')}</strong>
+                  <small className="helpText">{this.t('stripe_price_will_create_hint')}</small>
+                </div>
+              </div>
+            )}
+            <details className="MarketplaceAdmin-stripeSync-advanced">
+              <summary>{this.t('stripe_price_advanced')}</summary>
+              <div className="Form-group" style={{ marginTop: 8 }}>
+                <label>{this.t('stripe_price_id')}</label>
+                <input
+                  className="FormControl"
+                  placeholder="price_XXXXXXXXXXXXXX"
+                  value={this.form.stripe_price_id || ''}
+                  oninput={(e: InputEvent) => (this.form.stripe_price_id = (e.target as HTMLInputElement).value)}
+                />
+                <small className="helpText">{this.t('stripe_price_id_hint')}</small>
+              </div>
+            </details>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  renderVersion() {
+    const updatedAt = this.form.version_updated_at
+      ? new Date(this.form.version_updated_at).toLocaleString()
+      : null;
+    return (
+      <div className="MarketplaceProductModal-panel">
+        <h4>{this.t('section_version_title')}</h4>
+        <p className="helpText">{this.t('section_version_hint')}</p>
+
+        <div className="MarketplaceAdmin-row2">
+          <div className="Form-group">
+            <label>{this.t('version')}</label>
+            <input
+              className="FormControl"
+              placeholder="1.0.0"
+              value={this.form.version || ''}
+              oninput={(e: InputEvent) => (this.form.version = (e.target as HTMLInputElement).value)}
+            />
+            {updatedAt && <small className="helpText">{this.t('version_updated_at')}: {updatedAt}</small>}
+          </div>
+          <div className="Form-group">
+            <label>{this.t('download_limit')}</label>
+            <input
+              className="FormControl"
+              type="number"
+              min="0"
+              value={this.downloadLimit}
+              oninput={(e: InputEvent) => (this.downloadLimit = Number((e.target as HTMLInputElement).value))}
+            />
+            <small className="helpText">{this.t('download_limit_hint')}</small>
+          </div>
+        </div>
+
+        <div className="Form-group">
+          <label>{this.t('changelog')}</label>
+          <textarea
+            className="FormControl"
+            rows="6"
+            placeholder={this.t('changelog_placeholder') as string}
+            value={this.form.changelog || ''}
+            oninput={(e: InputEvent) => (this.form.changelog = (e.target as HTMLTextAreaElement).value)}
+          />
+          <small className="helpText">{this.t('changelog_hint')}</small>
+        </div>
+      </div>
+    );
+  }
+
+  renderFooter() {
+    return (
+      <div className="MarketplaceProductModal-footer" key="footer">
+        <div className="meta">
+          <i className="fas fa-info-circle" />
+          {this.form.type === 'digital'
+            ? this.t('footer_digital')
+            : this.t('footer_physical')}
+        </div>
+        <div className="actions">
+          <Button className="Button" onclick={() => this.hide()}>
+            {this.t('cancel') || 'Cancelar'}
+          </Button>
+          <Button className="Button Button--primary" loading={this.saving} onclick={() => this.save()}>
+            <i className="fas fa-check" /> {this.t('save')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  setImage(file: File) {
+    this.imageFile = file;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.imagePreview = reader.result as string;
+      m.redraw();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  formatSize(bytes: number) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  }
+
+  async save() {
+    if (this.saving) return;
+    this.saving = true;
+    try {
+      let id = this.attrs.product?.id;
+      const payload = {
+        ...this.form,
+        download_limit: this.downloadLimit,
+      };
+      if (id) {
+        await api('PATCH', `/marketplace/admin/products/${id}`, payload);
+      } else {
+        const r = await api('POST', '/marketplace/admin/products', payload);
+        id = r.data.id;
+      }
+
+      if (this.imageFile) {
+        const fd = new FormData();
+        fd.append('file', this.imageFile);
+        await fetch(app.forum.attribute('apiUrl') + `/marketplace/admin/products/${id}/image`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'X-CSRF-Token': app.session.csrfToken },
+          body: fd,
+        });
+      }
+
+      if (this.form.type === 'digital' && this.digitalFile) {
+        const fd = new FormData();
+        fd.append('file', this.digitalFile);
+        fd.append('download_limit', String(this.downloadLimit));
+        if (this.form.version) fd.append('version', String(this.form.version));
+        if (this.form.changelog) fd.append('changelog', String(this.form.changelog));
+        await fetch(app.forum.attribute('apiUrl') + `/marketplace/admin/products/${id}/file`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'X-CSRF-Token': app.session.csrfToken },
+          body: fd,
+        });
+      }
+
+      app.alerts.show({ type: 'success' }, app.translator.trans('ramon-marketplace.admin.products.saved'));
+      this.attrs.onSaved();
+      this.hide();
+    } catch (e: any) {
+      app.alerts.show({ type: 'error' }, e?.response?.error ?? 'error');
+    } finally {
+      this.saving = false;
+      m.redraw();
+    }
+  }
+}

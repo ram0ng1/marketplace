@@ -1,0 +1,381 @@
+// ==========================================================================
+// Packages page — minimalista
+// ==========================================================================
+
+.MarketplacePackages {
+  padding: 12px 0 64px;
+
+  &-header {
+    padding: 16px 0 4px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--mp-border);
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--mp-text);
+    }
+    p {
+      color: var(--mp-muted);
+      margin: 0;
+      font-size: 13px;
+    }
+  }
+
+  &-body {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+
+  &-section {
+    h2 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--mp-text);
+    }
+    > .helpText {
+      color: var(--mp-muted);
+      font-size: 13px;
+      margin: 0 0 16px;
+    }
+  }
+
+  &-empty {
+    padding: 48px 20px;
+    text-align: center;
+    color: var(--mp-muted);
+
+    i {
+      font-size: 36px;
+      display: block;
+      margin-bottom: 14px;
+      opacity: 0.4;
+    }
+    p { margin: 0 0 14px; font-size: 13px; }
+
+    .Button {
+      border-radius: var(--mp-radius-sm);
+      padding: 6px 14px;
+      font-size: 12px;
+    }
+  }
+
+  // ---------- Lista de pacotes disponíveis ----------
+  &-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--mp-border);
+
+      &:last-child { border-bottom: none; }
+    }
+
+    .info { min-width: 0; flex: 1; }
+
+    .name {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 3px;
+      flex-wrap: wrap;
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 13px;
+        color: var(--mp-text);
+        background: var(--mp-surface);
+        padding: 2px 8px;
+        border-radius: var(--mp-radius-xs);
+      }
+      .version {
+        background: var(--mp-info-soft);
+        color: var(--mp-info);
+        padding: 1px 7px;
+        border-radius: var(--mp-radius-xs);
+        font-size: 11px;
+        font-weight: 600;
+        font-family: ui-monospace, SFMono-Regular, monospace;
+      }
+    }
+
+    .meta {
+      display: flex;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--mp-muted);
+    }
+
+    .license {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 11px;
+
+      > i {
+        color: var(--mp-warning);
+        font-size: 10px;
+      }
+      > code {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 11px;
+        color: var(--mp-text);
+        background: var(--mp-surface);
+        padding: 2px 8px;
+        border-radius: var(--mp-radius-xs);
+        cursor: pointer;
+        transition: background var(--mp-t-fast);
+
+        &:hover { background: var(--mp-surface-alt); }
+      }
+      > small {
+        color: var(--mp-muted);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-weight: 600;
+      }
+    }
+
+    .Button--text {
+      color: var(--mp-muted-strong);
+      font-size: 12px;
+      font-weight: 500;
+
+      &:hover { color: var(--mp-text); }
+      i { margin-right: 4px; font-size: 11px; }
+    }
+  }
+
+  // ---------- Snippets de setup ----------
+  &-snippet {
+    margin-bottom: 18px;
+
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+
+      strong {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--mp-text);
+      }
+      .Button--text {
+        font-size: 11px;
+        color: var(--mp-muted-strong);
+        padding: 3px 8px !important;
+        height: auto;
+
+        &:hover { color: var(--mp-text); }
+        i { margin-right: 3px; font-size: 10px; }
+      }
+    }
+
+    pre {
+      background: var(--mp-surface);
+      border: 1px solid var(--mp-border);
+      border-radius: var(--mp-radius-sm);
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--mp-text);
+      margin: 0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    > small {
+      display: block;
+      margin-top: 6px;
+      color: var(--mp-muted);
+      font-size: 11px;
+    }
+
+    > .helpText {
+      color: var(--mp-muted);
+      font-size: 12px;
+      margin: 0 0 8px;
+    }
+
+    &-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+
+      @media (max-width: 700px) {
+        grid-template-columns: 1fr;
+      }
+
+      .sub {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--mp-muted);
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      pre { margin-bottom: 6px; }
+    }
+  }
+
+  // ---------- Novo token (destaque pós-criação) ----------
+  &-newToken {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: var(--mp-radius-sm);
+    margin-bottom: 16px;
+
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr auto;
+
+      code { grid-column: 1 / -1; order: 2; }
+    }
+
+    > div:first-child {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      strong { font-size: 13px; color: var(--mp-text); }
+      small { font-size: 11px; color: var(--mp-muted); }
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 12px;
+      background: #fff;
+      border: 1px solid var(--mp-border);
+      padding: 6px 10px;
+      border-radius: var(--mp-radius-xs);
+      color: var(--mp-text);
+      word-break: break-all;
+      max-width: 280px;
+    }
+
+    .Button {
+      border-radius: var(--mp-radius-sm);
+      padding: 6px 12px;
+      font-size: 11px;
+      height: auto;
+    }
+
+    &-close {
+      width: 28px;
+      height: 28px;
+      padding: 0 !important;
+      border-radius: 50%;
+      color: var(--mp-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+
+      &:hover { background: var(--mp-surface); color: var(--mp-text); }
+    }
+  }
+
+  &-createToken {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    align-items: center;
+
+    .FormControl {
+      flex: 1;
+      max-width: 280px;
+      height: 34px;
+      border-radius: var(--mp-radius-sm);
+      background: transparent;
+      border: 1px solid var(--mp-border);
+      font-size: 13px;
+      box-shadow: none;
+    }
+    .Button--primary {
+      border-radius: var(--mp-radius-sm) !important;
+      padding: 0 14px !important;
+      height: 34px;
+      font-size: 12px !important;
+      font-weight: 500 !important;
+
+      i { margin-right: 4px; font-size: 10px; }
+    }
+  }
+
+  // ---------- Tabela de tokens ----------
+  &-tokens {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    th {
+      text-align: left;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--mp-muted);
+      font-weight: 600;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--mp-border);
+    }
+
+    td {
+      padding: 10px;
+      border-bottom: 1px solid var(--mp-border-soft);
+      color: var(--mp-text-soft);
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 12px;
+        color: var(--mp-muted-strong);
+      }
+    }
+
+    tr:last-child td { border-bottom: none; }
+  }
+
+  &-revokeBtn {
+    color: var(--mp-danger) !important;
+    font-size: 12px !important;
+    padding: 3px 8px !important;
+    height: auto;
+
+    &:hover { background: var(--mp-danger-soft) !important; }
+    i { margin-right: 4px; font-size: 10px; }
+  }
+
+  &-revoked {
+    margin-top: 20px;
+
+    summary {
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--mp-muted);
+      padding: 8px 0;
+      user-select: none;
+
+      &:hover { color: var(--mp-text); }
+    }
+  }
+}

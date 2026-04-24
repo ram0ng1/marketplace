@@ -1,0 +1,54 @@
+// ==========================================================================
+// Avocado compatibility layer
+// Estes ajustes só renderizam com valor útil quando o tema Avocado está ativo
+// (porque dependem dos tokens --avocado-* e --home-* que ele define).
+// ==========================================================================
+
+// O Avocado injeta AvocadoExtensionPage-header em páginas de extensão.
+// Como o marketplace renderiza seu próprio header maior, omitimos o do Avocado
+// nas rotas do marketplace para não duplicar títulos.
+.MarketplacePage {
+  .AvocadoExtensionPage-header { display: none; }
+
+  // Alinhamento com o container do Avocado (AvocadoDiscussions / AvocadoHome-main)
+  > .container,
+  .container.MarketplaceShop,
+  .container.MarketplaceCart,
+  .container.MarketplaceCheckout,
+  .container.MarketplaceProduct,
+  .container.MarketplaceOrders,
+  .container.MarketplaceOrderDetail,
+  .container.MarketplaceDownloads {
+    max-width: var(--home-max-width, 1320px);
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+// Quando o Avocado está ativo, `DM Sans` já é aplicado no body.
+// Garantimos que elementos customizados do marketplace também herdem (sem !important).
+.MarketplaceShop,
+.MarketplaceProduct,
+.MarketplaceCart,
+.MarketplaceCheckout,
+.MarketplaceOrders,
+.MarketplaceOrderDetail,
+.MarketplaceDownloads,
+.MarketplaceCartDropdown {
+  font-family: inherit;
+
+  h1, h2, h3, h4, h5, h6 { font-family: inherit; }
+}
+
+// O botão "Dropdown-toggle" do CartDropdown no HeaderSecondary do Avocado:
+// garantir que o ícone apareça (o Avocado esconde ícones de toggles não-flat).
+.CartDropdown.HeaderDropdown .Dropdown-toggle.Button--flat .Button-icon {
+  display: inline-flex !important;
+}
+
+// Menu do dropdown do carrinho respeita o radius do Avocado
+.MarketplaceCartDropdown-menu.Dropdown-menu {
+  border-radius: var(--border-radius, 14px);
+  box-shadow: var(--home-shadow, 0 8px 30px rgba(0, 0, 0, 0.1));
+  border: 1px solid var(--home-border, var(--mp-border));
+}

@@ -1,0 +1,20 @@
+<?php
+
+namespace Ramon\Marketplace;
+
+use Flarum\Foundation\AbstractServiceProvider;
+use Ramon\Marketplace\Service\CartManager;
+use Ramon\Marketplace\Service\CurrencyFormatter;
+use Ramon\Marketplace\Service\PackageRegistry;
+use Ramon\Marketplace\Service\StripeCheckout;
+
+class MarketplaceServiceProvider extends AbstractServiceProvider
+{
+    public function register(): void
+    {
+        $this->container->singleton(CartManager::class);
+        $this->container->singleton(CurrencyFormatter::class);
+        $this->container->singleton(StripeCheckout::class);
+        $this->container->singleton(PackageRegistry::class);
+    }
+}

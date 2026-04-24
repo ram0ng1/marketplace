@@ -1,0 +1,41 @@
+{
+    "name": "ramon/marketplace",
+    "description": "Loja completa (física + digital) para Flarum v2 — catálogo, carrinho, checkout Stripe, downloads digitais, reviews e painel admin.",
+    "keywords": [
+        "flarum",
+        "marketplace",
+        "ecommerce",
+        "shop",
+        "stripe"
+    ],
+    "type": "flarum-extension",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Ramon Guilherme",
+            "email": "ramon@ramonguilherme.com.br",
+            "homepage": "https://ramonguilherme.com.br",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "flarum/core": "^2.0.0",
+        "stripe/stripe-php": "^13.0 || ^14.0 || ^15.0 || ^16.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Ramon\\Marketplace\\": "src/"
+        }
+    },
+    "extra": {
+        "flarum-extension": {
+            "title": "Marketplace",
+            "category": "feature",
+            "icon": {
+                "name": "fas fa-store",
+                "backgroundColor": "#5a9e5e",
+                "color": "#fff"
+            }
+        }
+    }
+}

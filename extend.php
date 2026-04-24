@@ -1,0 +1,153 @@
+<?php
+
+/*
+ * Marketplace — Flarum v2 extension
+ * Copyright (c) 2026 Ramon Guilherme
+ */
+
+namespace Ramon\Marketplace;
+
+use Flarum\Extend;
+use Ramon\Marketplace\Api\Controller as C;
+use Ramon\Marketplace\Api\Controller\Admin as A;
+
+return [
+    (new Extend\ServiceProvider())
+        ->register(MarketplaceServiceProvider::class),
+
+    (new Extend\Frontend('forum'))
+        ->js(__DIR__.'/js/dist/forum.js')
+        ->css(__DIR__.'/less/forum.less')
+        ->route('/shop', 'marketplace.shop')
+        ->route('/shop/category/{slug}', 'marketplace.shop.category')
+        ->route('/product/{id:[0-9]+}', 'marketplace.product')
+        ->route('/cart', 'marketplace.cart')
+        ->route('/checkout', 'marketplace.checkout')
+        ->route('/checkout/success/{id:[0-9]+}', 'marketplace.checkout.success')
+        ->route('/my/orders', 'marketplace.orders')
+        ->route('/my/orders/{id:[0-9]+}', 'marketplace.order.detail')
+        ->route('/my/downloads', 'marketplace.downloads')
+        ->route('/my/packages', 'marketplace.packages')
+        ->route('/my/subscriptions', 'marketplace.subscriptions'),
+
+    (new Extend\Frontend('admin'))
+        ->js(__DIR__.'/js/dist/admin.js')
+        ->css(__DIR__.'/less/admin.less'),
+
+    new Extend\Locales(__DIR__.'/locale'),
+
+    (new Extend\Csrf())
+        ->exemptRoute('marketplace.stripe.webhook')
+        ->exemptRoute('marketplace.composer.packages')
+        ->exemptRoute('marketplace.composer.download')
+        ->exemptRoute('marketplace.license.check'),
+
+    // ── Public / forum-side API ──────────────────────────────────────────
+    (new Extend\Routes('api'))
+        // Catalog (public)
+        ->get('/marketplace/products', 'marketplace.products.index', C\ListProductsController::class)
+        ->get('/marketplace/products/{id:[0-9]+}', 'marketplace.products.show', C\ShowProductController::class)
+        ->get('/marketplace/categories', 'marketplace.categories.index', C\ListCategoriesController::class)
+
+        // Cart (session or user scoped)
+        ->get('/marketplace/cart', 'marketplace.cart.show', C\ShowCartController::class)
+        ->post('/marketplace/cart/items', 'marketplace.cart.add', C\AddCartItemController::class)
+        ->patch('/marketplace/cart/items/{id:[0-9]+}', 'marketplace.cart.update', C\UpdateCartItemController::class)
+        ->delete('/marketplace/cart/items/{id:[0-9]+}', 'marketplace.cart.remove', C\RemoveCartItemController::class)
+        ->delete('/marketplace/cart', 'marketplace.cart.clear', C\ClearCartController::class)
+
+        // Checkout
+        ->post('/marketplace/checkout', 'marketplace.checkout.create', C\CreateCheckoutController::class)
+        ->get('/marketplace/checkout/{id:[0-9]+}', 'marketplace.checkout.status', C\OrderStatusController::class)
+
+        // Stripe webhook (CSRF isento)
+        ->post('/marketplace/stripe/webhook', 'marketplace.stripe.webhook', C\StripeWebhookController::class)
+
+        // User orders
+        ->get('/marketplace/my/orders', 'marketplace.my.orders', C\ListMyOrdersController::class)
+        ->get('/marketplace/my/orders/{id:[0-9]+}', 'marketplace.my.order', C\ShowOrderController::class)
+
+        // Digital downloads
+        ->get('/marketplace/my/downloads', 'marketplace.my.downloads', C\ListDownloadsController::class)
+        ->get('/marketplace/download/{orderItem:[0-9]+}', 'marketplace.download', C\DownloadDigitalController::class)
+
+        // Composer packages (HTTP Basic auth via token)
+        ->get('/marketplace/composer/packages.json', 'marketplace.composer.packages', C\ComposerPackagesController::class)
+        ->get('/marketplace/composer/download/{orderItem:[0-9]+}.zip', 'marketplace.composer.download', C\ComposerDownloadController::class)
+
+        // License runtime check (público — extensão do cliente bate aqui)
+        ->post('/marketplace/license/check', 'marketplace.license.check', C\CheckLicenseController::class)
+
+        // User's Composer tokens (session auth)
+        ->get('/marketplace/my/packages', 'marketplace.my.packages', C\ListMyPackagesController::class)
+        ->get('/marketplace/my/tokens', 'marketplace.tokens.index', C\ListTokensController::class)
+        ->post('/marketplace/my/tokens', 'marketplace.tokens.create', C\CreateTokenController::class)
+        ->delete('/marketplace/my/tokens/{id:[0-9]+}', 'marketplace.tokens.revoke', C\RevokeTokenController::class)
+
+        // User's subscriptions
+        ->get('/marketplace/my/subscriptions', 'marketplace.my.subscriptions', C\ListMySubscriptionsController::class)
+        ->delete('/marketplace/my/subscriptions/{id:[0-9]+}', 'marketplace.my.subscriptions.cancel', C\CancelMySubscriptionController::class)
+
+        // Reviews
+        ->get('/marketplace/products/{id:[0-9]+}/reviews', 'marketplace.reviews.index', C\ListReviewsController::class)
+        ->post('/marketplace/products/{id:[0-9]+}/reviews', 'marketplace.reviews.create', C\CreateReviewController::class)
+        ->delete('/marketplace/reviews/{id:[0-9]+}', 'marketplace.reviews.delete', C\DeleteReviewController::class)
+
+        // ── Admin API ────────────────────────────────────────────────────
+        ->get('/marketplace/admin/stats', 'marketplace.admin.stats', A\DashboardStatsController::class)
+        ->get('/marketplace/admin/activity', 'marketplace.admin.activity', A\ActivityFeedController::class)
+
+        ->get('/marketplace/admin/products', 'marketplace.admin.products.index', A\ListProductsAdminController::class)
+        ->post('/marketplace/admin/products', 'marketplace.admin.products.create', A\CreateProductController::class)
+        ->patch('/marketplace/admin/products/{id:[0-9]+}', 'marketplace.admin.products.update', A\UpdateProductController::class)
+        ->delete('/marketplace/admin/products/{id:[0-9]+}', 'marketplace.admin.products.delete', A\DeleteProductController::class)
+        ->post('/marketplace/admin/products/{id:[0-9]+}/image', 'marketplace.admin.products.image', A\UploadProductImageController::class)
+        ->post('/marketplace/admin/products/{id:[0-9]+}/file', 'marketplace.admin.products.file', A\UploadDigitalFileController::class)
+
+        ->get('/marketplace/admin/categories', 'marketplace.admin.categories.index', A\ListCategoriesAdminController::class)
+        ->post('/marketplace/admin/categories', 'marketplace.admin.categories.create', A\CreateCategoryController::class)
+        ->patch('/marketplace/admin/categories/{id:[0-9]+}', 'marketplace.admin.categories.update', A\UpdateCategoryController::class)
+        ->delete('/marketplace/admin/categories/{id:[0-9]+}', 'marketplace.admin.categories.delete', A\DeleteCategoryController::class)
+
+        ->get('/marketplace/admin/orders', 'marketplace.admin.orders.index', A\ListOrdersAdminController::class)
+        ->get('/marketplace/admin/orders/{id:[0-9]+}', 'marketplace.admin.orders.show', A\ShowOrderAdminController::class)
+        ->patch('/marketplace/admin/orders/{id:[0-9]+}', 'marketplace.admin.orders.update', A\UpdateOrderStatusController::class)
+        ->patch('/marketplace/admin/order-items/{id:[0-9]+}/download', 'marketplace.admin.order-items.download', A\AdjustDownloadController::class)
+
+        ->get('/marketplace/admin/subscriptions', 'marketplace.admin.subscriptions.index', A\ListSubscriptionsController::class)
+        ->delete('/marketplace/admin/subscriptions/{id:[0-9]+}', 'marketplace.admin.subscriptions.cancel', A\CancelSubscriptionController::class)
+        ->get('/marketplace/admin/products/{id:[0-9]+}/access', 'marketplace.admin.products.access', A\ProductAccessController::class)
+
+        ->get('/marketplace/admin/packages', 'marketplace.admin.packages.index', A\ListPackagesAdminController::class)
+
+        ->get('/marketplace/admin/customers', 'marketplace.admin.customers.index', A\ListCustomersController::class),
+
+    (new Extend\Settings())
+        ->default('marketplace.store_name',                'Marketplace')
+        ->default('marketplace.currency',                  'BRL')
+        ->default('marketplace.currency_symbol',           'R$')
+        ->default('marketplace.currency_position',         'before')
+        ->default('marketplace.decimal_separator',         ',')
+        ->default('marketplace.thousand_separator',        '.')
+        ->default('marketplace.free_shipping_over',        '500.00')
+        ->default('marketplace.default_shipping_cost',     '0.00')
+        ->default('marketplace.stripe_enabled',            '0')
+        ->default('marketplace.stripe_mode',               'test')
+        ->default('marketplace.stripe_publishable_key',    '')
+        ->default('marketplace.stripe_secret_key',         '')
+        ->default('marketplace.stripe_webhook_secret',     '')
+        ->default('marketplace.allow_reviews',             '1')
+        ->default('marketplace.require_purchase_to_review','1')
+        ->default('marketplace.physical_enabled',          '1')
+        ->serializeToForum('marketplace_store_name',             'marketplace.store_name')
+        ->serializeToForum('marketplace_physical_enabled',       'marketplace.physical_enabled', fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_currency',               'marketplace.currency')
+        ->serializeToForum('marketplace_currency_symbol',        'marketplace.currency_symbol')
+        ->serializeToForum('marketplace_currency_position',      'marketplace.currency_position')
+        ->serializeToForum('marketplace_decimal_separator',      'marketplace.decimal_separator')
+        ->serializeToForum('marketplace_thousand_separator',     'marketplace.thousand_separator')
+        ->serializeToForum('marketplace_free_shipping_over',     'marketplace.free_shipping_over')
+        ->serializeToForum('marketplace_stripe_enabled',         'marketplace.stripe_enabled', fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_stripe_publishable_key', 'marketplace.stripe_publishable_key')
+        ->serializeToForum('marketplace_allow_reviews',          'marketplace.allow_reviews', fn ($v) => (bool) $v),
+];

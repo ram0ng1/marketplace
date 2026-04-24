@@ -1,0 +1,88 @@
+<?php
+
+namespace Ramon\Marketplace;
+
+use Flarum\Database\AbstractModel;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+/**
+ * @property int $id
+ * @property int $category_id
+ * @property string $name
+ * @property string $slug
+ * @property float $price
+ * @property float $shipping_cost
+ * @property int $stock
+ * @property string $type
+ * @property ?string $image
+ * @property ?string $description
+ * @property ?string $features
+ * @property bool $active
+ * @property int $views
+ */
+class Product extends AbstractModel
+{
+    protected $table = 'marketplace_products';
+
+    protected $fillable = [
+        'category_id', 'name', 'slug', 'price', 'shipping_cost', 'stock',
+        'type', 'image', 'description', 'features', 'active', 'is_open_source',
+        'package_name', 'billing_cycle', 'stripe_price_id', 'stripe_product_id',
+    ];
+
+    protected $casts = [
+        'price'          => 'decimal:2',
+        'shipping_cost'  => 'decimal:2',
+        'stock'          => 'int',
+        'active'         => 'bool',
+        'is_open_source' => 'bool',
+        'views'          => 'int',
+    ];
+
+    public function isFree(): bool
+    {
+        return (bool) $this->is_open_source || (float) $this->price <= 0;
+    }
+
+    public function isSubscription(): bool
+    {
+        return in_array($this->billing_cycle, ['monthly', 'yearly'], true);
+    }
+
+    public function subscriptions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Subscription::class, 'product_id');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    public function digital(): HasOne
+    {
+        return $this->hasOne(DigitalProduct::class, 'product_id');
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class, 'product_id');
+    }
+
+    public function isPhysical(): bool
+    {
+        return $this->type === 'physical';
+    }
+
+    public function isDigital(): bool
+    {
+        return $this->type === 'digital';
+    }
+
+    public function averageRating(): float
+    {
+        return (float) $this->reviews()->where('approved', true)->avg('rating');
+    }
+}

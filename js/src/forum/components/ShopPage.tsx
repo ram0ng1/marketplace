@@ -1,0 +1,328 @@
+import app from 'flarum/forum/app';
+import Page from 'flarum/common/components/Page';
+import Button from 'flarum/common/components/Button';
+import { api } from '../../common/utils/api';
+import { formatMoney } from '../../common/utils/currency';
+import { cartStore } from '../../common/utils/cartStore';
+import type Mithril from 'mithril';
+
+type Product = {
+  id: number;
+  name: string;
+  slug: string;
+  price: number;
+  shipping_cost: number;
+  stock: number;
+  type: 'physical' | 'digital';
+  image: string | null;
+  description: string | null;
+  category: { id: number; name: string; slug: string; type: string } | null;
+  rating: number;
+  reviews_count?: number;
+  is_open_source?: boolean;
+  billing_cycle?: 'one_time' | 'monthly' | 'yearly';
+};
+
+type Category = { id: number; name: string; slug: string; type: string; products_count?: number };
+
+export default class ShopPage extends Page {
+  products: Product[] = [];
+  categories: Category[] = [];
+  loading = true;
+  search = '';
+  selectedCategory: number | null = null;
+  selectedType: 'all' | 'physical' | 'digital' = 'all';
+  sort: 'newest' | 'price_asc' | 'price_desc' | 'name' = 'newest';
+  searchTimer: any = null;
+
+  oninit(vnode: Mithril.Vnode) {
+    super.oninit(vnode);
+    this.bodyClass = 'MarketplacePage MarketplaceShopPage';
+    const slug = m.route.param('slug');
+    if (slug) this.selectedCategoryBySlug(slug);
+    this.loadCategories();
+    this.fetch();
+  }
+
+  async selectedCategoryBySlug(slug: string) {
+    await this.loadCategories();
+    const c = this.categories.find((x) => x.slug === slug);
+    if (c) this.selectedCategory = c.id;
+    await this.fetch();
+  }
+
+  async loadCategories() {
+    const r = await api('GET', '/marketplace/categories');
+    this.categories = r.data ?? [];
+    m.redraw();
+  }
+
+  async fetch() {
+    this.loading = true;
+    m.redraw();
+    const params = new URLSearchParams();
+    if (this.search) params.set('search', this.search);
+    if (this.selectedCategory) params.set('category', String(this.selectedCategory));
+    if (this.selectedType !== 'all') params.set('type', this.selectedType);
+    params.set('sort', this.sort);
+    const r = await api('GET', '/marketplace/products?' + params.toString());
+    this.products = r.data ?? [];
+    this.loading = false;
+    m.redraw();
+  }
+
+  debouncedSearch() {
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.fetch(), 300);
+  }
+
+  view() {
+    const t = (k: string, vars?: any) => app.translator.trans('ramon-marketplace.forum.shop.' + k, vars);
+    const physicalCount = this.products.filter((p) => p.type === 'physical').length;
+    const digitalCount = this.products.filter((p) => p.type === 'digital').length;
+
+    return (
+      <div className="container MarketplaceShop">
+        <header className="MarketplaceShop-header">
+          <div className="MarketplaceShop-heroText">
+            <h1>{t('title')}</h1>
+            <p>{t('subtitle')}</p>
+          </div>
+          <div className="MarketplaceShop-heroMeta">
+            <span className="MarketplaceShop-heroMeta-stat">
+              <strong>{this.products.length}</strong> {t('stat_products')}
+            </span>
+            <span className="MarketplaceShop-heroMeta-stat">
+              <strong>{this.categories.length}</strong> {t('stat_categories')}
+            </span>
+          </div>
+        </header>
+
+        <div className="MarketplaceShop-toolbar">
+          <div className="MarketplaceShop-search">
+            <i className="fas fa-search" />
+            <input
+              className="FormControl"
+              type="search"
+              placeholder={t('search_placeholder') as string}
+              value={this.search}
+              oninput={(e: InputEvent) => {
+                this.search = (e.target as HTMLInputElement).value;
+                this.debouncedSearch();
+              }}
+            />
+          </div>
+          <div className="MarketplaceShop-select">
+            <select
+              className="FormControl"
+              value={this.sort}
+              onchange={(e: Event) => {
+                this.sort = (e.target as HTMLSelectElement).value as any;
+                this.fetch();
+              }}
+            >
+              <option value="newest">{t('sort.newest')}</option>
+              <option value="price_asc">{t('sort.price_asc')}</option>
+              <option value="price_desc">{t('sort.price_desc')}</option>
+              <option value="name">{t('sort.name')}</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="MarketplaceShop-types">
+          {[
+            { k: 'all', label: t('all_types'), icon: 'fa-th' },
+            ...(app.forum.attribute('marketplace_physical_enabled') !== false
+              ? [{ k: 'physical', label: t('physical'), icon: 'fa-box' }]
+              : []),
+            { k: 'digital', label: t('digital'), icon: 'fa-cloud-download-alt' },
+          ].map((t) => (
+            <button
+              key={t.k}
+              type="button"
+              className={`MarketplaceChip ${this.selectedType === t.k ? 'active' : ''}`}
+              onclick={() => {
+                this.selectedType = t.k as any;
+                this.fetch();
+              }}
+            >
+              <i className={`fas ${t.icon}`} />
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="MarketplaceShop-body">
+          <aside className="MarketplaceShop-sidebar">
+            <h4>{t('categories')}</h4>
+            <ul className="MarketplaceShop-catList">
+              <li>
+                <a
+                  className={!this.selectedCategory ? 'active' : ''}
+                  onclick={() => {
+                    this.selectedCategory = null;
+                    this.fetch();
+                  }}
+                >
+                  <span>{t('all')}</span>
+                </a>
+              </li>
+              {this.categories.map((c) => (
+                <li key={c.id}>
+                  <a
+                    className={this.selectedCategory === c.id ? 'active' : ''}
+                    onclick={() => {
+                      this.selectedCategory = c.id;
+                      this.fetch();
+                    }}
+                  >
+                    <span>{c.name}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </aside>
+
+          <section className="MarketplaceShop-grid">
+            {this.loading ? (
+              this.renderSkeletons()
+            ) : this.products.length === 0 ? (
+              <div className="MarketplaceShop-empty">
+                <i className="fas fa-box-open" />
+                <p>{t('no_products')}</p>
+              </div>
+            ) : (
+              this.products.map((p) => this.renderCard(p))
+            )}
+          </section>
+        </div>
+      </div>
+    );
+  }
+
+  renderSkeletons() {
+    return [...Array(8)].map((_, i) => (
+      <div className="MarketplaceSkeleton" key={i}>
+        <div className="MarketplaceSkeleton-media" />
+        <div className="MarketplaceSkeleton-body">
+          <div className="MarketplaceSkeleton-line MarketplaceSkeleton-line--sm" />
+          <div className="MarketplaceSkeleton-line MarketplaceSkeleton-line--lg" />
+          <div className="MarketplaceSkeleton-line" />
+        </div>
+      </div>
+    ));
+  }
+
+  renderCard(p: Product) {
+    const t = (k: string) => app.translator.trans('ramon-marketplace.forum.shop.' + k);
+    const outOfStock = p.type === 'physical' && p.stock <= 0;
+
+    return (
+      <article className="MarketplaceProductCard" key={p.id}>
+        <a
+          className="MarketplaceProductCard-media"
+          href={app.route('marketplace.product', { id: p.id })}
+          config={m.route.link}
+        >
+          {p.image ? (
+            <img src={`/assets/marketplace/${p.image}`} alt={p.name} loading="lazy" />
+          ) : (
+            <div className="MarketplaceProductCard-placeholder">
+              <i className={`fas ${p.type === 'digital' ? 'fa-cloud-download-alt' : 'fa-box'}`} />
+            </div>
+          )}
+          <div className="MarketplaceProductCard-badges">
+            {p.type === 'digital' ? (
+              <span className="MarketplaceProductCard-badge MarketplaceProductCard-badge--digital">
+                <i className="fas fa-bolt" /> {t('digital')}
+              </span>
+            ) : (
+              <span className="MarketplaceProductCard-badge MarketplaceProductCard-badge--physical">
+                <i className="fas fa-truck" /> {t('physical')}
+              </span>
+            )}
+            {p.is_open_source && (
+              <span className="MarketplaceProductCard-badge MarketplaceProductCard-badge--oss">
+                <i className="fas fa-code" /> {t('open_source')}
+              </span>
+            )}
+            {(p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly') && (
+              <span className="MarketplaceProductCard-badge MarketplaceProductCard-badge--sub">
+                <i className="fas fa-sync-alt" /> {t('billing_' + p.billing_cycle)}
+              </span>
+            )}
+            {outOfStock && (
+              <span className="MarketplaceProductCard-badge MarketplaceProductCard-badge--out">
+                {t('out_of_stock')}
+              </span>
+            )}
+          </div>
+          {!outOfStock && (
+            <div className="MarketplaceProductCard-quickAdd">
+              <Button
+                className="Button Button--primary"
+                icon="fas fa-cart-plus"
+                title={t('add') as string}
+                onclick={async (e: Event) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  await cartStore.add(p.id, 1);
+                  app.alerts.show({ type: 'success' }, t('added_to_cart'));
+                }}
+              />
+            </div>
+          )}
+        </a>
+        <div className="MarketplaceProductCard-body">
+          {p.category && <div className="MarketplaceProductCard-category">{p.category.name}</div>}
+          <h3 className="MarketplaceProductCard-title">
+            <a href={app.route('marketplace.product', { id: p.id })} config={m.route.link}>
+              {p.name}
+            </a>
+          </h3>
+          {p.rating > 0 && (
+            <div className="MarketplaceProductCard-meta">
+              {this.renderStars(p.rating)}
+              {p.reviews_count ? <span>({p.reviews_count})</span> : null}
+            </div>
+          )}
+          <div className="MarketplaceProductCard-footer">
+            {!p.is_open_source && (
+              <span className="MarketplaceProductCard-price">
+                {formatMoney(p.price)}
+                {(p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly') && (
+                  <small className="MarketplaceProductCard-priceCycle">
+                    /{p.billing_cycle === 'yearly' ? t('per_year_short') : t('per_month_short')}
+                  </small>
+                )}
+              </span>
+            )}
+            <Button
+              className="Button Button--primary MarketplaceProductCard-addBtn"
+              icon="fas fa-cart-plus"
+              disabled={outOfStock}
+              onclick={async (e: Event) => {
+                e.preventDefault();
+                e.stopPropagation();
+                await cartStore.add(p.id, 1);
+                app.alerts.show({ type: 'success' }, t('added_to_cart'));
+              }}
+            >
+              {outOfStock ? t('out_of_stock') : t('add')}
+            </Button>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  renderStars(rating: number) {
+    return (
+      <span className="MarketplaceStars">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <i className={`fas fa-star ${rating >= n - 0.25 ? 'active' : ''}`} key={n} />
+        ))}
+      </span>
+    );
+  }
+}

@@ -1,0 +1,53 @@
+<?php
+
+namespace Ramon\Marketplace\Api\Controller\Admin;
+
+use Laminas\Diactoros\Response\JsonResponse;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Ramon\Marketplace\Product;
+
+class ListProductsAdminController extends AbstractAdminController
+{
+    protected function process(ServerRequestInterface $request): ResponseInterface
+    {
+        $q = $request->getQueryParams();
+        $query = Product::with('category', 'digital');
+
+        if (!empty($q['search'])) {
+            $query->where('name', 'like', '%' . $q['search'] . '%');
+        }
+        if (isset($q['type']) && in_array($q['type'], ['physical', 'digital'], true)) {
+            $query->where('type', $q['type']);
+        }
+
+        $rows = $query->orderByDesc('created_at')->limit(500)->get()->map(fn(Product $p) => [
+            'id'            => $p->id,
+            'name'          => $p->name,
+            'slug'          => $p->slug,
+            'price'         => (float) $p->price,
+            'shipping_cost' => (float) $p->shipping_cost,
+            'stock'         => $p->stock,
+            'type'          => $p->type,
+            'image'         => $p->image,
+            'active'        => $p->active,
+            'description'   => $p->description,
+            'features'      => $p->features,
+            'category_id'    => $p->category_id,
+            'category_name'  => $p->category?->name,
+            'is_open_source'  => (bool) $p->is_open_source,
+            'package_name'    => $p->package_name,
+            'billing_cycle'   => $p->billing_cycle,
+            'stripe_price_id' => $p->stripe_price_id,
+            'has_file'        => (bool) $p->digital,
+            'file_path'      => $p->digital?->file_path,
+            'original_filename' => $p->digital?->original_filename,
+            'download_limit' => $p->digital?->download_limit ?? 0,
+            'version'        => $p->digital?->version,
+            'changelog'      => $p->digital?->changelog,
+            'version_updated_at' => $p->digital?->version_updated_at?->toIso8601String(),
+        ]);
+
+        return new JsonResponse(['data' => $rows]);
+    }
+}

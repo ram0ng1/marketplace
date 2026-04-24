@@ -1,0 +1,102 @@
+// ==========================================================================
+// Badges — estilo Avocado (pills 999px, fontes 12px/700, cores tênues)
+// ==========================================================================
+
+.MarketplaceBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--mp-radius-full);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  background: var(--mp-surface);
+  color: var(--mp-muted-strong);
+  border: none;
+  line-height: 1.4;
+  white-space: nowrap;
+
+  i { font-size: 10px; }
+}
+
+.MarketplaceBadge--pending,
+.MarketplaceBadge--processing { background: rgba(245, 158, 11, 0.12);  color: #b57a0a; }
+.MarketplaceBadge--paid,
+.MarketplaceBadge--delivered  { background: rgba(34, 197, 94, 0.12);   color: #15803d; }
+.MarketplaceBadge--shipped    { background: rgba(63, 136, 246, 0.12);  color: #1d4ed8; }
+.MarketplaceBadge--cancelled,
+.MarketplaceBadge--refunded,
+.MarketplaceBadge--failed     { background: rgba(239, 68, 68, 0.12);   color: #b91c1c; }
+.MarketplaceBadge--disabled   { background: var(--mp-surface);         color: var(--mp-muted); }
+
+.MarketplaceBadge--digital {
+  background: rgba(110, 65, 226, 0.12);
+  color: #6e41e2;
+}
+.MarketplaceBadge--physical {
+  background: rgba(217, 115, 64, 0.12);
+  color: #d97340;
+}
+
+[data-theme^=dark] {
+  .MarketplaceBadge--pending,
+  .MarketplaceBadge--processing { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+  .MarketplaceBadge--paid,
+  .MarketplaceBadge--delivered  { background: rgba(34, 197, 94, 0.18);  color: #86efac; }
+  .MarketplaceBadge--shipped    { background: rgba(63, 136, 246, 0.18); color: #93c5fd; }
+  .MarketplaceBadge--cancelled,
+  .MarketplaceBadge--refunded,
+  .MarketplaceBadge--failed     { background: rgba(239, 68, 68, 0.2);   color: #fca5a5; }
+  .MarketplaceBadge--digital    { color: #b49bff; }
+  .MarketplaceBadge--physical   { color: #f5b679; }
+}
+
+.MarketplaceStars {
+  color: #f59e0b;
+  display: inline-flex;
+  gap: 2px;
+  font-size: 13px;
+
+  i { opacity: 0.25; }
+  i.active { opacity: 1; }
+}
+
+// Chip genérico — usa padrão Avocado pill
+.MarketplaceChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--mp-radius-full);
+  border: none;
+  background: var(--mp-surface);
+  color: var(--mp-text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--mp-t-fast), color var(--mp-t-fast);
+  white-space: nowrap;
+
+  &:hover {
+    background: color-mix(in srgb, var(--mp-surface) 60%, #d0d0d8);
+    color: var(--mp-accent);
+    text-decoration: none;
+  }
+
+  &.active {
+    background: color-mix(in srgb, var(--mp-accent) 10%, transparent);
+    color: var(--mp-accent);
+  }
+
+  &-count {
+    background: rgba(0, 0, 0, 0.08);
+    color: inherit;
+    padding: 1px 7px;
+    border-radius: var(--mp-radius-full);
+    font-size: 10px;
+    font-weight: 800;
+  }
+}

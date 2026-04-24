@@ -1,0 +1,128 @@
+.MarketplaceSubscriptions {
+  padding: 12px 0 64px;
+
+  &-header {
+    padding: 16px 0 4px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--mp-border);
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--mp-text);
+    }
+    p { color: var(--mp-muted); margin: 0; font-size: 13px; }
+  }
+
+  &-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 56px 24px;
+    background: transparent;
+    border: 1px dashed var(--mp-border);
+    border-radius: var(--mp-radius);
+    min-height: 240px;
+
+    i {
+      font-size: 26px;
+      color: var(--mp-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: var(--mp-surface);
+      margin-bottom: 14px;
+    }
+    p { color: var(--mp-muted-strong); margin: 0 0 18px; font-size: 14px; }
+
+    .Button--primary {
+      border-radius: var(--mp-radius-sm);
+      height: 36px;
+      padding: 0 16px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+  }
+
+  &-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  &-item {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--mp-border);
+
+    &:last-child { border-bottom: none; }
+
+    .main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .info {
+      min-width: 0;
+      flex: 1;
+
+      .title {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+
+        strong {
+          color: var(--mp-text);
+          font-weight: 600;
+          font-size: 14px;
+        }
+        code {
+          font-family: ui-monospace, SFMono-Regular, monospace;
+          font-size: 11px;
+          color: var(--mp-muted);
+          background: var(--mp-surface);
+          padding: 1px 8px;
+          border-radius: var(--mp-radius-xs);
+        }
+      }
+      .meta {
+        font-size: 12px;
+        color: var(--mp-muted);
+      }
+    }
+
+    .status {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+
+      small { color: var(--mp-muted); font-size: 11px; }
+    }
+
+    .actions {
+      margin-top: 10px;
+
+      .Button--text {
+        font-size: 12px;
+        color: var(--mp-muted-strong);
+        padding: 4px 0 !important;
+
+        &:hover { color: var(--mp-danger); background: transparent !important; }
+      }
+    }
+  }
+}

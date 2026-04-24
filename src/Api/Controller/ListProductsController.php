@@ -1,0 +1,77 @@
+<?php
+
+namespace Ramon\Marketplace\Api\Controller;
+
+use Flarum\Settings\SettingsRepositoryInterface;
+use Laminas\Diactoros\Response\JsonResponse;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use Ramon\Marketplace\Product;
+
+class ListProductsController implements RequestHandlerInterface
+{
+    public function __construct(protected SettingsRepositoryInterface $settings) {}
+
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        $q = $request->getQueryParams();
+        $query = Product::with('category')->where('active', true);
+
+        // Esconde produtos físicos da loja pública quando a feature está off
+        if (! (bool) $this->settings->get('marketplace.physical_enabled', '1')) {
+            $query->where('type', 'digital');
+        }
+
+        if (!empty($q['search'])) {
+            $query->where('name', 'like', '%' . $q['search'] . '%');
+        }
+        if (!empty($q['category'])) {
+            $query->where('category_id', (int) $q['category']);
+        }
+        if (!empty($q['type']) && in_array($q['type'], ['physical', 'digital'], true)) {
+            $query->where('type', $q['type']);
+        }
+
+        $sort = $q['sort'] ?? 'newest';
+        match ($sort) {
+            'price_asc'  => $query->orderBy('price', 'asc'),
+            'price_desc' => $query->orderBy('price', 'desc'),
+            'name'       => $query->orderBy('name', 'asc'),
+            default      => $query->orderBy('created_at', 'desc'),
+        };
+
+        $limit  = min(100, max(1, (int) ($q['limit']  ?? 24)));
+        $offset = max(0, (int) ($q['offset'] ?? 0));
+        $total  = (clone $query)->count();
+
+        $items = $query->offset($offset)->limit($limit)->get()->map(fn(Product $p) => [
+            'id'            => $p->id,
+            'name'          => $p->name,
+            'slug'          => $p->slug,
+            'price'         => (float) $p->price,
+            'shipping_cost' => (float) $p->shipping_cost,
+            'stock'         => $p->stock,
+            'type'          => $p->type,
+            'image'         => $p->image,
+            'description'   => $p->description,
+            'category'      => $p->category ? [
+                'id'   => $p->category->id,
+                'name' => $p->category->name,
+                'slug' => $p->category->slug,
+                'type' => $p->category->type,
+            ] : null,
+            'rating'         => round($p->averageRating(), 2),
+            'reviews_count'  => $p->reviews()->count(),
+            'is_open_source' => (bool) $p->is_open_source,
+            'billing_cycle'  => $p->billing_cycle ?? 'one_time',
+        ]);
+
+        return new JsonResponse([
+            'data'  => $items,
+            'total' => $total,
+            'limit' => $limit,
+            'offset'=> $offset,
+        ]);
+    }
+}

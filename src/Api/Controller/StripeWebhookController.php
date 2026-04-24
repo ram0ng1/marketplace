@@ -1,0 +1,253 @@
+<?php
+
+namespace Ramon\Marketplace\Api\Controller;
+
+use Carbon\Carbon;
+use Laminas\Diactoros\Response\JsonResponse;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\Order;
+use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\StripeCheckout;
+use Ramon\Marketplace\Subscription;
+
+class StripeWebhookController implements RequestHandlerInterface
+{
+    public function __construct(
+        protected StripeCheckout $stripe,
+        protected LoggerInterface $logger,
+    ) {}
+
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        $payload = (string) $request->getBody();
+        $sigHeader = $request->getHeaderLine('Stripe-Signature');
+
+        try {
+            $event = $this->stripe->constructEvent($payload, $sigHeader);
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] stripe webhook invalid signature: '.$e->getMessage());
+            return new JsonResponse(['error' => 'invalid_signature'], 400);
+        }
+
+        $type = $event->type;
+
+        try {
+            switch ($type) {
+                case 'checkout.session.completed':
+                case 'checkout.session.async_payment_succeeded':
+                    $this->handleSessionCompleted($event);
+                    break;
+
+                case 'checkout.session.expired':
+                case 'checkout.session.async_payment_failed':
+                    $this->handleSessionFailed($event);
+                    break;
+
+                case 'customer.subscription.created':
+                case 'customer.subscription.updated':
+                    $this->syncSubscription($event);
+                    break;
+
+                case 'customer.subscription.deleted':
+                    $this->handleSubscriptionDeleted($event);
+                    break;
+
+                case 'invoice.paid':
+                case 'invoice.payment_succeeded':
+                    $this->handleInvoicePaid($event);
+                    break;
+
+                case 'invoice.payment_failed':
+                    $this->handleInvoiceFailed($event);
+                    break;
+            }
+        } catch (\Throwable $e) {
+            $this->logger->error('[marketplace] stripe webhook handler failed: '.$e->getMessage(), [
+                'event_type' => $type,
+                'event_id'   => $event->id,
+            ]);
+        }
+
+        return new JsonResponse(['received' => true]);
+    }
+
+    protected function handleSessionCompleted($event): void
+    {
+        $session = $event->data->object;
+        $ref = $session->client_reference_id ?? null;
+        $sessionId = $session->id ?? null;
+
+        $order = Order::when($ref, fn ($q) => $q->where('reference', $ref))
+            ->orWhere('stripe_session_id', $sessionId)
+            ->first();
+        if (! $order || $order->last_webhook_event_id === $event->id) return;
+
+        $mode = $session->mode ?? 'payment';
+        if ($mode === 'subscription') {
+            // Pagamento da 1ª parcela já foi feito. Cria/atualiza o registro
+            // de Subscription local e marca o pedido como pago.
+            $stripeSubId = $session->subscription ?? null;
+            $customerId  = $session->customer ?? null;
+            if ($stripeSubId) {
+                $this->upsertSubscriptionFromStripe($stripeSubId, $order);
+            }
+            $order->payment_method = 'stripe_subscription';
+            $order->payment_status = 'paid';
+            $order->status = 'Delivered';
+            $order->paid_at = Carbon::now();
+            $order->last_webhook_event_id = $event->id;
+            $order->save();
+            return;
+        }
+
+        // One-time
+        $order->payment_status = 'paid';
+        $order->status = $order->items()->where('product_type', 'physical')->exists() ? 'Processing' : 'Delivered';
+        $order->paid_at = Carbon::now();
+        $order->stripe_payment_intent = $session->payment_intent ?? null;
+        $order->last_webhook_event_id = $event->id;
+        $order->save();
+    }
+
+    protected function handleSessionFailed($event): void
+    {
+        $session = $event->data->object;
+        $order = Order::where('stripe_session_id', $session->id ?? '')->first();
+        if (! $order || $order->last_webhook_event_id === $event->id) return;
+
+        $order->payment_status = 'failed';
+        $order->status = 'Cancelled';
+        $order->cancelled_at = Carbon::now();
+        $order->last_webhook_event_id = $event->id;
+        $order->save();
+    }
+
+    /**
+     * Sincroniza a Subscription local a partir do objeto Stripe. Funciona
+     * tanto para created quanto para updated (idempotente por stripe_sub_id).
+     */
+    protected function syncSubscription($event): void
+    {
+        $sub = $event->data->object;
+        $this->upsertSubscriptionFromObject($sub);
+    }
+
+    protected function handleSubscriptionDeleted($event): void
+    {
+        $sub = $event->data->object;
+        $local = Subscription::where('stripe_subscription_id', $sub->id ?? '')->first();
+        if (! $local) return;
+        $local->status = 'cancelled';
+        $local->ended_at = Carbon::now();
+        $local->save();
+    }
+
+    protected function handleInvoicePaid($event): void
+    {
+        $invoice = $event->data->object;
+        $stripeSubId = $invoice->subscription ?? null;
+        if (! $stripeSubId) return;
+        // Refetch subscription para pegar current_period_end atualizado
+        try {
+            $this->upsertSubscriptionFromStripe($stripeSubId);
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] invoice.paid sync failed: '.$e->getMessage());
+        }
+    }
+
+    protected function handleInvoiceFailed($event): void
+    {
+        $invoice = $event->data->object;
+        $stripeSubId = $invoice->subscription ?? null;
+        if (! $stripeSubId) return;
+
+        $local = Subscription::where('stripe_subscription_id', $stripeSubId)->first();
+        if (! $local) return;
+        $local->status = 'past_due';
+        $local->last_error = $invoice->billing_reason ?? 'payment_failed';
+        $local->save();
+    }
+
+    /**
+     * Busca a assinatura atual no Stripe e faz upsert local.
+     * Se $order for fornecido, usa-o para descobrir user_id/product_id na 1ª criação.
+     */
+    protected function upsertSubscriptionFromStripe(string $stripeSubId, ?Order $order = null): ?Subscription
+    {
+        $fresh = $this->stripe->retrieveSubscription($stripeSubId);
+        return $this->upsertSubscriptionFromObject($fresh, $order);
+    }
+
+    protected function upsertSubscriptionFromObject($obj, ?Order $order = null): ?Subscription
+    {
+        $stripeSubId = $obj->id ?? null;
+        if (! $stripeSubId) return null;
+
+        $local = Subscription::where('stripe_subscription_id', $stripeSubId)->first();
+
+        // Tentar resolver user/product a partir do metadata ou da Order
+        $userId = $local->user_id ?? null;
+        $productId = $local->product_id ?? null;
+
+        if (! $userId) {
+            $userId = (int) ($obj->metadata->user_id ?? 0) ?: null;
+        }
+        if (! $productId) {
+            // Se metadata.product_ids (csv), pegamos o primeiro
+            $ids = (string) ($obj->metadata->product_ids ?? '');
+            $parts = array_filter(explode(',', $ids));
+            if ($parts) $productId = (int) $parts[0];
+        }
+        if ((! $userId || ! $productId) && $order) {
+            $userId    = $userId    ?? $order->user_id;
+            $orderItem = $order->items->first();
+            $productId = $productId ?? ($orderItem?->product_id);
+        }
+
+        // Última tentativa: derivar do Price → encontra produto que usa esse Price
+        if (! $productId) {
+            $priceId = $obj->items->data[0]->price->id ?? null;
+            if ($priceId) {
+                $p = Product::where('stripe_price_id', $priceId)->first();
+                if ($p) $productId = $p->id;
+            }
+        }
+
+        if (! $userId || ! $productId) {
+            $this->logger->warning('[marketplace] could not resolve user/product for subscription '.$stripeSubId);
+            return null;
+        }
+
+        $priceId = $obj->items->data[0]->price->id ?? null;
+        $status  = $obj->status ?? 'incomplete';
+
+        $data = [
+            'user_id'                => $userId,
+            'product_id'             => $productId,
+            'order_id'               => $local->order_id ?? $order?->id,
+            'stripe_subscription_id' => $stripeSubId,
+            'stripe_customer_id'     => $obj->customer ?? null,
+            'stripe_price_id'        => $priceId,
+            'status'                 => $status,
+            'cancel_at_period_end'   => (bool) ($obj->cancel_at_period_end ?? false),
+            'current_period_start'   => isset($obj->current_period_start) ? Carbon::createFromTimestamp($obj->current_period_start) : null,
+            'current_period_end'     => isset($obj->current_period_end)   ? Carbon::createFromTimestamp($obj->current_period_end)   : null,
+            'started_at'             => $local?->started_at ?? (isset($obj->start_date) ? Carbon::createFromTimestamp($obj->start_date) : Carbon::now()),
+            'ended_at'               => in_array($status, ['canceled', 'cancelled', 'incomplete_expired']) ? Carbon::now() : null,
+            'last_error'             => null,
+        ];
+        // Normalização: 'canceled' (Stripe) → 'cancelled' (nosso estilo)
+        if ($data['status'] === 'canceled') $data['status'] = 'cancelled';
+
+        if ($local) {
+            $local->fill($data)->save();
+        } else {
+            $data['license_key'] = Subscription::generateLicenseKey();
+            $local = Subscription::create($data);
+        }
+        return $local;
+    }
+}
