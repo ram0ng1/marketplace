@@ -4,12 +4,14 @@ import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
 import { formatMoney } from '../../../common/utils/currency';
 import ProductFormModal from '../ProductFormModal';
+import ProductFilesView from './ProductFilesView';
 
 export default class ProductsView {
   products: any[] = [];
   categories: any[] = [];
   loading = true;
   search = '';
+  viewingFilesOf: number | null = null;
 
   oninit() {
     this.load();
@@ -43,6 +45,15 @@ export default class ProductsView {
   }
 
   view() {
+    if (this.viewingFilesOf !== null) {
+      return (
+        <ProductFilesView
+          productId={this.viewingFilesOf}
+          onBack={() => { this.viewingFilesOf = null; this.load(); }}
+        />
+      );
+    }
+
     return (
       <>
         <div className="MarketplaceAdmin-header">
@@ -89,6 +100,14 @@ export default class ProductsView {
                   <td>{p.type}</td>
                   <td>{p.active ? '✓' : '—'}</td>
                   <td>
+                    {p.type === 'digital' && (
+                      <Button
+                        className="Button Button--icon"
+                        icon="fas fa-folder-open"
+                        title={app.translator.trans('ramon-marketplace.admin.products.manage_files') as string}
+                        onclick={() => { this.viewingFilesOf = p.id; }}
+                      />
+                    )}
                     <Button className="Button Button--icon" icon="fas fa-edit" onclick={() => this.openForm(p)} />
                     <Button className="Button Button--icon" icon="fas fa-trash" onclick={() => this.deactivate(p.id)} />
                   </td>

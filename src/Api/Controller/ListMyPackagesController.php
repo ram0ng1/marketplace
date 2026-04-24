@@ -9,6 +9,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Service\PackageRegistry;
+use Ramon\Marketplace\Subscription;
 
 class ListMyPackagesController implements RequestHandlerInterface
 {
@@ -19,28 +20,47 @@ class ListMyPackagesController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         if ($actor->isGuest()) throw new NotAuthenticatedException();
 
-        // Map license_key: se o item veio de uma subscription ativa, usa a key
-        // da sub; se one-time, usa a key do próprio order_item.
-        $subKeys = \Ramon\Marketplace\Subscription::where('user_id', $actor->id)
-            ->whereNotNull('license_key')
-            ->whereIn('status', [...\Ramon\Marketplace\Subscription::ACTIVE_STATUSES, ...\Ramon\Marketplace\Subscription::GRACE_STATUSES])
-            ->pluck('license_key', 'product_id');
+        // Índice product_id → Subscription ativa do usuário. Se o produto
+        // tem uma sub ativa, a licença que vale é a dela — mesmo que o
+        // order_item tenha uma chave legada.
+        $subs = Subscription::with('product')
+            ->where('user_id', $actor->id)
+            ->whereIn('status', [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES])
+            ->get()
+            ->keyBy('product_id');
 
-        $items = $this->registry->itemsForUser($actor)->map(function ($it) use ($subKeys) {
-            $productId = $it->product_id;
-            $licenseKey = $subKeys[$productId] ?? $it->license_key ?? null;
-            $kind = isset($subKeys[$productId]) ? 'subscription' : 'one_time';
+        $items = $this->registry->itemsForUser($actor)->map(function ($it) use ($subs) {
+            $sub = $subs[$it->product_id] ?? null;
+
+            if ($sub) {
+                $licenseKey       = $sub->license_key;
+                $licenseRevokedAt = $sub->license_revoked_at;
+                $licenseScope     = 'subscription';
+                $licenseId        = $sub->id;
+                $canRegenerate    = $sub->license_revoked_at !== null && $sub->hasAccess();
+            } else {
+                $licenseKey       = $it->license_key;
+                $licenseRevokedAt = $it->license_revoked_at;
+                $licenseScope     = 'one_time';
+                $licenseId        = $it->id;
+                $canRegenerate    = $it->license_revoked_at !== null
+                    && $it->order?->payment_status === 'paid';
+            }
 
             return [
-                'id'             => $it->id,
-                'package_name'   => $it->product?->package_name,
-                'product_name'   => $it->product?->name,
-                'version'        => $it->product?->digital?->version,
+                'id'                 => $it->id,
+                'package_name'       => $it->product?->package_name,
+                'product_name'       => $it->product?->name,
+                'version'            => $it->product?->digital?->version,
                 'version_updated_at' => $it->product?->digital?->version_updated_at?->toIso8601String(),
-                'order_reference'=> $it->order?->reference,
-                'purchased_at'   => $it->created_at?->toIso8601String(),
-                'license_key'    => $licenseKey,
-                'license_kind'   => $licenseKey ? $kind : null,
+                'order_reference'    => $it->order?->reference,
+                'purchased_at'       => $it->created_at?->toIso8601String(),
+                'license_key'        => $licenseKey,
+                'license_kind'       => $licenseKey ? $licenseScope : null,
+                'license_scope'      => $licenseScope,
+                'license_id'         => $licenseId,
+                'license_revoked_at' => $licenseRevokedAt?->toIso8601String(),
+                'can_regenerate'     => $canRegenerate,
             ];
         });
 

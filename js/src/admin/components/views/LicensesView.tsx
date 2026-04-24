@@ -2,6 +2,8 @@ import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../../common/utils/api';
 
+declare const m: any;
+
 interface Attrs { page: any }
 
 type License = {
@@ -20,13 +22,28 @@ type License = {
   current_period_end?: string;
   stripe_status?: string;
   order_ref?: string;
+  manual?: boolean;
 };
+
+// Formata data no fuso America/Sao_Paulo (UTC-3)
+const formatSp = (iso: string) =>
+  new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
 export default class LicensesView {
   licenses: License[] = [];
   loading = true;
   search = '';
   status = '';
+
+  // Criação manual
+  creating = false;
+  createForm: { user_id: string; product_id: string; expires_at: string; note: string } = {
+    user_id: '', product_id: '', expires_at: '', note: ''
+  };
+  showCreate = false;
+
+  // Verificação em tempo real
+  checking = false;
 
   oninit() { this.load(); }
 
@@ -55,11 +72,74 @@ export default class LicensesView {
       lic.license_revoked_at = r.data.revoked ? new Date().toISOString() : null;
       lic.active = !r.data.revoked && lic.display_status !== 'cancelled';
       lic.display_status = r.data.revoked ? 'revoked' : (lic.scope === 'subscription' ? (lic.stripe_status || 'active') : 'active');
-      app.alerts.show({ type: 'success' }, this.t(willRevoke ? 'revoked' : 'reactivated'));
+      const pushed = r.data.pushed;
+      const msgKey = willRevoke
+        ? (pushed === true ? 'revoked_pushed' : (pushed === false ? 'revoked_no_push' : 'revoked'))
+        : 'reactivated';
+      app.alerts.show({ type: 'success' }, this.t(msgKey));
     } catch {
       app.alerts.show({ type: 'error' }, this.t('error'));
     }
     m.redraw();
+  }
+
+  async checkNow() {
+    if (this.checking) return;
+    this.checking = true;
+    m.redraw();
+    try {
+      const r = await api('POST', '/marketplace/admin/licenses/check-now');
+      const d = r.data;
+      app.alerts.show(
+        { type: d.failed > 0 ? 'warning' : 'success' },
+        this.t('check_now_result', d) as any
+      );
+      await this.load();
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('check_now_error'));
+    } finally {
+      this.checking = false;
+      m.redraw();
+    }
+  }
+
+  openCreate() {
+    this.createForm = { user_id: '', product_id: '', expires_at: '', note: '' };
+    this.showCreate = true;
+    m.redraw();
+  }
+
+  closeCreate() {
+    this.showCreate = false;
+    m.redraw();
+  }
+
+  async submitCreate() {
+    if (this.creating) return;
+    const uid = parseInt(this.createForm.user_id, 10);
+    const pid = parseInt(this.createForm.product_id, 10);
+    if (!uid || !pid) {
+      app.alerts.show({ type: 'error' }, this.t('create_missing_fields'));
+      return;
+    }
+    this.creating = true;
+    try {
+      const r = await api('POST', '/marketplace/admin/licenses', {
+        user_id:    uid,
+        product_id: pid,
+        expires_at: this.createForm.expires_at || null,
+        note:       this.createForm.note || null,
+      });
+      app.alerts.show({ type: 'success' }, (this.t('created_with_key', { key: r.data.license_key }) as any));
+      this.showCreate = false;
+      await this.load();
+    } catch (e: any) {
+      const code = e?.response?.error ?? 'create_error';
+      app.alerts.show({ type: 'error' }, this.t(code));
+    } finally {
+      this.creating = false;
+      m.redraw();
+    }
   }
 
   copy(text: string) {
@@ -73,6 +153,22 @@ export default class LicensesView {
         <div className="MarketplaceAdmin-header">
           <h2>{this.t('title')}</h2>
           <div className="MarketplaceAdmin-actions">
+            <button
+              type="button"
+              className="Button Button--primary"
+              onclick={() => this.openCreate()}
+            >
+              <i className="fas fa-plus" /> {this.t('create_manual')}
+            </button>
+            <button
+              type="button"
+              className="Button"
+              disabled={this.checking}
+              onclick={() => this.checkNow()}
+            >
+              <i className={this.checking ? 'fas fa-circle-notch fa-spin' : 'fas fa-sync-alt'} />{' '}
+              {this.t('check_now')}
+            </button>
             <select
               className="FormControl"
               value={this.status}
@@ -98,6 +194,8 @@ export default class LicensesView {
             />
           </div>
         </div>
+
+        {this.showCreate && this.renderCreateModal()}
 
         {this.loading ? (
           <LoadingIndicator />
@@ -133,6 +231,7 @@ export default class LicensesView {
                     <br />
                     <small style={{ color: 'var(--mp-muted)' }}>
                       {l.product_name} · {l.scope === 'subscription' ? this.t('sub') : this.t('one_time')}
+                      {l.manual && <> · <em>{this.t('manual')}</em></>}
                     </small>
                   </td>
                   <td>
@@ -156,7 +255,7 @@ export default class LicensesView {
                   </td>
                   <td>
                     {l.last_checked_at ? (
-                      <small title={new Date(l.last_checked_at).toLocaleString()}>
+                      <small title={formatSp(l.last_checked_at)}>
                         {this.relativeTime(l.last_checked_at)}
                       </small>
                     ) : (
@@ -190,6 +289,92 @@ export default class LicensesView {
           </table>
         )}
       </>
+    );
+  }
+
+  renderCreateModal() {
+    return (
+      <div className="MarketplaceAdmin-modalBackdrop" onclick={() => this.closeCreate()}>
+        <div
+          className="MarketplaceAdmin-modal"
+          onclick={(e: Event) => e.stopPropagation()}
+        >
+          <header>
+            <h3>{this.t('create_manual_title')}</h3>
+            <button
+              type="button"
+              className="Button Button--text"
+              onclick={() => this.closeCreate()}
+            >
+              <i className="fas fa-times" />
+            </button>
+          </header>
+          <p className="helpText">{this.t('create_manual_hint')}</p>
+
+          <div className="Form-group">
+            <label>{this.t('f_user_id')}</label>
+            <input
+              type="number"
+              className="FormControl"
+              placeholder="ex: 23"
+              value={this.createForm.user_id}
+              oninput={(e: InputEvent) => (this.createForm.user_id = (e.target as HTMLInputElement).value)}
+            />
+          </div>
+
+          <div className="Form-group">
+            <label>{this.t('f_product_id')}</label>
+            <input
+              type="number"
+              className="FormControl"
+              placeholder="ex: 4"
+              value={this.createForm.product_id}
+              oninput={(e: InputEvent) => (this.createForm.product_id = (e.target as HTMLInputElement).value)}
+            />
+          </div>
+
+          <div className="Form-group">
+            <label>{this.t('f_expires_at')}</label>
+            <input
+              type="datetime-local"
+              className="FormControl"
+              value={this.createForm.expires_at}
+              oninput={(e: InputEvent) => (this.createForm.expires_at = (e.target as HTMLInputElement).value)}
+            />
+            <small className="helpText">{this.t('f_expires_hint')}</small>
+          </div>
+
+          <div className="Form-group">
+            <label>{this.t('f_note')}</label>
+            <input
+              type="text"
+              className="FormControl"
+              placeholder={this.t('f_note_placeholder') as string}
+              value={this.createForm.note}
+              oninput={(e: InputEvent) => (this.createForm.note = (e.target as HTMLInputElement).value)}
+            />
+          </div>
+
+          <footer>
+            <button
+              type="button"
+              className="Button"
+              onclick={() => this.closeCreate()}
+            >
+              {this.t('cancel')}
+            </button>
+            <button
+              type="button"
+              className="Button Button--primary"
+              disabled={this.creating}
+              onclick={() => this.submitCreate()}
+            >
+              {this.creating ? <i className="fas fa-circle-notch fa-spin" /> : <i className="fas fa-check" />}{' '}
+              {this.t('create')}
+            </button>
+          </footer>
+        </div>
+      </div>
     );
   }
 

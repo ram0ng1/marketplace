@@ -83,8 +83,6 @@ export default class ProductFormModal extends Modal<Attrs> {
       <div key="panel">
         {this.activeTab === 'basic' && this.renderBasic()}
         {this.activeTab === 'media' && this.renderMedia()}
-        {this.activeTab === 'digital' && this.renderDigital()}
-        {this.activeTab === 'version' && this.renderVersion()}
       </div>,
       this.renderFooter(),
     ];
@@ -92,10 +90,8 @@ export default class ProductFormModal extends Modal<Attrs> {
 
   renderTabs() {
     const tabs: { k: TabKey; icon: string; label: string }[] = [
-      { k: 'basic',   icon: 'fa-info-circle',        label: this.t('tab_basic') as string   || 'Básico' },
-      { k: 'media',   icon: 'fa-image',              label: this.t('tab_media') as string   || 'Mídia' },
-      { k: 'digital', icon: 'fa-cloud-download-alt', label: this.t('tab_digital') as string || 'Digital' },
-      { k: 'version', icon: 'fa-code-branch',        label: this.t('tab_version') as string || 'Versão' },
+      { k: 'basic', icon: 'fa-info-circle', label: this.t('tab_basic') as string || 'Básico' },
+      { k: 'media', icon: 'fa-image',       label: this.t('tab_media') as string || 'Mídia' },
     ];
     return (
       <div className="MarketplaceProductModal-tabs" key="tabs">

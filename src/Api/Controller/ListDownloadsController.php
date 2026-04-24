@@ -17,11 +17,15 @@ class ListDownloadsController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         if ($actor->isGuest()) throw new NotAuthenticatedException();
 
+        // Pacotes Composer NÃO aparecem aqui — eles são entregues via
+        // `composer require` em /my/packages. Só produtos digitais "normais"
+        // (sem package_name) são baixáveis como ZIP direto.
         $items = OrderItem::with('order', 'product.digital')
             ->whereHas('order', fn($q) => $q
                 ->where('user_id', $actor->id)
                 ->where('payment_status', 'paid'))
             ->where('product_type', 'digital')
+            ->whereHas('product', fn($q) => $q->whereNull('package_name'))
             ->orderByDesc('id')
             ->get()
             ->map(fn($it) => [

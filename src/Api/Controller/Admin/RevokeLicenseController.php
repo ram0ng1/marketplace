@@ -8,6 +8,7 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Subscription;
 
 /**
@@ -15,12 +16,14 @@ use Ramon\Marketplace\Subscription;
  * scope = 'subscription' | 'one_time'
  * body: { action: 'revoke' | 'reactivate' }
  *
- * Revogar marca `license_revoked_at = now()` — próxima checagem da extensão
- * retorna valid:false, cache do cliente atualiza em 24h (ou admin pode pedir
- * ao cliente para deletar storage/cache/*-license.json para cortar na hora).
+ * Revogar marca `license_revoked_at = now()` e faz push imediato para o
+ * Flarum do cliente (/api/{short}/license/revoke) — a extensão se desativa
+ * AGORA, sem esperar polling nem cache.
  */
 class RevokeLicenseController extends AbstractAdminController
 {
+    public function __construct(protected LicenseNotifier $notifier) {}
+
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $scope = (string) ($request->getQueryParams()['scope'] ?? '');
@@ -29,25 +32,29 @@ class RevokeLicenseController extends AbstractAdminController
         $action = (string) ($body['action'] ?? 'revoke');
 
         $model = match ($scope) {
-            'subscription' => Subscription::find($id),
-            'one_time'     => OrderItem::find($id),
+            'subscription' => Subscription::with('product')->find($id),
+            'one_time'     => OrderItem::with('product')->find($id),
             default        => null,
         };
         if (! $model) throw new RouteNotFoundException();
 
+        $pushed = null;
         if ($action === 'revoke') {
             $model->license_revoked_at = Carbon::now();
+            $model->save();
+            $pushed = $this->notifier->notifyRevoked($model, 'revoked');
         } elseif ($action === 'reactivate') {
             $model->license_revoked_at = null;
+            $model->save();
         } else {
             return new JsonResponse(['error' => 'invalid_action'], 422);
         }
-        $model->save();
 
         return new JsonResponse(['data' => [
             'scope'   => $scope,
             'id'      => $model->id,
             'revoked' => $model->license_revoked_at !== null,
+            'pushed'  => $pushed,
         ]]);
     }
 }

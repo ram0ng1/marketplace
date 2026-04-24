@@ -39,6 +39,15 @@ class DownloadDigitalController implements RequestHandlerInterface
         if ($item->product_type !== 'digital' || ! $item->product?->digital) {
             return new JsonResponse(['error' => 'not_a_digital_product'], 422);
         }
+        // Anti-pirataria: pacotes Composer NÃO são servidos por download ZIP
+        // direto — o cliente precisa obter via `composer require`, que passa
+        // pelo ComposerDownloadController (obfuscado, com auth token, log).
+        if (! empty($item->product->package_name)) {
+            return new JsonResponse([
+                'error'   => 'composer_only',
+                'message' => 'Este pacote é distribuído apenas via Composer. Use /my/packages para configurar.',
+            ], 403);
+        }
         if (! $item->canDownload()) {
             return new JsonResponse(['error' => 'download_limit_reached'], 429);
         }

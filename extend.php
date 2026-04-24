@@ -88,6 +88,9 @@ return [
         ->get('/marketplace/my/subscriptions', 'marketplace.my.subscriptions', C\ListMySubscriptionsController::class)
         ->delete('/marketplace/my/subscriptions/{id:[0-9]+}', 'marketplace.my.subscriptions.cancel', C\CancelMySubscriptionController::class)
 
+        // Regenerate a revoked license (when plan/purchase is still active)
+        ->post('/marketplace/licenses/{scope}/{id:[0-9]+}/regenerate', 'marketplace.licenses.regenerate', C\RegenerateLicenseController::class)
+
         // Reviews
         ->get('/marketplace/products/{id:[0-9]+}/reviews', 'marketplace.reviews.index', C\ListReviewsController::class)
         ->post('/marketplace/products/{id:[0-9]+}/reviews', 'marketplace.reviews.create', C\CreateReviewController::class)
@@ -125,6 +128,8 @@ return [
         ->get('/marketplace/admin/packages', 'marketplace.admin.packages.index', A\ListPackagesAdminController::class)
 
         ->get('/marketplace/admin/licenses', 'marketplace.admin.licenses.index', A\ListLicensesController::class)
+        ->post('/marketplace/admin/licenses', 'marketplace.admin.licenses.create', A\CreateLicenseController::class)
+        ->post('/marketplace/admin/licenses/check-now', 'marketplace.admin.licenses.check_now', A\CheckNowLicensesController::class)
         ->patch('/marketplace/admin/licenses/{scope}/{id:[0-9]+}', 'marketplace.admin.licenses.update', A\RevokeLicenseController::class)
 
         ->get('/marketplace/admin/customers', 'marketplace.admin.customers.index', A\ListCustomersController::class),
@@ -157,4 +162,14 @@ return [
         ->serializeToForum('marketplace_stripe_enabled',         'marketplace.stripe_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_stripe_publishable_key', 'marketplace.stripe_publishable_key')
         ->serializeToForum('marketplace_allow_reviews',          'marketplace.allow_reviews', fn ($v) => (bool) $v),
+
+    // Scheduler server-side: sincroniza assinaturas com Stripe e revoga
+    // licenças expiradas a cada minuto. Requer cron do sistema chamando
+    // `php flarum schedule:run` a cada minuto no servidor do marketplace.
+    (new Extend\Console())
+        ->command(Console\SyncLicensesCommand::class)
+        ->command(Console\DebugPackagesCommand::class)
+        ->schedule(Console\SyncLicensesCommand::class, function ($event) {
+            $event->everyMinute()->withoutOverlapping();
+        }),
 ];

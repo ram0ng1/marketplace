@@ -24,6 +24,21 @@ export default class MySubscriptionsPage extends Page {
 
   t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.subscriptions.' + k, vars); }
 
+  async regenerateLicense(sub: any) {
+    if (!window.confirm(this.t('regenerate_confirm') as string)) return;
+    try {
+      const r = await api('POST', `/marketplace/licenses/subscription/${sub.id}/regenerate`);
+      sub.license_key = r.data.license_key;
+      sub.license_revoked_at = null;
+      sub.can_regenerate = false;
+      app.alerts.show({ type: 'success' }, this.t('regenerated'));
+    } catch (e: any) {
+      const code = e?.response?.error ?? 'regenerate_error';
+      app.alerts.show({ type: 'error' }, this.t(code));
+    }
+    m.redraw();
+  }
+
   async cancel(sub: any, immediate = false) {
     const key = immediate ? 'confirm_cancel_immediate' : 'confirm_cancel';
     if (!window.confirm(this.t(key) as string)) return;
@@ -91,6 +106,21 @@ export default class MySubscriptionsPage extends Page {
             )}
           </div>
         </div>
+        {s.license_revoked_at && s.can_regenerate && (
+          <div className="actions actions--warn">
+            <div className="warn-text">
+              <i className="fas fa-exclamation-triangle" />
+              <span>{this.t('license_revoked_notice')}</span>
+            </div>
+            <button
+              type="button"
+              className="Button Button--primary"
+              onclick={() => this.regenerateLicense(s)}
+            >
+              <i className="fas fa-sync-alt" /> {this.t('regenerate')}
+            </button>
+          </div>
+        )}
         {active && !s.cancel_at_period_end && (
           <div className="actions">
             <button

@@ -33,6 +33,9 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                 'current_period_end'   => $s->current_period_end?->toIso8601String(),
                 'started_at'           => $s->started_at?->toIso8601String(),
                 'ended_at'             => $s->ended_at?->toIso8601String(),
+                'license_key'          => $s->license_key,
+                'license_revoked_at'   => $s->license_revoked_at?->toIso8601String(),
+                'can_regenerate'       => $s->license_revoked_at !== null && $s->hasAccess(),
             ]);
 
         return new JsonResponse(['data' => $subs]);
