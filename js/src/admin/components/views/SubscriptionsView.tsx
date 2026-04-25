@@ -363,17 +363,59 @@ export default class SubscriptionsView {
   /** ID da sub que está sendo reativada (pra spinner inline no botão). */
   reactivating: number | null = null;
 
+  /**
+   * Reativa uma assinatura. Dois fluxos:
+   *  - **Resume**: sub ativa com cancelamento agendado → desfaz o flag.
+   *  - **Resurrect**: sub cancelada/expirada → CRIA NOVA sub no Stripe.
+   *    Confirmação extra porque pode haver cobrança imediata.
+   */
   async reactivate(sub: any) {
     if (this.reactivating !== null) return;
-    if (!window.confirm(this.t('confirm_reactivate') as string
-        || 'Reativar a assinatura? Ela volta a renovar normalmente no fim do ciclo atual.')) return;
+
+    const isTerminal = ['cancelled', 'canceled', 'incomplete_expired', 'unpaid'].includes(sub.status);
+
+    // Confirmação 1 — branch específico do estado.
+    const firstMsg = isTerminal
+      ? (this.t('confirm_resurrect') as string
+          || 'A assinatura está CANCELADA. Reativar vai criar uma NOVA assinatura no Stripe vinculada ao mesmo cliente. Isso pode gerar cobrança imediata se houver cartão salvo. Continuar?')
+      : (this.t('confirm_reactivate') as string
+          || 'Reativar a assinatura? O cancelamento agendado será desfeito e ela volta a renovar no fim do ciclo atual.');
+    if (!window.confirm(firstMsg)) return;
+
+    let body: any = {};
+    if (isTerminal) {
+      // Confirmação 2 — modo resurrect. Pergunta se quer trial_end pra
+      // adiar a primeira cobrança (recomendado pra clientes que estão
+      // sendo "convencidos" a voltar — admin define um período de graça).
+      const wantTrial = window.confirm(
+        this.t('confirm_resurrect_trial') as string
+          || 'Definir um período de graça antes da primeira cobrança? OK = sim (você informará a data); Cancelar = cobrar agora se houver cartão.'
+      );
+      if (wantTrial) {
+        const days = window.prompt(
+          this.t('confirm_resurrect_days') as string
+            || 'Quantos dias de graça antes da primeira cobrança? (1-90)',
+          '7'
+        );
+        const n = Math.max(1, Math.min(90, Number(days) || 0));
+        if (n > 0) {
+          body.trial_end = Math.floor(Date.now() / 1000) + n * 86400;
+        }
+      }
+
+      // Confirmação 3 — destrutiva. Última chance.
+      const finalMsg = this.t('confirm_resurrect_final') as string
+        || 'Última confirmação: criar nova assinatura Stripe agora? Esta ação substitui o registro Stripe antigo e pode cobrar o cliente.';
+      if (!window.confirm(finalMsg)) return;
+    }
+
     this.reactivating = sub.id;
     m.redraw();
     try {
-      const r = await api('POST', `/marketplace/admin/subscriptions/${sub.id}/reactivate`);
+      const r = await api('POST', `/marketplace/admin/subscriptions/${sub.id}/reactivate`, body);
       Object.assign(sub, r.data);
-      sub.cancel_at_period_end = false;
-      app.alerts.show({ type: 'success' }, this.t('reactivated') || 'Assinatura reativada');
+      const successKey = r.data.mode === 'resurrected' ? 'resurrected' : 'reactivated';
+      app.alerts.show({ type: 'success' }, this.t(successKey) || 'Assinatura reativada');
     } catch (e: any) {
       const code = e?.response?.error ?? 'reactivate_error';
       app.alerts.show({ type: 'error' }, this.t(code) || this.t('reactivate_error') || 'Não foi possível reativar');
@@ -473,17 +515,30 @@ export default class SubscriptionsView {
                       : '—'}
                   </td>
                   <td>
-                    {/* Sub vigente com cancelamento agendado: admin pode
-                        reverter (atende cliente que mudou de ideia). */}
+                    {/* Resume: sub vigente com cancelamento agendado. */}
                     {['active', 'trialing', 'past_due'].includes(s.status) && s.cancel_at_period_end && (
                       <button
                         className="Button Button--text"
                         disabled={this.reactivating === s.id}
                         onclick={() => this.reactivate(s)}
                         style={{ color: 'var(--mp-success)' }}
+                        title={this.t('reactivate_resume_title') as string || 'Desfazer cancelamento agendado'}
                       >
                         <i className={this.reactivating === s.id ? 'fas fa-circle-notch fa-spin' : 'fas fa-redo'} />{' '}
                         {this.t('reactivate') || 'Reativar'}
+                      </button>
+                    )}
+                    {/* Resurrect: sub cancelada/expirada — cria nova sub no Stripe. */}
+                    {['cancelled', 'canceled', 'incomplete_expired', 'unpaid'].includes(s.status) && (
+                      <button
+                        className="Button Button--text"
+                        disabled={this.reactivating === s.id}
+                        onclick={() => this.reactivate(s)}
+                        style={{ color: 'var(--mp-warning)' }}
+                        title={this.t('reactivate_resurrect_title') as string || 'Criar nova assinatura no Stripe vinculada ao mesmo cliente'}
+                      >
+                        <i className={this.reactivating === s.id ? 'fas fa-circle-notch fa-spin' : 'fas fa-magic'} />{' '}
+                        {this.t('resurrect') || 'Reativar (recriar)'}
                       </button>
                     )}
                     {['active', 'trialing', 'past_due'].includes(s.status) && !s.cancel_at_period_end && (
