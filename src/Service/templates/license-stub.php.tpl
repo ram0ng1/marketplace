@@ -25,6 +25,12 @@ const LICENSE_KEY     = '{{LICENSE_KEY}}';
 // IS_SAAS = '1' → produto é SaaS, TTL menor pra revogações se propagarem rápido.
 const IS_SAAS         = '{{IS_SAAS}}';
 const CACHE_TTL       = (IS_SAAS === '1') ? 3600 : 21600; // 1h SaaS, 6h normal
+// Chave pública Ed25519 (sodium) do servidor marketplace, base64.
+// Usada pra verificar a assinatura das respostas — fake server NÃO consegue
+// gerar resposta `valid:true` aceita aqui mesmo se controlar o DNS/proxy.
+const SIGNATURE_PUBLIC_KEY = '{{SIGNATURE_PUBLIC_KEY}}';
+// Salt fixo embutido pro HMAC do cache local — diferente por pacote.
+const CACHE_HMAC_SALT = '{{CACHE_HMAC_SALT}}';
 
 /**
  * Resolve a chave de licença. Prioridade:
@@ -74,6 +80,24 @@ function cacheFile(): string
     return $dir . '/' . $hash . '.json';
 }
 
+/**
+ * Domínio do servidor onde a extensão está instalada. Cobre HTTP via
+ * HTTP_HOST/SERVER_NAME e CLI via gethostname() — `composer require`
+ * em CLI não tem HTTP_HOST, mas precisamos identificar a máquina.
+ */
+function detectDomain(): string
+{
+    $candidates = [
+        $_SERVER['HTTP_HOST']   ?? '',
+        $_SERVER['SERVER_NAME'] ?? '',
+        function_exists('gethostname') ? (gethostname() ?: '') : '',
+    ];
+    foreach ($candidates as $d) {
+        if (is_string($d) && $d !== '') return $d;
+    }
+    return '';
+}
+
 function callRemote(string $key): ?array
 {
     if (! function_exists('curl_init') || $key === '') return null;
@@ -85,7 +109,7 @@ function callRemote(string $key): ?array
         CURLOPT_POSTFIELDS     => http_build_query([
             'key'     => $key,
             'package' => PACKAGE_NAME,
-            'domain'  => $_SERVER['HTTP_HOST'] ?? '',
+            'domain'  => detectDomain(),
         ]),
         CURLOPT_HTTPHEADER     => ['Accept: application/json'],
         CURLOPT_TIMEOUT        => 6,
@@ -99,8 +123,76 @@ function callRemote(string $key): ?array
     curl_close($ch);
 
     if ($code !== 200 || ! is_string($resp)) return null;
-    $data = json_decode($resp, true);
+    $envelope = json_decode($resp, true);
+    if (! is_array($envelope) || ! isset($envelope['payload'], $envelope['signature'])) {
+        // Resposta sem envelope assinado = servidor falso ou versão antiga.
+        // Rejeita por segurança — fail-closed evita aceitar qualquer
+        // coisa que não venha do servidor real.
+        return null;
+    }
+
+    // Verifica assinatura Ed25519 com chave pública embutida no stub.
+    // Atacante que controle DNS/proxy não consegue forjar uma assinatura
+    // válida porque não tem a chave privada do marketplace.
+    if (! verifySignature((string) $envelope['payload'], (string) $envelope['signature'])) {
+        return null;
+    }
+
+    $data = json_decode((string) $envelope['payload'], true);
     return is_array($data) ? $data : null;
+}
+
+/**
+ * Verifica assinatura Ed25519 do payload usando a chave pública embutida.
+ * Sem libsodium ou chave inválida → rejeita (fail-closed).
+ */
+function verifySignature(string $payload, string $signatureB64): bool
+{
+    if (! function_exists('sodium_crypto_sign_verify_detached')) return false;
+    if (SIGNATURE_PUBLIC_KEY === '' || strpos(SIGNATURE_PUBLIC_KEY, '{{') === 0) return false;
+    $pub = base64_decode(SIGNATURE_PUBLIC_KEY, true);
+    $sig = base64_decode($signatureB64, true);
+    if (! is_string($pub) || strlen($pub) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) return false;
+    if (! is_string($sig) || strlen($sig) !== SODIUM_CRYPTO_SIGN_BYTES) return false;
+    try {
+        return sodium_crypto_sign_verify_detached($sig, $payload, $pub);
+    } catch (\Throwable) {
+        return false;
+    }
+}
+
+/**
+ * HMAC do conteúdo de cache usando (license_key + salt fixo embutido).
+ * Sem isso, atacante com acesso ao /tmp pode editar o JSON pra setar
+ * `ok: true` e enganar a validação até o TTL expirar.
+ */
+function cacheHmac(string $json, string $key): string
+{
+    return hash_hmac('sha256', $json, $key . '|' . CACHE_HMAC_SALT);
+}
+
+function readCache(string $cacheFile, string $key): ?array
+{
+    if (! is_file($cacheFile)) return null;
+    $raw = (string) @file_get_contents($cacheFile);
+    // Formato: "<json>\n<hmac>"
+    $nl = strrpos($raw, "\n");
+    if ($nl === false) return null;
+    $json = substr($raw, 0, $nl);
+    $sig  = trim(substr($raw, $nl + 1));
+    $expected = cacheHmac($json, $key);
+    // hash_equals — comparação constant-time pra não vazar info via timing.
+    if (! hash_equals($expected, $sig)) return null;
+    $data = json_decode($json, true);
+    return is_array($data) ? $data : null;
+}
+
+function writeCache(string $cacheFile, array $data, string $key): void
+{
+    $json = json_encode($data, JSON_UNESCAPED_SLASHES);
+    if (! is_string($json)) return;
+    $hmac = cacheHmac($json, $key);
+    @file_put_contents($cacheFile, $json . "\n" . $hmac);
 }
 
 function isValid(): bool
@@ -111,32 +203,31 @@ function isValid(): bool
     $cache = cacheFile();
     $now   = time();
 
-    if (is_file($cache)) {
-        $data = @json_decode((string) @file_get_contents($cache), true);
-        if (is_array($data) && isset($data['ts'], $data['ok'])
-            && ($now - (int) $data['ts']) < CACHE_TTL
-            && ($data['key'] ?? null) === $key) {
-            return (bool) $data['ok'];
-        }
+    // Lê com verificação HMAC — cache adulterado retorna null
+    $data = readCache($cache, $key);
+    if (is_array($data) && isset($data['ts'], $data['ok'])
+        && ($now - (int) $data['ts']) < CACHE_TTL
+        && ($data['key'] ?? null) === $key) {
+        return (bool) $data['ok'];
     }
 
     $remote = callRemote($key);
     if (is_array($remote) && isset($remote['valid'])) {
         $ok = (bool) $remote['valid'];
-        @file_put_contents($cache, json_encode([
-            'ts' => $now, 'ok' => $ok, 'key' => $key,
+        writeCache($cache, [
+            'ts'     => $now,
+            'ok'     => $ok,
+            'key'    => $key,
             'reason' => $remote['reason'] ?? null,
-        ]));
+        ], $key);
         return $ok;
     }
 
-    // Sem rede E sem cache válido — fail-closed após CACHE_TTL*2 (12h).
-    if (is_file($cache)) {
-        $data = @json_decode((string) @file_get_contents($cache), true);
-        if (is_array($data) && isset($data['ts'], $data['ok'])
-            && ($now - (int) $data['ts']) < (CACHE_TTL * 2)) {
-            return (bool) $data['ok'];
-        }
+    // Sem rede E sem cache válido (mas HMAC ok) — fail-closed após CACHE_TTL*2.
+    $data = readCache($cache, $key);
+    if (is_array($data) && isset($data['ts'], $data['ok'])
+        && ($now - (int) $data['ts']) < (CACHE_TTL * 2)) {
+        return (bool) $data['ok'];
     }
     return false;
 }

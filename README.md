@@ -138,6 +138,65 @@ versões com botões de ação por linha. Dois ícones de download:
   `-obfuscated.zip` na variant ofuscada.
 - `Cache-Control: private, no-store` + `X-Content-Type-Options: nosniff`.
 
+#### Anti-fake-server: assinatura Ed25519
+
+`/license/check` agora retorna `{payload, signature}` em vez do JSON
+direto:
+
+- `payload` = JSON canônico dos campos (`valid`, `reason`, `checked_at`,
+  etc).
+- `signature` = `sodium_crypto_sign_detached(payload, secretKey)` em
+  base64.
+
+O servidor mantém um par Ed25519 (gerado uma vez na primeira chamada,
+persistido em `marketplace.sig_keypair_b64`). A chave **pública** é
+embutida no stub via `{{SIGNATURE_PUBLIC_KEY}}` no upload do ZIP. O
+stub valida via `sodium_crypto_sign_verify_detached` antes de aceitar
+qualquer resposta.
+
+**Mata os seguintes ataques:**
+- DNS poisoning apontando o domínio do marketplace pra IP atacante.
+- HTTP proxy local capturando + reescrevendo a request `/license/check`.
+- Man-in-the-middle TLS quebrado (CA comprometida etc).
+
+Em todos esses casos, o atacante recebe a request, mas não tem a chave
+**privada** pra forjar uma assinatura aceita pelo stub. Sem assinatura
+válida, o stub trata como `null` e cai no fluxo fail-closed.
+
+#### Anti-tampering do cache local
+
+Cache em `/tmp/marketplace-license/<hash>.json` agora é assinado com
+HMAC-SHA256 usando `(license_key + salt-fixo-embutido)`:
+
+```
+{...payload json...}
+<sha256 hex>
+```
+
+Atacante com acesso ao /tmp não consegue editar `ok: true` no JSON pra
+estender acesso — qualquer alteração invalida o HMAC e o stub trata
+como cache miss, força re-validação remota.
+
+#### Detecção de domínio com fallback CLI
+
+`detectDomain()` no stub tenta nessa ordem:
+1. `$_SERVER['HTTP_HOST']` (request HTTP normal)
+2. `$_SERVER['SERVER_NAME']` (HTTP atrás de reverse proxy raro)
+3. `gethostname()` (CLI — `composer require`, scripts batch)
+
+Garante que `composer require` em CLI também identifica a máquina pra
+domain-lock — antes ficava com `domain=''` e nunca fixava.
+
+#### Cleanup pré-empacotamento
+
+`ZipPostProcessor::stripUnwantedFiles()` remove no upload:
+
+- **Sourcemaps** (`*.map`): expõem o source TS/LESS original do bundle
+  webpack.
+- **Arquivos LICENSE permissivos** (`LICENSE`, `LICENCE`, `COPYING`,
+  `MIT-LICENSE`, `LICENSE.md`, `LICENSE.txt`): manter MIT/Apache num
+  pacote vendido como proprietário é contradição legal.
+
 #### Anti-extração: domain-lock
 
 Mesmo que o cliente reverse-engineere a obfuscação e extraia a

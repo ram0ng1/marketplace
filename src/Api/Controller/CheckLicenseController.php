@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\Service\LicenseSigner;
 use Ramon\Marketplace\Subscription;
 
 /**
@@ -34,7 +35,10 @@ class CheckLicenseController implements RequestHandlerInterface
         'localhost', '127.0.0.1', '::1', '0.0.0.0', '',
     ];
 
-    public function __construct(protected LoggerInterface $logger) {}
+    public function __construct(
+        protected LoggerInterface $logger,
+        protected LicenseSigner $signer,
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
@@ -182,10 +186,22 @@ class CheckLicenseController implements RequestHandlerInterface
 
     protected function respond(bool $valid, string $reason, array $extra = []): JsonResponse
     {
-        return new JsonResponse(array_merge([
+        // Payload "canônico" = JSON dos campos críticos, na ordem fixa.
+        // O stub do cliente recompõe esse mesmo payload (mesma ordem) e
+        // verifica a assinatura — qualquer diferença invalida. Isso mata
+        // DNS poisoning / fake server: atacante não consegue forjar uma
+        // resposta `valid:true` porque não tem a chave privada.
+        $payload = json_encode(array_merge([
             'valid'      => $valid,
             'reason'     => $reason,
             'checked_at' => Carbon::now()->toIso8601String(),
-        ], $extra));
+        ], $extra), JSON_UNESCAPED_SLASHES);
+
+        $signature = $this->signer->sign($payload);
+
+        return new JsonResponse([
+            'payload'   => $payload,
+            'signature' => $signature,
+        ]);
     }
 }

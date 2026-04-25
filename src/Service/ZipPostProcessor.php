@@ -5,6 +5,7 @@ namespace Ramon\Marketplace\Service;
 use FilesystemIterator;
 use Flarum\Foundation\Config;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\Service\LicenseSigner;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ZipArchive;
@@ -40,6 +41,7 @@ class ZipPostProcessor
     public function __construct(
         protected LoggerInterface $logger,
         protected Config $config,
+        protected LicenseSigner $signer,
     ) {}
 
     /**
@@ -84,6 +86,15 @@ class ZipPostProcessor
         // package_name substituídos) E adiciona um require_once no topo
         // do extend.php. Idempotente — se já foi injetado, pula.
         $licenseInjected = $this->injectLicenseValidator($tmpDir, $marketplaceUrl, $packageName, $isSaas);
+
+        // ── Cleanup pré-empacotamento ────────────────────────────────
+        // Remove artefatos que dão pista de implementação ou contradizem
+        // a natureza proprietária da extensão entregue:
+        //   - source maps (*.map): expõem o source TS/LESS original do
+        //     bundle webpack. Cliente nunca precisa.
+        //   - LICENSE/COPYING permissivos (MIT/Apache/etc): manter no
+        //     ZIP entregue como pacote proprietário é contradição legal.
+        $this->stripUnwantedFiles($tmpDir);
 
         $obfuscated = 0;
         $injected   = 0;
@@ -175,12 +186,22 @@ class ZipPostProcessor
         // {{LICENSE_KEY}} fica como placeholder — substituído pelo
         // ComposerDownloadController em runtime, com a chave do cliente
         // que está baixando.
+        // Chave pública Ed25519 (sodium) embutida no stub. Não tem
+        // segredo — qualquer um pode ver. Mas só o servidor marketplace
+        // tem a chave PRIVADA pra assinar respostas. Stub usa essa chave
+        // pra validar assinatura → mata DNS poisoning + fake server.
+        $signaturePublicKey = $this->signer->publicKeyBase64();
+
         $tpl = strtr($tpl, [
-            '{{MARKETPLACE_URL}}' => $marketplaceUrl ?: '',
-            '{{PACKAGE_NAME}}'    => $packageName ?: 'unknown/unknown',
-            '{{GENERATED_AT}}'    => gmdate('Y-m-d\TH:i:s\Z'),
-            '{{NAMESPACE_HASH}}'  => substr(hash('sha256', ($packageName ?? '') . '|' . $marketplaceUrl), 0, 12),
-            '{{IS_SAAS}}'         => $isSaas ? '1' : '0',
+            '{{MARKETPLACE_URL}}'         => $marketplaceUrl ?: '',
+            '{{PACKAGE_NAME}}'            => $packageName ?: 'unknown/unknown',
+            '{{GENERATED_AT}}'            => gmdate('Y-m-d\TH:i:s\Z'),
+            '{{NAMESPACE_HASH}}'          => substr(hash('sha256', ($packageName ?? '') . '|' . $marketplaceUrl), 0, 12),
+            '{{IS_SAAS}}'                 => $isSaas ? '1' : '0',
+            '{{SIGNATURE_PUBLIC_KEY}}'    => $signaturePublicKey,
+            // Salt fixo pro HMAC do cache local — diferente por pacote pra
+            // que cache de um pacote não seja válido em outro.
+            '{{CACHE_HMAC_SALT}}'         => substr(hash('sha256', 'mp.cache|' . ($packageName ?? '') . '|' . $marketplaceUrl), 0, 16),
         ]);
 
         $licenseFile = $licenseDir . '/license.php';
@@ -442,6 +463,42 @@ class ZipPostProcessor
                 $this->addDirectoryToZip($zip, $baseDir, $entryRel);
             } elseif (is_file($entryAbs)) {
                 $zip->addFile($entryAbs, $entryRel);
+            }
+        }
+    }
+
+    /**
+     * Remove arquivos que não devem viajar pra o cliente:
+     *   - *.map (sourcemaps webpack — expõem TS/LESS originais)
+     *   - LICENSE/LICENCE/COPYING/MIT-LICENSE (permissivos abertos
+     *     que contradizem a natureza proprietária do pacote entregue)
+     *
+     * Roda DEPOIS da injeção da licença mas ANTES da minificação +
+     * recompactação, então o ZIP final já vai sem esses arquivos.
+     */
+    protected function stripUnwantedFiles(string $dir): void
+    {
+        $licenseNames = ['LICENSE', 'LICENCE', 'COPYING', 'MIT-LICENSE', 'LICENSE.md', 'LICENSE.txt'];
+
+        $it = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($it as $file) {
+            if (! $file->isFile()) continue;
+
+            // Sourcemaps — qualquer .map em qualquer subdir
+            if (strtolower($file->getExtension()) === 'map') {
+                @unlink($file->getPathname());
+                continue;
+            }
+
+            // Arquivos de licença open-source — match exato (case-insensitive)
+            $name = $file->getFilename();
+            foreach ($licenseNames as $candidate) {
+                if (strcasecmp($name, $candidate) === 0) {
+                    @unlink($file->getPathname());
+                    break;
+                }
             }
         }
     }
