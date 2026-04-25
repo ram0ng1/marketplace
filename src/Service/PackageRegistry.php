@@ -143,11 +143,16 @@ class PackageRegistry
     /**
      * URL absoluta para baixar o ZIP de um OrderItem + versão específica.
      * Usamos o forum URL configurado no Flarum.
+     *
+     * Sem extensão `.zip` no final — alguns servidores web bloqueiam URLs
+     * que terminam em `.zip` (proteção contra leech). O `dist.type: zip`
+     * no packages.json garante que o Composer trata o stream como ZIP
+     * independente da URL.
      */
     protected function downloadUrl(int $orderItemId, ?string $version = null): string
     {
         $base = rtrim((string) $this->config->url(), '/');
-        $url = $base . '/api/marketplace/composer/download/' . $orderItemId . '.zip';
+        $url = $base . '/api/marketplace/composer/download/' . $orderItemId;
         if ($version !== null && $version !== '') {
             $url .= '?v=' . urlencode($version);
         }

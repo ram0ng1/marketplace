@@ -111,7 +111,12 @@ return [
 
         // Composer packages (HTTP Basic auth via token)
         ->get('/marketplace/composer/packages.json', 'marketplace.composer.packages', C\ComposerPackagesController::class)
-        ->get('/marketplace/composer/download/{orderItem:[0-9]+}.zip', 'marketplace.composer.download', C\ComposerDownloadController::class)
+        // URL sem extensão `.zip` no final — alguns servidores web (Apache,
+        // nginx) bloqueiam URLs terminadas em `.zip` por configurações de
+        // proteção de download estático, retornando 404 antes de chegar no
+        // PHP. O Composer aceita qualquer URL no `dist.url` desde que o
+        // `dist.type: zip` esteja correto no packages.json.
+        ->get('/marketplace/composer/download/{orderItem:[0-9]+}', 'marketplace.composer.download', C\ComposerDownloadController::class)
 
         // License runtime check (público — extensão do cliente bate aqui)
         ->post('/marketplace/license/check', 'marketplace.license.check', C\CheckLicenseController::class)
