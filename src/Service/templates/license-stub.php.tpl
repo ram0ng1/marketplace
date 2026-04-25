@@ -145,8 +145,18 @@ function isValid(): bool
  * Hook chamado pelo extend.php do pacote. Se inválido, retorna array
  * vazio — Flarum carrega o pacote sem registrar nada (o pacote fica
  * "ativo" mas sem efeito).
+ *
+ * Anti-loop: se o servidor atual ESTÁ servindo a rota /license/check
+ * (marketplace e cliente no MESMO Flarum), pula a validação. Sem isso,
+ * cada request à rota faz um boot que carrega esta extensão, que valida,
+ * que dispara outra request à mesma rota — loop infinito até timeout.
+ * No mundo real (cliente em outro Flarum) essa string nunca casa.
  */
 function gate(array $extenders): array
 {
+    $uri = $_SERVER['REQUEST_URI'] ?? '';
+    if (is_string($uri) && strpos($uri, '/marketplace/license/check') !== false) {
+        return $extenders;
+    }
     return isValid() ? $extenders : [];
 }
