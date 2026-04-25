@@ -37,6 +37,9 @@ class ListProductsAdminController extends AbstractAdminController
             'category_name'  => $p->category?->name,
             'is_open_source'  => (bool) $p->is_open_source,
             'is_saas'         => (bool) $p->is_saas,
+            // Galeria de screenshots — sem isso, abrir o modal de edição
+            // mostrava lista vazia e admin não conseguia editar/apagar.
+            'screenshots'     => is_array($p->screenshots) ? $p->screenshots : [],
             'price_yearly'    => $p->price_yearly !== null ? (float) $p->price_yearly : null,
             'stripe_price_id_yearly' => $p->stripe_price_id_yearly,
             'package_name'    => $p->package_name,
