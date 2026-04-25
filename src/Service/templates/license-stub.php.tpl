@@ -206,9 +206,24 @@ class RevokeHandler implements \Psr\Http\Server\RequestHandlerInterface
 function buildRevokeRoute()
 {
     $short = basename(PACKAGE_NAME);
-    $name  = 'mp.license.revoke.' . substr('{{NAMESPACE_HASH}}', 0, 8);
+    $name  = revokeRouteName();
     return (new \Flarum\Extend\Routes('api'))
         ->post('/' . $short . '/license/revoke', $name, RevokeHandler::class);
+}
+
+/**
+ * Isenta a rota de revoke do CSRF — push é server-to-server (LicenseNotifier
+ * do marketplace), não vem de browser, então CSRF token nunca está presente.
+ * Segurança garantida pelo HMAC-SHA256 com a license_key local no handler.
+ */
+function buildRevokeCsrfExempt()
+{
+    return (new \Flarum\Extend\Csrf())->exemptRoute(revokeRouteName());
+}
+
+function revokeRouteName(): string
+{
+    return 'mp.license.revoke.' . substr('{{NAMESPACE_HASH}}', 0, 8);
 }
 
 /**
@@ -224,19 +239,25 @@ function buildRevokeRoute()
  */
 function gate(array $extenders): array
 {
-    $revoke = buildRevokeRoute();
+    // Sempre adiciona a rota de revoke + isenção de CSRF, em qualquer
+    // estado (válido, inválido, self-call). Garante que o canal de
+    // push do marketplace fica disponível.
+    $revoke      = buildRevokeRoute();
+    $revokeCsrf  = buildRevokeCsrfExempt();
 
     $uri = $_SERVER['REQUEST_URI'] ?? '';
     if (is_string($uri) && strpos($uri, '/marketplace/license/check') !== false) {
         $extenders[] = $revoke;
+        $extenders[] = $revokeCsrf;
         return $extenders;
     }
 
     if (isValid()) {
         $extenders[] = $revoke;
+        $extenders[] = $revokeCsrf;
         return $extenders;
     }
 
     // Inválido: só o endpoint de revoke (pra receber re-ativação no futuro)
-    return [$revoke];
+    return [$revoke, $revokeCsrf];
 }
