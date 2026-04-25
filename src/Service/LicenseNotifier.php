@@ -2,6 +2,7 @@
 
 namespace Ramon\Marketplace\Service;
 
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Subscription;
@@ -22,9 +23,12 @@ class LicenseNotifier
 {
     public const CONNECT_TIMEOUT = 3;
     public const TIMEOUT         = 5;
+    /** Tempo de bloqueio após push falhado — não tenta de novo até expirar. */
+    public const FAILED_BACKOFF  = 3600;
 
     public function __construct(
         protected LoggerInterface $logger,
+        protected CacheRepository $cache,
     ) {}
 
     /**
@@ -48,6 +52,21 @@ class LicenseNotifier
 
         if ($domain === '' || $licenseKey === '' || $packageName === '') {
             $this->lastResult = ['ok' => false, 'error' => 'missing_data', 'domain' => $domain, 'package' => $packageName];
+            return false;
+        }
+
+        // Backoff: se uma push pra esse mesmo (record + reason) falhou
+        // recentemente, NÃO tenta de novo. Sem isso, o sync-licenses (cron
+        // every minute) ficava martelando endpoints que retornam 404
+        // (cliente sem o handler) e enchia o log de spam idêntico.
+        $cacheKey = sprintf('mp.notify.failed.%s.%d.%s', $record->getTable(), $record->id, $reason);
+        if ($this->cache->has($cacheKey)) {
+            $this->lastResult = [
+                'ok'    => false,
+                'error' => 'backoff',
+                'url'   => $this->buildUrl($domain, basename($packageName)),
+                'hint'  => 'previous push failed; skipping until backoff expires',
+            ];
             return false;
         }
 
@@ -95,7 +114,17 @@ class LicenseNotifier
                 'body'    => is_string($body) ? substr($body, 0, 300) : null,
             ];
 
-            $this->logger->info('[license-notify] push', $this->lastResult);
+            if ($ok) {
+                $this->cache->forget($cacheKey);
+                $this->logger->info('[license-notify] push ok', $this->lastResult);
+            } else {
+                // Bloqueia novas tentativas por FAILED_BACKOFF segundos.
+                // Cliente que não tem o handler /license/revoke (ZIP antigo
+                // sem o stub novo) só vai aceitar push depois de atualizar
+                // o pacote — sem sentido marteleter a cada minuto.
+                $this->cache->put($cacheKey, 1, self::FAILED_BACKOFF);
+                $this->logger->info('[license-notify] push failed (backing off)', $this->lastResult);
+            }
             return $ok;
         } catch (\Throwable $e) {
             $this->lastResult = ['ok' => false, 'url' => $url, 'error' => $e->getMessage(), 'domain' => $domain];

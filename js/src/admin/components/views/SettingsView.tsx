@@ -1,4 +1,7 @@
 import app from 'flarum/admin/app';
+import { api } from '../../../common/utils/api';
+
+declare const m: any;
 
 interface Attrs {
   page: any;
@@ -6,6 +9,7 @@ interface Attrs {
 
 export default class SettingsView {
   attrs!: Attrs;
+  resyncing = false;
 
   oninit(vnode: { attrs: Attrs }) {
     this.attrs = vnode.attrs;
@@ -14,6 +18,33 @@ export default class SettingsView {
   /** Proxy to the parent ExtensionPage's setting stream. */
   setting(key: string) {
     return this.attrs.page.setting(key);
+  }
+
+  async resyncStripe() {
+    if (this.resyncing) return;
+    if (!window.confirm(app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_confirm') as string
+        || 'Re-sincronizar Stripe? Os IDs salvos serão substituídos por novos criados na conta atual. Útil ao trocar de test/live.')) return;
+    this.resyncing = true;
+    m.redraw();
+    try {
+      const r = await api('POST', '/marketplace/admin/stripe/resync');
+      const d = r.data || {};
+      const failedCount = Array.isArray(d.failed) ? d.failed.length : 0;
+      app.alerts.show(
+        { type: failedCount > 0 ? 'warning' : 'success' },
+        (app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_result', {
+          synced: d.synced ?? 0,
+          skipped: d.skipped ?? 0,
+          failed: failedCount,
+        }) as any) || `Sincronizados: ${d.synced}, ignorados: ${d.skipped}, falhas: ${failedCount}`
+      );
+    } catch (e: any) {
+      const code = e?.response?.error || 'stripe_resync_error';
+      app.alerts.show({ type: 'error' }, app.translator.trans('ramon-marketplace.admin.settings.' + code) as any || code);
+    } finally {
+      this.resyncing = false;
+      m.redraw();
+    }
   }
 
   view() {
@@ -119,6 +150,22 @@ export default class SettingsView {
             {app.translator.trans('ramon-marketplace.admin.settings.webhook_url')}:{' '}
             <code>{app.forum.attribute('apiUrl')}/marketplace/stripe/webhook</code>
           </p>
+
+          <div className="Form-group" style={{ marginTop: 16 }}>
+            <button
+              type="button"
+              className="Button"
+              disabled={(this as any).resyncing}
+              onclick={() => (this as any).resyncStripe()}
+            >
+              <i className={(this as any).resyncing ? 'fas fa-circle-notch fa-spin' : 'fas fa-sync-alt'} />{' '}
+              {app.translator.trans('ramon-marketplace.admin.settings.stripe_resync') || 'Re-sincronizar Stripe'}
+            </button>
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_hint')
+                || 'Recria os Stripe Products + Prices de TODOS os produtos recorrentes na conta Stripe atual. Use após trocar de modo test → live (ou vice-versa) para que os IDs antigos não causem erro "No such price". Assinantes existentes mantêm o Price antigo até upgrade/downgrade.'}
+            </p>
+          </div>
 
           <h4 style="margin-top: 20px;">{app.translator.trans('ramon-marketplace.admin.settings.stripe_fees') || 'Repasse de taxa Stripe'}</h4>
           <div className="Form-group">

@@ -178,6 +178,7 @@ return [
         ->get('/marketplace/admin/licenses', 'marketplace.admin.licenses.index', A\ListLicensesController::class)
         ->post('/marketplace/admin/licenses', 'marketplace.admin.licenses.create', A\CreateLicenseController::class)
         ->post('/marketplace/admin/licenses/check-now', 'marketplace.admin.licenses.check_now', A\CheckNowLicensesController::class)
+        ->post('/marketplace/admin/stripe/resync', 'marketplace.admin.stripe.resync', A\ResyncStripeController::class)
         ->patch('/marketplace/admin/licenses/{scope}/{id:[0-9]+}', 'marketplace.admin.licenses.update', A\RevokeLicenseController::class)
 
         ->get('/marketplace/admin/customers', 'marketplace.admin.customers.index', A\ListCustomersController::class)
@@ -253,7 +254,12 @@ return [
         ->command(Console\SendRemindersCommand::class)
         ->command(Console\CleanupZipsCommand::class)
         ->schedule(Console\SyncLicensesCommand::class, function ($event) {
-            $event->everyMinute()->withoutOverlapping();
+            // Roda a cada hora — antes era every minute, mas pra fluxos
+            // de revogação/expiração isso é overkill (Stripe webhook
+            // entrega eventos em tempo real; o sync é fallback de
+            // reconciliação). Admin pode forçar via "Verificar agora"
+            // na tela de Licenças.
+            $event->hourly()->withoutOverlapping();
         })
         ->schedule(Console\SendRemindersCommand::class, function ($event) {
             // Diariamente às 09:00 (UTC-3 do servidor) — manda reminders

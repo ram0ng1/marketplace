@@ -142,9 +142,79 @@ function isValid(): bool
 }
 
 /**
+ * Endpoint POST /api/<short>/license/revoke chamado pelo marketplace
+ * quando o admin revoga ou a sub expira. Valida HMAC com a chave local
+ * e marca o cache como inválido — efeito imediato, sem esperar TTL.
+ *
+ * Sem essa rota o push do LicenseNotifier sempre dava 404 e o cliente
+ * só perdia acesso quando o cache expirava (até 6h depois).
+ */
+class RevokeHandler implements \Psr\Http\Server\RequestHandlerInterface
+{
+    public function handle(\Psr\Http\Message\ServerRequestInterface $request): \Psr\Http\Message\ResponseInterface
+    {
+        $raw  = (string) $request->getBody();
+        $body = json_decode($raw, true);
+        if (! is_array($body)) {
+            return new \Laminas\Diactoros\Response\JsonResponse(['error' => 'bad_payload'], 400);
+        }
+
+        $key = readLicenseKey();
+        if (! $key) {
+            return new \Laminas\Diactoros\Response\JsonResponse(['error' => 'no_key'], 400);
+        }
+
+        $package   = (string) ($body['package']   ?? '');
+        $timestamp = (int)    ($body['timestamp'] ?? 0);
+        $reason    = (string) ($body['reason']    ?? 'revoked');
+        $sig       = (string) ($body['signature'] ?? '');
+
+        if ($package !== PACKAGE_NAME) {
+            return new \Laminas\Diactoros\Response\JsonResponse(['error' => 'wrong_package'], 400);
+        }
+
+        // Anti-replay: timestamp dentro de ±5 minutos
+        if ($timestamp <= 0 || abs(time() - $timestamp) > 300) {
+            return new \Laminas\Diactoros\Response\JsonResponse(['error' => 'stale'], 400);
+        }
+
+        // Valida HMAC — só quem tem a license_key consegue assinar
+        $expected = hash_hmac('sha256', $package . '|' . $timestamp . '|' . $reason, $key);
+        if (! hash_equals($expected, $sig)) {
+            return new \Laminas\Diactoros\Response\JsonResponse(['error' => 'invalid_signature'], 403);
+        }
+
+        // Marca cache como inválido — próxima chamada gate() vê ok=false
+        // e a extensão é desativada na hora.
+        $cache = cacheFile();
+        @file_put_contents($cache, json_encode([
+            'ts'     => time(),
+            'ok'     => false,
+            'key'    => $key,
+            'reason' => $reason,
+        ]));
+
+        return new \Laminas\Diactoros\Response\JsonResponse(['ok' => true, 'reason' => $reason]);
+    }
+}
+
+/**
+ * Constrói o Extend\Routes que registra o endpoint de revoke.
+ * Path inclui o nome curto do pacote pra evitar colisão entre extensões
+ * com licença injetada no mesmo Flarum.
+ */
+function buildRevokeRoute()
+{
+    $short = basename(PACKAGE_NAME);
+    $name  = 'mp.license.revoke.' . substr('{{NAMESPACE_HASH}}', 0, 8);
+    return (new \Flarum\Extend\Routes('api'))
+        ->post('/' . $short . '/license/revoke', $name, RevokeHandler::class);
+}
+
+/**
  * Hook chamado pelo extend.php do pacote. Se inválido, retorna array
- * vazio — Flarum carrega o pacote sem registrar nada (o pacote fica
- * "ativo" mas sem efeito).
+ * com APENAS a rota de revoke (mantém o canal de comunicação aberto pra
+ * reativação) — sem os extenders do plugin, ele fica "morto".
  *
  * Anti-loop: se o servidor atual ESTÁ servindo a rota /license/check
  * (marketplace e cliente no MESMO Flarum), pula a validação. Sem isso,
@@ -154,9 +224,19 @@ function isValid(): bool
  */
 function gate(array $extenders): array
 {
+    $revoke = buildRevokeRoute();
+
     $uri = $_SERVER['REQUEST_URI'] ?? '';
     if (is_string($uri) && strpos($uri, '/marketplace/license/check') !== false) {
+        $extenders[] = $revoke;
         return $extenders;
     }
-    return isValid() ? $extenders : [];
+
+    if (isValid()) {
+        $extenders[] = $revoke;
+        return $extenders;
+    }
+
+    // Inválido: só o endpoint de revoke (pra receber re-ativação no futuro)
+    return [$revoke];
 }
