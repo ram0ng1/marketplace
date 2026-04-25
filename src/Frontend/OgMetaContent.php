@@ -50,7 +50,7 @@ class OgMetaContent
         // caso contrário usa uma imagem estática do produto, se existir.
         if ($product->package_name && str_contains($product->package_name, '/')) {
             [$v, $n] = explode('/', $product->package_name, 2);
-            $img = $base . '/api/marketplace/products/' . $v . '/' . $n . '/og';
+            $img = $base . '/api/marketplace/products/' . $v . '/' . $n . '/og.png';
         } elseif ($product->image) {
             $img = $base . '/assets/marketplace/' . $product->image;
         } else {

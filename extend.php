@@ -76,11 +76,13 @@ return [
         ->get('/marketplace/items/{slug}', 'marketplace.products.show_by_slug', C\ShowProductController::class)
         // OG image antes do show (mais específica) — e pattern restringe vendor/name
         // a começar com letra minúscula, pra não colidir com `/products/4/reviews`.
-        // URL sem extensão `.png` — alguns servidores web (incluindo nginx
-        // com `location ~* \.png$`) interceptam URLs terminadas em
-        // extensões de imagem como estático antes de chegar no PHP.
-        // Crawlers OG (Facebook, Twitter, Slack) seguem o Content-Type
-        // do response, não dependem da extensão na URL.
+        // Registrada em duas variantes: com e sem `.png` final. Crawlers OG
+        // (Facebook, Twitter, Slack, Discord) seguem o Content-Type da
+        // resposta, mas alguns preferem extensão na URL pra cache. Em nginx
+        // de produção, se houver `location ~* \.png$` interceptando como
+        // estático, garanta `try_files $uri @flarum;` ou exclua o path
+        // `/api/marketplace/` do bloco.
+        ->get('/marketplace/products/{vendor:[a-z][a-z0-9_.-]*}/{name:[a-z][a-z0-9_.-]*}/og.png', 'marketplace.products.og.png', C\OgImageController::class)
         ->get('/marketplace/products/{vendor:[a-z][a-z0-9_.-]*}/{name:[a-z][a-z0-9_.-]*}/og', 'marketplace.products.og', C\OgImageController::class)
         ->get('/marketplace/products/{vendor:[a-z][a-z0-9_.-]*}/{name:[a-z][a-z0-9_.-]*}', 'marketplace.products.show_by_package', C\ShowProductController::class)
         ->get('/marketplace/categories', 'marketplace.categories.index', C\ListCategoriesController::class)
