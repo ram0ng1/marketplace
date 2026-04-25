@@ -252,6 +252,73 @@
   }
 }
 
+// ── Coupon (input de cupom no resumo) ────────────────────────────
+.MpCheckout-coupon {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.MpCheckout-coupon-form {
+  display: flex;
+  gap: 6px;
+
+  .MpCheckout-input {
+    flex: 1;
+    height: 40px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+
+  .MpBtn--small {
+    flex-shrink: 0;
+    height: 40px;
+    padding: 0 14px;
+  }
+}
+
+.MpCheckout-coupon-applied {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #22c55e 10%, #fff);
+  border: 1px solid color-mix(in srgb, #22c55e 30%, transparent);
+
+  > div { display: inline-flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+
+  i.fa-check-circle { color: #16a34a; font-size: 14px; }
+  strong { color: var(--mp-title); font-size: 13px; font-weight: 800; letter-spacing: 0.3px; }
+  small  { color: #16a34a; font-size: 12px; font-weight: 700; }
+}
+
+.MpCheckout-coupon-remove {
+  width: 26px; height: 26px;
+  border: 0; border-radius: 50%;
+  background: transparent;
+  color: var(--mp-muted);
+  cursor: pointer;
+
+  &:hover { background: rgba(232, 67, 147, 0.1); color: var(--mp-danger); }
+}
+
+.MpCheckout-coupon-error {
+  font-size: 12px;
+  color: var(--mp-danger);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  i { font-size: 11px; }
+}
+
+.MpCheckout-summary-row--discount {
+  color: #16a34a;
+  strong { color: #16a34a !important; font-weight: 800 !important; }
+}
+
 // ── Subscription notice ──────────────────────────────────────────
 .MpCheckout-subNotice {
   display: flex;

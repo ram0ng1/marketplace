@@ -17,7 +17,7 @@ class CartItem extends AbstractModel
 {
     protected $table = 'marketplace_cart_items';
 
-    protected $fillable = ['user_id', 'session_key', 'product_id', 'quantity'];
+    protected $fillable = ['user_id', 'session_key', 'product_id', 'bundle_id', 'quantity'];
 
     protected $casts = ['quantity' => 'int'];
 
@@ -29,5 +29,10 @@ class CartItem extends AbstractModel
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'product_id');
+    }
+
+    public function bundle(): BelongsTo
+    {
+        return $this->belongsTo(Bundle::class, 'bundle_id');
     }
 }

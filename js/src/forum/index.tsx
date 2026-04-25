@@ -1,9 +1,11 @@
 import app from 'flarum/forum/app';
 import { extend } from 'flarum/common/extend';
+import HeaderSecondary from 'flarum/forum/components/HeaderSecondary';
 import SessionDropdown from 'flarum/forum/components/SessionDropdown';
 import IndexSidebar from 'flarum/forum/components/IndexSidebar';
 import LinkButton from 'flarum/common/components/LinkButton';
-import Dropdown from 'flarum/common/components/Dropdown';
+import MpHoverNavItem from './components/MpHoverNavItem';
+import CartDropdown from './components/CartDropdown';
 
 import ShopPage from './components/ShopPage';
 import ProductPage from './components/ProductPage';
@@ -15,6 +17,7 @@ import OrderDetailPage from './components/OrderDetailPage';
 import DownloadsPage from './components/DownloadsPage';
 import PackagesPage from './components/PackagesPage';
 import MySubscriptionsPage from './components/MySubscriptionsPage';
+import MyMarketplacePage from './components/MyMarketplacePage';
 import { cartStore } from '../common/utils/cartStore';
 import { cartPulse } from '../common/utils/cartPulse';
 
@@ -51,83 +54,87 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.downloads'] = { path: '/my/downloads', component: DownloadsPage };
   app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
   app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
+  app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
 
-  // ── Sidebar / IndexSidebar nav (acessível em mobile e Avocado nav) ──
-  // Registramos UM ÚNICO item principal no IndexSidebar: um Dropdown chamado
-  // "Marketplace" cujos sub-itens abrem em submenu. Assim a sidebar/AvocadoNav
-  // não fica poluído com 5 entradas, e mobile mantém acesso a tudo.
-  extend(IndexSidebar.prototype, 'navItems', function (items) {
-    const subItems: any[] = [
-      <LinkButton href={app.route('marketplace.shop')} icon="fas fa-store">
-        {app.translator.trans('ramon-marketplace.forum.nav.shop')}
-      </LinkButton>,
-    ];
+  // ── Helpers: construção dos items do marketplace ────────────────────
+  // Filosofia: poluir ao mínimo a nav principal. "Loja" é link direto
+  // sempre visível; "Minha conta" agrupa todos os meus-* via hover menu
+  // (visualmente idêntico a um LinkButton). O hub unificado vive em
+  // /my/marketplace — é o destino do clique no "Minha conta".
+  const t = (k: string) => app.translator.trans('ramon-marketplace.forum.nav.' + k);
 
-    if (app.session.user) {
-      subItems.push(
-        <LinkButton href={app.route('marketplace.cart')} icon="fas fa-shopping-cart" {...cartPulse()}>
-          {app.translator.trans('ramon-marketplace.forum.nav.cart') || 'Carrinho'}
-        </LinkButton>,
-        <LinkButton href={app.route('marketplace.orders')} icon="fas fa-receipt">
-          {app.translator.trans('ramon-marketplace.forum.nav.my_orders')}
-        </LinkButton>,
-        <LinkButton href={app.route('marketplace.downloads')} icon="fas fa-download">
-          {app.translator.trans('ramon-marketplace.forum.nav.my_downloads')}
-        </LinkButton>,
-        <LinkButton href={app.route('marketplace.packages')} icon="fab fa-php">
-          {app.translator.trans('ramon-marketplace.forum.nav.my_packages')}
-        </LinkButton>,
-        <LinkButton href={app.route('marketplace.subscriptions')} icon="fas fa-sync-alt">
-          {app.translator.trans('ramon-marketplace.forum.nav.my_subscriptions')}
+  // Shop é o único pill visível no nav; para usuários logados ele se
+  // transforma em um MpHoverNavItem com submenu (Dashboard, Carrinho,
+  // Pedidos, Downloads, Pacotes, Assinaturas). Guest vê só o link puro.
+  const shopNavItem = () => {
+    if (!app.session.user) {
+      return (
+        <LinkButton href={app.route('marketplace.shop')} icon="fas fa-store">
+          {t('shop')}
         </LinkButton>
       );
     }
-
-    items.add(
-      'marketplace',
-      <Dropdown
-        className="MpNavDropdown"
-        buttonClassName="Button hasIcon"
+    return (
+      <MpHoverNavItem
+        href={app.route('marketplace.shop')}
         icon="fas fa-store"
-        label={app.translator.trans('ramon-marketplace.forum.nav.marketplace') || 'Marketplace'}
-      >
-        {subItems}
-      </Dropdown>,
-      75
+        label={t('shop')}
+        subItems={[
+          // Marketplace (hub) sempre primeiro — atalho rápido para a
+          // página resumo do usuário (/my/marketplace).
+          { href: app.route('marketplace.account'),       icon: 'fas fa-th-large',        label: t('dashboard') || 'Marketplace' },
+          { href: app.route('marketplace.shop'),          icon: 'fas fa-store',           label: t('shop') },
+          { href: app.route('marketplace.cart'),          icon: 'fas fa-shopping-cart',   label: t('cart') || 'Carrinho', onclick: cartPulse().onclick },
+          { href: app.route('marketplace.orders'),        icon: 'fas fa-receipt',         label: t('my_orders') },
+          { href: app.route('marketplace.downloads'),     icon: 'fas fa-download',        label: t('my_downloads') },
+          { href: app.route('marketplace.packages'),      icon: 'fab fa-php',             label: t('my_packages') },
+          { href: app.route('marketplace.subscriptions'), icon: 'fas fa-sync-alt',        label: t('my_subscriptions') },
+        ]}
+      />
     );
+  };
+
+  // IndexSidebar — registramos exatamente UM item por viewport:
+  //   - desktop: pill "Loja" (MpHoverNavItem com submenu hover)
+  //   - mobile : LinkButton "Dashboard" → /my/marketplace
+  // Cada um aparece só no seu viewport via CSS (mp-design.less). O
+  // SelectDropdown mobile mostra "Dashboard" como rótulo quando o
+  // usuário está em qualquer rota marketplace — propositalmente sem
+  // refletir cada subpágina, pra manter a gaveta limpa.
+  extend(IndexSidebar.prototype, 'navItems', function (items) {
+    items.add('marketplace-shop', shopNavItem(), 75);
+    if (app.session.user) {
+      items.add(
+        'marketplace-dashboard-mobile',
+        <LinkButton
+          className="MpNav-mobileItem"
+          href={app.route('marketplace.account')}
+          icon="fas fa-th-large"
+        >
+          {t('dashboard') || 'Marketplace'}
+        </LinkButton>,
+        74
+      );
+    }
   });
 
-  // Session dropdown: My Orders + Downloads
+  // SessionDropdown (menu do avatar): UM ÚNICO link "Dashboard" pro hub
+  // marketplace. O usuário viu sumir e pediu pra restaurar — sem isso,
+  // ele não consegue chegar à área dele a partir do dropdown do avatar.
   extend(SessionDropdown.prototype, 'items', function (items) {
     if (!app.session.user) return;
     items.add(
-      'marketplace-orders',
-      <LinkButton href={app.route('marketplace.orders')} icon="fas fa-box">
-        {app.translator.trans('ramon-marketplace.forum.nav.my_orders')}
+      'marketplace-account',
+      <LinkButton href={app.route('marketplace.account')} icon="fas fa-th-large">
+        {app.translator.trans('ramon-marketplace.forum.nav.dashboard') || 'Dashboard'}
       </LinkButton>,
       85
     );
-    items.add(
-      'marketplace-downloads',
-      <LinkButton href={app.route('marketplace.downloads')} icon="fas fa-download">
-        {app.translator.trans('ramon-marketplace.forum.nav.my_downloads')}
-      </LinkButton>,
-      84
-    );
-    items.add(
-      'marketplace-packages',
-      <LinkButton href={app.route('marketplace.packages')} icon="fab fa-php">
-        {app.translator.trans('ramon-marketplace.forum.nav.my_packages')}
-      </LinkButton>,
-      83
-    );
-    items.add(
-      'marketplace-subscriptions',
-      <LinkButton href={app.route('marketplace.subscriptions')} icon="fas fa-sync-alt">
-        {app.translator.trans('ramon-marketplace.forum.nav.my_subscriptions')}
-      </LinkButton>,
-      82
-    );
+  });
+
+  // HeaderSecondary: carrinho ao lado das notificações (icon-only, badge).
+  extend(HeaderSecondary.prototype, 'items', function (items) {
+    items.add('marketplace-cart', <CartDropdown />, 15);
   });
 
   cartStore.load().catch(() => void 0);

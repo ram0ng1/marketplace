@@ -1,5 +1,7 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
+import extractText from 'flarum/common/utils/extractText';
+import { MpNavHelper } from './MpNavHelper';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
@@ -30,10 +32,18 @@ export default class OrderDetailPage extends Page {
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MpOrderDetail-body';
+    this.bodyClass = 'MarketplacePage App--index MpOrderDetail-body';
     const id = m.route.param('id');
+    // Título inicial genérico — vira "Pedido MP-XXXX" após carregar.
+    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.orders.title')));
     api('GET', `/marketplace/my/orders/${id}`).then((r) => {
       this.order = r.data;
+      if (this.order?.reference) {
+        app.setTitle(extractText(app.translator.trans(
+          'ramon-marketplace.forum.order.title_with_ref',
+          { reference: this.order.reference }
+        )) || `Pedido ${this.order.reference}`);
+      }
       this.loading = false;
       m.redraw();
     });
@@ -57,10 +67,11 @@ export default class OrderDetailPage extends Page {
   }
 
   view() {
-    if (this.loading) return <div className="MpOrderDetail"><LoadingIndicator /></div>;
+    if (this.loading) return <div className="MpOrderDetail">{MpNavHelper()}<LoadingIndicator /></div>;
     if (!this.order) {
       return (
         <div className="MpOrderDetail">
+          {MpNavHelper()}
           <div className="MpOrderDetail-notFound">
             <i className="fas fa-exclamation-triangle" />
             <p>{this.t('order.not_found') || 'Pedido não encontrado.'}</p>
@@ -74,6 +85,7 @@ export default class OrderDetailPage extends Page {
 
     return (
       <div className="MpOrderDetail">
+        {MpNavHelper()}
         <a
           href={app.route('marketplace.orders')}
           config={m.route.link}

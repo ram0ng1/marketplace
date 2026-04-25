@@ -6,6 +6,7 @@ use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Psr\Http\Message\ServerRequestInterface;
+use Ramon\Marketplace\Bundle;
 use Ramon\Marketplace\CartItem;
 use Ramon\Marketplace\Product;
 
@@ -40,13 +41,53 @@ class CartManager
     public function items(ServerRequestInterface $request)
     {
         $s = $this->scope($request);
-        $q = CartItem::with('product.category');
+        $q = CartItem::with('product.category', 'bundle.products');
         if ($s['user_id']) {
             $q->where('user_id', $s['user_id']);
         } else {
             $q->where('session_key', $s['session_key']);
         }
         return $q->get();
+    }
+
+    /**
+     * Adiciona um BUNDLE ao carrinho como linha única (product_id=null).
+     * O preço do bundle é fixo e independente da soma dos produtos.
+     * No checkout, a linha é expandida em N OrderItems (um por produto
+     * do bundle) com preços rateados proporcionalmente ao bundle.price.
+     */
+    public function addBundle(ServerRequestInterface $request, int $bundleId, int $qty = 1): CartItem
+    {
+        $bundle = Bundle::with('products')->findOrFail($bundleId);
+        if (! $bundle->active) {
+            throw new \RuntimeException('Bundle indisponível');
+        }
+        if ($bundle->products->isEmpty()) {
+            throw new \RuntimeException('Bundle vazio');
+        }
+
+        $s = $this->scope($request);
+        $item = CartItem::whereNull('product_id')->where('bundle_id', $bundleId);
+        if ($s['user_id']) {
+            $item->where('user_id', $s['user_id']);
+        } else {
+            $item->where('session_key', $s['session_key']);
+        }
+        $item = $item->first();
+
+        if ($item) {
+            $item->quantity = min(99, $item->quantity + $qty);
+            $item->save();
+        } else {
+            $item = CartItem::create([
+                'user_id'     => $s['user_id'],
+                'session_key' => $s['session_key'],
+                'product_id'  => null,
+                'bundle_id'   => $bundleId,
+                'quantity'    => max(1, $qty),
+            ]);
+        }
+        return $item;
     }
 
     public function add(ServerRequestInterface $request, int $productId, int $qty = 1): CartItem
@@ -137,6 +178,10 @@ class CartManager
         $hasPhysical = false;
 
         foreach ($items as $it) {
+            if ($it->bundle_id && $it->bundle) {
+                $subtotal += (float) $it->bundle->price * $it->quantity;
+                continue;
+            }
             if (! $it->product) continue;
             $subtotal += (float) $it->product->price * $it->quantity;
             if ($it->product->isPhysical()) {

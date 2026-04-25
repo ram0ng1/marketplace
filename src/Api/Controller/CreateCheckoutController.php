@@ -9,9 +9,11 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Service\CartManager;
+use Ramon\Marketplace\Service\CouponService;
 use Ramon\Marketplace\Service\CurrencyFormatter;
 use Ramon\Marketplace\Service\StripeCheckout;
 
@@ -22,6 +24,7 @@ class CreateCheckoutController implements RequestHandlerInterface
         protected StripeCheckout $stripe,
         protected CurrencyFormatter $currency,
         protected SettingsRepositoryInterface $settings,
+        protected CouponService $coupons,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -54,15 +57,40 @@ class CreateCheckoutController implements RequestHandlerInterface
         }
 
         $totals = $this->cart->totals($request);
-        // Pedido "grátis": todos os itens são open-source ou preço zero, e o
-        // total final (incluindo frete) é zero. Nesse caso não passa pelo Stripe.
-        $allFree = $items->every(fn($i) => $i->product && $i->product->isFree());
-        $isFreeOrder = $allFree && ((float) $totals['total']) <= 0;
+
+        // ── Cupom (opcional) ──────────────────────────────────────────
+        $couponCode = strtoupper(trim((string) ($body['coupon_code'] ?? '')));
+        $coupon = null;
+        $discountAmount = 0.0;
+        if ($couponCode !== '') {
+            try {
+                $coupon = $this->coupons->resolve($couponCode, ($actor && ! $actor->isGuest()) ? $actor : null);
+            } catch (\DomainException $e) {
+                return new JsonResponse(['error' => 'coupon_' . $e->getMessage()], 422);
+            }
+            $discountAmount = $coupon->calculateDiscount((float) $totals['subtotal']);
+            // Ajusta totals para refletir desconto. O Stripe vai aplicar
+            // via `discounts: [{coupon: ...}]` — mas gravamos o valor
+            // descontado no Order para consistência local.
+            $totals['total'] = max(0, round($totals['total'] - $discountAmount, 2));
+        }
 
         // Mixed cart guard: assinatura + one-time não podem coexistir numa
         // única Stripe Checkout Session.
         $hasSubscription = $items->contains(fn ($i) => $i->product?->isSubscription());
         $hasOneTime      = $items->contains(fn ($i) => $i->product && ! $i->product->isSubscription() && ! $i->product->isFree());
+
+        // Pedido "grátis": SEMPRE pula Stripe quando todos itens são free
+        // (open source / preço 0). Para cupom 100%, só pulamos se NÃO houver
+        // assinatura — assinaturas precisam de uma Stripe Subscription para
+        // criar o registro local (via webhook) e renovar nos próximos ciclos.
+        // O cupom no Stripe (duration=once) zera só a primeira fatura; depois
+        // cobra normal. Sem isso, o pacote Composer some em /my/packages.
+        $allFree = $items->every(fn($i) => $i->product && $i->product->isFree());
+        $couponZeroedOneTime = $discountAmount > 0
+                            && ((float) $totals['total']) <= 0
+                            && ! $hasSubscription;
+        $isFreeOrder = ($allFree && ((float) $totals['total']) <= 0) || $couponZeroedOneTime;
         if ($hasSubscription && $hasOneTime) {
             return new JsonResponse(['error' => 'mixed_cart'], 422);
         }
@@ -94,6 +122,8 @@ class CreateCheckoutController implements RequestHandlerInterface
             'country'        => $billing['country']   ?? null,
             'notes'          => $notes,
             'currency'       => $this->currency->code(),
+            'coupon_code'    => $coupon?->code,
+            'discount_total' => $discountAmount,
             'subtotal'       => $totals['subtotal'],
             'shipping_cost'  => $totals['shipping'],
             'total'          => $totals['total'],
@@ -103,6 +133,56 @@ class CreateCheckoutController implements RequestHandlerInterface
         ]);
 
         foreach ($items as $it) {
+            // ── Bundle: expande em N OrderItems com preço rateado ─────
+            if ($it->bundle_id && $it->bundle) {
+                $bundle = $it->bundle;
+                $bundle->loadMissing('products');
+                $children = $bundle->products;
+                if ($children->isEmpty()) continue;
+
+                // Preço unitário do bundle (uma quantidade) é o $bundle->price.
+                // Distribuímos esse preço entre os children proporcionalmente
+                // ao preço de lista de cada um. Centralizamos arredondamento
+                // no último item para fechar a soma exata.
+                $bundleUnit = (float) $bundle->price;
+                $listSum = (float) $children->sum(fn ($p) => $p->price * $p->pivot->quantity);
+                $allocated = 0.0;
+                $childArr = $children->all();
+                foreach ($childArr as $idx => $p) {
+                    $share = $listSum > 0
+                        ? round(($p->price * $p->pivot->quantity / $listSum) * $bundleUnit, 2)
+                        : round($bundleUnit / count($childArr), 2);
+                    if ($idx === count($childArr) - 1) {
+                        // último: ajusta diferença pra fechar exatamente
+                        $share = round($bundleUnit - $allocated, 2);
+                    } else {
+                        $allocated += $share;
+                    }
+
+                    OrderItem::create([
+                        'order_id'       => $order->id,
+                        'product_id'     => $p->id,
+                        'product_name'   => $p->name,
+                        'product_type'   => $p->type,
+                        'bundle_id'      => $bundle->id,
+                        'bundle_name'    => $bundle->name,
+                        'quantity'       => $it->quantity * (int) $p->pivot->quantity,
+                        'price'          => $share,
+                        'download_count' => 0,
+                        'download_limit' => $p->isDigital()
+                            ? (int) ($p->digital?->download_limit ?? 5)
+                            : 0,
+                        'license_key'    => ($p->isDigital() && $p->package_name && ! $p->isSubscription())
+                            ? OrderItem::generateLicenseKey()
+                            : null,
+                    ]);
+                    if ($p->isPhysical()) {
+                        $p->decrement('stock', $it->quantity * $p->pivot->quantity);
+                    }
+                }
+                continue;
+            }
+
             if (! $it->product) continue;
             OrderItem::create([
                 'order_id'       => $order->id,
@@ -133,6 +213,9 @@ class CreateCheckoutController implements RequestHandlerInterface
             $order->status = $hasPhysical ? 'Processing' : 'Delivered';
             $order->paid_at = Carbon::now();
             $order->save();
+            // Registra redemption do cupom também em pedidos grátis (quando
+            // foi o cupom que zerou o total).
+            if ($coupon) $this->coupons->recordRedemption($coupon, $order);
             $this->cart->clear($request);
             return new JsonResponse([
                 'data' => [
@@ -157,8 +240,19 @@ class CreateCheckoutController implements RequestHandlerInterface
             ], 201);
         }
 
+        // Se houver cupom, garantimos o coupon id remoto no Stripe antes
+        // de abrir a session (necessário para `discounts: [{coupon}]`).
+        $stripeCouponId = null;
+        if ($coupon) {
+            try {
+                $stripeCouponId = $this->coupons->ensureStripeCoupon($coupon);
+            } catch (\Throwable $e) {
+                return new JsonResponse(['error' => 'coupon_stripe_sync', 'message' => $e->getMessage()], 500);
+            }
+        }
+
         try {
-            $session = $this->stripe->createSession($order);
+            $session = $this->stripe->createSession($order, $stripeCouponId);
             $order->stripe_session_id = $session->id;
             $order->save();
         } catch (\Throwable $e) {

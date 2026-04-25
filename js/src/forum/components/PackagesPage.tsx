@@ -1,5 +1,7 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
+import extractText from 'flarum/common/utils/extractText';
+import { MpNavHelper } from './MpNavHelper';
 import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
@@ -46,7 +48,8 @@ export default class PackagesPage extends Page {
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MpComposer-body';
+    this.bodyClass = 'MarketplacePage App--index MpComposer-body';
+    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.packages.title')));
     if (!app.session.user) { m.route.set('/'); return; }
     this.load();
   }
@@ -152,6 +155,7 @@ export default class PackagesPage extends Page {
     const activeToken = this.tokens.find((t) => !t.revoked_at);
     return (
       <div className="MpComposer">
+        {MpNavHelper()}
         {/* Header unificado: título + contador + botão de configuração */}
         <header className="MpComposer-header">
           <div className="MpComposer-headerTitle">

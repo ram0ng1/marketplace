@@ -1,5 +1,7 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
+import extractText from 'flarum/common/utils/extractText';
+import { MpNavHelper } from './MpNavHelper';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { cartStore, CartState } from '../../common/utils/cartStore';
 import { formatMoney } from '../../common/utils/currency';
@@ -12,7 +14,8 @@ export default class CartPage extends Page {
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MpCart-body';
+    this.bodyClass = 'MarketplacePage App--index MpCart-body';
+    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.cart.title')));
     this.unsub = cartStore.subscribe(() => m.redraw());
     cartStore.load();
   }
@@ -50,6 +53,7 @@ export default class CartPage extends Page {
 
     return (
       <div className="MpCart">
+        {MpNavHelper()}
         <header className="MpCart-header">
           <div className="MpCart-headerTitle">
             <h1>{this.t('cart.title')}</h1>
@@ -139,6 +143,56 @@ export default class CartPage extends Page {
   }
 
   renderItem(it: any) {
+    // Bundle item: linha única representando o pacote inteiro.
+    if (it.bundle) {
+      const b = it.bundle;
+      const color = this.colorFor(b.name || 'x');
+      return (
+        <div className="MpCart-item MpCart-item--bundle" key={it.id}>
+          <div
+            className="MpCart-item-icon"
+            style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
+          >
+            {b.image
+              ? <img src={`/assets/marketplace/${b.image}`} alt="" />
+              : <i className="fas fa-boxes" />}
+          </div>
+          <div className="MpCart-item-body">
+            <div className="MpCart-item-name">
+              <i className="fas fa-boxes" /> {b.name}
+            </div>
+            <div className="MpCart-item-chips">
+              <span className="MpChip MpChip--ot">
+                <i className="fas fa-boxes" /> {this.t('cart.bundle') || 'Pacote'}
+              </span>
+              {(b.products as any[]).slice(0, 3).map((p) => (
+                <span key={p.id} className="MpChip">
+                  <i className={p.package_name ? 'fab fa-php' : 'fas fa-cube'} /> {p.name}
+                </span>
+              ))}
+              {b.products.length > 3 && (
+                <span className="MpChip">+{b.products.length - 3}</span>
+              )}
+            </div>
+          </div>
+          <div className="MpCart-item-qty">
+            <span style="padding: 0 14px; font-weight: 800;">×{it.quantity}</span>
+          </div>
+          <div className="MpCart-item-total">
+            <strong>{formatMoney(b.price * it.quantity)}</strong>
+          </div>
+          <button
+            type="button"
+            className="MpCart-item-remove"
+            title={this.t('cart.remove') as string}
+            onclick={() => cartStore.remove(it.id)}
+          >
+            <i className="fas fa-trash" />
+          </button>
+        </div>
+      );
+    }
+
     const p = it.product;
     if (!p) return null;
     const max = p.type === 'physical' ? (p.stock ?? 1) : 999;

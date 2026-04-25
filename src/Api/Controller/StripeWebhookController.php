@@ -8,8 +8,10 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\CouponService;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Subscription;
 
@@ -18,7 +20,15 @@ class StripeWebhookController implements RequestHandlerInterface
     public function __construct(
         protected StripeCheckout $stripe,
         protected LoggerInterface $logger,
+        protected CouponService $coupons,
     ) {}
+
+    protected function recordCouponIfAny(Order $order): void
+    {
+        if (! $order->coupon_code) return;
+        $coupon = Coupon::whereRaw('UPPER(code) = ?', [strtoupper($order->coupon_code)])->first();
+        if ($coupon) $this->coupons->recordRedemption($coupon, $order);
+    }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
@@ -100,6 +110,7 @@ class StripeWebhookController implements RequestHandlerInterface
             $order->paid_at = Carbon::now();
             $order->last_webhook_event_id = $event->id;
             $order->save();
+            $this->recordCouponIfAny($order);
             return;
         }
 
@@ -110,6 +121,7 @@ class StripeWebhookController implements RequestHandlerInterface
         $order->stripe_payment_intent = $session->payment_intent ?? null;
         $order->last_webhook_event_id = $event->id;
         $order->save();
+        $this->recordCouponIfAny($order);
     }
 
     protected function handleSessionFailed($event): void
@@ -245,7 +257,14 @@ class StripeWebhookController implements RequestHandlerInterface
         if ($local) {
             $local->fill($data)->save();
         } else {
-            $data['license_key'] = Subscription::generateLicenseKey();
+            // Serviço (SaaS externo) NÃO precisa de license_key — é só um
+            // registro de assinatura para controle interno. A entrega do
+            // acesso acontece fora do Flarum (plataforma externa do vendor).
+            $product = Product::find($productId);
+            $needsLicense = $product && $product->type !== 'service';
+            if ($needsLicense) {
+                $data['license_key'] = Subscription::generateLicenseKey();
+            }
             $local = Subscription::create($data);
         }
         return $local;

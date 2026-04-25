@@ -1354,3 +1354,90 @@
     color: var(--primary-color);
   }
 }
+
+/* ── Coupons (admin) ────────────────────────────────────────── */
+.MarketplaceAdmin-couponForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--mp-border);
+  border-radius: 12px;
+  background: var(--mp-surface-2);
+  margin-bottom: 20px;
+}
+
+.MarketplaceAdmin-couponForm-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+}
+
+.MarketplaceAdmin-couponForm-row:last-child {
+  grid-template-columns: 2fr 1fr 1fr auto;
+}
+
+@media (max-width: 900px) {
+  .MarketplaceAdmin-couponForm-row { grid-template-columns: 1fr 1fr; }
+}
+
+.MarketplaceAdmin-couponForm-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mp-title);
+  cursor: pointer;
+
+  input { width: 16px; height: 16px; }
+}
+
+.MarketplaceAdmin-switch {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+  cursor: pointer;
+
+  input { opacity: 0; width: 0; height: 0; }
+
+  span {
+    position: absolute;
+    inset: 0;
+    background: #ccc;
+    border-radius: 999px;
+    transition: background 0.2s;
+
+    &::before {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      left: 3px; top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+  }
+
+  input:checked + span {
+    background: var(--primary-color);
+    &::before { transform: translateX(16px); }
+  }
+}
+
+.MarketplaceAdmin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--mp-surface-2);
+  color: var(--mp-body);
+
+  &--ok   { background: color-mix(in srgb, #22c55e 12%, #fff); color: #16a34a; }
+  &--warn { background: color-mix(in srgb, #f59e0b 12%, #fff); color: #b45309; }
+}

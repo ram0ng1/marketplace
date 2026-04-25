@@ -131,6 +131,15 @@ export const cartStore = {
     await this.load();
     return r;
   },
+  async addBundle(bundleId: number, quantity = 1) {
+    const r = await api('POST', '/marketplace/cart/items', { bundle_id: bundleId, quantity });
+    state.totals = r.totals ?? state.totals;
+    writeTotals(state.totals);
+    unread = unread + quantity;
+    writeUnread(unread);
+    await this.load();
+    return r;
+  },
   async update(itemId: number, quantity: number) {
     const r = await api('PATCH', `/marketplace/cart/items/${itemId}`, { quantity });
     state.totals = r.totals ?? state.totals;

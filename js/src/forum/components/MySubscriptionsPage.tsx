@@ -1,5 +1,7 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
+import extractText from 'flarum/common/utils/extractText';
+import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 
@@ -32,7 +34,8 @@ export default class MySubscriptionsPage extends Page {
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MpSubs-body';
+    this.bodyClass = 'MarketplacePage App--index MpSubs-body';
+    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.subscriptions.title')));
     if (!app.session.user) { m.route.set('/'); return; }
     this.load();
   }
@@ -124,6 +127,7 @@ export default class MySubscriptionsPage extends Page {
 
     return (
       <div className="MpSubs">
+        {MpNavHelper()}
         <header className="MpSubs-header">
           <div className="MpSubs-headerTitle">
             <h1>{this.t('title')}</h1>
@@ -235,7 +239,7 @@ export default class MySubscriptionsPage extends Page {
           </div>
         </div>
 
-        {revoked && s.can_regenerate && (
+        {revoked && s.can_regenerate && s.product_type !== 'service' && (
           <div className="MpSubs-revokeBox">
             <div className="MpSubs-revokeBox-text">
               <i className="fas fa-exclamation-triangle" />

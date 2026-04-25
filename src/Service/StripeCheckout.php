@@ -32,7 +32,7 @@ class StripeCheckout
         Stripe::setApiKey($this->settings->get('marketplace.stripe_secret_key'));
     }
 
-    public function createSession(Order $order): StripeSession
+    public function createSession(Order $order, ?string $stripeCouponId = null): StripeSession
     {
         $this->configure();
 
@@ -42,18 +42,21 @@ class StripeCheckout
         // Nesse caso TODOS os itens precisam ter stripe_price_id (Price recorrente do Stripe).
         $hasSubscription = $order->items->contains(fn ($i) => $i->product?->isSubscription());
         if ($hasSubscription) {
-            return $this->createSubscriptionSession($order);
+            return $this->createSubscriptionSession($order, $stripeCouponId);
         }
 
         $lineItems = [];
         foreach ($order->items as $it) {
+            $name = $it->bundle_name
+                ? $it->bundle_name . ' · ' . $it->product_name
+                : $it->product_name;
             $lineItems[] = [
                 'quantity'   => $it->quantity,
                 'price_data' => [
                     'currency'     => strtolower($this->currency->code()),
                     'unit_amount'  => $this->currency->toStripeAmount($it->price),
                     'product_data' => [
-                        'name' => $it->product_name,
+                        'name' => $name,
                     ],
                 ],
             ];
@@ -72,7 +75,7 @@ class StripeCheckout
 
         $base = rtrim($this->config->url(), '/');
 
-        return StripeSession::create([
+        $payload = [
             'mode'                 => 'payment',
             'payment_method_types' => ['card'],
             'line_items'           => $lineItems,
@@ -84,14 +87,18 @@ class StripeCheckout
             ],
             'success_url' => $base . '/checkout/success/' . $order->id . '?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url'  => $base . '/cart',
-        ]);
+        ];
+        if ($stripeCouponId) {
+            $payload['discounts'] = [['coupon' => $stripeCouponId]];
+        }
+        return StripeSession::create($payload);
     }
 
     /**
      * Sessão do Stripe no modo "subscription" — todos os itens devem ter
      * stripe_price_id (Price recorrente criado no dashboard do Stripe).
      */
-    public function createSubscriptionSession(Order $order): StripeSession
+    public function createSubscriptionSession(Order $order, ?string $stripeCouponId = null): StripeSession
     {
         $this->configure();
         $order->loadMissing('items.product');
@@ -107,7 +114,7 @@ class StripeCheckout
 
         $base = rtrim($this->config->url(), '/');
 
-        return StripeSession::create([
+        $payload = [
             'mode'                 => 'subscription',
             'payment_method_types' => ['card'],
             'line_items'           => $lineItems,
@@ -123,15 +130,16 @@ class StripeCheckout
                     'order_id'        => (string) $order->id,
                     'order_reference' => $order->reference,
                     'user_id'         => (string) ($order->user_id ?? ''),
-                    // product_ids (csv) para o webhook encontrar a qual produto
-                    // corresponde cada subscription (vem só UM via cart rule, mas
-                    // gravamos assim para ser futuro-compatível)
                     'product_ids'     => $order->items->pluck('product_id')->implode(','),
                 ],
             ],
             'success_url' => $base . '/checkout/success/' . $order->id . '?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url'  => $base . '/cart',
-        ]);
+        ];
+        if ($stripeCouponId) {
+            $payload['discounts'] = [['coupon' => $stripeCouponId]];
+        }
+        return StripeSession::create($payload);
     }
 
     /**

@@ -1,6 +1,8 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
+import extractText from 'flarum/common/utils/extractText';
 import Button from 'flarum/common/components/Button';
+import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { cartStore } from '../../common/utils/cartStore';
@@ -39,7 +41,8 @@ export default class ShopPage extends Page {
 
   oninit(vnode: Mithril.Vnode) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MarketplaceShopPage MpShop-body';
+    this.bodyClass = 'MarketplacePage App--index MarketplaceShopPage MpShop-body';
+    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.discover.title')));
     const slug = m.route.param('slug');
     if (slug) this.selectedCategoryBySlug(slug);
     this.loadCategories();
@@ -79,18 +82,20 @@ export default class ShopPage extends Page {
   }
 
   view() {
-    // Marketplace "só digital" (físicos desativados nas settings):
-    // usa o layout estilo Flarum ExtensionManager.
-    if (app.forum.attribute('marketplace_physical_enabled') === false) {
-      return <DiscoverView />;
-    }
-
+    // Loja unificada: SEMPRE usa o DiscoverView, independente da
+    // setting `marketplace_physical_enabled`. O DiscoverView já entende
+    // todos os tipos (physical/digital/service) e bundles, mantendo
+    // visual consistente. O layout antigo (estilo ExtensionManager
+    // abaixo) ficou unreachable mas foi mantido para histórico.
+    return <div>{MpNavHelper()}<DiscoverView /></div>;
+    // eslint-disable-next-line no-unreachable
     const t = (k: string, vars?: any) => app.translator.trans('ramon-marketplace.forum.shop.' + k, vars);
     const physicalCount = this.products.filter((p) => p.type === 'physical').length;
     const digitalCount = this.products.filter((p) => p.type === 'digital').length;
 
     return (
       <div className="container MarketplaceShop">
+        {MpNavHelper()}
         <header className="MarketplaceShop-header">
           <div className="MarketplaceShop-heroText">
             <h1>{t('title')}</h1>

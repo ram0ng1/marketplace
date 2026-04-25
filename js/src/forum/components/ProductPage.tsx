@@ -1,5 +1,7 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
+import extractText from 'flarum/common/utils/extractText';
+import { MpNavHelper } from './MpNavHelper';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../common/utils/api';
@@ -29,16 +31,37 @@ export default class ProductPage extends Page {
   submittingReview = false;
   tab: 'overview' | 'reviews' | 'changelog' = 'overview';
   lightboxIndex: number | null = null;
+  // Estado pulse após "Adicionar ao carrinho": muda label/ícone por
+  // ~1.4s então volta — feedback de que a ação foi confirmada.
+  justAddedToCart = false;
+  justAddedTimer: any = null;
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MpProduct-body';
+    this.bodyClass = 'MarketplacePage App--index MpProduct-body';
     this.load();
   }
 
   onremove(vnode: any) {
     super.onremove(vnode);
     document.body.style.overflow = '';
+    if (this.justAddedTimer) clearTimeout(this.justAddedTimer);
+  }
+
+  async addToCart(productId: number) {
+    if (this.justAddedTimer) clearTimeout(this.justAddedTimer);
+    try {
+      await cartStore.add(productId, this.qty);
+      this.justAddedToCart = true;
+      m.redraw();
+      this.justAddedTimer = setTimeout(() => {
+        this.justAddedToCart = false;
+        this.justAddedTimer = null;
+        m.redraw();
+      }, 1400);
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('shop.add_error') || 'Erro ao adicionar');
+    }
   }
 
   async load() {
@@ -57,6 +80,11 @@ export default class ProductPage extends Page {
     try {
       const r = await api('GET', endpoint);
       this.product = r.data;
+
+      // Atualiza título com nome do produto (SEO + UX da aba do navegador).
+      if (this.product?.name) {
+        app.setTitle(this.product.name);
+      }
 
       // Sempre normaliza para URL canônica (pretty URL) quando chegou
       // via /product/:id ou quando a identificação pode ser melhorada.
@@ -132,11 +160,12 @@ export default class ProductPage extends Page {
 
   view() {
     if (this.loading) {
-      return <div className="MpProduct"><LoadingIndicator /></div>;
+      return <div className="MpProduct">{MpNavHelper()}<LoadingIndicator /></div>;
     }
     if (!this.product) {
       return (
         <div className="MpProduct">
+          {MpNavHelper()}
           <div className="MpProduct-notFound">
             <i className="fas fa-exclamation-circle" />
             <p>{this.t('product.not_found') || 'Produto não encontrado'}</p>
@@ -154,6 +183,7 @@ export default class ProductPage extends Page {
 
     return (
       <div className="MpProduct">
+        {MpNavHelper()}
         {/* Back */}
         <a
           href={app.route('marketplace.shop')}
@@ -318,7 +348,10 @@ export default class ProductPage extends Page {
         </a>
       );
     }
-    if (p.already_owned) {
+    // "Já possui" só faz sentido para produtos NÃO-físicos: digital/service
+    // são entregues uma vez e ponto. Físico é re-comprável (pode pedir
+    // unidades adicionais), então sempre mostra o botão normal de compra.
+    if (p.already_owned && p.type !== 'physical') {
       return (
         <a
           href={app.route('marketplace.orders')}
@@ -332,19 +365,19 @@ export default class ProductPage extends Page {
       );
     }
 
+    const added = this.justAddedToCart;
     return (
       <Button
-        className="MpBtn MpBtn--primary MpProduct-buyBtn"
-        icon={isRecurring ? 'fas fa-sync-alt' : 'fas fa-cart-plus'}
-        disabled={outOfStock}
-        onclick={async () => {
-          await cartStore.add(p.id, this.qty);
-          app.alerts.show({ type: 'success' }, this.t('shop.added_to_cart'));
-        }}
+        className={'MpBtn MpProduct-buyBtn ' + (added ? 'MpBtn--success MpProduct-buyBtn--added' : 'MpBtn--primary')}
+        icon={added ? 'fas fa-check' : (isRecurring ? 'fas fa-sync-alt' : 'fas fa-cart-plus')}
+        disabled={outOfStock || added}
+        onclick={() => this.addToCart(p.id)}
       >
         {outOfStock
           ? this.t('shop.out_of_stock')
-          : (isRecurring ? this.t('product.subscribe') || 'Assinar agora' : this.t('product.add_to_cart'))}
+          : added
+            ? (this.t('shop.added_to_cart') || 'Adicionado ao carrinho')
+            : (isRecurring ? this.t('product.subscribe') || 'Assinar agora' : this.t('product.add_to_cart'))}
       </Button>
     );
   }

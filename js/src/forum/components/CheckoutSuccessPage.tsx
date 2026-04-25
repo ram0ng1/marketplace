@@ -1,5 +1,7 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
+import extractText from 'flarum/common/utils/extractText';
+import { MpNavHelper } from './MpNavHelper';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
@@ -18,7 +20,8 @@ export default class CheckoutSuccessPage extends Page {
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MpSuccess-body';
+    this.bodyClass = 'MarketplacePage App--index MpSuccess-body';
+    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.success.title')));
     this.poll();
   }
 
@@ -90,11 +93,12 @@ export default class CheckoutSuccessPage extends Page {
 
   view() {
     if (this.loading) {
-      return <div className="MpSuccess"><LoadingIndicator /></div>;
+      return <div className="MpSuccess">{MpNavHelper()}<LoadingIndicator /></div>;
     }
     if (!this.order) {
       return (
         <div className="MpSuccess">
+          {MpNavHelper()}
           <div className="MpSuccess-card MpSuccess-card--notfound">
             <i className="fas fa-exclamation-triangle" />
             <h1>{this.t('success.not_found')}</h1>
@@ -112,6 +116,7 @@ export default class CheckoutSuccessPage extends Page {
 
     return (
       <div className="MpSuccess">
+        {MpNavHelper()}
         {this.renderHero(paid)}
 
         {paid && (

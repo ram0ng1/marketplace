@@ -29,6 +29,24 @@ type Category = {
   slug: string;
 };
 
+type BundleProductRef = {
+  id: number;
+  name: string;
+  image: string | null;
+  package_name: string | null;
+};
+
+type Bundle = {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  image: string | null;
+  price: number;
+  products_total: number;
+  products: BundleProductRef[];
+};
+
 /**
  * Discover — lista de extensões no estilo "marketplace de premiums".
  * Grid de cards modernos com ícone tintado, preço como botão outline,
@@ -36,6 +54,7 @@ type Category = {
  */
 export default class DiscoverView {
   products: Product[] = [];
+  bundles: Bundle[] = [];
   categories: Category[] = [];
   loading = true;
   search = '';
@@ -47,12 +66,37 @@ export default class DiscoverView {
   perPage = 24;
   offset = 0;
   cartUnsub?: () => void;
+  addingBundleId: number | null = null;
 
   oninit() {
     this.loadCategories();
+    this.loadBundles();
     this.fetch(true);
     this.cartUnsub = cartStore.subscribe(() => m.redraw());
     cartStore.load().catch(() => void 0);
+  }
+
+  async loadBundles() {
+    try {
+      const r = await api('GET', '/marketplace/bundles');
+      this.bundles = r.data ?? [];
+      m.redraw();
+    } catch {/* silent */}
+  }
+
+  async addBundle(bundle: Bundle) {
+    if (this.addingBundleId) return;
+    this.addingBundleId = bundle.id;
+    m.redraw();
+    try {
+      await cartStore.addBundle(bundle.id);
+      app.alerts.show({ type: 'success' }, this.t('bundle_added') as any || `Bundle "${bundle.name}" adicionado ao carrinho`);
+    } catch (e: any) {
+      app.alerts.show({ type: 'error' }, this.t('bundle_add_error') as any || 'Erro ao adicionar bundle');
+    } finally {
+      this.addingBundleId = null;
+      m.redraw();
+    }
   }
 
   onremove() {
@@ -114,7 +158,78 @@ export default class DiscoverView {
     return (
       <div className="MpShop">
         {this.renderHeader()}
+        {this.bundles.length > 0 && this.renderBundles()}
         {this.renderSection()}
+      </div>
+    );
+  }
+
+  renderBundles() {
+    return (
+      <section className="MpShop-bundles">
+        <header className="MpShop-bundlesHead">
+          <h2><i className="fas fa-boxes" /> {this.t('bundles_title') || 'Pacotes promocionais'}</h2>
+          <p>{this.t('bundles_subtitle') || 'Compre vários produtos juntos com desconto.'}</p>
+        </header>
+        <div className="MpShop-bundleGrid">
+          {this.bundles.map((b) => this.renderBundleCard(b))}
+        </div>
+      </section>
+    );
+  }
+
+  renderBundleCard(b: Bundle) {
+    const savings = b.products_total - b.price;
+    const pct = b.products_total > 0 ? Math.round((savings / b.products_total) * 100) : 0;
+    const adding = this.addingBundleId === b.id;
+    const color = this.colorFor(b.name);
+
+    return (
+      <div className="MpBundle-card" key={b.id}>
+        <div
+          className="MpBundle-cardBanner"
+          style={{
+            '--mp-icon-bg': color + '22',
+            '--mp-icon-fg': color,
+          } as any}
+        >
+          {b.image
+            ? <img src={`/assets/marketplace/${b.image}`} alt={b.name} />
+            : <i className="fas fa-boxes" />}
+          {savings > 0 && (
+            <span className="MpBundle-saveBadge">−{pct}%</span>
+          )}
+        </div>
+        <div className="MpBundle-cardBody">
+          <h3 className="MpBundle-cardTitle">{b.name}</h3>
+          {b.description && <p className="MpBundle-cardDesc">{b.description}</p>}
+          <ul className="MpBundle-cardItems">
+            {b.products.slice(0, 4).map((p) => (
+              <li key={p.id}>
+                <i className={p.package_name ? 'fab fa-php' : 'fas fa-cube'} /> {p.name}
+              </li>
+            ))}
+            {b.products.length > 4 && (
+              <li className="MpBundle-more">+{b.products.length - 4} {this.t('more') || 'mais'}</li>
+            )}
+          </ul>
+          <div className="MpBundle-cardPrice">
+            {savings > 0 && (
+              <span className="MpBundle-cardPrice-list">{formatMoney(b.products_total)}</span>
+            )}
+            <strong>{formatMoney(b.price)}</strong>
+          </div>
+          <button
+            type="button"
+            className="MpBtn MpBtn--primary MpBundle-cardBtn"
+            disabled={adding}
+            onclick={() => this.addBundle(b)}
+          >
+            {adding
+              ? <i className="fas fa-circle-notch fa-spin" />
+              : <><i className="fas fa-shopping-cart" /> {this.t('bundle_buy') || 'Comprar pacote'}</>}
+          </button>
+        </div>
       </div>
     );
   }

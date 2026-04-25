@@ -74,7 +74,9 @@ class CreateLicenseController extends AbstractAdminController
             'started_at'             => $now,
             'ended_at'               => null,
             'last_error'             => $note !== '' ? 'manual:' . $note : 'manual',
-            'license_key'            => Subscription::generateLicenseKey(),
+            // Serviços (SaaS externo) não usam license_key — apenas
+            // registram a assinatura para efeito de controle interno.
+            'license_key'            => $product->type === 'service' ? null : Subscription::generateLicenseKey(),
             'license_revoked_at'     => null,
             'license_domain'         => null,
         ]);

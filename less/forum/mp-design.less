@@ -47,21 +47,221 @@
   animation: mp-cart-pulse 0.6s ease-out;
 }
 
-// ── IndexSidebar Dropdown (Marketplace nav) ──────────────────────────
-// Garante que nosso Dropdown na sidebar (e AvocadoNav) tenha o mesmo
-// look-and-feel dos LinkButtons vizinhos.
-.MpNavDropdown {
-  display: block;
-  width: 100%;
+// ── MpNav-helper (mesma mecânica do AvocadoNav-helper) ────────────
+// Desktop: escondido — a sidebar principal já aparece em IndexPage.
+// Mobile: `height:0; overflow:hidden` + position:absolute faz o
+// `.App-titleControl` (SelectDropdown) e `.App-primaryControl` (novo
+// discussão) escaparem pro header do celular. É o que ativa o botão
+// "Alternar menu suspenso de navegação" em cada página marketplace.
+.MpNav-helper {
+  @media (min-width: 768px) { display: none; }
+  @media (max-width: 767px) { height: 0; overflow: hidden; }
+}
 
-  > .Dropdown-toggle {
-    width: 100%;
-    text-align: left;
-    justify-content: flex-start;
+// ── Toggle viewport por item registrado no IndexSidebar ──────────
+// AvocadoHomeNav (desktop, items direto em <nav>) e SelectDropdown
+// (mobile, items dentro de <li>) compartilham a mesma lista de
+// navItems.
+//
+// Mobile: registramos um LinkButton por rota marketplace para que o
+// SelectDropdown mostre dinamicamente o nome da página atual (Flarum
+// usa o LinkButton com active="true" como rótulo do dropdown).
+//
+// Desktop: o item "Loja" (MpHoverNavItem) é o único visível — todos
+// os *.MpNav-mobileItem ficam escondidos.
+@media (max-width: 767px) {
+  // Desktop hover-item NUNCA aparece no mobile (sub-itens vazariam).
+  .MpHoverNavItem,
+  li.item-marketplace-shop { display: none !important; }
+}
+@media (min-width: 768px) {
+  // No desktop, items "*-mobile" precisam fugir do AvocadoHomeNav
+  // (regras `> .LinkButton` com `display: inline-flex !important`,
+  // specificity 0,2,0) e do sidebar do IndexPage. Subimos a
+  // especificidade pra 0,2,1 com tag+classe e usamos !important
+  // para vencer independente da ordem de carga das stylesheets.
+  a.LinkButton.MpNav-mobileItem,
+  button.Button.MpNav-mobileItem,
+  .AvocadoHomeNav > .MpNav-mobileItem,
+  .IndexPage-nav .MpNav-mobileItem,
+  .Header-controls .MpNav-mobileItem,
+  .MpNav-mobileItem,
+  li[class*="item-marketplace-"][class*="-mobile"] { display: none !important; }
+}
+
+// ── MpHoverNavItem (Marketplace nav) ──────────────────────────────
+// Item que VISUALMENTE é um LinkButton comum (mesma classe do Flarum),
+// expõe submenu ao hover. A visibilidade é controlada por JS (classe
+// `.is-open`) com delay de 180ms no mouseleave. Não usamos `:hover`
+// puro porque `display:none` remove o elemento do hit-test e quebra
+// a cadeia hover quando o mouse desce do pill para o submenu.
+.MpHoverNavItem {
+  position: relative;
+  display: inline-block;
+
+  > .MpHoverNavItem-trigger { position: relative; }
+
+  &-submenu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-6px) scale(0.97);
+    transform-origin: top center;
+    opacity: 0;
+    min-width: 240px;
+    background: #fff;
+    border: 1px solid var(--mp-border, #eaeaf0);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(22, 22, 33, 0.12), 0 4px 10px rgba(22, 22, 33, 0.06);
+    padding: 6px;
+    margin: 0;
+    list-style: none;
+    z-index: 500;
+    transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    // Triângulo apontando para o trigger — deixa visualmente claro que
+    // o submenu emerge do botão "Loja". Cor da borda + fundo casam com
+    // o card pra dar a ilusão de "um corte" no card.
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 7px solid transparent;
+      border-bottom-color: #fff;
+      filter: drop-shadow(0 -1px 0 var(--mp-border, #eaeaf0));
+    }
+
+    // Bridge invisível: 12px acima do submenu cobrindo o gap entre
+    // trigger e menu — sustenta hover sem perder o alvo no caminho.
+    &::before {
+      content: '';
+      position: absolute;
+      top: -12px;
+      left: -8px;
+      right: -8px;
+      height: 12px;
+      background: transparent;
+    }
+
+    > li { list-style: none; margin: 0; padding: 0; }
+    > li > .LinkButton {
+      display: flex !important;
+      align-items: center;
+      gap: 10px !important;
+      width: 100%;
+      height: auto !important;
+      padding: 9px 12px !important;
+      border-radius: 8px !important;
+      background: transparent !important;
+      color: var(--mp-title, #202126) !important;
+      text-decoration: none !important;
+      font-weight: 600 !important;
+      font-size: 14px !important;
+      white-space: nowrap;
+
+      &:hover, &:focus {
+        background: var(--mp-surface-2, #f4f4f7) !important;
+        color: var(--primary-color) !important;
+        text-decoration: none !important;
+      }
+
+      .Button-icon { font-size: 13px !important; width: 18px; text-align: center; margin: 0 !important; }
+    }
   }
 
-  .Dropdown-menu {
-    min-width: 220px;
+  // JS aplica `.is-open` para abrir; `:focus-within` é fallback a11y.
+  // Anima a entrada com slide-down + fade-in para reforçar o vínculo
+  // visual com o botão "Loja" (origem do menu).
+  &.is-open > &-submenu,
+  &:focus-within > &-submenu {
+    display: block;
+    animation: mp-nav-pop 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+
+  // Em viewport mobile (drawer), submenu empilhado no fluxo normal —
+  // sem animação, posição estática, sem triângulo (não há trigger).
+  @media (max-width: 767px) {
+    display: block;
+
+    &-submenu {
+      display: block !important;
+      position: static;
+      transform: none !important;
+      animation: none !important;
+      opacity: 1 !important;
+      box-shadow: none;
+      border: 0;
+      padding: 4px 0 4px 24px;
+      margin: 0;
+      min-width: 0;
+      background: transparent;
+
+      &::before, &::after { display: none; }
+    }
+  }
+}
+
+@keyframes mp-nav-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+// ── Ajuste para AvocadoHomeNav ─────────────────────────────────────
+// O avocado estiliza como pill apenas filhos diretos do AvocadoHomeNav
+// que casam `.LinkButton` (seletor: `> .LinkButton`). Nosso wrapper é
+// um <div> e quebra esse seletor — então replicamos o pill localmente
+// no TRIGGER quando estivermos dentro da nav do avocado.
+.AvocadoHomeNav .MpHoverNavItem {
+  > .MpHoverNavItem-trigger {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px !important;
+    border-radius: 999px !important;
+    border: none !important;
+    background: var(--avocado-surface-1, var(--mp-surface-2)) !important;
+    box-shadow: none !important;
+    font-family: 'DM Sans', Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--avocado-text-dark, var(--mp-title)) !important;
+    text-decoration: none !important;
+    white-space: nowrap;
+    transition: background 0.16s, color 0.16s;
+
+    .Button-icon { font-size: 12px; margin: 0; }
+    .Button-label { display: flex; }
+
+    &:hover, &:focus {
+      background: color-mix(in srgb, var(--avocado-surface-1, var(--mp-surface-2)) 60%, #d0d0d8) !important;
+      color: var(--primary-color) !important;
+    }
+  }
+
+  // Quando o usuário está numa rota do marketplace, destacar o pill
+  // como "ativo" — mesmo efeito dos outros items da nav.
+  &.is-active > .MpHoverNavItem-trigger {
+    background: color-mix(in srgb, var(--primary-color) 10%, transparent) !important;
+    color: var(--primary-color) !important;
+  }
+
+  // Quando o submenu está aberto, "fixa" o pill com cor de destaque.
+  // Reforça o vínculo visual entre trigger e dropdown e evita que o
+  // botão pareça "morto" depois que o mouse desceu pro menu.
+  &.is-open > .MpHoverNavItem-trigger {
+    background: color-mix(in srgb, var(--primary-color) 14%, transparent) !important;
+    color: var(--primary-color) !important;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-color) 25%, transparent) inset !important;
   }
 }
 
@@ -111,6 +311,34 @@
     border: 1px solid var(--mp-border);
     &:hover { border-color: #c4c5d0; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
   }
+  &--success {
+    background: #16a34a;
+    color: #fff;
+    &:hover { background: #15803d; color: #fff; }
+    &:disabled { opacity: 1; cursor: default; }
+  }
+}
+
+// ── Pulse "Adicionado ao carrinho" ──────────────────────────────
+// Quando o botão de compra muda para o estado success após o clique,
+// dispara um pulse + leve scale-up, pra que a transição não pareça
+// uma simples troca de cor (parece "carimbo de confirmação").
+.MpProduct-buyBtn--added {
+  animation: mp-cart-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+
+  i { animation: mp-check-spin 0.5s ease-out both; }
+}
+
+@keyframes mp-cart-pop {
+  0%   { transform: scale(0.92); box-shadow: 0 0 0 0 color-mix(in srgb, #16a34a 60%, transparent); }
+  60%  { transform: scale(1.04); box-shadow: 0 0 0 12px color-mix(in srgb, #16a34a 0%, transparent); }
+  100% { transform: scale(1);    box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes mp-check-spin {
+  0%   { transform: scale(0) rotate(-90deg); opacity: 0; }
+  60%  { transform: scale(1.4) rotate(0deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); }
 }
 
 // ── Chips / badges ──────────────────────────────────────────────────────

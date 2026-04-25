@@ -1,6 +1,8 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
+import extractText from 'flarum/common/utils/extractText';
 import { api } from '../../common/utils/api';
+import { MpNavHelper } from './MpNavHelper';
 
 declare const m: any;
 
@@ -26,7 +28,8 @@ export default class DownloadsPage extends Page {
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MpDownloads-body';
+    this.bodyClass = 'MarketplacePage App--index MpDownloads-body';
+    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.downloads.title')));
     if (!app.session.user) { m.route.set('/'); return; }
     this.load();
   }
@@ -76,6 +79,7 @@ export default class DownloadsPage extends Page {
     const list = this.filtered();
     return (
       <div className="MpDownloads">
+        {MpNavHelper()}
         <header className="MpDownloads-header">
           <div className="MpDownloads-headerTitle">
             <h1>{this.t('title')}</h1>

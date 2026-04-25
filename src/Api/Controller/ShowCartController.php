@@ -17,6 +17,7 @@ class ShowCartController implements RequestHandlerInterface
         $items = $this->cart->items($request)->map(fn($i) => [
             'id'         => $i->id,
             'product_id' => $i->product_id,
+            'bundle_id'  => $i->bundle_id,
             'quantity'   => $i->quantity,
             'product'    => $i->product ? [
                 'id'    => $i->product->id,
@@ -28,6 +29,21 @@ class ShowCartController implements RequestHandlerInterface
                 'shipping_cost'  => (float) $i->product->shipping_cost,
                 'is_open_source' => (bool) $i->product->is_open_source,
                 'billing_cycle'  => $i->product->billing_cycle ?? 'one_time',
+            ] : null,
+            'bundle'     => $i->bundle ? [
+                'id'    => $i->bundle->id,
+                'name'  => $i->bundle->name,
+                'slug'  => $i->bundle->slug,
+                'image' => $i->bundle->image,
+                'price' => (float) $i->bundle->price,
+                'products' => $i->bundle->products->map(fn ($p) => [
+                    'id'           => $p->id,
+                    'name'         => $p->name,
+                    'image'        => $p->image,
+                    'package_name' => $p->package_name,
+                    'type'         => $p->type,
+                    'quantity'     => (int) $p->pivot->quantity,
+                ])->values(),
             ] : null,
         ]);
         $totals = $this->cart->totals($request);

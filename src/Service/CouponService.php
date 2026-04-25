@@ -1,0 +1,139 @@
+<?php
+
+namespace Ramon\Marketplace\Service;
+
+use Carbon\Carbon;
+use Flarum\Settings\SettingsRepositoryInterface;
+use Flarum\User\User;
+use Ramon\Marketplace\Coupon;
+use Ramon\Marketplace\CouponRedemption;
+use Ramon\Marketplace\Order;
+use Stripe\Coupon as StripeCoupon;
+use Stripe\Stripe;
+
+/**
+ * Centraliza regras de cupom: validação no carrinho, cálculo de desconto,
+ * sincronização com o Stripe (cria coupon id remoto), e registro de
+ * redemption após pedido pago.
+ *
+ * Espelha 1:1 no Stripe para que cupons de ASSINATURA também funcionem
+ * (descontos em `mode=subscription` exigem Stripe coupon id — não dá pra
+ * aplicar valor diretamente como em `price_data` do modo `payment`).
+ */
+class CouponService
+{
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+        protected CurrencyFormatter $currency,
+    ) {}
+
+    protected function stripeConfigured(): bool
+    {
+        $key = $this->settings->get('marketplace.stripe_secret_key');
+        if (! $key) return false;
+        Stripe::setApiKey($key);
+        return true;
+    }
+
+    /**
+     * Resolve um código digitado pelo cliente. Checa ativo, janela, usos
+     * globais e regras por-usuário (new_users_only). Retorna o Coupon
+     * pronto para usar, ou lança exception com código do erro.
+     */
+    public function resolve(string $code, ?User $user): Coupon
+    {
+        $code = strtoupper(trim($code));
+        if ($code === '') {
+            throw new \DomainException('invalid_code');
+        }
+
+        $coupon = Coupon::whereRaw('UPPER(code) = ?', [$code])->first();
+        if (! $coupon)            throw new \DomainException('not_found');
+        if (! $coupon->isValidNow()) throw new \DomainException('expired_or_exhausted');
+
+        if ($coupon->new_users_only) {
+            if (! $user) throw new \DomainException('new_users_only_guest');
+            // "Novo usuário" = nunca concluiu pedido pago antes.
+            $hasPaid = Order::where('user_id', $user->id)
+                ->where('payment_status', 'paid')
+                ->exists();
+            if ($hasPaid) throw new \DomainException('not_new_user');
+        }
+
+        return $coupon;
+    }
+
+    /**
+     * Cria o cupom espelho no Stripe (idempotente: se já existe id, retorna).
+     * Chamado ao salvar cupom no admin E on-demand antes do checkout com
+     * assinatura, para garantir que o cupom está disponível remotamente.
+     */
+    public function ensureStripeCoupon(Coupon $coupon): ?string
+    {
+        if ($coupon->stripe_coupon_id) return $coupon->stripe_coupon_id;
+        if (! $this->stripeConfigured()) return null;
+
+        $payload = [
+            'name'     => $coupon->code,
+            'duration' => 'once',   // aplica apenas na primeira fatura; ok para one-time e subs
+            'metadata' => ['marketplace_coupon_id' => (string) $coupon->id],
+        ];
+        if ($coupon->discount_type === 'percent') {
+            $payload['percent_off'] = (float) $coupon->discount_value;
+        } else {
+            $payload['amount_off'] = $this->currency->toStripeAmount($coupon->discount_value);
+            $payload['currency']   = strtolower($this->currency->code());
+        }
+        if ($coupon->max_redemptions > 0) {
+            $payload['max_redemptions'] = $coupon->max_redemptions;
+        }
+        if ($coupon->expires_at) {
+            $payload['redeem_by'] = $coupon->expires_at->getTimestamp();
+        }
+
+        $created = StripeCoupon::create($payload);
+        $coupon->stripe_coupon_id = $created->id;
+        $coupon->save();
+        return $created->id;
+    }
+
+    /**
+     * Remove o cupom espelho do Stripe (chamado ao deletar coupon no admin).
+     * Silencioso em erro — o record local é o que importa.
+     */
+    public function deleteStripeCoupon(Coupon $coupon): void
+    {
+        if (! $coupon->stripe_coupon_id) return;
+        if (! $this->stripeConfigured()) return;
+        try {
+            StripeCoupon::retrieve($coupon->stripe_coupon_id)->delete();
+        } catch (\Throwable) {
+            // noop
+        }
+    }
+
+    /**
+     * Grava o uso do cupom no pedido e incrementa counter. Deve ser chamado
+     * quando o pedido vira "paid" (webhook ou free order).
+     */
+    public function recordRedemption(Coupon $coupon, Order $order): void
+    {
+        // Idempotente: não grava duas vezes para o mesmo pedido.
+        $exists = CouponRedemption::where('coupon_id', $coupon->id)
+            ->where('order_id', $order->id)
+            ->exists();
+        if ($exists) return;
+
+        CouponRedemption::create([
+            'coupon_id'       => $coupon->id,
+            'order_id'        => $order->id,
+            'user_id'         => $order->user_id,
+            // Defensive: order pode vir in-memory sem discount_total set
+            // (column tem default 0 no DB, mas o objeto carrega null) — daí
+            // caímos no cálculo direto via coupon + subtotal como fallback.
+            'discount_amount' => (float) ($order->discount_total
+                ?? $coupon->calculateDiscount((float) ($order->subtotal ?? 0))),
+        ]);
+        $coupon->increment('times_redeemed');
+    }
+}

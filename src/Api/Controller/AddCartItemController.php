@@ -16,10 +16,15 @@ class AddCartItemController implements RequestHandlerInterface
     {
         $body = (array) $request->getParsedBody();
         $productId = (int) ($body['product_id'] ?? 0);
+        $bundleId  = (int) ($body['bundle_id'] ?? 0);
         $qty = max(1, (int) ($body['quantity'] ?? 1));
 
         try {
-            $item = $this->cart->add($request, $productId, $qty);
+            if ($bundleId > 0) {
+                $item = $this->cart->addBundle($request, $bundleId, $qty);
+            } else {
+                $item = $this->cart->add($request, $productId, $qty);
+            }
         } catch (\Throwable $e) {
             return new JsonResponse(['error' => $e->getMessage()], 422);
         }

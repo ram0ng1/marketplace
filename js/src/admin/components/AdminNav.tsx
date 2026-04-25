@@ -9,6 +9,8 @@ export default function AdminNav(current: string) {
     ['categories', 'fas fa-tags',          'categories'],
     ['orders',     'fas fa-shopping-bag',  'orders'],
     ['subscriptions', 'fas fa-sync-alt',   'subscriptions'],
+    ['coupons',    'fas fa-ticket-alt',    'coupons'],
+    ['bundles',    'fas fa-boxes',         'bundles'],
     ['customers',  'fas fa-users',         'customers'],
     ['settings',   'fas fa-cog',           'settings'],
   ];

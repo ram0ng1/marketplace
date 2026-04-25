@@ -1,5 +1,7 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
+import extractText from 'flarum/common/utils/extractText';
+import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
@@ -38,7 +40,8 @@ export default class MyOrdersPage extends Page {
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MpOrders-body';
+    this.bodyClass = 'MarketplacePage App--index MpOrders-body';
+    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.orders.title')));
     if (!app.session.user) { m.route.set('/'); return; }
     this.load();
   }
@@ -101,6 +104,7 @@ export default class MyOrdersPage extends Page {
     const list = this.filtered();
     return (
       <div className="MpOrders">
+        {MpNavHelper()}
         <header className="MpOrders-header">
           <div className="MpOrders-headerTitle">
             <h1>{this.t('title')}</h1>

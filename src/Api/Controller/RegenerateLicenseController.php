@@ -56,6 +56,11 @@ class RegenerateLicenseController implements RequestHandlerInterface
             ], 422);
         }
 
+        // Serviço (SaaS externo) não tem license_key para regenerar.
+        if ($sub->product?->type === 'service') {
+            return new JsonResponse(['error' => 'service_has_no_license'], 422);
+        }
+
         $sub->license_key        = Subscription::generateLicenseKey();
         $sub->license_revoked_at = null;
         $sub->license_domain     = null;

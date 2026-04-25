@@ -37,7 +37,11 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                 'ended_at'             => $s->ended_at?->toIso8601String(),
                 'license_key'          => $s->license_key,
                 'license_revoked_at'   => $s->license_revoked_at?->toIso8601String(),
-                'can_regenerate'       => $s->license_revoked_at !== null && $s->hasAccess(),
+                // Serviço (SaaS externo) não usa license_key — também não
+                // tem o que regenerar. Regen é exclusivo de digital/composer.
+                'can_regenerate'       => $s->license_revoked_at !== null
+                                          && $s->hasAccess()
+                                          && $s->product?->type !== 'service',
             ]);
 
         return new JsonResponse(['data' => $subs]);

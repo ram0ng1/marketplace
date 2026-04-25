@@ -1,5 +1,7 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
+import extractText from 'flarum/common/utils/extractText';
+import { MpNavHelper } from './MpNavHelper';
 import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
@@ -22,10 +24,45 @@ export default class CheckoutPage extends Page {
     country: '',
   };
   notes = '';
+  // Cupom
+  couponInput = '';
+  couponApplied: { code: string; discount_amount: number } | null = null;
+  couponError = '';
+  couponLoading = false;
+
+  async applyCoupon() {
+    const code = this.couponInput.trim();
+    if (!code || this.couponLoading) return;
+    this.couponLoading = true;
+    this.couponError = '';
+    m.redraw();
+    try {
+      const r = await api('POST', '/marketplace/coupons/validate', { code });
+      this.couponApplied = {
+        code: r.data.code,
+        discount_amount: Number(r.data.discount_amount) || 0,
+      };
+      this.couponError = '';
+    } catch (e: any) {
+      const err = e?.response?.error ?? 'error';
+      this.couponApplied = null;
+      this.couponError = this.t('coupon.' + err) as any || this.t('coupon.error') as any || 'Cupom inválido';
+    } finally {
+      this.couponLoading = false;
+      m.redraw();
+    }
+  }
+
+  removeCoupon() {
+    this.couponApplied = null;
+    this.couponInput = '';
+    this.couponError = '';
+  }
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MpCheckout-body';
+    this.bodyClass = 'MarketplacePage App--index MpCheckout-body';
+    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.checkout.title')));
     if (app.session.user) {
       this.billing.full_name = app.session.user.displayName();
       this.billing.email = app.session.user.email() || '';
@@ -46,10 +83,15 @@ export default class CheckoutPage extends Page {
   view() {
     const state: CartState = cartStore.get();
     const hasPhysical = state.items.some((i) => i.product?.type === 'physical');
-    const subCycle = state.items.find((i) => i.product?.billing_cycle && i.product.billing_cycle !== 'one_time')?.product?.billing_cycle;
+    // Encontra o item recorrente (há no máximo um por checkout; o backend
+    // garante single-subscription-per-checkout).
+    const subItem = state.items.find((i) => i.product?.billing_cycle && i.product.billing_cycle !== 'one_time');
+    const subCycle = subItem?.product?.billing_cycle;
+    const subPrice = subItem ? formatMoney((subItem.product?.price ?? 0) * subItem.quantity) : '';
 
     return (
       <div className="MpCheckout">
+        {MpNavHelper()}
         <header className="MpCheckout-header">
           <div className="MpCheckout-headerTitle">
             <h1>{this.t('checkout.title')}</h1>
@@ -137,6 +179,53 @@ export default class CheckoutPage extends Page {
                   {state.items.map((it) => this.renderSummaryItem(it))}
                 </ul>
 
+                {/* Input de cupom */}
+                <div className="MpCheckout-coupon">
+                  {this.couponApplied ? (
+                    <div className="MpCheckout-coupon-applied">
+                      <div>
+                        <i className="fas fa-check-circle" />{' '}
+                        <strong>{this.couponApplied.code}</strong>
+                        <small>− {formatMoney(this.couponApplied.discount_amount)}</small>
+                      </div>
+                      <button
+                        type="button"
+                        className="MpCheckout-coupon-remove"
+                        onclick={() => this.removeCoupon()}
+                        title={this.t('coupon.remove') as string}
+                      >
+                        <i className="fas fa-times" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="MpCheckout-coupon-form">
+                      <input
+                        type="text"
+                        className="MpCheckout-input"
+                        placeholder={this.t('coupon.placeholder') as string || 'Código do cupom'}
+                        value={this.couponInput}
+                        oninput={(e: InputEvent) => { this.couponInput = (e.target as HTMLInputElement).value.toUpperCase(); }}
+                        onkeydown={(e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); this.applyCoupon(); } }}
+                      />
+                      <button
+                        type="button"
+                        className="MpBtn MpBtn--outline MpBtn--small"
+                        disabled={!this.couponInput.trim() || this.couponLoading}
+                        onclick={() => this.applyCoupon()}
+                      >
+                        {this.couponLoading
+                          ? <i className="fas fa-circle-notch fa-spin" />
+                          : (this.t('coupon.apply') || 'Aplicar')}
+                      </button>
+                    </div>
+                  )}
+                  {this.couponError && (
+                    <div className="MpCheckout-coupon-error">
+                      <i className="fas fa-exclamation-circle" /> {this.couponError}
+                    </div>
+                  )}
+                </div>
+
                 <div className="MpCheckout-summary-totals">
                   <div className="MpCheckout-summary-row">
                     <span>{this.t('cart.subtotal')}</span>
@@ -148,9 +237,15 @@ export default class CheckoutPage extends Page {
                       <strong>{formatMoney(state.totals.shipping)}</strong>
                     </div>
                   )}
+                  {this.couponApplied && (
+                    <div className="MpCheckout-summary-row MpCheckout-summary-row--discount">
+                      <span>{this.t('coupon.discount_label', { code: this.couponApplied.code }) || `Desconto (${this.couponApplied.code})`}</span>
+                      <strong>− {formatMoney(this.couponApplied.discount_amount)}</strong>
+                    </div>
+                  )}
                   <div className="MpCheckout-summary-row MpCheckout-summary-row--total">
                     <span>{this.t('cart.total')}</span>
-                    <strong>{formatMoney(state.totals.total)}</strong>
+                    <strong>{formatMoney(Math.max(0, state.totals.total - (this.couponApplied?.discount_amount ?? 0)))}</strong>
                   </div>
                 </div>
 
@@ -161,8 +256,8 @@ export default class CheckoutPage extends Page {
                       <strong>{this.t('checkout.subscription_notice')}</strong>
                       <small>
                         {subCycle === 'yearly'
-                          ? this.t('checkout.subscription_yearly_hint')
-                          : this.t('checkout.subscription_monthly_hint')}
+                          ? this.t('checkout.subscription_yearly_hint', { price: subPrice })
+                          : this.t('checkout.subscription_monthly_hint', { price: subPrice })}
                       </small>
                     </div>
                   </div>
@@ -251,6 +346,7 @@ export default class CheckoutPage extends Page {
     this.submitting = true;
     try {
       const r = await api('POST', '/marketplace/checkout', {
+        coupon_code: this.couponApplied?.code,
         billing: this.billing,
         notes: this.notes,
       });

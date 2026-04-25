@@ -52,6 +52,7 @@ return [
         ->route('/my/downloads', 'marketplace.downloads')
         ->route('/my/packages', 'marketplace.packages')
         ->route('/my/subscriptions', 'marketplace.subscriptions')
+        ->route('/my/marketplace', 'marketplace.account')
         ->content(Frontend\OgMetaContent::class),
 
     (new Extend\Frontend('admin'))
@@ -88,6 +89,12 @@ return [
         // Checkout
         ->post('/marketplace/checkout', 'marketplace.checkout.create', C\CreateCheckoutController::class)
         ->get('/marketplace/checkout/{id:[0-9]+}', 'marketplace.checkout.status', C\OrderStatusController::class)
+
+        // Coupons (validação pública via POST no body)
+        ->post('/marketplace/coupons/validate', 'marketplace.coupons.validate', C\ValidateCouponController::class)
+
+        // Bundles (catálogo público)
+        ->get('/marketplace/bundles', 'marketplace.bundles.index', C\ListBundlesController::class)
 
         // Stripe webhook (CSRF isento)
         ->post('/marketplace/stripe/webhook', 'marketplace.stripe.webhook', C\StripeWebhookController::class)
@@ -163,7 +170,19 @@ return [
         ->post('/marketplace/admin/licenses/check-now', 'marketplace.admin.licenses.check_now', A\CheckNowLicensesController::class)
         ->patch('/marketplace/admin/licenses/{scope}/{id:[0-9]+}', 'marketplace.admin.licenses.update', A\RevokeLicenseController::class)
 
-        ->get('/marketplace/admin/customers', 'marketplace.admin.customers.index', A\ListCustomersController::class),
+        ->get('/marketplace/admin/customers', 'marketplace.admin.customers.index', A\ListCustomersController::class)
+
+        // Coupons (admin CRUD)
+        ->get('/marketplace/admin/coupons',                          'marketplace.admin.coupons.index',  A\ListCouponsController::class)
+        ->post('/marketplace/admin/coupons',                         'marketplace.admin.coupons.create', A\CreateCouponController::class)
+        ->patch('/marketplace/admin/coupons/{id:[0-9]+}',            'marketplace.admin.coupons.update', A\UpdateCouponController::class)
+        ->delete('/marketplace/admin/coupons/{id:[0-9]+}',           'marketplace.admin.coupons.delete', A\DeleteCouponController::class)
+
+        // Bundles (admin CRUD)
+        ->get('/marketplace/admin/bundles',                          'marketplace.admin.bundles.index',  A\ListBundlesController::class)
+        ->post('/marketplace/admin/bundles',                         'marketplace.admin.bundles.create', A\CreateBundleController::class)
+        ->patch('/marketplace/admin/bundles/{id:[0-9]+}',            'marketplace.admin.bundles.update', A\UpdateBundleController::class)
+        ->delete('/marketplace/admin/bundles/{id:[0-9]+}',           'marketplace.admin.bundles.delete', A\DeleteBundleController::class),
 
     (new Extend\Settings())
         ->default('marketplace.store_name',                'Marketplace')
