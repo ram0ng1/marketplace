@@ -373,6 +373,17 @@
     &--oss      { color: #1f8d5a; }
     &--sub      { color: #1c6fd4; }
     &--out      { background: rgba(0, 0, 0, 0.72); color: #fff; }
+
+    // "Já possui" — só ícone, fundo verde, marca claramente que o
+    // usuário não precisa comprar de novo. Tooltip mostra o texto.
+    &--owned {
+      background: #16a34a;
+      color: #fff;
+      padding: 4px 6px;
+      box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35);
+
+      i { font-size: 11px; }
+    }
   }
 
   [data-theme^=dark] & {

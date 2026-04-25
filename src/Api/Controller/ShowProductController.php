@@ -56,13 +56,19 @@ class ShowProductController implements RequestHandlerInterface
         // (endpoints que reverificam ownership). Não vazamos aqui pra evitar
         // que XSS em qualquer outro contexto consiga ler a license_key do
         // payload deste endpoint público.
+        // Junto do flag, retornamos o ID do pedido/assinatura para o front
+        // poder linkar direto pra /my/orders/{id} ou /my/subscriptions.
+        // Os endpoints de detalhe revalidam ownership (actor.id == user_id),
+        // então expor o ID aqui não vaza acesso — só economiza um clique.
         $actor = RequestUtil::getActor($request);
-        $alreadySubscribed = false;
-        $alreadyOwned      = false;
+        $alreadySubscribed   = false;
+        $alreadyOwned        = false;
+        $existingOrderId     = null;
+        $existingSubscriptionId = null;
 
         if (! $actor->isGuest()) {
             if ($product->isSubscription()) {
-                $alreadySubscribed = Subscription::query()
+                $sub = Subscription::query()
                     ->where('user_id', $actor->id)
                     ->where('product_id', $product->id)
                     ->whereNull('license_revoked_at')
@@ -70,15 +76,25 @@ class ShowProductController implements RequestHandlerInterface
                         ...Subscription::ACTIVE_STATUSES,
                         ...Subscription::GRACE_STATUSES,
                     ])
-                    ->exists();
+                    ->latest('id')
+                    ->first();
+                if ($sub) {
+                    $alreadySubscribed = true;
+                    $existingSubscriptionId = $sub->id;
+                }
             } else {
-                $alreadyOwned = OrderItem::query()
+                $item = OrderItem::query()
                     ->where('product_id', $product->id)
                     ->whereHas('order', fn ($q) => $q
                         ->where('user_id', $actor->id)
                         ->where('payment_status', 'paid'))
                     ->whereNull('license_revoked_at')
-                    ->exists();
+                    ->latest('id')
+                    ->first();
+                if ($item) {
+                    $alreadyOwned    = true;
+                    $existingOrderId = $item->order_id;
+                }
             }
         }
 
@@ -110,8 +126,10 @@ class ShowProductController implements RequestHandlerInterface
             'version'        => $product->digital?->version,
             'changelog'      => $product->digital?->changelog,
             'version_updated_at' => $product->digital?->version_updated_at?->toIso8601String(),
-            'already_subscribed' => $alreadySubscribed,
-            'already_owned'      => $alreadyOwned,
+            'already_subscribed'      => $alreadySubscribed,
+            'already_owned'           => $alreadyOwned,
+            'existing_order_id'       => $existingOrderId,
+            'existing_subscription_id'=> $existingSubscriptionId,
         ]]);
     }
 }

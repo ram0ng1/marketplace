@@ -335,16 +335,22 @@ export default class ProductPage extends Page {
 
   renderBuyButton(p: any, isRecurring: boolean, outOfStock: boolean) {
     // Usuário já tem esse produto (assinatura ativa ou one-time já comprado)?
+    // O backend devolve o ID exato do pedido/assinatura — linkamos direto
+    // pro detalhe pra o cliente acessar a license_key/download/cancelar
+    // num clique (em vez de ter que procurar na lista).
     if (p.already_subscribed) {
+      const href = p.existing_subscription_id
+        ? app.route('marketplace.subscriptions') + '#sub-' + p.existing_subscription_id
+        : app.route('marketplace.subscriptions');
       return (
         <a
-          href={app.route('marketplace.subscriptions')}
+          href={href}
           config={m.route.link}
           className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn"
-          title={this.t('product.already_subscribed') as string}
+          title={this.t('product.already_owned') as string}
         >
           <i className="fas fa-check-circle" />
-          {this.t('product.already_subscribed') || 'Você já assina este produto'}
+          {this.t('product.already_owned') || 'Já possui'}
         </a>
       );
     }
@@ -352,15 +358,18 @@ export default class ProductPage extends Page {
     // são entregues uma vez e ponto. Físico é re-comprável (pode pedir
     // unidades adicionais), então sempre mostra o botão normal de compra.
     if (p.already_owned && p.type !== 'physical') {
+      const href = p.existing_order_id
+        ? app.route('marketplace.order.detail', { id: p.existing_order_id })
+        : app.route('marketplace.orders');
       return (
         <a
-          href={app.route('marketplace.orders')}
+          href={href}
           config={m.route.link}
           className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn"
           title={this.t('product.already_owned') as string}
         >
           <i className="fas fa-check-circle" />
-          {this.t('product.already_owned') || 'Você já possui este produto'}
+          {this.t('product.already_owned') || 'Já possui'}
         </a>
       );
     }

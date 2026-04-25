@@ -2,12 +2,15 @@
 
 namespace Ramon\Marketplace\Api\Controller;
 
+use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Subscription;
 
 class ListProductsController implements RequestHandlerInterface
 {
@@ -46,7 +49,40 @@ class ListProductsController implements RequestHandlerInterface
         $offset = max(0, (int) ($q['offset'] ?? 0));
         $total  = (clone $query)->count();
 
-        $items = $query->offset($offset)->limit($limit)->get()->map(fn(Product $p) => [
+        $products = $query->offset($offset)->limit($limit)->get();
+
+        // Pré-carrega o set de product_ids que o usuário JÁ possui — evita
+        // N+1 queries no map(). Duas queries totais (sub + one-time) cobrem
+        // toda a página, independente de quantos produtos tem.
+        $ownedProductIds = [];
+        $actor = RequestUtil::getActor($request);
+        if (! $actor->isGuest() && $products->isNotEmpty()) {
+            $pageIds = $products->pluck('id')->all();
+
+            $subIds = Subscription::query()
+                ->where('user_id', $actor->id)
+                ->whereIn('product_id', $pageIds)
+                ->whereNull('license_revoked_at')
+                ->whereIn('status', [
+                    ...Subscription::ACTIVE_STATUSES,
+                    ...Subscription::GRACE_STATUSES,
+                ])
+                ->pluck('product_id')
+                ->all();
+
+            $itemIds = OrderItem::query()
+                ->whereIn('product_id', $pageIds)
+                ->whereNull('license_revoked_at')
+                ->whereHas('order', fn ($q) => $q
+                    ->where('user_id', $actor->id)
+                    ->where('payment_status', 'paid'))
+                ->pluck('product_id')
+                ->all();
+
+            $ownedProductIds = array_flip(array_merge($subIds, $itemIds));
+        }
+
+        $items = $products->map(fn(Product $p) => [
             'id'            => $p->id,
             'name'          => $p->name,
             'slug'          => $p->slug,
@@ -68,6 +104,7 @@ class ListProductsController implements RequestHandlerInterface
             'reviews_count'  => $p->reviews()->count(),
             'is_open_source' => (bool) $p->is_open_source,
             'billing_cycle'  => $p->billing_cycle ?? 'one_time',
+            'already_owned'  => isset($ownedProductIds[$p->id]),
         ]);
 
         return new JsonResponse([

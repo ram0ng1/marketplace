@@ -118,7 +118,7 @@ export default class OrderDetailPage extends Page {
           </div>
         </header>
 
-        <div className="MpOrderDetail-body">
+        <div className="MpOrderDetail-grid">
           <main className="MpOrderDetail-main">
             <section className="MpOrderDetail-section">
               <h2>{this.t('order.items') || 'Itens do pedido'}</h2>

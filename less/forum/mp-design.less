@@ -48,14 +48,22 @@
 }
 
 // ── MpNav-helper (mesma mecânica do AvocadoNav-helper) ────────────
-// Desktop: escondido — a sidebar principal já aparece em IndexPage.
-// Mobile: `height:0; overflow:hidden` + position:absolute faz o
-// `.App-titleControl` (SelectDropdown) e `.App-primaryControl` (novo
-// discussão) escaparem pro header do celular. É o que ativa o botão
-// "Alternar menu suspenso de navegação" em cada página marketplace.
-.MpNav-helper {
-  @media (min-width: 768px) { display: none; }
-  @media (max-width: 767px) { height: 0; overflow: hidden; }
+// Sem o tema Avocado o nav não tem pra onde "escapar" e ficaria em
+// fluxo normal empurrando o conteúdo. Por padrão fica oculto, e só
+// reaparece quando o Avocado está ativo (ele adiciona `avocado-theme`
+// no <html>) — daí seu CSS de header mobile cuida do resto.
+.MpNav-helper { display: none; }
+
+html.avocado-theme {
+  // Desktop: escondido — a sidebar principal já aparece em IndexPage.
+  // Mobile: `height:0; overflow:hidden` + position:absolute faz o
+  // `.App-titleControl` (SelectDropdown) e `.App-primaryControl` (novo
+  // discussão) escaparem pro header do celular. É o que ativa o botão
+  // "Alternar menu suspenso de navegação" em cada página marketplace.
+  .MpNav-helper {
+    @media (min-width: 768px) { display: none; }
+    @media (max-width: 767px) { display: block; height: 0; overflow: hidden; }
+  }
 }
 
 // ── Toggle viewport por item registrado no IndexSidebar ──────────
@@ -285,7 +293,10 @@
   &:active { transform: scale(0.97); }
   &:disabled { opacity: 0.45; cursor: not-allowed; }
 
-  i { font-size: 12px; }
+  // Ícone herda a cor do botão. O Flarum core/temas tendem a forçar cor
+  // primária em `.icon`; sem inherit aqui o ícone de botões coloridos
+  // (primary, dark, success) "some" no fundo da mesma cor.
+  i { font-size: 12px; color: inherit; }
 
   &--small { height: 34px; padding: 0 14px; font-size: 13px; }
   &--tiny  { height: 28px; padding: 0 10px; font-size: 12px; }

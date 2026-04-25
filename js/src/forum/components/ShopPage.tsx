@@ -25,6 +25,7 @@ type Product = {
   reviews_count?: number;
   is_open_source?: boolean;
   billing_cycle?: 'one_time' | 'monthly' | 'yearly';
+  already_owned?: boolean;
 };
 
 type Category = { id: number; name: string; slug: string; type: string; products_count?: number };
@@ -268,6 +269,15 @@ export default class ShopPage extends Page {
             {outOfStock && (
               <span className="MarketplaceProductCard-badge MarketplaceProductCard-badge--out">
                 {t('out_of_stock')}
+              </span>
+            )}
+            {p.already_owned && (
+              <span
+                className="MarketplaceProductCard-badge MarketplaceProductCard-badge--owned"
+                title={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
+                aria-label={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
+              >
+                <i className="fas fa-check-circle" />
               </span>
             )}
           </div>
