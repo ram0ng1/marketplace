@@ -500,6 +500,8 @@ ramon-marketplace:
       field_image: "Imagem (opcional)"
       placeholder_image: "caminho/relative/imagem.png"
       hint_image: "Caminho relativo a /assets/marketplace/ — vazio mostra ícone de pacote."
+      upload_image: "Selecionar imagem"
+      upload_hint: "JPG, PNG, GIF, WebP — máx 2 MB"
       field_sort: "Ordem de exibição"
       hint_sort: "Menor número aparece primeiro na seção de pacotes da loja."
       preview_list: "Soma de lista"

@@ -203,9 +203,15 @@
 
 // ── Headers de view (página admin) ────────────────────────────────────
 .MarketplaceAdmin-header {
+  // Título (h2 + descrição) à esquerda, actions (search + botões) à direita
+  // — tudo na MESMA linha. Quebra em mobile via flex-wrap.
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   padding: @mp-admin-gap-sm 0 @mp-admin-gap;
   margin-bottom: @mp-admin-gap;
-  gap: @mp-admin-gap-sm;
+  gap: @mp-admin-gap-sm @mp-admin-gap;
 
   h2 {
     margin: 0;
@@ -219,21 +225,60 @@
     align-items: center;
     gap: 8px;
   }
+
+  // Coluna esquerda (h2 + descrição opcional) ocupa o espaço sobrando
+  > div:first-child:not(.MarketplaceAdmin-actions),
+  > h2 {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
 }
 
 .MarketplaceAdmin-actions {
-  gap: @mp-admin-gap-xs;
-  flex-wrap: wrap;
+  // Garantia explícita: search + botões + selects ficam todos na MESMA
+  // linha, alinhados pelo centro. nowrap em desktop pra NUNCA quebrar
+  // (cada item respeita seu próprio max-width); só wrap se realmente
+  // não couber (mobile).
+  display: flex;
+  align-items: center;
+  gap: @mp-admin-gap-sm;
+  flex-wrap: nowrap;
 
-  .Button {
+  .Button,
+  > a,
+  > button {
     height: 34px;
     padding: 0 14px;
     font-size: 13px;
     border-radius: 8px;
+    flex: 0 0 auto; // botões nunca esticam nem encolhem
+    white-space: nowrap;
   }
-  .FormControl {
+  .FormControl,
+  > input,
+  > select {
     height: 34px;
     font-size: 13px;
+    // ANULA o `width: 100%` do .FormControl global do Flarum core
+    // (sem isso, o input ocupa 100% e empurra todo o resto pra próxima linha).
+    width: auto;
+    flex: 0 1 240px;   // basis 240px, encolhe se não couber, NÃO cresce
+    min-width: 140px;
+    max-width: 280px;
+  }
+}
+
+// Permite quebra apenas em viewports estreitos
+@media (max-width: 720px) {
+  .MarketplaceAdmin-actions {
+    flex-wrap: wrap;
+
+    .FormControl,
+    > input,
+    > select {
+      flex: 1 1 100%;
+      max-width: none;
+    }
   }
 }
 
@@ -344,6 +389,63 @@
       color: var(--mp-muted);
       line-height: 1.5;
     }
+  }
+}
+
+// ── Empty state genérico (.MpAdmin-empty) ─────────────────────────────
+// Usado em BundlesView, CouponsView, CustomersView etc — ícone grande
+// CENTRALIZADO acima do título, depois texto descritivo + CTA.
+.MpAdmin-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: @mp-admin-gap-xl @mp-admin-gap-lg;
+  gap: 12px;
+  border: 1px dashed var(--mp-border);
+  border-radius: 12px;
+  background: var(--mp-surface-alt);
+  min-height: 220px;
+
+  > i {
+    font-size: 36px;
+    color: var(--mp-muted);
+    opacity: 0.55;
+    line-height: 1;
+    margin: 0 0 4px;
+  }
+
+  > h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--mp-title);
+  }
+
+  > p {
+    margin: 0;
+    max-width: 420px;
+    font-size: 13px;
+    color: var(--mp-muted);
+    line-height: 1.5;
+  }
+
+  > .Button,
+  > button.Button,
+  > a.Button,
+  > .MpBtn {
+    margin-top: 6px;
+  }
+
+  // Variant inline — empty mais compacto dentro de cards
+  &--inline {
+    min-height: 0;
+    padding: @mp-admin-gap-lg;
+    border-style: solid;
+    background: transparent;
+
+    > i { font-size: 28px; }
   }
 }
 

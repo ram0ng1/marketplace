@@ -536,6 +536,8 @@ ramon-marketplace:
       field_image: "Image (optional)"
       placeholder_image: "path/relative/image.png"
       hint_image: "Path relative to /assets/marketplace/ — empty shows a bundle icon."
+      upload_image: "Choose image"
+      upload_hint: "JPG, PNG, GIF, WebP — max 2 MB"
       field_sort: "Display order"
       hint_sort: "Lower number appears first in the bundles section."
       preview_list: "List sum"
