@@ -12,6 +12,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\DigitalVersion;
 use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\Service\LicenseObfuscator;
 use Ramon\Marketplace\Subscription;
 
 /**
@@ -26,6 +27,7 @@ class ComposerDownloadController implements RequestHandlerInterface
     public function __construct(
         protected Paths $paths,
         protected LoggerInterface $logger,
+        protected LicenseObfuscator $obfuscator,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -129,7 +131,12 @@ class ComposerDownloadController implements RequestHandlerInterface
         // a chave muda (revoga + regenera).
         $licenseKey = $this->resolveLicenseKey($item);
         if ($licenseKey) {
-            $personalized = $this->buildPersonalizedZip($filePath, $licenseKey, $item);
+            $personalized = $this->obfuscator->buildObfuscatedZip(
+                $filePath,
+                $licenseKey,
+                cacheKey: $item->id . '|' . $licenseKey,
+                cacheBucket: 'personalized',
+            );
             if ($personalized && is_file($personalized)) {
                 $filePath = $personalized;
             }
@@ -167,117 +174,6 @@ class ComposerDownloadController implements RequestHandlerInterface
         return $item->license_key;
     }
 
-    /**
-     * Cria (ou reusa do cache) um ZIP personalizado com a chave do
-     * cliente embutida e ofuscada. Cache fica em
-     * `storage/marketplace/personalized/<order_item>_<key_hash>.zip`.
-     */
-    protected function buildPersonalizedZip(string $sourceZip, string $licenseKey, OrderItem $item): ?string
-    {
-        $cacheDir = $this->paths->storage . '/marketplace/personalized';
-        if (! is_dir($cacheDir)) @mkdir($cacheDir, 0775, true);
-
-        // Hash inclui mtime do source para invalidar quando admin sobe
-        // nova versão do ZIP no produto.
-        $cacheKey = hash('sha256', $item->id . '|' . $licenseKey . '|' . filemtime($sourceZip));
-        $cached = $cacheDir . '/' . substr($cacheKey, 0, 32) . '.zip';
-        if (is_file($cached)) return $cached;
-
-        // Copia source pro cache, depois edita IN PLACE.
-        if (! @copy($sourceZip, $cached)) return null;
-
-        $zip = new \ZipArchive();
-        if ($zip->open($cached) !== true) {
-            @unlink($cached);
-            return null;
-        }
-
-        // Procura o license.php em qualquer subdir (alguns ZIPs têm
-        // wrapper-dir/.marketplace/license.php; outros, /.marketplace/...).
-        $licenseEntry = null;
-        for ($i = 0; $i < $zip->numFiles; $i++) {
-            $name = $zip->getNameIndex($i);
-            if ($name && str_ends_with($name, '.marketplace/license.php')) {
-                $licenseEntry = $name;
-                break;
-            }
-        }
-
-        if ($licenseEntry !== null) {
-            $original = $zip->getFromName($licenseEntry);
-            if (is_string($original) && $original !== '') {
-                $injected = str_replace('{{LICENSE_KEY}}', addslashes($licenseKey), $original);
-                $obfuscated = $this->obfuscate($injected);
-                $zip->deleteName($licenseEntry);
-                $zip->addFromString($licenseEntry, $obfuscated);
-            }
-        }
-
-        $zip->close();
-        return $cached;
-    }
-
-    /**
-     * Obfuscação multi-camada do license.php. Não é criptografia
-     * — atacante que ler o loader consegue extrair. Mas combinado com
-     * domain-lock no /license/check, a chave extraída só funciona no
-     * domínio onde já foi registrada (qualquer outro = revogação).
-     *
-     * Camadas (cada uma simples, combinadas sobem o custo):
-     *   1. PHP source minificado.
-     *   2. XOR com chave random (32 bytes, ÚNICA por download).
-     *   3. Resultado em base64.
-     *   4. Loader gerado com nomes de variáveis randomizados — cada
-     *      download tem um loader literalmente diferente, então
-     *      ferramentas automatizadas não casam por padrão fixo.
-     *   5. Chave XOR fragmentada em 4 pedaços base64 — `grep -E
-     *      "[A-Za-z0-9+/=]{50,}"` no servidor do cliente não acha a
-     *      chave inteira de uma vez.
-     */
-    protected function obfuscate(string $php): string
-    {
-        $body = preg_replace('/^\s*<\?php\s*/i', '', $php, 1) ?? $php;
-
-        // Chave XOR aleatória de 32 bytes — diferente a cada download.
-        $xorKey = random_bytes(32);
-
-        // XOR + base64 do payload completo
-        $encoded = base64_encode($this->xorString($body, $xorKey));
-
-        // Fragmenta a chave XOR em 4 pedaços base64-encoded
-        $chunks = str_split($xorKey, 8);
-        $keyVars = array_map('base64_encode', $chunks);
-
-        // Mangling: nomes de vars pseudo-aleatórios — per-download mutation.
-        $rand = fn() => '$' . substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 6);
-        [$v1, $v2, $v3, $v4, $v5, $v6, $v7] = [$rand(), $rand(), $rand(), $rand(), $rand(), $rand(), $rand()];
-
-        // Loader: reagrupa chave → decodifica payload → XOR → eval.
-        $loader = "{$v1}=base64_decode('{$keyVars[0]}');"
-                . "{$v2}=base64_decode('{$keyVars[1]}');"
-                . "{$v3}=base64_decode('{$keyVars[2]}');"
-                . "{$v4}=base64_decode('{$keyVars[3]}');"
-                . "{$v5}={$v1}.{$v2}.{$v3}.{$v4};"
-                . "{$v6}=base64_decode('{$encoded}');"
-                . "{$v7}='';"
-                . "for(\$i=0;\$i<strlen({$v6});\$i++){"
-                .     "{$v7}.={$v6}[\$i]^{$v5}[\$i%32];"
-                . "}"
-                . "eval({$v7});";
-
-        return "<?php\n"
-            . "/* @marketplace-license — DO NOT EDIT — chave atrelada ao DOMÍNIO ativado. Mover/extrair invalida. Reinstale o pacote para trocar a chave. */\n"
-            . $loader . "\n";
-    }
-
-    /** XOR byte-a-byte (chave repete em loop). */
-    protected function xorString(string $data, string $key): string
-    {
-        $out = '';
-        $kl = strlen($key);
-        for ($i = 0, $l = strlen($data); $i < $l; $i++) {
-            $out .= $data[$i] ^ $key[$i % $kl];
-        }
-        return $out;
-    }
+    // Lógica de obfuscação extraída para o LicenseObfuscator service —
+    // reaproveitada pelo DownloadVersionController do admin pra preview.
 }

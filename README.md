@@ -92,8 +92,13 @@ Cada `composer require` resolve a license_key específica do cliente
 
 1. Abre o ZIP, encontra `.marketplace/license.php`.
 2. Substitui `{{LICENSE_KEY}}` pela chave real do cliente.
-3. **Obfuscação multi-camada** (`obfuscate()`), com mutação per-download:
-   - PHP minificado.
+3. **Obfuscação multi-camada** via `LicenseObfuscator` service, com
+   mutação per-download:
+   - **Strip de comentários e whitespace** via tokenizer (`token_get_all`)
+     — defesa em profundidade: doc-blocks identificáveis ("Marketplace
+     License Validator", etc) NUNCA entram no payload base64. Mesmo se
+     o atacante decifrar o XOR, o conteúdo decodificado é só código
+     mínimo, sem pistas de origem.
    - XOR com chave aleatória de 32 bytes (única por download).
    - Resultado em base64.
    - Chave XOR fragmentada em 4 pedaços base64 — `grep -E
@@ -105,6 +110,33 @@ Cada `composer require` resolve a license_key específica do cliente
 4. Re-escreve, cacheia por `(orderItem_id, key_hash, mtime)` em
    `storage/marketplace/personalized/<hash>.zip` — evita
    reprocessamento em downloads subsequentes do mesmo cliente.
+
+#### Visualização admin do histórico de versões
+
+`Admin → Produtos → editar produto → Arquivos & versões`. Lista todas as
+versões com botões de ação por linha. Dois ícones de download:
+
+- **`fa-download` (Original)**: ZIP exato do disco
+  (`storage/marketplace/digital/`). Sem `LICENSE_KEY` injetada, sem
+  obfuscação. Ideal para backup e inspeção.
+- **`fa-shield-alt` (Ofuscado)**: ZIP processado pelo mesmo pipeline
+  do download de cliente, mas com a chave demo
+  `ADMIN_PREVIEW_KEY_NOT_VALID` (não passa em `/license/check` em
+  servidor algum). Permite ao admin inspecionar exatamente o que o
+  cliente recebe — sem precisar sequestrar token Composer dele.
+  Cacheado em bucket separado: `storage/marketplace/admin-preview/`
+  (nunca colide com o cache de cliente real).
+
+**Proteções**:
+- Endpoint estende `AbstractAdminController` (checa `isGuest()` 401 +
+  `isAdmin()` 403).
+- Rate limit **30 downloads / 5 min** por admin via cache.
+- Audit log em `flarum.log` com `actor_id`, `product_id`, `version` e
+  `variant`.
+- `basename()` em filepaths (anti path-traversal).
+- `Content-Disposition` sanitizado (anti header-injection) com sufixo
+  `-obfuscated.zip` na variant ofuscada.
+- `Cache-Control: private, no-store` + `X-Content-Type-Options: nosniff`.
 
 #### Anti-extração: domain-lock
 

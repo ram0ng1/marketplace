@@ -1048,6 +1048,8 @@ ramon-marketplace:
       no_file: "no file"
       current: "current"
       make_current: "Make this the current version"
+      download: "Download original ZIP"
+      download_obfuscated: "Download obfuscated ZIP (preview of what customer receives)"
       edit: "Edit changelog"
       delete: "Remove version"
       delete_all: "Delete all"

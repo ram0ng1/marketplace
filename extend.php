@@ -156,6 +156,7 @@ return [
         ->get('/marketplace/admin/products/{id:[0-9]+}/versions', 'marketplace.admin.versions.index', A\ListVersionsController::class)
         ->patch('/marketplace/admin/products/{product:[0-9]+}/versions/{version}', 'marketplace.admin.versions.update', A\UpdateVersionController::class)
         ->delete('/marketplace/admin/products/{product:[0-9]+}/versions/{version}', 'marketplace.admin.versions.delete', A\DeleteVersionController::class)
+        ->get('/marketplace/admin/products/{product:[0-9]+}/versions/{version}/download', 'marketplace.admin.versions.download', A\DownloadVersionController::class)
 
         ->get('/marketplace/admin/categories', 'marketplace.admin.categories.index', A\ListCategoriesAdminController::class)
         ->post('/marketplace/admin/categories', 'marketplace.admin.categories.create', A\CreateCategoryController::class)

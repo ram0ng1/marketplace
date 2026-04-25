@@ -40,33 +40,37 @@ class CleanupZipsCommand extends AbstractCommand
     {
         $days   = max(1, (int) $this->input->getOption('days'));
         $dryRun = (bool) $this->input->getOption('dry-run');
-        $dir    = $this->paths->storage . '/marketplace/personalized';
-
-        if (! is_dir($dir)) {
-            $this->info('Nada a limpar — diretório não existe: ' . $dir);
-            return 0;
-        }
+        // Limpa AMBOS buckets — `personalized` (cache do download cliente)
+        // e `admin-preview` (cache da preview obfuscada do admin).
+        $dirs = [
+            $this->paths->storage . '/marketplace/personalized',
+            $this->paths->storage . '/marketplace/admin-preview',
+        ];
 
         $cutoff = time() - ($days * 86400);
         $count = 0;
         $bytes = 0;
 
-        foreach ((array) glob($dir . '/*.zip') as $file) {
-            if (! is_file($file)) continue;
-            $mtime = (int) @filemtime($file);
-            if ($mtime <= 0 || $mtime > $cutoff) continue;
-            $size = (int) @filesize($file);
-            if ($dryRun) {
-                $this->line(sprintf(
-                    '[dry-run] %s (%s, %d days old)',
-                    basename($file),
-                    $this->humanBytes($size),
-                    (int) ((time() - $mtime) / 86400),
-                ));
-            } else {
-                if (@unlink($file)) {
-                    $count++;
-                    $bytes += $size;
+        foreach ($dirs as $dir) {
+            if (! is_dir($dir)) continue;
+            foreach ((array) glob($dir . '/*.zip') as $file) {
+                if (! is_file($file)) continue;
+                $mtime = (int) @filemtime($file);
+                if ($mtime <= 0 || $mtime > $cutoff) continue;
+                $size = (int) @filesize($file);
+                if ($dryRun) {
+                    $this->line(sprintf(
+                        '[dry-run] %s/%s (%s, %d days old)',
+                        basename($dir),
+                        basename($file),
+                        $this->humanBytes($size),
+                        (int) ((time() - $mtime) / 86400),
+                    ));
+                } else {
+                    if (@unlink($file)) {
+                        $count++;
+                        $bytes += $size;
+                    }
                 }
             }
         }

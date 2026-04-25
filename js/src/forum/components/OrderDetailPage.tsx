@@ -33,6 +33,9 @@ export default class OrderDetailPage extends Page {
   oninit(vnode: any) {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpOrderDetail-body';
+    // Guest: redireciona pra home — pedido detalhado é estritamente
+    // pessoal, exibe license_key, dados de billing, downloads, etc.
+    if (!app.session.user) { m.route.set('/'); return; }
     const id = m.route.param('id');
     // Título inicial genérico — vira "Pedido MP-XXXX" após carregar.
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.orders.title')));

@@ -724,6 +724,8 @@ ramon-marketplace:
       no_file: "sem arquivo"
       current: "atual"
       make_current: "Tornar esta a versão atual"
+      download: "Baixar ZIP original"
+      download_obfuscated: "Baixar ZIP ofuscado (preview do que o cliente recebe)"
       edit: "Editar changelog"
       delete: "Remover versão"
       delete_all: "Apagar tudo"

@@ -212,6 +212,29 @@ export default class ProductFilesView {
     }
   }
 
+  /**
+   * Baixa o ZIP da versão. Dois modos:
+   *  - `obfuscated=false` (default): ZIP ORIGINAL do disco, sem injeção
+   *    de license_key e sem obfuscação. Útil pra backup e inspeção.
+   *  - `obfuscated=true`: ZIP com `.marketplace/license.php` injetado
+   *    e ofuscado (mesmo pipeline do download de cliente, mas com chave
+   *    demo). Útil pra inspecionar o que o cliente realmente recebe.
+   *
+   * Endpoint admin valida `isAdmin()`, faz rate-limit (30/5min por admin)
+   * e loga cada download (variante incluída) para auditoria.
+   *
+   * Como o endpoint exige session cookie do Flarum admin, abrimos a URL
+   * no browser — ele envia o cookie automático e dispara o download.
+   */
+  downloadVersion(v: Version, obfuscated = false) {
+    const params = obfuscated ? '?obfuscated=1' : '';
+    const url = app.forum.attribute('apiUrl')
+      + `/marketplace/admin/products/${this.attrs.productId}/versions/${encodeURIComponent(v.version)}/download`
+      + params;
+    const win = window.open(url, '_blank');
+    if (!win) window.location.href = url;
+  }
+
   async deleteAllFiles() {
     if (!window.confirm(this.t('confirm_delete_all') as string)) return;
     try {
@@ -482,6 +505,26 @@ export default class ProductFilesView {
                       </>
                     ) : (
                       <>
+                        {v.file_path && (
+                          <>
+                            <button
+                              type="button"
+                              className="Button Button--text"
+                              title={this.t('download') as string || 'Baixar ZIP original'}
+                              onclick={() => this.downloadVersion(v, false)}
+                            >
+                              <i className="fas fa-download" />
+                            </button>
+                            <button
+                              type="button"
+                              className="Button Button--text"
+                              title={this.t('download_obfuscated') as string || 'Baixar ZIP ofuscado (preview do que o cliente recebe)'}
+                              onclick={() => this.downloadVersion(v, true)}
+                            >
+                              <i className="fas fa-shield-alt" />
+                            </button>
+                          </>
+                        )}
                         {!v.is_current && v.file_path && (
                           <button type="button" className="Button Button--text" title={this.t('make_current') as string} onclick={() => this.makeCurrent(v)}>
                             <i className="fas fa-star" />
