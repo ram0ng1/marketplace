@@ -1,0 +1,750 @@
+// ═══════════════════════════════════════════════════════════════════
+//  Shadcn-inspired tokens + upgrades para o admin do Marketplace.
+//  Aplicado DEPOIS de layout.less para sobrepor quando necessário.
+//  Não remove classes existentes — só moderniza a aparência.
+// ═══════════════════════════════════════════════════════════════════
+
+:root {
+  // Tokens Shadcn-like (neutros, HSL flexíveis)
+  --sc-radius:         14px;
+  --sc-radius-sm:      10px;
+  --sc-radius-pill:    999px;
+  --sc-ring:           rgba(63, 136, 246, 0.55);
+  --sc-ring-size:      3px;
+  --sc-bg:             #ffffff;
+  --sc-bg-muted:       #f7f7fa;
+  --sc-bg-hover:       #f1f2f7;
+  --sc-border:         #e5e7eb;
+  --sc-border-strong:  #d1d5db;
+  --sc-text:           #0f172a;
+  --sc-text-muted:     #64748b;
+  --sc-text-subtle:    #94a3b8;
+  --sc-shadow-sm:      0 1px 2px rgba(16, 24, 40, 0.05);
+  --sc-shadow:         0 8px 24px rgba(16, 24, 40, 0.08);
+  --sc-shadow-lg:      0 20px 48px rgba(16, 24, 40, 0.18);
+  --sc-overlay:        rgba(15, 23, 42, 0.55);
+  --sc-success:        #16a34a;
+  --sc-warn:           #f59e0b;
+  --sc-danger:         #dc2626;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Modais — moderniza os modais do Flarum e os customizados
+// ═══════════════════════════════════════════════════════════════════
+
+// Backdrop unificado (Flarum Modal + .MarketplaceAdmin-modalBackdrop)
+.ModalManager.active,
+.MarketplaceAdmin-modalBackdrop {
+  background: var(--sc-overlay);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: scFadeIn 140ms ease-out;
+}
+
+// Modal padrão do Flarum (core) — apenas tokens visuais.
+// NÃO mexer em overflow/padding/layout — o Flarum e layout.less cuidam disso.
+.Modal-dialog {
+  border-radius: var(--sc-radius);
+  box-shadow: var(--sc-shadow-lg);
+  animation: scSlideUp 180ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  .Modal-close {
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--sc-text-muted);
+
+    &:hover {
+      background: var(--sc-bg-hover);
+      color: var(--sc-text);
+    }
+  }
+}
+
+// Modal customizado (licença manual etc.)
+.MarketplaceAdmin-modal {
+  background: var(--sc-bg);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius) !important;
+  box-shadow: var(--sc-shadow-lg);
+  animation: scSlideUp 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 520px;
+  padding: 0;
+  overflow: hidden;
+
+  > header {
+    padding: 20px 24px 4px;
+    margin: 0;
+    border-bottom: 0;
+
+    h3 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--sc-text);
+      margin: 0;
+    }
+
+    > button {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      color: var(--sc-text-muted);
+      padding: 0;
+
+      &:hover {
+        background: var(--sc-bg-hover);
+        color: var(--sc-text);
+      }
+    }
+  }
+
+  > .helpText {
+    padding: 0 24px;
+    margin: 0 0 16px;
+    color: var(--sc-text-muted);
+    font-size: 13px;
+  }
+
+  .Form-group {
+    padding: 0 24px;
+    margin-bottom: 14px;
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--sc-text);
+    }
+
+    .helpText, small.helpText {
+      display: block;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--sc-text-muted);
+    }
+  }
+
+  > footer {
+    padding: 16px 24px;
+    background: var(--sc-bg-muted);
+    border-top: 1px solid var(--sc-border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+  }
+}
+
+@keyframes scFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes scSlideUp {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Botões (variants shadcn)
+// ═══════════════════════════════════════════════════════════════════
+
+// Upgrade global dos botões do admin marketplace
+body[class*="App-page--marketplace"],
+.Modal-dialog,
+.MarketplaceAdmin-modal,
+.MarketplaceAdmin-table,
+.MarketplaceAdmin-header {
+  .Button {
+    border-radius: var(--sc-radius-sm);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0;
+    box-shadow: var(--sc-shadow-sm);
+    transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s;
+    border: 1px solid var(--sc-border);
+    background: var(--sc-bg);
+    color: var(--sc-text);
+    height: 36px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    i { font-size: 12px; }
+
+    &:hover {
+      background: var(--sc-bg-hover);
+      border-color: var(--sc-border-strong);
+    }
+
+    &:focus-visible {
+      outline: 0;
+      box-shadow: 0 0 0 var(--sc-ring-size) var(--sc-ring);
+    }
+
+    &--primary {
+      background: var(--primary-color);
+      border-color: transparent;
+      color: #fff;
+
+      &:hover {
+        background: color-mix(in srgb, var(--primary-color) 88%, #000);
+        border-color: transparent;
+      }
+    }
+
+    &--text {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+
+      &:hover {
+        background: var(--sc-bg-hover);
+        border-color: transparent;
+      }
+    }
+
+    &--icon {
+      width: 32px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    &--block {
+      display: flex;
+      width: 100%;
+      justify-content: center;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Inputs (FormControl)
+// ═══════════════════════════════════════════════════════════════════
+
+.Modal-dialog,
+.MarketplaceAdmin-modal,
+.MarketplaceSettings-section,
+.MarketplaceAdmin-header,
+.MarketplaceProductModal-panel {
+  .FormControl,
+  input[type="text"]:not(.SearchBar-input):not(.Button),
+  input[type="email"],
+  input[type="number"],
+  input[type="password"],
+  input[type="url"],
+  input[type="datetime-local"],
+  input[type="date"],
+  select,
+  textarea {
+    background: var(--sc-bg);
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius-sm);
+    color: var(--sc-text);
+    font-size: 13px;
+    padding: 0 12px;
+    height: 36px;
+    box-shadow: var(--sc-shadow-sm);
+    transition: border-color 0.15s, box-shadow 0.15s;
+
+    &::placeholder { color: var(--sc-text-subtle); }
+
+    &:hover { border-color: var(--sc-border-strong); }
+
+    &:focus,
+    &:focus-visible {
+      outline: 0;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 var(--sc-ring-size) var(--sc-ring);
+    }
+
+    &:disabled {
+      background: var(--sc-bg-muted);
+      color: var(--sc-text-subtle);
+      cursor: not-allowed;
+    }
+  }
+
+  textarea {
+    min-height: 80px;
+    padding: 10px 12px;
+    height: auto;
+    resize: vertical;
+    font-family: inherit;
+  }
+
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%2364748b' d='M6 8L0 2l1.4-1.4L6 5.2 10.6.6 12 2z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 10px;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Tabelas admin — shadcn polish
+// ═══════════════════════════════════════════════════════════════════
+
+.MarketplaceAdmin-table {
+  border-color: var(--sc-border);
+  border-radius: var(--sc-radius);
+  box-shadow: var(--sc-shadow-sm);
+  font-size: 13px;
+
+  thead tr {
+    background: var(--sc-bg-muted);
+  }
+  thead th {
+    color: var(--sc-text-muted);
+    border-bottom-color: var(--sc-border);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-size: 11px;
+  }
+  tbody td {
+    border-bottom-color: var(--sc-border);
+    color: var(--sc-text);
+  }
+  tbody tr:hover {
+    background: var(--sc-bg-muted);
+  }
+  .Button--icon {
+    height: 30px;
+    width: 30px;
+    box-shadow: none;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Type chooser (form do produto)
+// ═══════════════════════════════════════════════════════════════════
+
+.MarketplaceTypeChooser {
+  &-opt {
+    border-color: var(--sc-border);
+    border-radius: var(--sc-radius-sm);
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+
+    &:hover {
+      background: var(--sc-bg-muted);
+      border-color: var(--sc-border-strong);
+    }
+
+    &.active {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 var(--sc-ring-size) var(--sc-ring);
+      background: color-mix(in srgb, var(--primary-color) 5%, #fff);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Badges/tags — reforço
+// ═══════════════════════════════════════════════════════════════════
+
+.MarketplaceAdmin-typeTag,
+.MarketplaceAdmin-activeTag,
+.MarketplaceBadge {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Settings sections — card style com sombra sutil
+// ═══════════════════════════════════════════════════════════════════
+
+.MarketplaceSettings-section {
+  border-color: var(--sc-border);
+  border-radius: var(--sc-radius);
+  box-shadow: var(--sc-shadow-sm);
+
+  > h3 {
+    color: var(--sc-text);
+    border-bottom-color: var(--sc-border);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Product form screenshots grid
+// ═══════════════════════════════════════════════════════════════════
+
+.MarketplaceScreenshots {
+  &-add {
+    border-radius: var(--sc-radius-sm);
+    &:hover {
+      background: color-mix(in srgb, var(--primary-color) 5%, #fff);
+    }
+  }
+
+  &-item {
+    border-radius: var(--sc-radius-sm);
+    border-color: var(--sc-border);
+    box-shadow: var(--sc-shadow-sm);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Responsive tweaks
+// ═══════════════════════════════════════════════════════════════════
+
+@media (max-width: 640px) {
+  .Modal-dialog {
+    margin: 10px;
+    max-width: calc(100vw - 20px);
+
+    .Modal-header, .Modal-body, .Modal-footer { padding-left: 16px; padding-right: 16px; }
+  }
+  .MarketplaceAdmin-modal {
+    max-width: calc(100vw - 20px);
+    > header, .Form-group, > footer, > .helpText { padding-left: 16px; padding-right: 16px; }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Product Form Modal — cores/bordas apenas (sem mexer em layout)
+// ═══════════════════════════════════════════════════════════════════
+// Intencional: NÃO override de overflow/padding/max-height/flex aqui.
+// O layout.less original já funcionava — só atualiza a tipografia e
+// detalhes visuais, mantendo o scroll do modal intacto.
+.MarketplaceProductModal {
+  .Modal-header h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--sc-text);
+  }
+
+  &-tabs button.active {
+    color: var(--primary-color) !important;
+    border-bottom-color: var(--primary-color) !important;
+  }
+
+  &-panel > h4 {
+    color: var(--sc-text);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Toggle switch (MarketplaceToggle)
+// ═══════════════════════════════════════════════════════════════════
+
+.MarketplaceToggle {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-sm);
+  background: var(--sc-bg);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover { border-color: var(--sc-border-strong); }
+
+  input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    width: 40px;
+    height: 22px;
+    border-radius: 999px;
+    background: #d1d5db;
+    cursor: pointer;
+    transition: background 0.18s;
+    margin-top: 2px;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+      transition: transform 0.18s;
+    }
+
+    &:checked {
+      background: var(--primary-color);
+
+      &::before { transform: translateX(18px); }
+    }
+
+    &:focus-visible {
+      outline: 0;
+      box-shadow: 0 0 0 var(--sc-ring-size) var(--sc-ring);
+    }
+  }
+
+  &-track { display: none; }
+
+  &-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sc-text);
+
+    small {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--sc-text-muted);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Dropzone (upload) — shadcn
+// ═══════════════════════════════════════════════════════════════════
+
+.MarketplaceDropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 22px;
+  border: 2px dashed var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-bg-muted);
+  color: var(--sc-text-muted);
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+
+  &:hover, &.dragover {
+    background: color-mix(in srgb, var(--primary-color) 4%, #fff);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+  }
+
+  > input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &-icon {
+    font-size: 22px;
+    color: var(--sc-text-subtle);
+
+    .MarketplaceDropzone.dragover &,
+    .MarketplaceDropzone:hover & { color: var(--primary-color); }
+  }
+
+  &-title {
+    font-size: 13px;
+    font-weight: 600;
+
+    strong { color: var(--primary-color); }
+  }
+
+  &-hint {
+    font-size: 12px;
+    color: var(--sc-text-subtle);
+  }
+
+  &-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius-sm);
+    background: var(--sc-bg);
+
+    &-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+      color: var(--primary-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 15px;
+    }
+
+    &-info {
+      flex: 1;
+      min-width: 0;
+
+      .name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--sc-text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .size {
+        font-size: 12px;
+        color: var(--sc-text-muted);
+      }
+    }
+
+    .remove {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--sc-bg-hover);
+      color: var(--sc-text-muted);
+      border: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+
+      &:hover { background: var(--sc-danger); color: #fff; }
+      &:disabled { opacity: 0.45; cursor: not-allowed; }
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Physical-disabled hint
+// ═══════════════════════════════════════════════════════════════════
+
+.MarketplaceAdmin-physicalDisabledHint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--sc-warn) 10%, #fff);
+  border: 1px solid color-mix(in srgb, var(--sc-warn) 25%, transparent);
+  border-radius: var(--sc-radius-sm);
+  color: color-mix(in srgb, var(--sc-warn) 75%, #000);
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 16px;
+
+  i { color: var(--sc-warn); flex-shrink: 0; }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Toggle active (lista de produtos) — botão pill clicável
+// ═══════════════════════════════════════════════════════════════════
+
+.MarketplaceAdmin-activeToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  &--on {
+    background: rgba(34, 197, 94, 0.12);
+    color: #15803d;
+    .dot { background: #16a34a; box-shadow: 0 0 0 2px rgba(34,197,94,0.25); }
+
+    &:hover {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+  }
+
+  &--off {
+    background: rgba(148, 163, 184, 0.14);
+    color: #475569;
+    .dot { background: #94a3b8; }
+
+    &:hover {
+      background: rgba(148, 163, 184, 0.24);
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+  }
+}
+
+/* ── Composer field (vendor / pacote) ─────────────────────────────── */
+.MarketplaceComposerField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  > .FormControl {
+    flex: 1;
+    font-family: SFMono-Regular, Consolas, Menlo, monospace;
+    font-size: 13px;
+  }
+
+  &-sep {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--sc-text-subtle);
+    flex-shrink: 0;
+    user-select: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .MarketplaceComposerField {
+    flex-direction: column;
+    align-items: stretch;
+
+    &-sep { display: none; }
+  }
+}
+
+/* ── Modal do produto — respiração extra (sem mexer em overflow) ── */
+.MarketplaceProductModal {
+  .MarketplaceProductModal-panel {
+    padding: 22px 28px;
+
+    + .MarketplaceProductModal-panel {
+      border-top: 1px solid var(--sc-border);
+    }
+  }
+
+  .MarketplaceProductModal-footer {
+    padding: 14px 28px;
+  }
+
+  .MarketplaceProductModal-tabs {
+    padding: 4px 28px 0;
+  }
+
+  .Modal-header {
+    padding: 22px 28px 4px;
+  }
+}
+
+.MarketplaceAdmin-modal {
+  > header,
+  > .helpText,
+  .Form-group,
+  > footer {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+}

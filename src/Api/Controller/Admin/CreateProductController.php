@@ -37,7 +37,7 @@ class CreateProductController extends AbstractAdminController
             'price'         => (float) ($body['price'] ?? 0),
             'shipping_cost' => (float) ($body['shipping_cost'] ?? 0),
             'stock'         => (int) ($body['stock'] ?? 0),
-            'type'          => in_array($body['type'] ?? 'physical', ['physical', 'digital'], true) ? $body['type'] : 'physical',
+            'type'          => in_array($body['type'] ?? 'physical', ['physical', 'digital', 'service'], true) ? $body['type'] : 'physical',
             'description'   => $body['description'] ?? null,
             'features'      => $body['features'] ?? null,
             'active'         => (bool) ($body['active'] ?? true),

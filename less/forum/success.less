@@ -1,0 +1,320 @@
+// ─── CheckoutSuccessPage (/checkout/success/:id) ─────────────────────
+
+.MpSuccess {
+  .MpPage();
+  max-width: 760px;
+}
+
+// ── Hero ───────────────────────────────────────────────────────────
+.MpSuccess-hero {
+  border: 1px solid var(--mp-border);
+  border-radius: 24px;
+  padding: 44px 32px 32px;
+  background: #fff;
+  box-shadow: var(--mp-shadow);
+  text-align: center;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+
+  &.is-paid {
+    background: linear-gradient(180deg, color-mix(in srgb, #22c55e 8%, #fff) 0%, #fff 45%);
+    border-color: color-mix(in srgb, #22c55e 22%, var(--mp-border));
+  }
+  &.is-pending {
+    background: linear-gradient(180deg, color-mix(in srgb, #f59e0b 10%, #fff) 0%, #fff 45%);
+    border-color: color-mix(in srgb, #f59e0b 22%, var(--mp-border));
+  }
+}
+
+.MpSuccess-heroIcon {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+  font-size: 38px;
+
+  .MpSuccess-hero.is-paid & {
+    background: rgba(34, 197, 94, 0.14);
+    color: #16a34a;
+  }
+  .MpSuccess-hero.is-pending & {
+    background: rgba(245, 158, 11, 0.14);
+    color: #d97706;
+  }
+}
+
+.MpSuccess-heroTitle {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: var(--mp-title);
+  margin: 0 0 8px;
+}
+
+.MpSuccess-heroSub {
+  font-size: 16px;
+  color: var(--mp-muted);
+  margin: 0 0 24px;
+}
+
+.MpSuccess-meta {
+  display: inline-flex;
+  gap: 24px;
+  padding: 16px 24px;
+  background: var(--mp-surface-2);
+  border-radius: 14px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.MpSuccess-metaItem {
+  text-align: center;
+
+  .label {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--mp-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 2px;
+  }
+
+  strong {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--mp-title);
+  }
+}
+
+// ── Progress de redirect ───────────────────────────────────────────
+.MpSuccess-redirect {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--mp-surface-3);
+
+  &-bar {
+    width: 100%;
+    height: 4px;
+    background: var(--mp-surface-3);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+
+    > span {
+      display: block;
+      height: 100%;
+      background: var(--primary-color);
+      border-radius: 999px;
+      transition: width 1s linear;
+    }
+  }
+
+  &-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mp-muted);
+    flex-wrap: wrap;
+    justify-content: center;
+
+    > i { color: var(--primary-color); }
+  }
+}
+
+// ── Steps (próximos passos) ────────────────────────────────────────
+.MpSuccess-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.MpSuccess-step {
+  display: flex;
+  gap: 18px;
+  padding: 22px 24px;
+  border: 1px solid var(--mp-border);
+  border-radius: 18px;
+  background: #fff;
+  align-items: flex-start;
+
+  &-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 20px;
+  }
+
+  &-body {
+    flex: 1;
+    min-width: 0;
+
+    h3 {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0 0 4px;
+      color: var(--mp-title);
+    }
+
+    p {
+      margin: 0 0 14px;
+      color: var(--mp-body);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  }
+
+  &-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--mp-body);
+
+      i { color: var(--mp-muted); font-size: 12px; }
+      code {
+        font-family: SFMono-Regular, Consolas, Menlo, monospace;
+        font-size: 12px;
+        background: var(--mp-surface-2);
+        padding: 2px 8px;
+        border-radius: 6px;
+        color: #3f88f6;
+      }
+      em { font-style: normal; color: var(--primary-color); font-weight: 600; }
+    }
+  }
+
+  &-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--mp-surface-2);
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--mp-body);
+    margin-top: 4px;
+
+    i { color: var(--mp-muted); flex-shrink: 0; }
+  }
+
+  // ─ Variants por tipo ─────────────────────────────────────────
+  &--composer &-icon {
+    background: rgba(139, 92, 246, 0.12);
+    color: #8b5cf6;
+  }
+  &--composer { border-left: 3px solid #8b5cf6; }
+
+  &--downloads &-icon {
+    background: rgba(63, 136, 246, 0.12);
+    color: #3f88f6;
+  }
+  &--downloads { border-left: 3px solid #3f88f6; }
+
+  &--service &-icon {
+    background: rgba(234, 88, 12, 0.12);
+    color: #ea580c;
+  }
+  &--service { border-left: 3px solid #ea580c; }
+
+  &--sub &-icon {
+    background: rgba(34, 197, 94, 0.12);
+    color: #16a34a;
+  }
+  &--sub { border-left: 3px solid #16a34a; }
+}
+
+// ── Pending ────────────────────────────────────────────────────────
+.MpSuccess-pending {
+  display: flex;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, #f59e0b 22%, var(--mp-border));
+  border-radius: 14px;
+  background: color-mix(in srgb, #f59e0b 6%, #fff);
+  margin-bottom: 24px;
+  align-items: flex-start;
+
+  > i {
+    color: #d97706;
+    font-size: 22px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--mp-title);
+    margin-bottom: 4px;
+  }
+  p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--mp-body);
+    line-height: 1.45;
+  }
+}
+
+// ── Footer: ações secundárias ──────────────────────────────────────
+.MpSuccess-footer {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--mp-surface-3);
+  margin-top: 8px;
+}
+
+// ── Not found ──────────────────────────────────────────────────────
+.MpSuccess-card--notfound {
+  text-align: center;
+  padding: 60px 30px;
+  border: 1px dashed var(--mp-border);
+  border-radius: 18px;
+
+  > i {
+    font-size: 36px;
+    color: var(--mp-warn);
+    margin-bottom: 14px;
+    display: block;
+  }
+
+  > h1 {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--mp-title);
+    margin: 0;
+  }
+}
+
+// ── Responsivo ────────────────────────────────────────────────────
+@media (max-width: 640px) {
+  .MpSuccess-hero { padding: 32px 20px 24px; }
+  .MpSuccess-heroTitle { font-size: 26px; }
+  .MpSuccess-heroIcon { width: 68px; height: 68px; font-size: 30px; }
+  .MpSuccess-step { padding: 18px; flex-direction: column; gap: 12px; }
+  .MpSuccess-step-icon { width: 44px; height: 44px; }
+}

@@ -44,6 +44,18 @@ export default class ProductsView {
     this.load();
   }
 
+  async toggleActive(p: any) {
+    try {
+      await api('PATCH', `/marketplace/admin/products/${p.id}`, { active: !p.active });
+      p.active = !p.active;
+      app.alerts.show({ type: 'success' },
+        app.translator.trans('ramon-marketplace.admin.products.' + (p.active ? 'activated' : 'deactivated')));
+      m.redraw();
+    } catch {
+      app.alerts.show({ type: 'error' }, app.translator.trans('ramon-marketplace.admin.products.toggle_error'));
+    }
+  }
+
   view() {
     if (this.viewingFilesOf !== null) {
       return (
@@ -96,9 +108,30 @@ export default class ProductsView {
                   <td>{p.name}</td>
                   <td>{p.category_name}</td>
                   <td>{formatMoney(p.price)}</td>
-                  <td>{p.type === 'digital' ? '∞' : p.stock}</td>
-                  <td>{p.type}</td>
-                  <td>{p.active ? '✓' : '—'}</td>
+                  <td>{p.type === 'physical' ? p.stock : '∞'}</td>
+                  <td>
+                    <span className={'MarketplaceAdmin-typeTag MarketplaceAdmin-typeTag--' + p.type}>
+                      <i className={
+                        p.type === 'digital'  ? 'fas fa-cloud-download-alt'
+                        : p.type === 'service'  ? 'fas fa-concierge-bell'
+                        : 'fas fa-box'
+                      } />
+                      {app.translator.trans('ramon-marketplace.forum.shop.' + p.type)}
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className={'MarketplaceAdmin-activeToggle MarketplaceAdmin-activeToggle--' + (p.active ? 'on' : 'off')}
+                      title={app.translator.trans('ramon-marketplace.admin.products.' + (p.active ? 'click_to_deactivate' : 'click_to_activate')) as string}
+                      onclick={() => this.toggleActive(p)}
+                    >
+                      <span className="dot" />
+                      {p.active
+                        ? app.translator.trans('ramon-marketplace.admin.products.active_yes')
+                        : app.translator.trans('ramon-marketplace.admin.products.active_no')}
+                    </button>
+                  </td>
                   <td>
                     {p.type === 'digital' && (
                       <Button
@@ -109,7 +142,12 @@ export default class ProductsView {
                       />
                     )}
                     <Button className="Button Button--icon" icon="fas fa-edit" onclick={() => this.openForm(p)} />
-                    <Button className="Button Button--icon" icon="fas fa-trash" onclick={() => this.deactivate(p.id)} />
+                    <Button
+                      className="Button Button--icon"
+                      icon="fas fa-trash"
+                      title={app.translator.trans('ramon-marketplace.admin.products.delete') as string}
+                      onclick={() => this.deactivate(p.id)}
+                    />
                   </td>
                 </tr>
               ))}

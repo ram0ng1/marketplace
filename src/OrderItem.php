@@ -21,6 +21,10 @@ class OrderItem extends AbstractModel
 {
     protected $table = 'marketplace_order_items';
 
+    // Flarum's AbstractModel desabilita timestamps por padrão; precisamos
+    // habilitar aqui para que created_at/updated_at sejam preenchidos.
+    public $timestamps = true;
+
     protected $fillable = [
         'order_id', 'product_id', 'product_name', 'product_type',
         'quantity', 'price', 'download_count', 'download_limit',
@@ -32,6 +36,8 @@ class OrderItem extends AbstractModel
         'quantity'           => 'int',
         'download_count'     => 'int',
         'download_limit'     => 'int',
+        'created_at'         => 'datetime',
+        'updated_at'         => 'datetime',
         'last_checked_at'    => 'datetime',
         'license_revoked_at' => 'datetime',
     ];

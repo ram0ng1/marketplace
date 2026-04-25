@@ -28,6 +28,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     package_name: '',
     billing_cycle: 'one_time',
     stripe_price_id: '',
+    screenshots: [] as string[],
   };
   saving = false;
   deletingFile = false;
@@ -81,7 +82,12 @@ export default class ProductFormModal extends Modal<Attrs> {
     return [
       this.renderTabs(),
       <div key="panel">
-        {this.activeTab === 'basic' && this.renderBasic()}
+        {this.activeTab === 'basic' && (
+          <>
+            {this.renderBasic()}
+            {this.renderDigital()}
+          </>
+        )}
         {this.activeTab === 'media' && this.renderMedia()}
       </div>,
       this.renderFooter(),
@@ -100,7 +106,7 @@ export default class ProductFormModal extends Modal<Attrs> {
             key={tab.k}
             type="button"
             className={this.activeTab === tab.k ? 'active' : ''}
-            disabled={tab.k === 'digital' && this.form.type !== 'digital'}
+            disabled={tab.k === 'digital' && this.form.type !== 'digital' && this.form.type !== 'service'}
             onclick={() => (this.activeTab = tab.k)}
           >
             <i className={`fas ${tab.icon}`} />
@@ -117,12 +123,12 @@ export default class ProductFormModal extends Modal<Attrs> {
         <h4>{this.t('section_basic_title')}</h4>
         <p className="helpText">{this.t('section_basic_hint')}</p>
 
-        {this.physicalEnabled() ? (
-          <div className="MarketplaceTypeChooser">
-            {this.renderTypeOption('physical', 'fa-box', this.t('type_physical_title'), this.t('type_physical_hint'))}
-            {this.renderTypeOption('digital', 'fa-cloud-download-alt', this.t('type_digital_title'), this.t('type_digital_hint'))}
-          </div>
-        ) : (
+        <div className="MarketplaceTypeChooser">
+          {this.physicalEnabled() && this.renderTypeOption('physical', 'fa-box', this.t('type_physical_title'), this.t('type_physical_hint'))}
+          {this.renderTypeOption('digital', 'fa-cloud-download-alt', this.t('type_digital_title'), this.t('type_digital_hint'))}
+          {this.renderTypeOption('service', 'fa-concierge-bell', this.t('type_service_title'), this.t('type_service_hint'))}
+        </div>
+        {!this.physicalEnabled() && (
           <div className="MarketplaceAdmin-physicalDisabledHint">
             <i className="fas fa-info-circle" /> {this.t('physical_disabled_hint')}
           </div>
@@ -249,7 +255,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     );
   }
 
-  renderTypeOption(type: 'physical' | 'digital', icon: string, title: any, hint: any) {
+  renderTypeOption(type: 'physical' | 'digital' | 'service', icon: string, title: any, hint: any) {
     return (
       <label className={`MarketplaceTypeChooser-opt ${this.form.type === type ? 'active' : ''}`}>
         <input
@@ -259,9 +265,17 @@ export default class ProductFormModal extends Modal<Attrs> {
           checked={this.form.type === type}
           onchange={() => {
             this.form.type = type;
-            if (type === 'digital') {
+            if (type === 'digital' || type === 'service') {
               this.form.shipping_cost = 0;
               this.form.stock = 0;
+            }
+            if (type === 'service') {
+              // Serviço sempre assina
+              if (this.form.billing_cycle === 'one_time') {
+                this.form.billing_cycle = 'monthly';
+              }
+              // Serviço não tem pacote Composer
+              this.form.package_name = '';
             }
           }}
         />
@@ -342,18 +356,146 @@ export default class ProductFormModal extends Modal<Attrs> {
             <div className="MarketplaceDropzone-hint">{this.t('image_hint')}</div>
           </div>
         )}
+
+        {this.renderScreenshots()}
       </div>
     );
   }
 
+  renderScreenshots() {
+    // Screenshots só podem ser gerenciadas após o produto existir (precisa do ID)
+    const productId = this.attrs.product?.id;
+    if (!productId) {
+      return (
+        <div className="MarketplaceScreenshots" style={{ marginTop: 24 }}>
+          <h4>{this.t('screenshots_title') || 'Screenshots'}</h4>
+          <p className="helpText">{this.t('screenshots_after_save') || 'Salve o produto primeiro para poder anexar screenshots.'}</p>
+        </div>
+      );
+    }
+
+    const list: string[] = Array.isArray(this.form.screenshots) ? this.form.screenshots : [];
+
+    return (
+      <div className="MarketplaceScreenshots" style={{ marginTop: 28 }}>
+        <h4>{this.t('screenshots_title') || 'Screenshots'}</h4>
+        <p className="helpText">{this.t('screenshots_hint') || 'Adicione até 12 imagens extras (galeria da página do produto).'}</p>
+
+        <div className="MarketplaceScreenshots-grid">
+          {list.map((s) => (
+            <div className="MarketplaceScreenshots-item" key={s}>
+              <img src={`/assets/marketplace/${s}`} alt="" />
+              <button
+                type="button"
+                className="MarketplaceScreenshots-remove"
+                title={this.t('remove_screenshot') as string}
+                onclick={() => this.removeScreenshot(s)}
+              >
+                <i className="fas fa-times" />
+              </button>
+            </div>
+          ))}
+          {list.length < 12 && (
+            <label className="MarketplaceScreenshots-add">
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                style={{ display: 'none' }}
+                onchange={(e: Event) => {
+                  const files = (e.target as HTMLInputElement).files;
+                  if (files && files.length) this.addScreenshots(files);
+                }}
+              />
+              <i className="fas fa-plus" />
+              <span>{this.t('add_screenshot') || 'Adicionar'}</span>
+            </label>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  async addScreenshots(files: FileList) {
+    const productId = this.attrs.product?.id;
+    if (!productId) return;
+    const existing: string[] = Array.isArray(this.form.screenshots) ? this.form.screenshots : [];
+    const maxSlots = 12 - existing.length;
+    const toUpload = Array.from(files).slice(0, maxSlots);
+
+    for (const file of toUpload) {
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const r = await app.request({
+          method: 'POST',
+          url: app.forum.attribute('apiUrl') + `/marketplace/admin/products/${productId}/screenshots`,
+          serialize: (x: any) => x,
+          body: fd,
+        });
+        this.form.screenshots = (r as any).data.screenshots;
+      } catch {
+        app.alerts.show({ type: 'error' }, this.t('screenshot_upload_error') as any || 'Falha no upload');
+      }
+    }
+    m.redraw();
+  }
+
+  async removeScreenshot(filename: string) {
+    const productId = this.attrs.product?.id;
+    if (!productId) return;
+    if (!window.confirm(this.t('remove_screenshot_confirm') as string || 'Remover esta imagem?')) return;
+    try {
+      const r = await app.request({
+        method: 'DELETE',
+        url: app.forum.attribute('apiUrl') + `/marketplace/admin/products/${productId}/screenshots`,
+        body: { filename },
+      });
+      this.form.screenshots = (r as any).data.screenshots;
+      m.redraw();
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('screenshot_remove_error') as any || 'Falha ao remover');
+    }
+  }
+
+  /**
+   * Divide `vendor/nome` em partes para preencher os dois campos.
+   * Sempre vendor-lowercase, nome-kebab. Vazios permitidos.
+   */
+  splitPackage(): { vendor: string; name: string } {
+    const raw = String(this.form.package_name || '');
+    if (!raw.includes('/')) return { vendor: raw, name: '' };
+    const [vendor, ...rest] = raw.split('/');
+    return { vendor, name: rest.join('/') };
+  }
+
+  setPackageVendor(v: string) {
+    const vendor = this.sanitizePackageSegment(v);
+    const { name } = this.splitPackage();
+    this.form.package_name = vendor && name ? `${vendor}/${name}` : vendor || name ? `${vendor}${name ? '/' + name : ''}` : '';
+  }
+
+  setPackageName(n: string) {
+    const name = this.sanitizePackageSegment(n);
+    const { vendor } = this.splitPackage();
+    this.form.package_name = vendor && name ? `${vendor}/${name}` : vendor || name ? `${vendor}${name ? '/' + name : ''}` : '';
+  }
+
+  sanitizePackageSegment(s: string): string {
+    // Composer package names: lowercase letters, digits, -, _, .
+    return String(s || '').toLowerCase().replace(/[^a-z0-9\-_.]/g, '');
+  }
+
   renderDigital() {
-    if (this.form.type !== 'digital') return null;
+    if (this.form.type !== 'digital' && this.form.type !== 'service') return null;
+    const isService = this.form.type === 'service';
+
     return (
       <div className="MarketplaceProductModal-panel">
-        <h4>{this.t('section_digital_title')}</h4>
-        <p className="helpText">{this.t('section_digital_hint')}</p>
+        <h4>{isService ? this.t('section_service_title') : this.t('section_digital_title')}</h4>
+        <p className="helpText">{isService ? this.t('section_service_hint') : this.t('section_digital_hint')}</p>
 
-        {this.digitalFile ? (
+        {!isService && this.digitalFile ? (
           <div className="MarketplaceDropzone-file">
             <div className="MarketplaceDropzone-file-icon">
               <i className="fas fa-file-archive" />
@@ -366,7 +508,7 @@ export default class ProductFormModal extends Modal<Attrs> {
               <i className="fas fa-times" />
             </button>
           </div>
-        ) : this.form.file_path ? (
+        ) : !isService && this.form.file_path ? (
           <div className="MarketplaceDropzone-file">
             <div className="MarketplaceDropzone-file-icon">
               <i className="fas fa-file-alt" />
@@ -387,55 +529,75 @@ export default class ProductFormModal extends Modal<Attrs> {
           </div>
         ) : null}
 
-        <div
-          className={`MarketplaceDropzone ${this.dragOver === 'digital' ? 'dragover' : ''}`}
-          style={{ marginTop: 14 }}
-          ondragover={(e: DragEvent) => {
-            e.preventDefault();
-            this.dragOver = 'digital';
-          }}
-          ondragleave={() => (this.dragOver = null)}
-          ondrop={(e: DragEvent) => {
-            e.preventDefault();
-            this.dragOver = null;
-            const f = e.dataTransfer?.files?.[0];
-            if (f) this.digitalFile = f;
-          }}
-        >
-          <input
-            type="file"
-            onchange={(e: Event) => (this.digitalFile = (e.target as HTMLInputElement).files?.[0] ?? null)}
-          />
-          <i className="fas fa-file-upload MarketplaceDropzone-icon" />
-          <div className="MarketplaceDropzone-title">
-            {this.t('drop_or_click')} <strong>{this.t('choose_file')}</strong>
-          </div>
-          <div className="MarketplaceDropzone-hint">{this.t('digital_hint')}</div>
-        </div>
+        {!isService && (
+          <>
+            <div
+              className={`MarketplaceDropzone ${this.dragOver === 'digital' ? 'dragover' : ''}`}
+              style={{ marginTop: 14 }}
+              ondragover={(e: DragEvent) => {
+                e.preventDefault();
+                this.dragOver = 'digital';
+              }}
+              ondragleave={() => (this.dragOver = null)}
+              ondrop={(e: DragEvent) => {
+                e.preventDefault();
+                this.dragOver = null;
+                const f = e.dataTransfer?.files?.[0];
+                if (f) this.digitalFile = f;
+              }}
+            >
+              <input
+                type="file"
+                onchange={(e: Event) => (this.digitalFile = (e.target as HTMLInputElement).files?.[0] ?? null)}
+              />
+              <i className="fas fa-file-upload MarketplaceDropzone-icon" />
+              <div className="MarketplaceDropzone-title">
+                {this.t('drop_or_click')} <strong>{this.t('choose_file')}</strong>
+              </div>
+              <div className="MarketplaceDropzone-hint">{this.t('digital_hint')}</div>
+            </div>
 
-        <div className="Form-group" style={{ marginTop: 18 }}>
-          <label>{this.t('download_limit')}</label>
-          <input
-            className="FormControl"
-            type="number"
-            min="0"
-            style={{ maxWidth: 180 }}
-            value={this.downloadLimit}
-            oninput={(e: InputEvent) => (this.downloadLimit = Number((e.target as HTMLInputElement).value))}
-          />
-          <small className="helpText">{this.t('download_limit_hint')}</small>
-        </div>
+            <div className="Form-group" style={{ marginTop: 18 }}>
+              <label>{this.t('download_limit')}</label>
+              <input
+                className="FormControl"
+                type="number"
+                min="0"
+                style={{ maxWidth: 180 }}
+                value={this.downloadLimit}
+                oninput={(e: InputEvent) => (this.downloadLimit = Number((e.target as HTMLInputElement).value))}
+              />
+              <small className="helpText">{this.t('download_limit_hint')}</small>
+            </div>
 
-        <div className="Form-group">
-          <label>{this.t('package_name')}</label>
-          <input
-            className="FormControl"
-            placeholder="vendor/nome-do-pacote"
-            value={this.form.package_name || ''}
-            oninput={(e: InputEvent) => (this.form.package_name = (e.target as HTMLInputElement).value)}
-          />
-          <small className="helpText">{this.t('package_name_hint')}</small>
-        </div>
+            <div className="Form-group">
+              <label>{this.t('package_composer') || 'Pacote Composer (opcional)'}</label>
+              <div className="MarketplaceComposerField">
+                <input
+                  className="FormControl"
+                  placeholder={this.t('package_vendor_placeholder') || 'vendor' as string}
+                  value={this.splitPackage().vendor}
+                  oninput={(e: InputEvent) => this.setPackageVendor((e.target as HTMLInputElement).value)}
+                />
+                <span className="MarketplaceComposerField-sep">/</span>
+                <input
+                  className="FormControl"
+                  placeholder={this.t('package_name_placeholder') || 'nome-do-pacote' as string}
+                  value={this.splitPackage().name}
+                  oninput={(e: InputEvent) => this.setPackageName((e.target as HTMLInputElement).value)}
+                />
+              </div>
+              <small className="helpText">
+                {this.t('package_name_hint')}
+                {this.form.package_name && (
+                  <>
+                    {' '}<strong>({this.form.package_name})</strong>
+                  </>
+                )}
+              </small>
+            </div>
+          </>
+        )}
 
         <div className="Form-group">
           <label>{this.t('billing_cycle')}</label>

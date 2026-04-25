@@ -50,17 +50,32 @@ class ShowOrderController implements RequestHandlerInterface
             'delivered_at'   => $order->delivered_at?->toIso8601String(),
             'items'          => $order->items->map(function ($it) use ($order) {
                 $it->loadMissing('product');
+                // product_type do DB em order_items pode estar desatualizado;
+                // o type ATUAL do produto é fonte da verdade.
+                $currentType = $it->product?->type ?? $it->product_type;
+                $packageName = $it->product?->package_name;
+                $isComposer  = ! empty($packageName);
+                $isService   = $currentType === 'service';
                 return [
                     'id'               => $it->id,
                     'product_id'       => $it->product_id,
-                    'product_name'     => $it->product_name,
-                    'product_type'     => $it->product_type,
+                    'product_name'     => $it->product?->name ?? $it->product_name,
+                    'product_type'     => $currentType,
                     'product_image'    => $it->product?->image,
+                    'package_name'     => $packageName,
+                    'slug'             => $it->product?->slug,
+                    'is_composer'      => $isComposer,
+                    'is_service'       => $isService,
                     'quantity'         => $it->quantity,
                     'price'            => (float) $it->price,
                     'download_count'   => $it->download_count,
                     'download_limit'   => $it->download_limit,
-                    'can_download'     => $it->product_type === 'digital' && $order->payment_status === 'paid' && $it->canDownload(),
+                    // Download direto só pra digital puro (sem composer nem service)
+                    'can_download'     => $currentType === 'digital'
+                        && ! $isComposer
+                        && ! $isService
+                        && $order->payment_status === 'paid'
+                        && $it->canDownload(),
                 ];
             }),
         ]]);

@@ -25,6 +25,8 @@ class Order extends AbstractModel
 {
     protected $table = 'marketplace_orders';
 
+    public $timestamps = true;
+
     protected $fillable = [
         'user_id', 'reference',
         'full_name', 'email', 'phone',
@@ -39,6 +41,8 @@ class Order extends AbstractModel
         'subtotal'       => 'decimal:2',
         'shipping_cost'  => 'decimal:2',
         'total'          => 'decimal:2',
+        'created_at'     => 'datetime',
+        'updated_at'     => 'datetime',
         'paid_at'        => 'datetime',
         'shipped_at'     => 'datetime',
         'delivered_at'   => 'datetime',

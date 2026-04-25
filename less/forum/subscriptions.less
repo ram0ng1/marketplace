@@ -1,128 +1,294 @@
-.MarketplaceSubscriptions {
-  padding: 12px 0 64px;
+// ─── MySubscriptionsPage (/my/subscriptions) ──────────────────────
 
-  &-header {
-    padding: 16px 0 4px;
-    margin-bottom: 24px;
-    border-bottom: 1px solid var(--mp-border);
+.MpSubs {
+  .MpPage();
+}
 
-    h1 {
-      margin: 0 0 4px;
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--mp-text);
-    }
-    p { color: var(--mp-muted); margin: 0; font-size: 13px; }
-  }
+.MpSubs-header {
+  .MpHeader();
+}
 
-  &-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 56px 24px;
-    background: transparent;
-    border: 1px dashed var(--mp-border);
-    border-radius: var(--mp-radius);
-    min-height: 240px;
+.MpSubs-headerTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
 
-    i {
-      font-size: 26px;
-      color: var(--mp-muted);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      background: var(--mp-surface);
-      margin-bottom: 14px;
-    }
-    p { color: var(--mp-muted-strong); margin: 0 0 18px; font-size: 14px; }
-
-    .Button--primary {
-      border-radius: var(--mp-radius-sm);
-      height: 36px;
-      padding: 0 16px;
-      font-size: 12px;
-      font-weight: 500;
-    }
-  }
-
-  &-list {
-    list-style: none;
-    padding: 0;
+  > h1 {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
     margin: 0;
+    color: var(--mp-title);
+    font-family: 'DM Sans', Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.1;
+  }
+}
+
+.MpSubs-count {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mp-muted);
+}
+
+.MpSubs-section {
+  .MpSection();
+}
+
+// ── Toolbar ────────────────────────────────────────────────────────
+.MpSubs-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.MpSubs-searchWrap {
+  .MpSearchWrap();
+  flex: 1;
+  min-width: 220px;
+  margin-bottom: 0;
+}
+
+.MpSubs-filters {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--mp-surface-2);
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.MpSubs-shopBtn {
+  flex-shrink: 0;
+  height: 42px !important;
+  padding: 0 20px !important;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .MpSubs-toolbar {
+    .MpSubs-searchWrap { flex-basis: 100%; }
+  }
+}
+
+.MpSubs-filter {
+  border: 0;
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mp-muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover { color: var(--mp-title); }
+
+  &.is-active {
+    background: #fff;
+    color: var(--mp-title);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+}
+
+// ── Grid ────────────────────────────────────────────────────────────
+.MpSubs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .MpSubs-grid { grid-template-columns: 1fr; }
+}
+
+// ── Card ────────────────────────────────────────────────────────────
+.MpSubs-card {
+  .MpCard();
+  padding: 20px;
+  min-height: 180px;
+}
+
+.MpSubs-cardHead {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.MpSubs-cardIcon {
+  .MpCardIcon();
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  font-size: 20px;
+}
+
+.MpSubs-cardMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.MpSubs-cardTitle {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--mp-title);
+  margin: 0 0 6px;
+  line-height: 1.25;
+  letter-spacing: -0.2px;
+  word-break: break-word;
+}
+
+.MpSubs-cardChips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.MpSubs-cardPrice {
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--mp-title);
+  letter-spacing: -0.2px;
+
+  small {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--mp-muted);
+    letter-spacing: 0;
+    margin-top: -2px;
+  }
+}
+
+// ── Status chip (com dot colorida) ────────────────────────────────
+.MpSubs-statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  &--paid {
+    background: rgba(34, 197, 94, 0.12);
+    color: #15803d;
+    .dot { background: #16a34a; box-shadow: 0 0 0 2px rgba(34,197,94,0.25); }
+  }
+  &--pending {
+    background: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+    .dot { background: #f59e0b; }
+  }
+  &--cancelled {
+    background: rgba(148, 163, 184, 0.14);
+    color: #475569;
+    .dot { background: #94a3b8; }
+  }
+}
+
+// ── Box de licença revogada ──────────────────────────────────────
+.MpSubs-revokeBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(232,67,147,0.06);
+  border: 1px dashed rgba(232,67,147,0.3);
+  margin: 10px 0 14px;
+  flex-wrap: wrap;
+
+  &-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mp-danger);
+    min-width: 0;
+
+    i { font-size: 14px; flex-shrink: 0; }
+  }
+}
+
+// ── Footer do card ───────────────────────────────────────────────
+.MpSubs-cardFoot {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--mp-surface-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+
+  &-info {
     display: flex;
     flex-direction: column;
-    gap: 0;
-  }
+    gap: 2px;
+    font-size: 13px;
+    color: var(--mp-muted);
+    min-width: 0;
 
-  &-item {
-    padding: 16px 0;
-    border-bottom: 1px solid var(--mp-border);
-
-    &:last-child { border-bottom: none; }
-
-    .main {
-      display: flex;
+    > span {
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      flex-wrap: wrap;
-    }
-    .info {
-      min-width: 0;
-      flex: 1;
+      gap: 6px;
 
-      .title {
-        display: flex;
-        align-items: baseline;
-        gap: 10px;
-        flex-wrap: wrap;
-        margin-bottom: 4px;
-
-        strong {
-          color: var(--mp-text);
-          font-weight: 600;
-          font-size: 14px;
-        }
-        code {
-          font-family: ui-monospace, SFMono-Regular, monospace;
-          font-size: 11px;
-          color: var(--mp-muted);
-          background: var(--mp-surface);
-          padding: 1px 8px;
-          border-radius: var(--mp-radius-xs);
-        }
-      }
-      .meta {
-        font-size: 12px;
-        color: var(--mp-muted);
-      }
-    }
-
-    .status {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 4px;
-
-      small { color: var(--mp-muted); font-size: 11px; }
-    }
-
-    .actions {
-      margin-top: 10px;
-
-      .Button--text {
-        font-size: 12px;
-        color: var(--mp-muted-strong);
-        padding: 4px 0 !important;
-
-        &:hover { color: var(--mp-danger); background: transparent !important; }
-      }
+      i { font-size: 11px; }
     }
   }
+}
+
+// ── Empty / skeleton ─────────────────────────────────────────────
+.MpSubs-empty {
+  .MpEmpty();
+  margin-top: 20px;
+}
+
+.MpSubs-cardSkel {
+  border: 1px solid var(--mp-border);
+  border-radius: 21px;
+  padding: 20px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 180px;
+}
+
+.MpSubs-skelHead {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.MpSubs-skelAvatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  flex-shrink: 0;
+}
+
+.MpSubs-skelBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.MpSubs-skelLine {
+  .MpSkelLine();
 }

@@ -24,6 +24,26 @@ export default class SettingsView {
         <section className="MarketplaceSettings-section">
           <h3>{app.translator.trans('ramon-marketplace.admin.settings.store')}</h3>
           {this.field('marketplace.store_name', 'store_name')}
+
+          <div className="Form-group">
+            <label>{app.translator.trans('ramon-marketplace.admin.settings.shop_path')}</label>
+            <input
+              className="FormControl"
+              type="text"
+              placeholder="/shop"
+              value={this.setting('marketplace.shop_path')() || '/shop'}
+              oninput={(e: Event) => {
+                let v = (e.target as HTMLInputElement).value.toLowerCase();
+                v = v.replace(/[^a-z0-9\-/]/g, '');
+                if (v && v[0] !== '/') v = '/' + v;
+                this.setting('marketplace.shop_path')(v || '/shop');
+              }}
+            />
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.shop_path_hint')}
+            </p>
+          </div>
+
           <div className="Form-group">
             <label>
               <input

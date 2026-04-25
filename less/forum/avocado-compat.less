@@ -23,6 +23,28 @@
     padding-left: 12px;
     padding-right: 12px;
   }
+
+  // Mp* pages usam max-width próprio — a Flarum core enrola em div padrão com
+  // max-width ~960px via .App-content.container, o que esmaga o grid. Bypass:
+  .MpShop, .MpProduct, .MpDownloads, .MpComposer {
+    max-width: var(--home-max-width, 1320px) !important;
+    width: 100%;
+  }
+}
+
+// Bypass global: o body da rota (MpShop-body, MpComposer-body…) força
+// o .App-content a abrir toda a largura do viewport.
+.MpShop-body,
+.MpComposer-body,
+.MpDownloads-body,
+.MpProduct-body {
+  .App-content > .container,
+  .App-content .IndexPage > .container,
+  .Page > .container {
+    max-width: var(--home-max-width, 1320px) !important;
+    padding-left: 0;
+    padding-right: 0;
+  }
 }
 
 // Quando o Avocado está ativo, `DM Sans` já é aplicado no body.

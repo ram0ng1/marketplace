@@ -12,7 +12,9 @@ export type CartItem = {
     name: string;
     price: number;
     image: string | null;
-    type: 'physical' | 'digital';
+    type: 'physical' | 'digital' | 'service';
+    package_name?: string | null;
+    slug?: string | null;
     stock: number;
     shipping_cost: number;
     is_open_source?: boolean;

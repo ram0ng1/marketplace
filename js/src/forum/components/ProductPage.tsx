@@ -5,7 +5,8 @@ import Button from 'flarum/common/components/Button';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { cartStore } from '../../common/utils/cartStore';
-import DiscoverProductView from './DiscoverProductView';
+
+declare const m: any;
 
 type Review = {
   id: number;
@@ -26,232 +27,608 @@ export default class ProductPage extends Page {
   myRating = 5;
   myComment = '';
   submittingReview = false;
+  tab: 'overview' | 'reviews' | 'changelog' = 'overview';
+  lightboxIndex: number | null = null;
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MarketplaceProductPage';
+    this.bodyClass = 'MarketplacePage MpProduct-body';
     this.load();
+  }
+
+  onremove(vnode: any) {
+    super.onremove(vnode);
+    document.body.style.overflow = '';
   }
 
   async load() {
     this.loading = true;
-    const id = m.route.param('id');
+    m.redraw();
+    const vendor = m.route.param('vendor');
+    const name   = m.route.param('name');
+    const slug   = m.route.param('slug');
+    const id     = m.route.param('id');
+
+    let endpoint: string;
+    if (vendor && name)  endpoint = `/marketplace/products/${vendor}/${name}`;
+    else if (slug)       endpoint = `/marketplace/items/${slug}`;
+    else                 endpoint = `/marketplace/products/${id}`;
+
     try {
-      const r = await api('GET', `/marketplace/products/${id}`);
+      const r = await api('GET', endpoint);
       this.product = r.data;
-      const rv = await api('GET', `/marketplace/products/${id}/reviews`);
-      this.reviews = rv.data ?? [];
-      this.reviewMeta = rv.meta ?? this.reviewMeta;
+
+      // Sempre normaliza para URL canônica (pretty URL) quando chegou
+      // via /product/:id ou quando a identificação pode ser melhorada.
+      const canonical = this.canonicalUrl(this.product);
+      const current   = m.route.get();
+      if (canonical && current && !current.startsWith(canonical)) {
+        m.route.set(canonical, null, { replace: true });
+        return;
+      }
+
+      if (this.product?.id) {
+        const rv = await api('GET', `/marketplace/products/${this.product.id}/reviews`);
+        this.reviews = rv.data ?? [];
+        this.reviewMeta = rv.meta ?? this.reviewMeta;
+      }
     } catch (e) {
-      app.alerts.show({ type: 'error' }, app.translator.trans('ramon-marketplace.forum.product.load_error'));
+      app.alerts.show({ type: 'error' }, this.t('product.load_error'));
     } finally {
       this.loading = false;
       m.redraw();
     }
   }
 
+  // URL canônica: /extension/{vendor}/{name} se tem package_name,
+  // /item/{slug} se tem slug, senão /product/{id} como último recurso.
+  canonicalUrl(p: any): string | null {
+    if (!p) return null;
+    if (p.package_name && p.package_name.includes('/')) {
+      const [v, n] = p.package_name.split('/');
+      return app.route('marketplace.extension', { vendor: v, name: n });
+    }
+    if (p.slug) {
+      return app.route('marketplace.item', { slug: p.slug });
+    }
+    return null;
+  }
+
   t(k: string, vars?: any) {
     return app.translator.trans('ramon-marketplace.forum.' + k, vars);
   }
 
+  // Cor derivada do nome do produto
+  colorFor(name: string): string {
+    const palette = ['#3f88f6', '#8b5cf6', '#e7672e', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return palette[h % palette.length];
+  }
+
+  iconFor(p: any): string {
+    if (p.package_name) return 'fab fa-php';
+    const slug = p.category?.slug ?? '';
+    if (slug.includes('theme'))    return 'fas fa-palette';
+    if (slug.includes('language')) return 'fas fa-language';
+    if (p.type === 'digital')      return 'fas fa-cloud-download-alt';
+    return 'fas fa-box';
+  }
+
+  formatDate(iso: string | null | undefined): string {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('pt-BR', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      timeZone: 'America/Sao_Paulo',
+    });
+  }
+
+  billingLabel(p: any): string {
+    if (p.is_open_source) return this.t('shop.open_source') as string;
+    if (p.billing_cycle === 'monthly') return this.t('shop.billing_monthly') as string;
+    if (p.billing_cycle === 'yearly')  return this.t('shop.billing_yearly')  as string;
+    return this.t('shop.billing_one_time') as string;
+  }
+
   view() {
-    // Modo "só digital" → layout estilo Flarum ExtensionManager
-    if (app.forum.attribute('marketplace_physical_enabled') === false) {
+    if (this.loading) {
+      return <div className="MpProduct"><LoadingIndicator /></div>;
+    }
+    if (!this.product) {
       return (
-        <DiscoverProductView
-          product={this.product}
-          reviews={this.reviews}
-          reviewMeta={this.reviewMeta}
-          loading={this.loading}
-          submitReview={async (rating: number, comment: string) => {
-            this.myRating = rating;
-            this.myComment = comment;
-            await this.submitReview();
-          }}
-        />
+        <div className="MpProduct">
+          <div className="MpProduct-notFound">
+            <i className="fas fa-exclamation-circle" />
+            <p>{this.t('product.not_found') || 'Produto não encontrado'}</p>
+          </div>
+        </div>
       );
     }
 
-    if (this.loading) return <div className="container"><LoadingIndicator /></div>;
-    if (!this.product) return <div className="container"><p>Not found</p></div>;
     const p = this.product;
+    const color = this.colorFor(p.name);
+    const isFree = !!p.is_open_source;
+    const isRecurring = p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly';
     const outOfStock = p.type === 'physical' && p.stock <= 0;
-    const max = p.type === 'physical' ? p.stock : 999;
+    const isComposer = !!p.package_name;
 
     return (
-      <div className="container MarketplaceProduct">
-        <div className="MarketplaceProduct-main">
-          <div className="MarketplaceProduct-gallery">
-            <div className="MarketplaceProduct-media">
+      <div className="MpProduct">
+        {/* Back */}
+        <a
+          href={app.route('marketplace.shop')}
+          config={m.route.link}
+          className="MpProduct-back"
+        >
+          <i className="fas fa-chevron-left" /> {this.t('product.back_to_store') || 'Voltar à loja'}
+        </a>
+
+        {/* Hero */}
+        <section className="MpProduct-hero">
+          <div className="MpProduct-heroLeft">
+            <div
+              className="MpProduct-heroIcon"
+              style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
+            >
               {p.image ? (
                 <img src={`/assets/marketplace/${p.image}`} alt={p.name} />
               ) : (
-                <div className="MarketplaceProduct-placeholder">
-                  <i className={`fas ${p.type === 'digital' ? 'fa-cloud-download-alt' : 'fa-box'}`} />
-                </div>
+                <i className={this.iconFor(p)} />
               )}
-              <span className={`MarketplaceProduct-media-badge MarketplaceBadge MarketplaceBadge--${p.type}`}>
-                <i className={`fas ${p.type === 'digital' ? 'fa-bolt' : 'fa-truck'}`} />
-                {this.t('shop.' + p.type)}
-              </span>
+            </div>
+            <div className="MpProduct-heroMeta">
+              <h1 className="MpProduct-title">{p.name}</h1>
+              <div className="MpProduct-heroRow">
+                {p.category && (
+                  <span className="MpProduct-author">
+                    <i className="fas fa-tag" /> {p.category.name}
+                  </span>
+                )}
+                {p.category && <div className="MpProduct-dot" />}
+                <div className="MpProduct-heroBadges">
+                  {isFree && (
+                    <span className="MpChip MpChip--sub">
+                      <i className="fas fa-code" /> {this.t('shop.open_source') || 'Open source'}
+                    </span>
+                  )}
+                  {isRecurring && (
+                    <span className="MpChip MpChip--sub">
+                      <i className="fas fa-sync-alt" />
+                      {p.billing_cycle === 'yearly' ? this.t('shop.billing_yearly') : this.t('shop.billing_monthly')}
+                    </span>
+                  )}
+                  {isComposer && (
+                    <span className="MpChip MpChip--ot">
+                      <i className="fab fa-php" /> Composer
+                    </span>
+                  )}
+                  {p.rating > 0 && (
+                    <span className="MpProduct-rating">
+                      {this.renderStars(p.rating)}
+                      <strong>{Number(p.rating).toFixed(1)}</strong>
+                      {p.reviews_count ? <small>({p.reviews_count})</small> : null}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="MarketplaceProduct-info">
-            <nav className="MarketplaceProduct-breadcrumb">
-              <a href={app.route('marketplace.shop')} config={m.route.link}>
-                {this.t('nav.shop')}
-              </a>
-              {p.category && (
+          <div className="MpProduct-heroRight">
+            <div className="MpProduct-priceBlock">
+              {isFree ? (
+                <div className="MpProduct-priceFree">{this.t('shop.free') || 'Grátis'}</div>
+              ) : (
                 <>
-                  <span className="sep"><i className="fas fa-chevron-right" /></span>
-                  <a
-                    href={app.route('marketplace.shop.category', { slug: p.category.slug })}
-                    config={m.route.link}
-                  >
-                    {p.category.name}
-                  </a>
+                  <div className="MpProduct-priceAmount">
+                    {formatMoney(p.price)}
+                    {isRecurring && (
+                      <small>/{p.billing_cycle === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}</small>
+                    )}
+                  </div>
+                  <div className="MpProduct-priceLabel">{this.billingLabel(p)}</div>
                 </>
               )}
-            </nav>
-            <h1 className="MarketplaceProduct-title">{p.name}</h1>
-            {(p.reviews_count > 0 || p.rating > 0) && (
-              <div className="MarketplaceProduct-rating">
-                {this.renderStars(p.rating)}
-                <span className="MarketplaceProduct-ratingCount">
-                  <strong>{Number(p.rating).toFixed(1)}</strong>
-                  ({p.reviews_count} {this.t('product.reviews')})
-                </span>
-              </div>
-            )}
-
-            <div className="MarketplaceProduct-priceBlock">
-              {p.is_open_source ? (
-                <span className="MarketplaceProduct-oss">
-                  <i className="fas fa-code" /> {this.t('shop.open_source')}
-                </span>
-              ) : (
-                <span className="MarketplaceProduct-price">
-                  {formatMoney(p.price)}
-                  {(p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly') && (
-                    <small className="MarketplaceProduct-priceCycle">
-                      /{p.billing_cycle === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}
-                    </small>
-                  )}
-                </span>
-              )}
-              {p.type === 'physical' ? (
-                <span className={`MarketplaceProduct-stock ${outOfStock ? 'MarketplaceProduct-stock--out' : ''}`}>
-                  <i className={`fas ${outOfStock ? 'fa-times-circle' : 'fa-check-circle'}`} />
-                  {outOfStock
-                    ? this.t('shop.out_of_stock')
-                    : this.t('product.in_stock', { count: p.stock })}
-                </span>
-              ) : (
-                <span className="MarketplaceProduct-stock MarketplaceProduct-stock--digital">
-                  <i className="fas fa-bolt" /> {this.t('product.instant_delivery')}
-                </span>
-              )}
-              {(p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly') && (
-                <div className="MarketplaceProduct-billing">
-                  <i className="fas fa-sync-alt" />
-                  <div>
-                    <strong>{this.t('shop.billing_' + p.billing_cycle)}</strong>
-                    <small>{this.t('product.billing_' + p.billing_cycle + '_hint')}</small>
-                  </div>
-                </div>
-              )}
             </div>
-
-            {p.description && <p className="MarketplaceProduct-description">{p.description}</p>}
-            {p.features && (
-              <div className="MarketplaceProduct-features">
-                <h4><i className="fas fa-star" /> {this.t('product.features')}</h4>
-                <pre>{p.features}</pre>
-              </div>
-            )}
-            {p.version && (
-              <div className="MarketplaceProduct-version">
-                <div className="MarketplaceProduct-version-head">
-                  <h4><i className="fas fa-code-branch" /> {this.t('product.version')} <code>{p.version}</code></h4>
-                  {p.version_updated_at && (
-                    <small>{this.t('product.version_updated_at')}: {new Date(p.version_updated_at).toLocaleDateString()}</small>
-                  )}
-                </div>
-                {p.changelog && <pre className="MarketplaceProduct-changelog">{p.changelog}</pre>}
-              </div>
-            )}
-
-            <div className="MarketplaceProduct-buy">
-              <div className="MarketplaceProduct-qty">
+            {p.type === 'physical' && !outOfStock && (
+              <div className="MpProduct-qty">
                 <button
                   type="button"
                   disabled={this.qty <= 1}
-                  onclick={() => (this.qty = Math.max(1, this.qty - 1))}
+                  onclick={() => { this.qty = Math.max(1, this.qty - 1); m.redraw(); }}
                 >
                   <i className="fas fa-minus" />
                 </button>
                 <input
                   type="number"
                   min="1"
-                  max={max}
+                  max={p.stock}
                   value={this.qty}
-                  oninput={(e: InputEvent) => (this.qty = Math.max(1, Math.min(max, Number((e.target as HTMLInputElement).value) || 1)))}
+                  oninput={(e: InputEvent) => {
+                    const v = Number((e.target as HTMLInputElement).value) || 1;
+                    this.qty = Math.max(1, Math.min(p.stock, v));
+                    m.redraw();
+                  }}
                 />
                 <button
                   type="button"
-                  disabled={this.qty >= max}
-                  onclick={() => (this.qty = Math.min(max, this.qty + 1))}
+                  disabled={this.qty >= p.stock}
+                  onclick={() => { this.qty = Math.min(p.stock, this.qty + 1); m.redraw(); }}
                 >
                   <i className="fas fa-plus" />
                 </button>
               </div>
-              <Button
-                className="Button Button--primary MarketplaceProduct-buyBtn"
-                icon="fas fa-cart-plus"
-                disabled={outOfStock}
-                onclick={async () => {
-                  await cartStore.add(p.id, this.qty);
-                  app.alerts.show({ type: 'success' }, this.t('shop.added_to_cart'));
-                }}
-              >
-                {outOfStock ? this.t('shop.out_of_stock') : this.t('product.add_to_cart')}
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        <section className="MarketplaceProduct-reviews">
-          <div className="MarketplaceProduct-reviews-header">
-            <h2>
-              {this.t('product.reviews_title')}
-              <small>({this.reviewMeta.total})</small>
-            </h2>
-          </div>
-          {app.session.user && this.renderReviewForm()}
-          <ul className="MarketplaceReviews">
-            {this.reviews.length === 0 && (
-              <li className="MarketplaceReviews-empty">
-                {this.t('product.no_reviews')}
-              </li>
             )}
+            {this.renderBuyButton(p, isRecurring, outOfStock)}
+          </div>
+        </section>
+
+        {/* Composer hint (quando é pacote) */}
+        {isComposer && (
+          <div className="MpProduct-composerHint">
+            <div className="MpProduct-composerHint-text">
+              <i className="fab fa-php" />
+              <div>
+                <strong>{this.t('product.composer_only') || 'Pacote Composer'}</strong>
+                <small>{this.t('product.composer_hint') || 'Entregue via composer require — sem download ZIP direto.'}</small>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="MpBtn MpBtn--ghost MpBtn--small"
+              onclick={() => this.copy(`composer require ${p.package_name}`)}
+            >
+              <code>composer require {p.package_name}</code>
+              <i className="fas fa-copy" />
+            </button>
+          </div>
+        )}
+
+        {/* Layout 2 colunas */}
+        <div className="MpProduct-cols">
+          <main className="MpProduct-main">
+            {this.renderTabs()}
+
+            {this.tab === 'overview' && this.renderOverview(p)}
+            {this.tab === 'changelog' && this.renderChangelog(p)}
+            {this.tab === 'reviews' && this.renderReviews()}
+          </main>
+
+          <aside className="MpProduct-sidebar">
+            {this.renderInfoCard(p)}
+            {this.renderRequirementsCard(p)}
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
+  renderBuyButton(p: any, isRecurring: boolean, outOfStock: boolean) {
+    // Usuário já tem esse produto (assinatura ativa ou one-time já comprado)?
+    if (p.already_subscribed) {
+      return (
+        <a
+          href={app.route('marketplace.subscriptions')}
+          config={m.route.link}
+          className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn"
+          title={this.t('product.already_subscribed') as string}
+        >
+          <i className="fas fa-check-circle" />
+          {this.t('product.already_subscribed') || 'Você já assina este produto'}
+        </a>
+      );
+    }
+    if (p.already_owned) {
+      return (
+        <a
+          href={app.route('marketplace.orders')}
+          config={m.route.link}
+          className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn"
+          title={this.t('product.already_owned') as string}
+        >
+          <i className="fas fa-check-circle" />
+          {this.t('product.already_owned') || 'Você já possui este produto'}
+        </a>
+      );
+    }
+
+    return (
+      <Button
+        className="MpBtn MpBtn--primary MpProduct-buyBtn"
+        icon={isRecurring ? 'fas fa-sync-alt' : 'fas fa-cart-plus'}
+        disabled={outOfStock}
+        onclick={async () => {
+          await cartStore.add(p.id, this.qty);
+          app.alerts.show({ type: 'success' }, this.t('shop.added_to_cart'));
+        }}
+      >
+        {outOfStock
+          ? this.t('shop.out_of_stock')
+          : (isRecurring ? this.t('product.subscribe') || 'Assinar agora' : this.t('product.add_to_cart'))}
+      </Button>
+    );
+  }
+
+  renderTabs() {
+    const tabs: Array<['overview' | 'reviews' | 'changelog', string, boolean]> = [
+      ['overview', this.t('product.tab_overview') as string || 'Overview', true],
+    ];
+    if (this.product.changelog) {
+      tabs.push(['changelog', this.t('product.tab_changelog') as string || 'Changelog', true]);
+    }
+    tabs.push(['reviews', `${this.t('product.tab_reviews') || 'Avaliações'} (${this.reviewMeta?.total ?? 0})`, true]);
+
+    return (
+      <nav className="MpProduct-tabs">
+        {tabs.map(([key, label]) => (
+          <button
+            type="button"
+            key={key}
+            className={`MpProduct-tab${this.tab === key ? ' is-active' : ''}`}
+            onclick={() => { this.tab = key; m.redraw(); }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+    );
+  }
+
+  renderOverview(p: any) {
+    return (
+      <div className="MpProduct-section">
+        <h2>{this.t('product.tab_overview') || 'Overview'}</h2>
+        {p.description ? (
+          <div className="MpProduct-prose">
+            {p.description.split(/\n{2,}/).map((para: string, i: number) => <p key={i}>{para}</p>)}
+          </div>
+        ) : (
+          <p className="MpProduct-prose helpText">{this.t('product.no_description') || 'Sem descrição disponível.'}</p>
+        )}
+
+        {p.features && (
+          <div className="MpProduct-section">
+            <h2>{this.t('product.features') || 'Recursos'}</h2>
+            <pre className="MpProduct-features">{p.features}</pre>
+          </div>
+        )}
+
+        {this.renderScreenshots(p)}
+      </div>
+    );
+  }
+
+  renderScreenshots(p: any) {
+    const shots: string[] = Array.isArray(p.screenshots) ? p.screenshots : [];
+    const MAX_THUMBS = 6;
+    const visible = shots.slice(0, MAX_THUMBS);
+    const hidden  = Math.max(0, shots.length - MAX_THUMBS);
+
+    return (
+      <div className="MpProduct-section">
+        <h2>{this.t('product.screenshots') || 'Screenshots'}</h2>
+        {shots.length === 0 ? (
+          <div className="MpProduct-screensEmpty">
+            <i className="fas fa-image" />
+            <span>{this.t('product.no_screenshots') || 'Sem screenshots'}</span>
+          </div>
+        ) : (
+          <div className="MpProduct-gallery">
+            {visible.map((s, i) => {
+              const isLast = i === visible.length - 1 && hidden > 0;
+              return (
+                <button
+                  type="button"
+                  key={s}
+                  className="MpProduct-gallery-item"
+                  onclick={(e: Event) => { e.preventDefault(); this.openLightbox(i); }}
+                >
+                  <img src={`/assets/marketplace/${s}`} alt="" loading="lazy" />
+                  {isLast && (
+                    <span className="MpProduct-gallery-more">+{hidden}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {this.lightboxIndex !== null && this.renderLightbox(shots)}
+      </div>
+    );
+  }
+
+  openLightbox(index: number) {
+    this.lightboxIndex = index;
+    document.body.style.overflow = 'hidden';
+    m.redraw();
+  }
+
+  closeLightbox() {
+    this.lightboxIndex = null;
+    document.body.style.overflow = '';
+    m.redraw();
+  }
+
+  moveLightbox(delta: number, total: number) {
+    if (this.lightboxIndex === null) return;
+    this.lightboxIndex = (this.lightboxIndex + delta + total) % total;
+    m.redraw();
+  }
+
+  renderLightbox(shots: string[]) {
+    const idx = this.lightboxIndex!;
+    const src = `/assets/marketplace/${shots[idx]}`;
+    return (
+      <div
+        className="MpLightbox"
+        onclick={() => this.closeLightbox()}
+        onkeydown={(e: KeyboardEvent) => {
+          if (e.key === 'Escape') this.closeLightbox();
+          if (e.key === 'ArrowRight') this.moveLightbox(1, shots.length);
+          if (e.key === 'ArrowLeft')  this.moveLightbox(-1, shots.length);
+        }}
+        tabindex="0"
+        oncreate={(vnode: any) => vnode.dom.focus()}
+      >
+        <button
+          type="button"
+          className="MpLightbox-close"
+          onclick={(e: Event) => { e.stopPropagation(); this.closeLightbox(); }}
+          title="Fechar"
+        >
+          <i className="fas fa-times" />
+        </button>
+        {shots.length > 1 && (
+          <button
+            type="button"
+            className="MpLightbox-nav MpLightbox-nav--prev"
+            onclick={(e: Event) => { e.stopPropagation(); this.moveLightbox(-1, shots.length); }}
+          >
+            <i className="fas fa-chevron-left" />
+          </button>
+        )}
+        <img
+          className="MpLightbox-img"
+          src={src}
+          alt=""
+          onclick={(e: Event) => e.stopPropagation()}
+        />
+        {shots.length > 1 && (
+          <button
+            type="button"
+            className="MpLightbox-nav MpLightbox-nav--next"
+            onclick={(e: Event) => { e.stopPropagation(); this.moveLightbox(1, shots.length); }}
+          >
+            <i className="fas fa-chevron-right" />
+          </button>
+        )}
+        <div className="MpLightbox-counter">
+          {idx + 1} / {shots.length}
+        </div>
+      </div>
+    );
+  }
+
+  renderChangelog(p: any) {
+    return (
+      <div className="MpProduct-section">
+        <h2>{this.t('product.tab_changelog') || 'Changelog'}</h2>
+        {p.changelog ? (
+          <pre className="MpProduct-features">{p.changelog}</pre>
+        ) : (
+          <p className="MpProduct-prose helpText">{this.t('product.no_changelog') || 'Sem histórico.'}</p>
+        )}
+      </div>
+    );
+  }
+
+  renderReviews() {
+    return (
+      <div className="MpProduct-section">
+        <h2>
+          {this.t('product.reviews_title') || 'Avaliações'}
+          <small> ({this.reviewMeta.total})</small>
+        </h2>
+        {app.session.user && this.renderReviewForm()}
+        {this.reviews.length === 0 ? (
+          <p className="MpProduct-prose helpText">{this.t('product.no_reviews') || 'Ainda sem avaliações.'}</p>
+        ) : (
+          <ul className="MpProduct-reviews">
             {this.reviews.map((r) => (
-              <li key={r.id} className="MarketplaceReview">
-                <div className="MarketplaceReview-avatar">
+              <li key={r.id} className="MpProduct-review">
+                <div className="MpProduct-reviewAvatar">
                   {r.avatar_url ? <img src={r.avatar_url} alt="" /> : r.user_name.charAt(0).toUpperCase()}
                 </div>
-                <div className="MarketplaceReview-content">
-                  <div className="MarketplaceReview-header">
+                <div className="MpProduct-reviewBody">
+                  <div className="MpProduct-reviewHead">
                     <strong>{r.user_name}</strong>
                     {this.renderStars(r.rating)}
-                    <span className="MarketplaceReview-date">{new Date(r.created_at).toLocaleDateString()}</span>
+                    <span>{this.formatDate(r.created_at)}</span>
                   </div>
-                  {r.comment && <p className="MarketplaceReview-body">{r.comment}</p>}
+                  {r.comment && <p>{r.comment}</p>}
                 </div>
               </li>
             ))}
           </ul>
-        </section>
+        )}
+      </div>
+    );
+  }
+
+  renderInfoCard(p: any) {
+    const items: Array<{ icon: string; label: string; value: any }> = [];
+
+    if (p.package_name) {
+      items.push({ icon: 'fab fa-php', label: 'Package', value: <code>{p.package_name}</code> });
+    }
+    if (p.version) {
+      items.push({ icon: 'fas fa-code-branch', label: this.t('product.version') as string, value: <strong>{p.version}</strong> });
+    }
+    if (p.version_updated_at) {
+      items.push({ icon: 'fas fa-calendar-alt', label: this.t('product.version_updated_at') as string, value: this.formatDate(p.version_updated_at) });
+    }
+    items.push({
+      icon: 'fas fa-receipt',
+      label: this.t('discover.billing') as string || 'Cobrança',
+      value: this.billingLabel(p),
+    });
+    if (p.reviews_count > 0 || p.rating > 0) {
+      items.push({
+        icon: 'fas fa-star',
+        label: this.t('product.rating') as string || 'Avaliação',
+        value: (
+          <span className="MpProduct-infoRating">
+            <strong>{Number(p.rating).toFixed(1)}</strong> ({p.reviews_count})
+          </span>
+        ),
+      });
+    }
+    if (p.type === 'physical') {
+      items.push({
+        icon: 'fas fa-boxes',
+        label: this.t('product.stock') as string || 'Estoque',
+        value: p.stock > 0 ? `${p.stock} ${this.t('product.units') || 'unidades'}` : this.t('shop.out_of_stock'),
+      });
+    }
+
+    return (
+      <div className="MpProduct-card">
+        <h3>{this.t('product.info') || 'Informações'}</h3>
+        <div className="MpProduct-infoList">
+          {items.map((it, i) => (
+            <div className="MpProduct-infoRow" key={i}>
+              <div className="MpProduct-infoIcon"><i className={it.icon} /></div>
+              <div className="MpProduct-infoContent">
+                <span className="MpProduct-infoLabel">{it.label}</span>
+                <span className="MpProduct-infoValue">{it.value}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  renderRequirementsCard(p: any) {
+    const reqs: string[] = [];
+    if (p.requires_flarum) reqs.push(`Flarum ${p.requires_flarum}`);
+    if (p.requires_php)    reqs.push(`PHP ${p.requires_php}`);
+    if (reqs.length === 0 && p.package_name) {
+      reqs.push('Flarum 2.0+', 'PHP 8.1+');
+    }
+    if (reqs.length === 0) return null;
+
+    return (
+      <div className="MpProduct-card">
+        <h3>{this.t('product.requirements') || 'Requisitos'}</h3>
+        <ul className="MpProduct-reqList">
+          {reqs.map((r, i) => (
+            <li key={i}>
+              <i className="fas fa-check-circle" />
+              <span>{r}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }
@@ -259,7 +636,7 @@ export default class ProductPage extends Page {
   renderReviewForm() {
     return (
       <form
-        className="MarketplaceReviewForm"
+        className="MpProduct-reviewForm"
         onsubmit={(e: Event) => {
           e.preventDefault();
           this.submitReview();
@@ -267,23 +644,22 @@ export default class ProductPage extends Page {
       >
         <h3>{this.t('product.write_review')}</h3>
         <label>{this.t('product.your_rating')}</label>
-        <div className="MarketplaceReviewForm-stars">
+        <div className="MpProduct-reviewFormStars">
           {[1, 2, 3, 4, 5].map((n) => (
             <i
               key={n}
               className={`fas fa-star ${this.myRating >= n ? 'active' : ''}`}
-              onclick={() => (this.myRating = n)}
+              onclick={() => { this.myRating = n; m.redraw(); }}
             />
           ))}
         </div>
         <textarea
-          className="FormControl"
           rows="3"
           placeholder={this.t('product.comment_placeholder') as string}
           value={this.myComment}
-          oninput={(e: InputEvent) => (this.myComment = (e.target as HTMLTextAreaElement).value)}
+          oninput={(e: InputEvent) => { this.myComment = (e.target as HTMLTextAreaElement).value; m.redraw(); }}
         />
-        <Button type="submit" className="Button Button--primary" loading={this.submittingReview}>
+        <Button type="submit" className="MpBtn MpBtn--primary" loading={this.submittingReview}>
           {this.t('product.submit_review')}
         </Button>
       </form>
@@ -313,11 +689,16 @@ export default class ProductPage extends Page {
 
   renderStars(rating: number) {
     return (
-      <span className="MarketplaceStars">
+      <span className="MpProduct-stars">
         {[1, 2, 3, 4, 5].map((n) => (
-          <i className={`fas fa-star ${rating >= n - 0.25 ? 'active' : ''}`} key={n} />
+          <i key={n} className={`fas fa-star ${rating >= n - 0.25 ? 'active' : ''}`} />
         ))}
       </span>
     );
+  }
+
+  copy(text: string) {
+    navigator.clipboard?.writeText(text);
+    app.alerts.show({ type: 'success' }, this.t('packages.copied') || 'Copiado');
   }
 }

@@ -1,16 +1,18 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
-import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { cartStore, CartState } from '../../common/utils/cartStore';
 import { formatMoney } from '../../common/utils/currency';
+import { productUrl } from '../../common/utils/productUrl';
+
+declare const m: any;
 
 export default class CartPage extends Page {
   unsub?: () => void;
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MarketplaceCartPage';
+    this.bodyClass = 'MarketplacePage MpCart-body';
     this.unsub = cartStore.subscribe(() => m.redraw());
     cartStore.load();
   }
@@ -35,160 +37,220 @@ export default class CartPage extends Page {
     }
   }
 
+  colorFor(name: string): string {
+    const palette = ['#3f88f6', '#8b5cf6', '#e7672e', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return palette[h % palette.length];
+  }
+
   view() {
     const state: CartState = cartStore.get();
     const itemCount = state.items.reduce((s, it) => s + it.quantity, 0);
 
     return (
-      <div className="container MarketplaceCart">
-        <header className="MarketplaceCart-header">
-          <div>
+      <div className="MpCart">
+        <header className="MpCart-header">
+          <div className="MpCart-headerTitle">
             <h1>{this.t('cart.title')}</h1>
-            <p>
+            <span className="MpCart-count">
               {state.items.length === 0
                 ? this.t('cart.empty_hint')
                 : this.t('cart.items_count', { count: itemCount })}
-            </p>
+            </span>
           </div>
-          {state.items.length > 0 && (
-            <button
-              type="button"
-              className="Button Button--text MarketplaceCart-clear"
-              onclick={() => this.confirmClear()}
-            >
-              <i className="fas fa-trash-alt" /> {this.t('cart.clear')}
-            </button>
-          )}
         </header>
 
-        {state.loading ? (
-          <LoadingIndicator />
-        ) : state.items.length === 0 ? (
-          <div className="MarketplaceCart-empty">
-            <i className="fas fa-shopping-cart" />
-            <p>{this.t('cart.empty')}</p>
-            <a href={app.route('marketplace.shop')} config={m.route.link} className="Button Button--primary">
-              <i className="fas fa-store" /> {this.t('cart.go_shop')}
-            </a>
-          </div>
-        ) : (
-          <div className="MarketplaceCart-body">
-            <ul className="MarketplaceCart-items">
-              {state.items.map((it) => {
-                const p = it.product;
-                const max = p?.type === 'physical' ? (p?.stock ?? 1) : 999;
-                return (
-                  <li className="MarketplaceCart-item" key={it.id}>
-                    <div className="MarketplaceCart-itemImage">
-                      {p?.image ? (
-                        <img src={`/assets/marketplace/${p.image}`} alt={p.name ?? ''} />
-                      ) : (
-                        <i className={`fas ${p?.type === 'digital' ? 'fa-cloud-download-alt' : 'fa-box'}`} />
-                      )}
-                    </div>
-                    <div className="MarketplaceCart-itemInfo">
-                      <a
-                        className="name"
-                        href={p ? app.route('marketplace.product', { id: p.id }) : ''}
-                        config={p ? m.route.link : null}
-                      >
-                        {p?.name ?? ''}
-                      </a>
-                      <span className="type">
-                        {p?.type === 'digital' ? this.t('shop.digital') : this.t('shop.physical')}
-                        {(p?.billing_cycle === 'monthly' || p?.billing_cycle === 'yearly') && (
-                          <> · {this.t('shop.billing_' + p.billing_cycle)}</>
-                        )}
-                      </span>
-                      {!p?.is_open_source && (
-                        <div className="price">{formatMoney(p?.price ?? 0)} cada</div>
-                      )}
-                    </div>
-                    <div className="MarketplaceCart-qty">
-                      <button
-                        type="button"
-                        disabled={it.quantity <= 1}
-                        onclick={async () => {
-                          await cartStore.update(it.id, Math.max(1, it.quantity - 1));
-                        }}
-                      >
-                        <i className="fas fa-minus" />
-                      </button>
-                      <input
-                        type="number"
-                        min="1"
-                        max={max}
-                        value={it.quantity}
-                        onchange={async (e: Event) => {
-                          const q = Math.max(1, Math.min(max, Number((e.target as HTMLInputElement).value) || 1));
-                          await cartStore.update(it.id, q);
-                        }}
-                      />
-                      <button
-                        type="button"
-                        disabled={it.quantity >= max}
-                        onclick={async () => {
-                          await cartStore.update(it.id, Math.min(max, it.quantity + 1));
-                        }}
-                      >
-                        <i className="fas fa-plus" />
-                      </button>
-                    </div>
-                    <div className="MarketplaceCart-subtotal">
-                      {p?.is_open_source ? (
-                        <span style={{ color: 'var(--mp-success)' }}>{this.t('shop.free')}</span>
-                      ) : (
-                        <>
-                          {formatMoney((p?.price ?? 0) * it.quantity)}
-                          {(p?.billing_cycle === 'monthly' || p?.billing_cycle === 'yearly') && (
-                            <small style={{ display: 'block', color: 'var(--mp-muted)', fontSize: 11 }}>
-                              /{p.billing_cycle === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}
-                            </small>
-                          )}
-                        </>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      className="MarketplaceCart-remove"
-                      title={this.t('cart.remove') as string}
-                      onclick={() => cartStore.remove(it.id)}
-                    >
-                      <i className="fas fa-trash" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-
-            <aside className="MarketplaceCart-summary">
-              <h3>{this.t('checkout.summary')}</h3>
-              <div className="row">
-                <span>{this.t('cart.subtotal')}</span>
-                <strong>{formatMoney(state.totals.subtotal)}</strong>
-              </div>
-              <div className="row">
-                <span>{this.t('cart.shipping')}</span>
-                <strong>
-                  {state.totals.shipping === 0
-                    ? <span style={{ color: 'var(--mp-success)' }}>{this.t('cart.free') || 'Grátis'}</span>
-                    : formatMoney(state.totals.shipping)}
-                </strong>
-              </div>
-              <div className="row MarketplaceCart-total">
-                <span>{this.t('cart.total')}</span>
-                <strong>{formatMoney(state.totals.total)}</strong>
-              </div>
+        <section className="MpCart-section">
+          {state.items.length > 0 && (
+            <div className="MpCart-toolbar">
               <a
-                href={app.route('marketplace.checkout')}
+                href={app.route('marketplace.shop')}
                 config={m.route.link}
-                className="Button Button--primary Button--block MarketplaceCart-checkoutBtn"
+                className="MpCart-continueLink"
               >
-                <i className="fas fa-lock" /> {this.t('cart.checkout')}
+                <i className="fas fa-arrow-left" /> {this.t('cart.continue') || 'Continuar comprando'}
               </a>
-            </aside>
+              <button
+                type="button"
+                className="MpBtn MpBtn--ghost MpCart-clearBtn"
+                onclick={() => this.confirmClear()}
+              >
+                <i className="fas fa-trash-alt" /> {this.t('cart.clear')}
+              </button>
+            </div>
+          )}
+
+          {state.loading ? (
+            <LoadingIndicator />
+          ) : state.items.length === 0 ? (
+            <div className="MpCart-empty">
+              <i className="fas fa-shopping-cart" />
+              <p>{this.t('cart.empty')}</p>
+              <a
+                href={app.route('marketplace.shop')}
+                config={m.route.link}
+                className="MpBtn MpBtn--primary"
+              >
+                <i className="fas fa-store" /> {this.t('cart.go_shop')}
+              </a>
+            </div>
+          ) : (
+            <div className="MpCart-grid">
+              <main className="MpCart-main">
+                <div className="MpCart-items">
+                  {state.items.map((it) => this.renderItem(it))}
+                </div>
+              </main>
+
+              <aside className="MpCart-side">
+                <div className="MpCart-summary">
+                  <h3>{this.t('checkout.summary')}</h3>
+
+                  <div className="MpCart-summary-row">
+                    <span>{this.t('cart.subtotal')}</span>
+                    <strong>{formatMoney(state.totals.subtotal)}</strong>
+                  </div>
+                  {state.totals.shipping > 0 && (
+                    <div className="MpCart-summary-row">
+                      <span>{this.t('cart.shipping')}</span>
+                      <strong>{formatMoney(state.totals.shipping)}</strong>
+                    </div>
+                  )}
+                  <div className="MpCart-summary-row MpCart-summary-row--total">
+                    <span>{this.t('cart.total')}</span>
+                    <strong>{formatMoney(state.totals.total)}</strong>
+                  </div>
+
+                  <a
+                    href={app.route('marketplace.checkout')}
+                    config={m.route.link}
+                    className="MpBtn MpBtn--primary MpCart-checkoutBtn"
+                  >
+                    <i className="fas fa-lock" /> {this.t('cart.checkout')}
+                  </a>
+                </div>
+              </aside>
+            </div>
+          )}
+        </section>
+      </div>
+    );
+  }
+
+  renderItem(it: any) {
+    const p = it.product;
+    if (!p) return null;
+    const max = p.type === 'physical' ? (p.stock ?? 1) : 999;
+    const color = this.colorFor(p.name || 'x');
+    const isService  = p.type === 'service';
+    const isComposer = !!p.package_name;
+    const isRecurring = p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly';
+
+    return (
+      <div className="MpCart-item" key={it.id}>
+        <a
+          href={productUrl(p)}
+          config={m.route.link}
+          className="MpCart-item-icon"
+          style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
+        >
+          {p.image
+            ? <img src={`/assets/marketplace/${p.image}`} alt="" />
+            : <i className={
+              isService  ? 'fas fa-concierge-bell'
+              : isComposer ? 'fab fa-php'
+              : p.type === 'digital' ? 'fas fa-cloud-download-alt'
+              : 'fas fa-box'
+            } />}
+        </a>
+
+        <div className="MpCart-item-body">
+          <a href={productUrl(p)} config={m.route.link} className="MpCart-item-name">
+            {p.name}
+          </a>
+          <div className="MpCart-item-chips">
+            {isComposer && (
+              <span className="MpChip MpChip--ot">
+                <i className="fab fa-php" /> Composer
+              </span>
+            )}
+            {isService && (
+              <span className="MpChip MpChip--ot">
+                <i className="fas fa-concierge-bell" /> {this.t('shop.service') || 'Serviço'}
+              </span>
+            )}
+            {p.billing_cycle === 'monthly' && (
+              <span className="MpChip MpChip--sub">
+                <i className="fas fa-sync-alt" /> {this.t('checkout.cycle_monthly') || 'Mensal'}
+              </span>
+            )}
+            {p.billing_cycle === 'yearly' && (
+              <span className="MpChip MpChip--sub">
+                <i className="fas fa-sync-alt" /> {this.t('checkout.cycle_yearly') || 'Anual'}
+              </span>
+            )}
+            {p.is_open_source && (
+              <span className="MpChip">
+                <i className="fas fa-code" /> {this.t('shop.open_source') || 'Open source'}
+              </span>
+            )}
           </div>
-        )}
+          {!p.is_open_source && (
+            <div className="MpCart-item-unitPrice">
+              {formatMoney(p.price)} {this.t('cart.each') || 'cada'}
+            </div>
+          )}
+        </div>
+
+        <div className="MpCart-item-qty">
+          <button
+            type="button"
+            disabled={it.quantity <= 1}
+            onclick={async () => { await cartStore.update(it.id, Math.max(1, it.quantity - 1)); }}
+          >
+            <i className="fas fa-minus" />
+          </button>
+          <input
+            type="number"
+            min="1"
+            max={max}
+            value={it.quantity}
+            onchange={async (e: Event) => {
+              const q = Math.max(1, Math.min(max, Number((e.target as HTMLInputElement).value) || 1));
+              await cartStore.update(it.id, q);
+            }}
+          />
+          <button
+            type="button"
+            disabled={it.quantity >= max}
+            onclick={async () => { await cartStore.update(it.id, Math.min(max, it.quantity + 1)); }}
+          >
+            <i className="fas fa-plus" />
+          </button>
+        </div>
+
+        <div className="MpCart-item-total">
+          {p.is_open_source ? (
+            <span className="MpCart-item-total-free">{this.t('shop.free') || 'Grátis'}</span>
+          ) : (
+            <>
+              <strong>{formatMoney(p.price * it.quantity)}</strong>
+              {isRecurring && (
+                <small>/{p.billing_cycle === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}</small>
+              )}
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="MpCart-item-remove"
+          title={this.t('cart.remove') as string}
+          onclick={() => cartStore.remove(it.id)}
+        >
+          <i className="fas fa-trash" />
+        </button>
       </div>
     );
   }

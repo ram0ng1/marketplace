@@ -34,7 +34,7 @@ class UpdateProductController extends AbstractAdminController
         }
         if (array_key_exists('stock', $body))       $product->stock = (int) $body['stock'];
         if (array_key_exists('category_id', $body)) $product->category_id = (int) $body['category_id'];
-        if (isset($body['type']) && in_array($body['type'], ['physical', 'digital'], true)) {
+        if (isset($body['type']) && in_array($body['type'], ['physical', 'digital', 'service'], true)) {
             $product->type = $body['type'];
         }
         if (array_key_exists('active', $body)) $product->active = (bool) $body['active'];

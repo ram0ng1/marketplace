@@ -28,7 +28,7 @@ class Product extends AbstractModel
 
     protected $fillable = [
         'category_id', 'name', 'slug', 'price', 'shipping_cost', 'stock',
-        'type', 'image', 'description', 'features', 'active', 'is_open_source',
+        'type', 'image', 'screenshots', 'description', 'features', 'active', 'is_open_source',
         'package_name', 'billing_cycle', 'stripe_price_id', 'stripe_product_id',
     ];
 
@@ -39,6 +39,7 @@ class Product extends AbstractModel
         'active'         => 'bool',
         'is_open_source' => 'bool',
         'views'          => 'int',
+        'screenshots'    => 'array',
     ];
 
     public function isFree(): bool
@@ -77,6 +78,24 @@ class Product extends AbstractModel
     }
 
     public function isDigital(): bool
+    {
+        return $this->type === 'digital';
+    }
+
+    /**
+     * Produtos do tipo "serviço" (SaaS, acesso a API, consultoria, bot, etc.)
+     * Cobrados por assinatura, mas SEM liberação de arquivo/download.
+     */
+    public function isService(): bool
+    {
+        return $this->type === 'service';
+    }
+
+    /**
+     * Produto tem entrega de arquivo após a compra?
+     * Só `digital` libera download. `service` é acesso; `physical` é entrega física.
+     */
+    public function hasDownloadableFile(): bool
     {
         return $this->type === 'digital';
     }

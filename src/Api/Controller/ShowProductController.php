@@ -3,12 +3,15 @@
 namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Http\Exception\RouteNotFoundException;
+use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Subscription;
 
 class ShowProductController implements RequestHandlerInterface
 {
@@ -16,10 +19,22 @@ class ShowProductController implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $id = (int) (($request->getQueryParams()['id'] ?? null) ?? 0);
-        $product = Product::with(['category', 'reviews.user', 'digital'])
-            ->where('active', true)
-            ->find($id);
+        $q = $request->getQueryParams();
+        $id     = (int) ($q['id']     ?? 0);
+        $vendor = trim((string) ($q['vendor'] ?? ''));
+        $name   = trim((string) ($q['name']   ?? ''));
+        $slug   = trim((string) ($q['slug']   ?? ''));
+
+        $query = Product::with(['category', 'reviews.user', 'digital'])
+            ->where('active', true);
+
+        if ($vendor !== '' && $name !== '') {
+            $product = $query->where('package_name', $vendor . '/' . $name)->first();
+        } elseif ($slug !== '') {
+            $product = $query->where('slug', $slug)->first();
+        } else {
+            $product = $query->find($id);
+        }
 
         if (! $product) {
             throw new RouteNotFoundException();
@@ -33,15 +48,55 @@ class ShowProductController implements RequestHandlerInterface
 
         $product->increment('views');
 
+        // Detecta se o usuário logado já tem este produto.
+        //  - Assinatura: `already_subscribed=true` se existe Subscription ativa/grace
+        //  - One-time: `already_owned=true` se existe OrderItem pago e não-reembolsado
+        $actor = RequestUtil::getActor($request);
+        $alreadySubscribed = false;
+        $alreadyOwned      = false;
+        $existingLicense   = null;
+
+        if (! $actor->isGuest()) {
+            if ($product->isSubscription()) {
+                $sub = Subscription::query()
+                    ->where('user_id', $actor->id)
+                    ->where('product_id', $product->id)
+                    ->whereNull('license_revoked_at')
+                    ->whereIn('status', [
+                        ...Subscription::ACTIVE_STATUSES,
+                        ...Subscription::GRACE_STATUSES,
+                    ])
+                    ->first();
+                if ($sub) {
+                    $alreadySubscribed = true;
+                    $existingLicense   = $sub->license_key;
+                }
+            } else {
+                $item = OrderItem::query()
+                    ->where('product_id', $product->id)
+                    ->whereHas('order', fn ($q) => $q
+                        ->where('user_id', $actor->id)
+                        ->where('payment_status', 'paid'))
+                    ->whereNull('license_revoked_at')
+                    ->first();
+                if ($item) {
+                    $alreadyOwned    = true;
+                    $existingLicense = $item->license_key;
+                }
+            }
+        }
+
         return new JsonResponse(['data' => [
             'id'            => $product->id,
             'name'          => $product->name,
             'slug'          => $product->slug,
+            'package_name'  => $product->package_name,
             'price'         => (float) $product->price,
             'shipping_cost' => (float) $product->shipping_cost,
             'stock'         => $product->stock,
             'type'          => $product->type,
             'image'         => $product->image,
+            'screenshots'   => is_array($product->screenshots) ? $product->screenshots : [],
             'description'   => $product->description,
             'features'      => $product->features,
             'category'      => $product->category ? [
@@ -59,6 +114,9 @@ class ShowProductController implements RequestHandlerInterface
             'version'        => $product->digital?->version,
             'changelog'      => $product->digital?->changelog,
             'version_updated_at' => $product->digital?->version_updated_at?->toIso8601String(),
+            'already_subscribed' => $alreadySubscribed,
+            'already_owned'      => $alreadyOwned,
+            'existing_license'   => $existingLicense,
         ]]);
     }
 }

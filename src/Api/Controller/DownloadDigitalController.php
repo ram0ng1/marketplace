@@ -39,6 +39,13 @@ class DownloadDigitalController implements RequestHandlerInterface
         if ($item->product_type !== 'digital' || ! $item->product?->digital) {
             return new JsonResponse(['error' => 'not_a_digital_product'], 422);
         }
+        // Serviço (SaaS, API, consultoria…) não libera arquivo.
+        if ($item->product?->type === 'service') {
+            return new JsonResponse([
+                'error'   => 'service_no_download',
+                'message' => 'Este é um serviço — não há arquivo pra baixar.',
+            ], 403);
+        }
         // Anti-pirataria: pacotes Composer NÃO são servidos por download ZIP
         // direto — o cliente precisa obter via `composer require`, que passa
         // pelo ComposerDownloadController (obfuscado, com auth token, log).

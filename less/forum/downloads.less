@@ -8,24 +8,63 @@
   .MpHeader();
 }
 
+.MpDownloads-headerTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+
+  > h1 {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    margin: 0;
+    color: var(--mp-title);
+    font-family: 'DM Sans', Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.1;
+  }
+}
+
 .MpDownloads-section {
   .MpSection();
 }
 
-.MpDownloads-sectionHead {
-  .MpSectionHead();
+.MpDownloads-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.MpDownloads-shopBtn {
+  flex-shrink: 0;
+  height: 42px !important;
+  padding: 0 20px !important;
+  white-space: nowrap;
 }
 
 .MpDownloads-count {
-  .MpSectionCount();
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mp-muted);
 }
 
 .MpDownloads-searchWrap {
   .MpSearchWrap();
+  flex: 1;
+  min-width: 220px;
+  margin-bottom: 0;
 }
 
 .MpDownloads-grid {
   .MpGrid();
+}
+
+@media (max-width: 640px) {
+  .MpDownloads-toolbar {
+    .MpDownloads-searchWrap { flex-basis: 100%; }
+  }
 }
 
 .MpDownloads-empty {

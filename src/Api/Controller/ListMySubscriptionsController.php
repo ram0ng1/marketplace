@@ -25,6 +25,8 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                 'id'                   => $s->id,
                 'product_id'           => $s->product_id,
                 'product_name'         => $s->product?->name,
+                'product_image'        => $s->product?->image,
+                'product_type'         => $s->product?->type,
                 'package_name'         => $s->product?->package_name,
                 'billing_cycle'        => $s->product?->billing_cycle,
                 'price'                => (float) ($s->product?->price ?? 0),

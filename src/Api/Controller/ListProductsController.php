@@ -18,9 +18,10 @@ class ListProductsController implements RequestHandlerInterface
         $q = $request->getQueryParams();
         $query = Product::with('category')->where('active', true);
 
-        // Esconde produtos físicos da loja pública quando a feature está off
+        // Esconde produtos físicos da loja pública quando a feature está off.
+        // Serviços continuam aparecendo (SaaS/API não precisam de envio).
         if (! (bool) $this->settings->get('marketplace.physical_enabled', '1')) {
-            $query->where('type', 'digital');
+            $query->whereIn('type', ['digital', 'service']);
         }
 
         if (!empty($q['search'])) {
@@ -29,7 +30,7 @@ class ListProductsController implements RequestHandlerInterface
         if (!empty($q['category'])) {
             $query->where('category_id', (int) $q['category']);
         }
-        if (!empty($q['type']) && in_array($q['type'], ['physical', 'digital'], true)) {
+        if (!empty($q['type']) && in_array($q['type'], ['physical', 'digital', 'service'], true)) {
             $query->where('type', $q['type']);
         }
 
@@ -49,6 +50,8 @@ class ListProductsController implements RequestHandlerInterface
             'id'            => $p->id,
             'name'          => $p->name,
             'slug'          => $p->slug,
+            'type'          => $p->type,
+            'package_name'  => $p->package_name,
             'price'         => (float) $p->price,
             'shipping_cost' => (float) $p->shipping_cost,
             'stock'         => $p->stock,

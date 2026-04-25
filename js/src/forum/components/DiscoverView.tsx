@@ -1,15 +1,19 @@
 import app from 'flarum/forum/app';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
 import { cartStore } from '../../common/utils/cartStore';
 import { formatMoney } from '../../common/utils/currency';
+import { productUrl } from '../../common/utils/productUrl';
+import { cartPulse } from '../../common/utils/cartPulse';
+
+declare const m: any;
 
 type Product = {
   id: number;
   name: string;
   slug: string;
+  package_name?: string | null;
   price: number;
-  type: 'physical' | 'digital';
+  type: 'physical' | 'digital' | 'service';
   image: string | null;
   description: string | null;
   category: { id: number; name: string; slug: string; type: string } | null;
@@ -25,254 +29,314 @@ type Category = {
   slug: string;
 };
 
-type Tab = { key: string; label: string; categorySlug: string | null };
-
 /**
- * Layout estilo "Flarum Extension Manager / Discover": tabs de categoria,
- * busca, grid de cards compactos, paginação. Usado na loja quando "físicos"
- * está desativado (marketplace de extensões/idiomas/temas).
+ * Discover — lista de extensões no estilo "marketplace de premiums".
+ * Grid de cards modernos com ícone tintado, preço como botão outline,
+ * stats no rodapé e "Ver detalhes" azul. Load more central.
  */
 export default class DiscoverView {
   products: Product[] = [];
-  allCategories: Category[] = [];
+  categories: Category[] = [];
   loading = true;
   search = '';
-  activeTab = 'discover';
-  page = 1;
+  searchTimer: any = null;
+  sort: 'newest' | 'price_asc' | 'price_desc' | 'name' = 'newest';
+  selectedCategory: number | null = null;
+  hasMore = false;
+  loadingMore = false;
   perPage = 24;
+  offset = 0;
+  cartUnsub?: () => void;
 
   oninit() {
-    this.loadCategories().then(() => this.fetch());
+    this.loadCategories();
+    this.fetch(true);
+    this.cartUnsub = cartStore.subscribe(() => m.redraw());
+    cartStore.load().catch(() => void 0);
   }
 
-  t(k: string) {
-    return app.translator.trans('ramon-marketplace.forum.discover.' + k);
+  onremove() {
+    this.cartUnsub?.();
+  }
+
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.forum.discover.' + k, vars);
   }
 
   async loadCategories() {
-    const r = await api('GET', '/marketplace/categories');
-    this.allCategories = r.data ?? [];
-    m.redraw();
+    try {
+      const r = await api('GET', '/marketplace/categories');
+      this.categories = r.data ?? [];
+      m.redraw();
+    } catch {/* silent */}
   }
 
-  tabs(): Tab[] {
-    // Tabs fixas do Discover — adapte aqui se quiser mais/menos
-    const map: Array<[string, string, string | null]> = [
-      ['discover',   'discover',   null],
-      ['extensions', 'extensions', 'extension'],
-      ['languages',  'languages',  'language'],
-      ['themes',     'themes',     'theme'],
-    ];
-    return map
-      .filter(([, , slug]) => slug === null || this.allCategories.some((c) => c.slug === slug))
-      .map(([key, labelKey, slug]) => ({
-        key,
-        label: this.t(labelKey) as string,
-        categorySlug: slug,
-      }));
-  }
-
-  async fetch() {
-    this.loading = true;
+  async fetch(reset = false) {
+    if (reset) {
+      this.offset = 0;
+      this.loading = true;
+      this.products = [];
+    } else {
+      this.loadingMore = true;
+    }
     m.redraw();
+
     const params = new URLSearchParams();
     if (this.search) params.set('search', this.search);
+    if (this.selectedCategory) params.set('category', String(this.selectedCategory));
+    // NÃO força type=digital — o backend já esconde physical se a setting estiver off,
+    // então deixamos `digital` + `service` aparecerem juntos no Discover.
+    params.set('sort', this.sort);
+    params.set('limit',  String(this.perPage));
+    params.set('offset', String(this.offset));
 
-    const tab = this.tabs().find((t) => t.key === this.activeTab);
-    if (tab?.categorySlug) {
-      const cat = this.allCategories.find((c) => c.slug === tab.categorySlug);
-      if (cat) params.set('category', String(cat.id));
+    try {
+      const r = await api('GET', '/marketplace/products?' + params.toString());
+      const items = (r.data ?? []) as Product[];
+      this.products = reset ? items : this.products.concat(items);
+      this.hasMore = items.length >= this.perPage;
+      this.offset += items.length;
+    } catch {
+      /* silent */
+    } finally {
+      this.loading = false;
+      this.loadingMore = false;
+      m.redraw();
     }
-    params.set('sort', 'newest');
-    params.set('limit', String(this.perPage));
-    params.set('offset', String((this.page - 1) * this.perPage));
-
-    const r = await api('GET', '/marketplace/products?' + params.toString());
-    this.products = r.data ?? [];
-    this.loading = false;
-    m.redraw();
   }
 
   debouncedSearch() {
-    clearTimeout((this as any)._st);
-    (this as any)._st = setTimeout(() => {
-      this.page = 1;
-      this.fetch();
-    }, 300);
-  }
-
-  selectTab(key: string) {
-    if (this.activeTab === key) return;
-    this.activeTab = key;
-    this.page = 1;
-    this.fetch();
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.fetch(true), 300);
   }
 
   view() {
     return (
-      <div className="container MarketplaceDiscover">
-        <div className="Tabs">
-          <div className="Tabs-nav">
-            {this.tabs().map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                className="Button Button--link"
-                {...(this.activeTab === tab.key ? { active: 'true' } : {})}
-                onclick={() => this.selectTab(tab.key)}
-              >
-                <span className="Button-label">
-                  <span className="Button-labelText">{tab.label}</span>
-                </span>
-              </button>
-            ))}
+      <div className="MpShop">
+        {this.renderHeader()}
+        {this.renderSection()}
+      </div>
+    );
+  }
+
+  renderHeader() {
+    return (
+      <header className="MpShop-header">
+        <h1>{this.t('title')}</h1>
+      </header>
+    );
+  }
+
+  renderSection() {
+    // Total de itens (soma de quantidades, não só linhas)
+    const cart = cartStore.get();
+    const totalInCart = cart.totals?.count
+      ?? cart.items.reduce((sum, it) => sum + (it.quantity || 0), 0);
+    return (
+      <section className="MpShop-section">
+        {/* Barra de ferramentas: busca + ordenação + carrinho juntos */}
+        <div className="MpShop-toolbar">
+          <div className="MpShop-searchWrap">
+            <i className="fas fa-search" />
+            <input
+              type="text"
+              placeholder={this.t('search_placeholder') as string}
+              value={this.search}
+              oninput={(e: InputEvent) => {
+                this.search = (e.target as HTMLInputElement).value;
+                this.debouncedSearch();
+              }}
+            />
           </div>
-          <div className="Tabs-content">
-            <hr className="Tabs-divider" />
-            <div className="MarketplaceDiscover-toolbar">
-              <div className="MarketplaceDiscover-toolbar-primary">
-                <div className="Input Input--withPrefix">
-                  <i className="icon fas fa-search Input-prefix-icon" />
-                  <input
-                    type="text"
-                    className="FormControl FormControl-alt"
-                    placeholder={this.t('search_placeholder') as string}
-                    value={this.search}
-                    oninput={(e: InputEvent) => {
-                      this.search = (e.target as HTMLInputElement).value;
-                      this.debouncedSearch();
-                    }}
-                  />
-                </div>
-              </div>
+          {this.renderSortButton()}
+          <a
+            href={app.route('marketplace.cart')}
+            config={m.route.link}
+            className="MpBtn MpBtn--primary MpShop-cartBtn"
+            {...cartPulse()}
+          >
+            <i className="fas fa-shopping-cart" /> {this.t('cart')} ({totalInCart})
+          </a>
+        </div>
+
+        {this.loading ? (
+          this.renderSkeleton()
+        ) : this.products.length === 0 ? (
+          this.renderEmpty()
+        ) : (
+          <>
+            <div className="MpShop-grid">
+              {this.products.map((p) => this.renderCard(p))}
             </div>
-            {this.loading ? (
-              <LoadingIndicator />
-            ) : this.products.length === 0 ? (
-              <div className="MarketplaceDiscover-empty">
-                <i className="fas fa-box-open" />
-                <p>{this.t('empty')}</p>
-              </div>
-            ) : (
-              <div className="MarketplaceDiscover-list">
-                <div className="MarketplaceDiscover-list-inner">
-                  {this.products.map((p) => this.renderCard(p))}
-                </div>
+            {this.hasMore && (
+              <div className="MpShop-loadMoreWrap">
+                <button
+                  type="button"
+                  className="MpBtn MpBtn--outline"
+                  disabled={this.loadingMore}
+                  onclick={() => this.fetch(false)}
+                >
+                  {this.loadingMore
+                    ? <i className="fas fa-circle-notch fa-spin" />
+                    : <><i className="fas fa-plus" /> {this.t('load_more') || 'Carregar mais'}</>}
+                </button>
               </div>
             )}
-          </div>
-        </div>
+          </>
+        )}
+      </section>
+    );
+  }
+
+  renderSortButton() {
+    const sortLabels: Record<string, string> = {
+      newest:     this.t('sort_newest')     as any || 'Mais recentes',
+      price_asc:  this.t('sort_price_asc')  as any || 'Menor preço',
+      price_desc: this.t('sort_price_desc') as any || 'Maior preço',
+      name:       this.t('sort_name')       as any || 'Nome',
+    };
+    return (
+      <div className="MpShop-sortWrap">
+        <select
+          className="MpShop-sortSelect"
+          value={this.sort}
+          onchange={(e: Event) => {
+            this.sort = (e.target as HTMLSelectElement).value as any;
+            this.fetch(true);
+          }}
+        >
+          {Object.entries(sortLabels).map(([k, label]) => (
+            <option key={k} value={k}>{label}</option>
+          ))}
+        </select>
       </div>
     );
   }
 
   renderCard(p: Product) {
-    const href = app.route('marketplace.product', { id: p.id });
+    const color = this.colorFor(p.name);
     const isRecurring = p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly';
-    const isFree = p.is_open_source;
+    const isFree = !!p.is_open_source;
+    const owned = false; // TODO: verificar via API "ownedProducts" — futuro
+    const priceLabel = isFree
+      ? (this.t('free') || 'Grátis')
+      : formatMoney(p.price);
 
     return (
-      <article className="ExtensionCard" key={p.id}>
-        <div className="ExtensionCard-header">
-          <a
-            href={href}
-            config={m.route.link}
-            className="ExtensionIcon"
-            style={this.iconStyle(p)}
-            title={p.name}
+      <a
+        href={productUrl(p)}
+        config={m.route.link}
+        className="MpShop-card"
+        key={p.id}
+      >
+        <div className="MpShop-cardHead">
+          <div
+            className="MpShop-cardIcon"
+            style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
           >
-            {p.image ? (
-              <img src={`/assets/marketplace/${p.image}`} alt="" />
-            ) : (
-              <i className={this.iconFor(p)} />
-            )}
-          </a>
-          <h4 title={p.name}>
-            <a href={href} config={m.route.link}>{p.name}</a>
-          </h4>
-          <div className="ExtensionCard-badges">
-            {isFree && (
-              <div className="Badge Badge--flat Badge--square" title={this.t('oss') as string}>
-                <i className="fas fa-code Badge-icon" />
-              </div>
-            )}
-            {isRecurring && (
-              <div className="Badge Badge--flat Badge--square" title={this.t('subscription') as string} style={{ background: '#3f88f6', color: '#fff' }}>
-                <i className="fas fa-sync-alt Badge-icon" />
-              </div>
-            )}
+            {p.image
+              ? <img src={`/assets/marketplace/${p.image}`} alt="" />
+              : <i className={this.iconFor(p)} />
+            }
           </div>
-          <div className="ExtensionCard-actions">
-            <button
-              type="button"
-              className="Button Button--icon Button--flat"
-              title={this.t('add_to_cart') as string}
-              onclick={async (e: Event) => {
-                e.preventDefault();
-                e.stopPropagation();
-                await cartStore.add(p.id, 1);
-                app.alerts.show({ type: 'success' }, this.t('added'));
-              }}
-            >
-              <i className="fas fa-cloud-arrow-down Button-icon" />
-            </button>
+          <div className="MpShop-cardMain">
+            <h3 className="MpShop-cardTitle">{p.name}</h3>
+            {this.renderCardChips(p)}
           </div>
+          {owned ? (
+            <div className="MpShop-ownedTag">
+              <i className="fas fa-check-circle" /> {this.t('owned') || 'Comprado'}
+            </div>
+          ) : (
+            <div className="MpShop-priceBtn">
+              {priceLabel}
+              {isRecurring && <small>/{p.billing_cycle === 'yearly' ? (this.t('per_year_short') || 'ano') : (this.t('per_month_short') || 'mês')}</small>}
+            </div>
+          )}
         </div>
-        <div className="ExtensionCard-body">
-          <p>{p.description || this.t('no_description')}</p>
+
+        <p className="MpShop-cardDesc">
+          {p.description || this.t('no_description') || 'Sem descrição disponível.'}
+        </p>
+
+        <div className="MpShop-cardFoot">
+          <span className="MpShop-cardCategory">
+            {p.category?.name || (p.package_name ? p.package_name : '')}
+          </span>
+          <span className="MpShop-cardDetails">
+            {this.t('details') || 'Ver detalhes'} <i className="fas fa-chevron-right" />
+          </span>
         </div>
-        <div className="ExtensionCard-footer">
-          <div className="ExtensionCard-meta">
-            <span>
-              <i className="fas fa-tag" />
-              {isFree
-                ? this.t('free')
-                : (
-                  <>
-                    {formatMoney(p.price)}
-                    {isRecurring && (
-                      <small style={{ color: 'var(--muted-color)' }}>
-                        /{p.billing_cycle === 'yearly' ? this.t('per_year') : this.t('per_month')}
-                      </small>
-                    )}
-                  </>
-                )}
-            </span>
-            <a
-              href={href}
-              config={m.route.link}
-              className="LinkButton Button Button--ua-reset Button--link Button--icon"
-              title={this.t('view_details') as string}
-            >
-              <i className="fas fa-external-link-alt Button-icon" />
-            </a>
-          </div>
-        </div>
-      </article>
+      </a>
     );
   }
 
-  /**
-   * Paleta de cores determinística por produto (mimeta ExtensionManager).
-   */
-  iconStyle(p: Product): any {
-    const palette = [
-      ['#117187', '#ffffff'],
-      ['#f28326', '#ffffff'],
-      ['#e74c3c', '#ffffff'],
-      ['#4ec46a', '#ffffff'],
-      ['#6e41e2', '#ffffff'],
-      ['#3f88f6', '#ffffff'],
-    ];
-    const [bg, fg] = palette[p.id % palette.length];
-    return { 'background-color': bg, color: fg };
+  renderCardChips(p: Product) {
+    // Ordem FIXA: billing (mensal/anual) → service → composer → oss → rating.
+    // Garante que a mesma coluna do card sempre mostra a mesma info entre produtos.
+    const chips: Array<{ icon: string; label: string; cls?: string }> = [];
+
+    if (p.billing_cycle === 'monthly')  chips.push({ icon: 'fas fa-sync-alt', label: this.t('monthly') as any || 'Mensal', cls: 'MpChip--sub' });
+    else if (p.billing_cycle === 'yearly') chips.push({ icon: 'fas fa-sync-alt', label: this.t('yearly')  as any || 'Anual',  cls: 'MpChip--sub' });
+
+    if (p.type === 'service')           chips.push({ icon: 'fas fa-concierge-bell', label: this.t('service') as any || 'Serviço', cls: 'MpChip--ot' });
+    if (p.package_name)                 chips.push({ icon: 'fab fa-php',      label: 'Composer',                                cls: 'MpChip--ot' });
+    if (p.is_open_source)               chips.push({ icon: 'fas fa-code',     label: this.t('oss') as any || 'Open source',     cls: 'MpChip--sub' });
+    if (p.rating > 0)                   chips.push({ icon: 'fas fa-star',     label: Number(p.rating).toFixed(1) });
+
+    if (chips.length === 0) return null;
+    return (
+      <div className="MpShop-cardChips">
+        {chips.slice(0, 3).map((c, i) => (
+          <span key={i} className={'MpChip ' + (c.cls || '')}>
+            <i className={c.icon} /> {c.label}
+          </span>
+        ))}
+      </div>
+    );
+  }
+
+  renderEmpty() {
+    return (
+      <div className="MpShop-empty">
+        <i className="fas fa-search" />
+        <p>{this.t('empty') || 'Nenhuma extensão encontrada.'}</p>
+      </div>
+    );
+  }
+
+  renderSkeleton() {
+    return (
+      <div className="MpShop-grid">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div key={String(i)} className="MpShop-cardSkel">
+            <div className="MpShop-skelHead">
+              <div className="MpShop-skelAvatar shimmer" />
+              <div className="MpShop-skelBody">
+                <div className="MpShop-skelLine MpShop-skelLine--lg shimmer" />
+                <div className="MpShop-skelLine MpShop-skelLine--sm shimmer" />
+              </div>
+            </div>
+            <div className="MpShop-skelLine MpShop-skelLine--full shimmer" />
+            <div className="MpShop-skelLine MpShop-skelLine--md shimmer" />
+          </div>
+        ))}
+      </div>
+    );
   }
 
   iconFor(p: Product): string {
+    if (p.package_name) return 'fab fa-php';
     const slug = p.category?.slug ?? '';
-    if (slug.includes('theme'))    return 'icon fas fa-palette';
-    if (slug.includes('language')) return 'icon fas fa-language';
-    if (p.type === 'digital')      return 'icon fas fa-box-open';
-    return 'icon fas fa-box';
+    if (slug.includes('theme'))    return 'fas fa-palette';
+    if (slug.includes('language')) return 'fas fa-language';
+    return 'fas fa-cloud-download-alt';
+  }
+
+  colorFor(name: string): string {
+    const palette = ['#3f88f6', '#8b5cf6', '#e7672e', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return palette[h % palette.length];
   }
 }

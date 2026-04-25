@@ -10,6 +10,9 @@ type Package = {
   id: number;
   package_name: string;
   product_name: string;
+  product_type?: 'physical' | 'digital' | 'service';
+  product_image?: string | null;
+  billing_cycle?: 'one_time' | 'monthly' | 'yearly';
   version: string | null;
   version_updated_at: string | null;
   order_reference: string;
@@ -149,11 +152,17 @@ export default class PackagesPage extends Page {
     const activeToken = this.tokens.find((t) => !t.revoked_at);
     return (
       <div className="MpComposer">
+        {/* Header unificado: título + contador + botão de configuração */}
         <header className="MpComposer-header">
-          <h1>{this.t('title')}</h1>
+          <div className="MpComposer-headerTitle">
+            <h1>{this.t('title')}</h1>
+            <span className="MpComposer-count">
+              {this.packages.length} {this.t('packages_count') || 'pacotes'}
+            </span>
+          </div>
           <button
             type="button"
-            className="MpBtn MpBtn--dark"
+            className="MpBtn MpBtn--primary"
             onclick={() => { this.showSetup = !this.showSetup; m.redraw(); }}
           >
             <i className={`fas ${this.showSetup ? 'fa-times' : 'fa-cog'}`} />{' '}
@@ -164,12 +173,6 @@ export default class PackagesPage extends Page {
         {this.showSetup && this.renderSetup(activeToken)}
 
         <section className="MpComposer-section">
-          <div className="MpComposer-sectionHead">
-            <h2>{this.t('available') || 'Seus pacotes'}</h2>
-            <span className="MpComposer-count">
-              {this.packages.length} {this.t('packages_count') || 'pacotes'}
-            </span>
-          </div>
 
           <div className="MpComposer-searchWrap">
             <i className="fas fa-search" />
@@ -207,7 +210,9 @@ export default class PackagesPage extends Page {
             className="MpComposer-cardIcon"
             style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
           >
-            <i className="fab fa-php" />
+            {p.product_image
+              ? <img src={`/assets/marketplace/${p.product_image}`} alt="" />
+              : <i className="fab fa-php" />}
           </div>
           <div className="MpComposer-cardMain">
             <h3 className="MpComposer-cardTitle">{p.product_name}</h3>
@@ -218,12 +223,7 @@ export default class PackagesPage extends Page {
                   <i className="fas fa-code-branch" /> {p.version}
                 </span>
               )}
-              {p.license_kind && !revoked && (
-                <span className={`MpChip MpChip--${p.license_kind === 'subscription' ? 'sub' : 'ot'}`}>
-                  <i className={`fas ${p.license_kind === 'subscription' ? 'fa-sync-alt' : 'fa-infinity'}`} />
-                  {p.license_kind === 'subscription' ? this.t('license_sub') : this.t('license_ot')}
-                </span>
-              )}
+              {p.license_kind && !revoked && this.renderBillingChip(p)}
               {revoked && (
                 <span className="MpChip MpChip--revoked">
                   <i className="fas fa-ban" /> {this.t('license_revoked')}
@@ -280,15 +280,38 @@ export default class PackagesPage extends Page {
 
         <div className="MpComposer-cardFoot">
           <span><i className="fas fa-receipt" /> {p.order_reference}</span>
-          <a
-            className="MpComposer-detailsLink"
-            href={app.route('marketplace.downloads')}
-            config={m.route.link}
-          >
-            {this.t('go_downloads') || 'Ver downloads'} <i className="fas fa-external-link-alt" />
-          </a>
+          {p.package_name && (
+            <span className="MpComposer-cardFoot-meta">
+              <i className="fab fa-php" /> via Composer
+            </span>
+          )}
         </div>
       </div>
+    );
+  }
+
+  renderBillingChip(p: Package) {
+    // Mostra "Mensal", "Anual" ou "Vitalícia" baseado no billing_cycle real,
+    // não mais um label genérico "Licença mensal/anual".
+    const cycle = p.billing_cycle ?? 'one_time';
+    if (cycle === 'monthly') {
+      return (
+        <span className="MpChip MpChip--sub">
+          <i className="fas fa-sync-alt" /> {this.t('billing_monthly') || 'Mensal'}
+        </span>
+      );
+    }
+    if (cycle === 'yearly') {
+      return (
+        <span className="MpChip MpChip--sub">
+          <i className="fas fa-sync-alt" /> {this.t('billing_yearly') || 'Anual'}
+        </span>
+      );
+    }
+    return (
+      <span className="MpChip MpChip--ot">
+        <i className="fas fa-infinity" /> {this.t('billing_lifetime') || 'Vitalícia'}
+      </span>
     );
   }
 
@@ -317,6 +340,16 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
           <div>
             <h2>{this.t('setup') || 'Configuração do Composer'}</h2>
             <p>{this.t('setup_hint') || 'Siga os 3 passos no seu servidor ou projeto local.'}</p>
+          </div>
+        </div>
+
+        <div className="MpComposer-setupEm">
+          <i className="fas fa-plug" />
+          <div>
+            <strong>{this.t('setup_em_title') || 'Prefere usar o Flarum Extension Manager?'}</strong>
+            <p>
+              {this.t('setup_em_hint') || 'Você pode registrar este repositório direto no admin do seu Flarum em Extensões → Ajustes (Extension Manager). Cole a URL do repositório e o token abaixo e o EM cuida do composer.json/auth.json automaticamente.'}
+            </p>
           </div>
         </div>
 

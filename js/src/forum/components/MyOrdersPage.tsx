@@ -1,82 +1,277 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
+import { productUrl } from '../../common/utils/productUrl';
+
+declare const m: any;
+
+type OrderItem = {
+  id: number;
+  product_id: number;
+  product_name: string;
+  product_type?: 'physical' | 'digital' | 'service';
+  product_image?: string | null;
+  package_name?: string | null;
+  slug?: string | null;
+  quantity: number;
+  price: number;
+};
+
+type Order = {
+  id: number;
+  reference: string;
+  status: string;
+  payment_status: string;
+  currency: string;
+  total: number;
+  created_at: string;
+  items_count: number;
+  items: OrderItem[];
+};
 
 export default class MyOrdersPage extends Page {
-  orders: any[] = [];
+  orders: Order[] = [];
   loading = true;
+  search = '';
+  filter: 'all' | 'paid' | 'pending' | 'cancelled' = 'all';
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MarketplaceOrdersPage';
-    if (!app.session.user) {
-      m.route.set('/');
-      return;
-    }
-    api('GET', '/marketplace/my/orders').then((r) => {
+    this.bodyClass = 'MarketplacePage MpOrders-body';
+    if (!app.session.user) { m.route.set('/'); return; }
+    this.load();
+  }
+
+  async load() {
+    this.loading = true;
+    m.redraw();
+    try {
+      const r = await api('GET', '/marketplace/my/orders');
       this.orders = r.data ?? [];
-      this.loading = false;
-      m.redraw();
+    } catch {
+      this.orders = [];
+    }
+    this.loading = false;
+    m.redraw();
+  }
+
+  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.my_orders.' + k, vars); }
+
+  formatDate(iso: string | null | undefined): string {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('pt-BR', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      timeZone: 'America/Sao_Paulo',
     });
   }
 
-  t(k: string) { return app.translator.trans('ramon-marketplace.forum.' + k); }
+  colorFor(name: string): string {
+    const palette = ['#3f88f6', '#8b5cf6', '#e7672e', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return palette[h % palette.length];
+  }
 
-  formatDate(iso: string | null | undefined): string {
-    if (!iso) return '';
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return '';
-    return d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+  iconFor(it: OrderItem): string {
+    if (it.product_type === 'service') return 'fas fa-concierge-bell';
+    if (it.package_name)                return 'fab fa-php';
+    if (it.product_type === 'digital')  return 'fas fa-cloud-download-alt';
+    return 'fas fa-box';
+  }
+
+  filtered(): Order[] {
+    let list = this.orders;
+    if (this.filter === 'paid')     list = list.filter((o) => o.payment_status === 'paid');
+    if (this.filter === 'pending')  list = list.filter((o) => o.payment_status === 'pending');
+    if (this.filter === 'cancelled') list = list.filter((o) => o.status === 'cancelled' || o.payment_status === 'cancelled' || o.payment_status === 'refunded');
+    const q = this.search.trim().toLowerCase();
+    if (q) {
+      list = list.filter((o) =>
+        o.reference.toLowerCase().includes(q)
+        || o.items.some((it) => (it.product_name || '').toLowerCase().includes(q))
+      );
+    }
+    return list;
   }
 
   view() {
+    const list = this.filtered();
     return (
-      <div className="container MarketplaceOrders">
-        <header className="MarketplaceOrders-header">
-          <h1>{this.t('my_orders.title')}</h1>
-          <p>{this.t('my_orders.subtitle') || 'Seu histórico de compras'}</p>
+      <div className="MpOrders">
+        <header className="MpOrders-header">
+          <div className="MpOrders-headerTitle">
+            <h1>{this.t('title')}</h1>
+            <span className="MpOrders-count">
+              {this.orders.length} {this.t('orders_count') || 'pedidos'}
+            </span>
+          </div>
         </header>
 
-        {this.loading ? (
-          <LoadingIndicator />
-        ) : this.orders.length === 0 ? (
-          <div className="MarketplaceOrders-empty">
-            <i className="fas fa-receipt" />
-            <p>{this.t('my_orders.empty')}</p>
-            <a href={app.route('marketplace.shop')} config={m.route.link} className="Button Button--primary">
-              <i className="fas fa-store" /> {this.t('cart.go_shop')}
+        <section className="MpOrders-section">
+          <div className="MpOrders-toolbar">
+            <div className="MpOrders-searchWrap">
+              <i className="fas fa-search" />
+              <input
+                type="text"
+                placeholder={this.t('search_placeholder') as string || 'Buscar por produto ou referência...'}
+                value={this.search}
+                oninput={(e: InputEvent) => { this.search = (e.target as HTMLInputElement).value; m.redraw(); }}
+              />
+            </div>
+            <div className="MpOrders-filters">
+              {[
+                { k: 'all',       label: this.t('filter_all') || 'Todos' },
+                { k: 'paid',      label: this.t('filter_paid') || 'Pagos' },
+                { k: 'pending',   label: this.t('filter_pending') || 'Pendentes' },
+                { k: 'cancelled', label: this.t('filter_cancelled') || 'Cancelados' },
+              ].map((f) => (
+                <button
+                  type="button"
+                  key={f.k}
+                  className={`MpOrders-filter ${this.filter === f.k ? 'is-active' : ''}`}
+                  onclick={() => { this.filter = f.k as any; m.redraw(); }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <a
+              href={app.route('marketplace.shop')}
+              config={m.route.link}
+              className="MpBtn MpBtn--primary MpOrders-shopBtn"
+            >
+              <i className="fas fa-store" /> {this.t('go_shop') || 'Ir à loja'}
             </a>
           </div>
-        ) : (
-          <ul className="MarketplaceOrders-list">
-            {this.orders.map((o) => (
-              <a
-                key={o.id}
-                href={app.route('marketplace.order.detail', { id: o.id })}
-                config={m.route.link}
-                className="MarketplaceOrderRow"
-              >
-                <div className="MarketplaceOrderRow-icon">
-                  <i className="fas fa-receipt" />
+
+          {this.loading
+            ? this.renderSkeleton()
+            : list.length === 0
+              ? this.renderEmpty()
+              : (
+                <div className="MpOrders-list">
+                  {list.map((o) => this.renderCard(o))}
                 </div>
-                <div className="MarketplaceOrderRow-info">
-                  <span className="MarketplaceOrderRow-ref">{o.reference}</span>
-                  <span className="MarketplaceOrderRow-date" title={new Date(o.created_at).toLocaleString()}>
-                    {this.formatDate(o.created_at)} · {o.items_count ?? (o.items?.length ?? 0)} {this.t('my_orders.items_short') || 'itens'}
-                  </span>
-                </div>
-                <div className="MarketplaceOrderRow-badges">
-                  <span className={`MarketplaceBadge MarketplaceBadge--${o.status.toLowerCase()}`}>{o.status}</span>
-                  <span className={`MarketplaceBadge MarketplaceBadge--${o.payment_status}`}>{o.payment_status}</span>
-                </div>
-                <div className="MarketplaceOrderRow-total">{formatMoney(o.total)}</div>
-                <i className="fas fa-chevron-right MarketplaceOrderRow-arrow" />
-              </a>
-            ))}
-          </ul>
-        )}
+              )}
+        </section>
+      </div>
+    );
+  }
+
+  renderCard(o: Order) {
+    const paid      = o.payment_status === 'paid';
+    const pending   = o.payment_status === 'pending';
+    const cancelled = o.status === 'cancelled' || o.payment_status === 'cancelled' || o.payment_status === 'refunded';
+    const statusCls = paid ? 'paid' : pending ? 'pending' : cancelled ? 'cancelled' : 'pending';
+
+    return (
+      <div className="MpOrders-card" key={o.id}>
+        {/* Head: referência + data + status + total */}
+        <div className="MpOrders-cardHead">
+          <div className="MpOrders-cardHead-left">
+            <div className="MpOrders-cardRef">
+              <i className="fas fa-receipt" /> {o.reference}
+            </div>
+            <div className="MpOrders-cardDate">
+              <i className="far fa-calendar" /> {this.formatDate(o.created_at || (o as any).paid_at || (o as any).updated_at)}
+            </div>
+          </div>
+          <div className="MpOrders-cardHead-right">
+            <span className={`MpChip MpOrders-statusChip MpOrders-statusChip--${statusCls}`}>
+              <span className="dot" />
+              {this.t('status_' + o.payment_status) || o.payment_status}
+            </span>
+            <div className="MpOrders-cardTotal">{formatMoney(o.total)}</div>
+          </div>
+        </div>
+
+        {/* Produtos do pedido (linkados individualmente) */}
+        <div className="MpOrders-items">
+          {o.items.map((it) => this.renderItem(it))}
+        </div>
+
+        <div className="MpOrders-cardFoot">
+          <span className="MpOrders-cardFoot-meta">
+            {o.items_count} {o.items_count === 1 ? (this.t('items_singular') || 'item') : (this.t('items_plural') || 'itens')}
+          </span>
+          <a
+            href={app.route('marketplace.order.detail', { id: o.id })}
+            config={m.route.link}
+            className="MpOrders-cardFoot-link"
+          >
+            {this.t('view_details') || 'Ver detalhes'} <i className="fas fa-chevron-right" />
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  renderItem(it: OrderItem) {
+    const color = this.colorFor(it.product_name || 'x');
+    const href = productUrl({
+      id: it.product_id,
+      package_name: it.package_name,
+      slug: it.slug,
+    });
+    return (
+      <a
+        href={href}
+        config={m.route.link}
+        className="MpOrders-item"
+        key={it.id}
+      >
+        <div
+          className="MpOrders-itemIcon"
+          style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
+        >
+          {it.product_image
+            ? <img src={`/assets/marketplace/${it.product_image}`} alt="" />
+            : <i className={this.iconFor(it)} />}
+        </div>
+        <div className="MpOrders-itemBody">
+          <div className="MpOrders-itemName">{it.product_name}</div>
+          <div className="MpOrders-itemMeta">
+            {it.package_name && <code>{it.package_name}</code>}
+            {it.quantity > 1 && <span>× {it.quantity}</span>}
+            {it.product_type === 'service' && (
+              <span className="MpChip MpChip--ot">
+                <i className="fas fa-concierge-bell" /> {this.t('type_service') || 'Serviço'}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="MpOrders-itemPrice">
+          {formatMoney(it.price * it.quantity)}
+        </div>
+      </a>
+    );
+  }
+
+  renderEmpty() {
+    return (
+      <div className="MpOrders-empty">
+        <i className="fas fa-receipt" />
+        <p>{this.t('empty')}</p>
+        <a href={app.route('marketplace.shop')} config={m.route.link} className="MpBtn MpBtn--primary">
+          <i className="fas fa-store" /> {this.t('go_shop') || 'Ir à loja'}
+        </a>
+      </div>
+    );
+  }
+
+  renderSkeleton() {
+    return (
+      <div className="MpOrders-list">
+        {[0, 1].map((i) => (
+          <div key={String(i)} className="MpOrders-cardSkel">
+            <div className="MpOrders-skelLine MpOrders-skelLine--md shimmer" />
+            <div className="MpOrders-skelLine MpOrders-skelLine--full shimmer" />
+            <div className="MpOrders-skelLine MpOrders-skelLine--lg shimmer" />
+          </div>
+        ))}
       </div>
     );
   }

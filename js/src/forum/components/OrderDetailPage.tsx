@@ -3,6 +3,26 @@ import Page from 'flarum/common/components/Page';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
+import { productUrl } from '../../common/utils/productUrl';
+
+declare const m: any;
+
+type OrderItem = {
+  id: number;
+  product_id: number;
+  product_name: string;
+  product_type?: 'physical' | 'digital' | 'service';
+  product_image?: string | null;
+  package_name?: string | null;
+  slug?: string | null;
+  is_composer?: boolean;
+  is_service?: boolean;
+  quantity: number;
+  price: number;
+  download_count?: number;
+  download_limit?: number;
+  can_download?: boolean;
+};
 
 export default class OrderDetailPage extends Page {
   order: any = null;
@@ -10,7 +30,7 @@ export default class OrderDetailPage extends Page {
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MarketplaceOrderDetailPage';
+    this.bodyClass = 'MarketplacePage MpOrderDetail-body';
     const id = m.route.param('id');
     api('GET', `/marketplace/my/orders/${id}`).then((r) => {
       this.order = r.data;
@@ -19,101 +39,245 @@ export default class OrderDetailPage extends Page {
     });
   }
 
-  t(k: string) { return app.translator.trans('ramon-marketplace.forum.' + k); }
+  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.' + k, vars); }
+
+  formatDate(iso: string | null | undefined): string {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('pt-BR', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      timeZone: 'America/Sao_Paulo',
+    });
+  }
+
+  colorFor(name: string): string {
+    const palette = ['#3f88f6', '#8b5cf6', '#e7672e', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return palette[h % palette.length];
+  }
 
   view() {
-    if (this.loading) return <div className="container"><LoadingIndicator /></div>;
-    if (!this.order) return <div className="container"><p>Not found</p></div>;
-    const o = this.order;
-
-    return (
-      <div className="container MarketplaceOrderDetail">
-        <a href={app.route('marketplace.orders')} config={m.route.link} className="MarketplaceOrderDetail-back">
-          <i className="fas fa-chevron-left" /> {this.t('order.back') || 'Voltar para pedidos'}
-        </a>
-        <div className="MarketplaceOrderDetail-head">
-          <h1>
-            {this.t('order.title')} <span style={{ color: 'var(--mp-muted)' }}>#{o.reference}</span>
-          </h1>
-          <div className="MarketplaceOrderDetail-status">
-            <span className={`MarketplaceBadge MarketplaceBadge--${o.status.toLowerCase()}`}>{o.status}</span>
-            <span className={`MarketplaceBadge MarketplaceBadge--${o.payment_status}`}>{o.payment_status}</span>
+    if (this.loading) return <div className="MpOrderDetail"><LoadingIndicator /></div>;
+    if (!this.order) {
+      return (
+        <div className="MpOrderDetail">
+          <div className="MpOrderDetail-notFound">
+            <i className="fas fa-exclamation-triangle" />
+            <p>{this.t('order.not_found') || 'Pedido não encontrado.'}</p>
           </div>
         </div>
+      );
+    }
+    const o = this.order;
+    const paid = o.payment_status === 'paid';
+    const statusCls = paid ? 'paid' : o.payment_status === 'pending' ? 'pending' : 'cancelled';
 
-        <div className="MarketplaceOrderDetail-body">
-          <div className="MarketplaceOrderDetail-sections">
-            <section className="MarketplaceOrderDetail-section">
-              <h3><i className="fas fa-box" /> {this.t('order.items')}</h3>
-              <ul className="MarketplaceOrderDetail-items">
-                {o.items.map((it: any) => (
-                  <li key={it.id}>
-                    <div className="img">
-                      {it.product_image ? (
-                        <img src={`/assets/marketplace/${it.product_image}`} alt="" />
-                      ) : (
-                        <i className={`fas ${it.product_type === 'digital' ? 'fa-cloud-download-alt' : 'fa-box'}`} />
-                      )}
-                    </div>
-                    <div className="name">
-                      {it.product_name}
-                      <small>× {it.quantity} · {formatMoney(it.price)}</small>
-                    </div>
-                    <div className="price">{formatMoney(it.price * it.quantity)}</div>
-                    <div className="act">
-                      {it.can_download && (
-                        <a
-                          className="Button Button--primary Button--sm"
-                          href={app.forum.attribute('apiUrl') + '/marketplace/download/' + it.id}
-                          target="_blank"
-                        >
-                          <i className="fas fa-download" /> {this.t('order.download')}
-                        </a>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
+    return (
+      <div className="MpOrderDetail">
+        <a
+          href={app.route('marketplace.orders')}
+          config={m.route.link}
+          className="MpOrderDetail-back"
+        >
+          <i className="fas fa-chevron-left" /> {this.t('order.back') || 'Voltar'}
+        </a>
 
-            <section className="MarketplaceOrderDetail-section">
-              <h3><i className="fas fa-user" /> {this.t('order.billing')}</h3>
-              <div className="MarketplaceOrderDetail-address">
-                <strong>{o.full_name}</strong>
-                {o.email}<br />
-                {o.phone && <span>{o.phone}<br /></span>}
-                {o.address1 && (
-                  <span>
-                    {o.address1}{o.address2 ? ', ' + o.address2 : ''}<br />
-                    {o.city} {o.postcode}<br />
-                    {o.country}
-                  </span>
-                )}
+        <header className="MpOrderDetail-hero">
+          <div className="MpOrderDetail-heroMain">
+            <h1>
+              {this.t('order.title') || 'Pedido'}{' '}
+              <span className="ref">#{o.reference}</span>
+            </h1>
+            <div className="MpOrderDetail-heroMeta">
+              {o.created_at && (
+                <span><i className="far fa-calendar" /> {this.formatDate(o.created_at)}</span>
+              )}
+              {o.paid_at && paid && (
+                <span><i className="fas fa-check" /> {this.t('order.paid_on', { date: this.formatDate(o.paid_at) }) || `Pago em ${this.formatDate(o.paid_at)}`}</span>
+              )}
+            </div>
+          </div>
+          <div className="MpOrderDetail-heroStatus">
+            <span className={`MpChip MpOrders-statusChip MpOrders-statusChip--${statusCls}`}>
+              <span className="dot" />
+              {this.t('my_orders.status_' + o.payment_status) || o.payment_status}
+            </span>
+            <div className="MpOrderDetail-total">{formatMoney(o.total)}</div>
+          </div>
+        </header>
+
+        <div className="MpOrderDetail-body">
+          <main className="MpOrderDetail-main">
+            <section className="MpOrderDetail-section">
+              <h2>{this.t('order.items') || 'Itens do pedido'}</h2>
+              <div className="MpOrderDetail-items">
+                {o.items.map((it: OrderItem) => this.renderItem(it, paid))}
               </div>
             </section>
-          </div>
 
-          <aside className="MarketplaceOrderDetail-sideCard">
-            <h3>{this.t('checkout.summary')}</h3>
-            <div>
-              <span>{this.t('cart.subtotal')}</span>
-              <strong>{formatMoney(o.subtotal)}</strong>
-            </div>
-            <div>
-              <span>{this.t('cart.shipping')}</span>
-              <strong>
-                {Number(o.shipping_cost) === 0
-                  ? <span style={{ color: 'var(--mp-success)' }}>{this.t('cart.free') || 'Grátis'}</span>
-                  : formatMoney(o.shipping_cost)}
-              </strong>
-            </div>
-            <div className="total">
-              <span>{this.t('cart.total')}</span>
-              <strong>{formatMoney(o.total)}</strong>
+            {(o.full_name || o.address1 || o.email) && (
+              <section className="MpOrderDetail-section">
+                <h2>{this.t('order.billing') || 'Dados do cliente'}</h2>
+                <div className="MpOrderDetail-billing">
+                  {o.full_name && <strong>{o.full_name}</strong>}
+                  {o.email   && <div>{o.email}</div>}
+                  {o.phone   && <div>{o.phone}</div>}
+                  {o.address1 && (
+                    <div className="MpOrderDetail-address">
+                      {o.address1}{o.address2 ? ', ' + o.address2 : ''}<br />
+                      {o.city} {o.postcode && ' — ' + o.postcode}<br />
+                      {o.country}
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+          </main>
+
+          <aside className="MpOrderDetail-side">
+            <div className="MpOrderDetail-summary">
+              <h3>{this.t('checkout.summary') || 'Resumo'}</h3>
+              <div className="MpOrderDetail-summary-row">
+                <span>{this.t('cart.subtotal')}</span>
+                <strong>{formatMoney(o.subtotal)}</strong>
+              </div>
+              {Number(o.shipping_cost) > 0 && (
+                <div className="MpOrderDetail-summary-row">
+                  <span>{this.t('cart.shipping')}</span>
+                  <strong>{formatMoney(o.shipping_cost)}</strong>
+                </div>
+              )}
+              <div className="MpOrderDetail-summary-row MpOrderDetail-summary-row--total">
+                <span>{this.t('cart.total')}</span>
+                <strong>{formatMoney(o.total)}</strong>
+              </div>
             </div>
           </aside>
         </div>
       </div>
     );
+  }
+
+  renderItem(it: OrderItem, paid: boolean) {
+    const color = this.colorFor(it.product_name || 'x');
+    const href = productUrl({
+      id: it.product_id,
+      package_name: it.package_name,
+      slug: it.slug,
+    });
+
+    return (
+      <div className="MpOrderDetail-item" key={it.id}>
+        <a
+          href={href}
+          config={m.route.link}
+          className="MpOrderDetail-item-head"
+        >
+          <div
+            className="MpOrderDetail-item-icon"
+            style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
+          >
+            {it.product_image
+              ? <img src={`/assets/marketplace/${it.product_image}`} alt="" />
+              : <i className={
+                it.is_service ? 'fas fa-concierge-bell'
+                : it.is_composer ? 'fab fa-php'
+                : it.product_type === 'digital' ? 'fas fa-cloud-download-alt'
+                : 'fas fa-box'
+              } />}
+          </div>
+          <div className="MpOrderDetail-item-body">
+            <div className="MpOrderDetail-item-name">{it.product_name}</div>
+            <div className="MpOrderDetail-item-meta">
+              {it.package_name && <code>{it.package_name}</code>}
+              {it.quantity > 1 && <span>× {it.quantity}</span>}
+              <span>{formatMoney(it.price)}</span>
+            </div>
+          </div>
+          <div className="MpOrderDetail-item-price">
+            {formatMoney(it.price * it.quantity)}
+          </div>
+        </a>
+
+        {paid && this.renderItemAction(it)}
+      </div>
+    );
+  }
+
+  renderItemAction(it: OrderItem) {
+    if (it.is_composer) {
+      return (
+        <div className="MpOrderDetail-item-note MpOrderDetail-item-note--composer">
+          <div className="MpOrderDetail-item-note-text">
+            <i className="fab fa-php" />
+            <div>
+              <strong>{this.t('order.note_composer_title') || 'Entregue via Composer'}</strong>
+              <small>{this.t('order.note_composer_hint') || 'Este produto é instalado via composer require. Não há download ZIP direto.'}</small>
+            </div>
+          </div>
+          <a
+            href={app.route('marketplace.packages')}
+            config={m.route.link}
+            className="MpBtn MpBtn--primary MpBtn--small"
+          >
+            <i className="fas fa-arrow-right" /> {this.t('order.go_packages') || 'Ver em Meus pacotes'}
+          </a>
+        </div>
+      );
+    }
+
+    if (it.is_service) {
+      return (
+        <div className="MpOrderDetail-item-note MpOrderDetail-item-note--service">
+          <div className="MpOrderDetail-item-note-text">
+            <i className="fas fa-concierge-bell" />
+            <div>
+              <strong>{this.t('order.note_service_title') || 'Serviço contratado'}</strong>
+              <small>{this.t('order.note_service_hint') || 'Este é um serviço — não há arquivo para baixar. Verifique seu e-mail para as instruções de acesso.'}</small>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (it.can_download) {
+      return (
+        <div className="MpOrderDetail-item-note MpOrderDetail-item-note--download">
+          <div className="MpOrderDetail-item-note-text">
+            <i className="fas fa-cloud-download-alt" />
+            <div>
+              <strong>{this.t('order.note_download_title') || 'Download disponível'}</strong>
+              <small>
+                {(it.download_count ?? 0) + '/' + (it.download_limit === 0 ? '∞' : (it.download_limit ?? 0))} {this.t('order.downloads_used') || 'downloads usados'}
+              </small>
+            </div>
+          </div>
+          <a
+            className="MpBtn MpBtn--primary MpBtn--small"
+            href={app.forum.attribute('apiUrl') + '/marketplace/download/' + it.id}
+            target="_blank"
+            rel="noopener"
+          >
+            <i className="fas fa-download" /> {this.t('order.download') || 'Baixar'}
+          </a>
+        </div>
+      );
+    }
+
+    if (it.product_type === 'digital') {
+      return (
+        <div className="MpOrderDetail-item-note MpOrderDetail-item-note--disabled">
+          <div className="MpOrderDetail-item-note-text">
+            <i className="fas fa-ban" />
+            <div>
+              <strong>{this.t('order.download_unavailable') || 'Download indisponível'}</strong>
+              <small>{this.t('order.download_limit_reached') || 'Limite de downloads atingido.'}</small>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return null;
   }
 }

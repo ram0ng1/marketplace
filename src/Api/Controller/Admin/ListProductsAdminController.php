@@ -17,7 +17,7 @@ class ListProductsAdminController extends AbstractAdminController
         if (!empty($q['search'])) {
             $query->where('name', 'like', '%' . $q['search'] . '%');
         }
-        if (isset($q['type']) && in_array($q['type'], ['physical', 'digital'], true)) {
+        if (isset($q['type']) && in_array($q['type'], ['physical', 'digital', 'service'], true)) {
             $query->where('type', $q['type']);
         }
 

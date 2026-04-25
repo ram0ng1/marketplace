@@ -11,15 +11,38 @@ use Flarum\Extend;
 use Ramon\Marketplace\Api\Controller as C;
 use Ramon\Marketplace\Api\Controller\Admin as A;
 
+// Path base do shop, configurável no admin. Lido via settings com
+// fallback seguro — se o container ainda não estiver pronto, usa /shop.
+$shopPath = (function (): string {
+    try {
+        $settings = resolve(\Flarum\Settings\SettingsRepositoryInterface::class);
+        $raw = trim((string) $settings->get('marketplace.shop_path', '/shop'));
+        if ($raw === '' || $raw === '/') return '/shop';
+        if ($raw[0] !== '/') $raw = '/' . $raw;
+        // Sanitiza: só letras, dígitos, hífen, slash — tudo em minúsculo.
+        $clean = preg_replace('#[^a-z0-9\-/]#', '', strtolower($raw));
+        return $clean === '' || $clean === '/' ? '/shop' : rtrim($clean, '/');
+    } catch (\Throwable) {
+        return '/shop';
+    }
+})();
+
+// Monta o frontend do forum com APENAS a rota do shop configurada.
+// Se admin definiu /loja, /shop deixa de existir (404).
+$forumFrontend = (new Extend\Frontend('forum'))
+    ->js(__DIR__.'/js/dist/forum.js')
+    ->css(__DIR__.'/less/forum.less')
+    ->route($shopPath, 'marketplace.shop')
+    ->route($shopPath . '/category/{slug}', 'marketplace.shop.category');
+
 return [
     (new Extend\ServiceProvider())
         ->register(MarketplaceServiceProvider::class),
 
-    (new Extend\Frontend('forum'))
-        ->js(__DIR__.'/js/dist/forum.js')
-        ->css(__DIR__.'/less/forum.less')
-        ->route('/shop', 'marketplace.shop')
-        ->route('/shop/category/{slug}', 'marketplace.shop.category')
+    $forumFrontend
+        ->route('/extension/{vendor}/{name}', 'marketplace.extension')
+        ->route('/item/{slug}', 'marketplace.item')
+        // Legacy: /product/:id redireciona para URL canônica (extension ou item)
         ->route('/product/{id:[0-9]+}', 'marketplace.product')
         ->route('/cart', 'marketplace.cart')
         ->route('/checkout', 'marketplace.checkout')
@@ -28,7 +51,8 @@ return [
         ->route('/my/orders/{id:[0-9]+}', 'marketplace.order.detail')
         ->route('/my/downloads', 'marketplace.downloads')
         ->route('/my/packages', 'marketplace.packages')
-        ->route('/my/subscriptions', 'marketplace.subscriptions'),
+        ->route('/my/subscriptions', 'marketplace.subscriptions')
+        ->content(Frontend\OgMetaContent::class),
 
     (new Extend\Frontend('admin'))
         ->js(__DIR__.'/js/dist/admin.js')
@@ -47,6 +71,11 @@ return [
         // Catalog (public)
         ->get('/marketplace/products', 'marketplace.products.index', C\ListProductsController::class)
         ->get('/marketplace/products/{id:[0-9]+}', 'marketplace.products.show', C\ShowProductController::class)
+        ->get('/marketplace/items/{slug}', 'marketplace.products.show_by_slug', C\ShowProductController::class)
+        // OG image antes do show (mais específica) — e pattern restringe vendor/name
+        // a começar com letra minúscula, pra não colidir com `/products/4/reviews`.
+        ->get('/marketplace/products/{vendor:[a-z][a-z0-9_.-]*}/{name:[a-z][a-z0-9_.-]*}/og.png', 'marketplace.products.og', C\OgImageController::class)
+        ->get('/marketplace/products/{vendor:[a-z][a-z0-9_.-]*}/{name:[a-z][a-z0-9_.-]*}', 'marketplace.products.show_by_package', C\ShowProductController::class)
         ->get('/marketplace/categories', 'marketplace.categories.index', C\ListCategoriesController::class)
 
         // Cart (session or user scoped)
@@ -105,6 +134,8 @@ return [
         ->patch('/marketplace/admin/products/{id:[0-9]+}', 'marketplace.admin.products.update', A\UpdateProductController::class)
         ->delete('/marketplace/admin/products/{id:[0-9]+}', 'marketplace.admin.products.delete', A\DeleteProductController::class)
         ->post('/marketplace/admin/products/{id:[0-9]+}/image', 'marketplace.admin.products.image', A\UploadProductImageController::class)
+        ->post('/marketplace/admin/products/{id:[0-9]+}/screenshots', 'marketplace.admin.products.screenshots.add', A\ProductScreenshotsController::class)
+        ->delete('/marketplace/admin/products/{id:[0-9]+}/screenshots', 'marketplace.admin.products.screenshots.remove', A\ProductScreenshotsController::class)
         ->post('/marketplace/admin/products/{id:[0-9]+}/file', 'marketplace.admin.products.file', A\UploadDigitalFileController::class)
         ->delete('/marketplace/admin/products/{id:[0-9]+}/file', 'marketplace.admin.products.file.delete', A\DeleteDigitalFileController::class)
         ->get('/marketplace/admin/products/{id:[0-9]+}/versions', 'marketplace.admin.versions.index', A\ListVersionsController::class)
@@ -151,7 +182,9 @@ return [
         ->default('marketplace.allow_reviews',             '1')
         ->default('marketplace.require_purchase_to_review','1')
         ->default('marketplace.physical_enabled',          '1')
+        ->default('marketplace.shop_path',                 '/shop')
         ->serializeToForum('marketplace_store_name',             'marketplace.store_name')
+        ->serializeToForum('marketplace_shop_path',              'marketplace.shop_path')
         ->serializeToForum('marketplace_physical_enabled',       'marketplace.physical_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_currency',               'marketplace.currency')
         ->serializeToForum('marketplace_currency_symbol',        'marketplace.currency_symbol')
@@ -169,6 +202,7 @@ return [
     (new Extend\Console())
         ->command(Console\SyncLicensesCommand::class)
         ->command(Console\DebugPackagesCommand::class)
+        ->command(Console\DebugShopPathCommand::class)
         ->schedule(Console\SyncLicensesCommand::class, function ($event) {
             $event->everyMinute()->withoutOverlapping();
         }),

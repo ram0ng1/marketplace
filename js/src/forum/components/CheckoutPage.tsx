@@ -6,6 +6,8 @@ import { api } from '../../common/utils/api';
 import { cartStore, CartState } from '../../common/utils/cartStore';
 import { formatMoney } from '../../common/utils/currency';
 
+declare const m: any;
+
 export default class CheckoutPage extends Page {
   unsub?: () => void;
   submitting = false;
@@ -23,7 +25,7 @@ export default class CheckoutPage extends Page {
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MarketplaceCheckoutPage';
+    this.bodyClass = 'MarketplacePage MpCheckout-body';
     if (app.session.user) {
       this.billing.full_name = app.session.user.displayName();
       this.billing.email = app.session.user.email() || '';
@@ -47,52 +49,64 @@ export default class CheckoutPage extends Page {
     const subCycle = state.items.find((i) => i.product?.billing_cycle && i.product.billing_cycle !== 'one_time')?.product?.billing_cycle;
 
     return (
-      <div className="container MarketplaceCheckout">
-        <header className="MarketplaceCheckout-header">
-          <h1>{this.t('checkout.title')}</h1>
-          <p>{this.t('checkout.subtitle')}</p>
+      <div className="MpCheckout">
+        <header className="MpCheckout-header">
+          <div className="MpCheckout-headerTitle">
+            <h1>{this.t('checkout.title')}</h1>
+          </div>
+          <a
+            href={app.route('marketplace.cart')}
+            config={m.route.link}
+            className="MpBtn MpBtn--ghost"
+          >
+            <i className="fas fa-chevron-left" /> {this.t('checkout.back_to_cart') || 'Voltar ao carrinho'}
+          </a>
         </header>
 
         {state.loading ? (
           <LoadingIndicator />
         ) : state.items.length === 0 ? (
-          <div className="MarketplaceCart-empty">
+          <div className="MpCheckout-empty">
             <i className="fas fa-shopping-cart" />
             <p>{this.t('cart.empty')}</p>
-            <a href={app.route('marketplace.shop')} config={m.route.link} className="Button Button--primary">
-              {this.t('cart.go_shop')}
+            <a
+              href={app.route('marketplace.shop')}
+              config={m.route.link}
+              className="MpBtn MpBtn--primary"
+            >
+              <i className="fas fa-store" /> {this.t('cart.go_shop') || 'Ir à loja'}
             </a>
           </div>
         ) : (
           <form
-            className="MarketplaceCheckout-form"
+            className="MpCheckout-form"
             onsubmit={(e: Event) => {
               e.preventDefault();
               this.submit();
             }}
           >
-            <div className="MarketplaceCheckout-main">
-              <section className="MarketplaceCheckout-section">
+            <main className="MpCheckout-main">
+              <section className="MpCheckout-section">
                 <header>
-                  <span className="num">1</span>
-                  <h3>{this.t('checkout.contact')}</h3>
+                  <span className="MpCheckout-num">1</span>
+                  <h2>{this.t('checkout.contact')}</h2>
                 </header>
                 {this.field('full_name', true)}
-                <div className="MarketplaceCheckout-row">
+                <div className="MpCheckout-row">
                   {this.field('email', true, 'email')}
                   {this.field('phone')}
                 </div>
               </section>
 
               {hasPhysical && (
-                <section className="MarketplaceCheckout-section">
+                <section className="MpCheckout-section">
                   <header>
-                    <span className="num">2</span>
-                    <h3>{this.t('checkout.shipping')}</h3>
+                    <span className="MpCheckout-num">2</span>
+                    <h2>{this.t('checkout.shipping')}</h2>
                   </header>
                   {this.field('address1', true)}
                   {this.field('address2')}
-                  <div className="MarketplaceCheckout-row">
+                  <div className="MpCheckout-row">
                     {this.field('city', true)}
                     {this.field('postcode', true)}
                   </div>
@@ -100,74 +114,72 @@ export default class CheckoutPage extends Page {
                 </section>
               )}
 
-              <section className="MarketplaceCheckout-section">
+              <section className="MpCheckout-section">
                 <header>
-                  <span className="num">{hasPhysical ? '3' : '2'}</span>
-                  <h3>{this.t('checkout.notes')}</h3>
+                  <span className="MpCheckout-num">{hasPhysical ? '3' : '2'}</span>
+                  <h2>{this.t('checkout.notes')}</h2>
                 </header>
                 <textarea
-                  className="FormControl"
+                  className="MpCheckout-textarea"
                   rows="3"
                   placeholder={this.t('checkout.notes_placeholder') as string}
                   value={this.notes}
                   oninput={(e: InputEvent) => (this.notes = (e.target as HTMLTextAreaElement).value)}
                 />
               </section>
-            </div>
+            </main>
 
-            <aside className="MarketplaceCheckout-summary">
-              <h3>{this.t('checkout.summary')}</h3>
-              <ul>
-                {state.items.map((it) => (
-                  <li key={it.id}>
-                    <span className="name">
-                      {it.product?.name} <small style={{ color: 'var(--mp-muted)' }}>× {it.quantity}</small>
-                    </span>
-                    <strong>{formatMoney((it.product?.price ?? 0) * it.quantity)}</strong>
-                  </li>
-                ))}
-              </ul>
-              <div className="MarketplaceCheckout-summary-totals">
-                <div>
-                  <span>{this.t('cart.subtotal')}</span>
-                  <strong>{formatMoney(state.totals.subtotal)}</strong>
-                </div>
-                <div>
-                  <span>{this.t('cart.shipping')}</span>
-                  <strong>
-                    {state.totals.shipping === 0
-                      ? <span style={{ color: 'var(--mp-success)' }}>{this.t('cart.free') || 'Grátis'}</span>
-                      : formatMoney(state.totals.shipping)}
-                  </strong>
-                </div>
-                <div className="MarketplaceCheckout-summary-total">
-                  <span>{this.t('cart.total')}</span>
-                  <strong>{formatMoney(state.totals.total)}</strong>
-                </div>
-              </div>
-              {subCycle && (
-                <div className="MarketplaceCheckout-subNotice">
-                  <i className="fas fa-sync-alt" />
-                  <div>
-                    <strong>{this.t('checkout.subscription_notice')}</strong>
-                    <small>
-                      {subCycle === 'yearly'
-                        ? this.t('checkout.subscription_yearly_hint')
-                        : this.t('checkout.subscription_monthly_hint')}
-                    </small>
+            <aside className="MpCheckout-side">
+              <div className="MpCheckout-summary">
+                <h3>{this.t('checkout.summary')}</h3>
+
+                <ul className="MpCheckout-summary-items">
+                  {state.items.map((it) => this.renderSummaryItem(it))}
+                </ul>
+
+                <div className="MpCheckout-summary-totals">
+                  <div className="MpCheckout-summary-row">
+                    <span>{this.t('cart.subtotal')}</span>
+                    <strong>{formatMoney(state.totals.subtotal)}</strong>
+                  </div>
+                  {state.totals.shipping > 0 && (
+                    <div className="MpCheckout-summary-row">
+                      <span>{this.t('cart.shipping')}</span>
+                      <strong>{formatMoney(state.totals.shipping)}</strong>
+                    </div>
+                  )}
+                  <div className="MpCheckout-summary-row MpCheckout-summary-row--total">
+                    <span>{this.t('cart.total')}</span>
+                    <strong>{formatMoney(state.totals.total)}</strong>
                   </div>
                 </div>
-              )}
-              <Button
-                type="submit"
-                className="Button Button--primary Button--block MarketplaceCheckout-summary-pay"
-                loading={this.submitting}
-              >
-                <i className="fas fa-lock" />{' '}
-                {subCycle ? this.t('checkout.subscribe') : this.t('checkout.pay')}
-              </Button>
-              <div className="MarketplaceCheckout-summary-secure">
-                <i className="fas fa-shield-alt" /> {this.t('checkout.secure')}
+
+                {subCycle && (
+                  <div className="MpCheckout-subNotice">
+                    <i className="fas fa-sync-alt" />
+                    <div>
+                      <strong>{this.t('checkout.subscription_notice')}</strong>
+                      <small>
+                        {subCycle === 'yearly'
+                          ? this.t('checkout.subscription_yearly_hint')
+                          : this.t('checkout.subscription_monthly_hint')}
+                      </small>
+                    </div>
+                  </div>
+                )}
+
+                <Button
+                  type="submit"
+                  className="MpBtn MpBtn--primary MpCheckout-payBtn"
+                  loading={this.submitting}
+                >
+                  <i className="fas fa-lock" />{' '}
+                  {subCycle ? this.t('checkout.subscribe') : this.t('checkout.pay')}
+                </Button>
+
+                <div className="MpCheckout-secure">
+                  <i className="fas fa-shield-alt" /> {this.t('checkout.secure')}
+                </div>
               </div>
             </aside>
           </form>
@@ -176,12 +188,55 @@ export default class CheckoutPage extends Page {
     );
   }
 
+  renderSummaryItem(it: any) {
+    const p = it.product;
+    const cycle = p?.billing_cycle ?? 'one_time';
+    const cycleLabel = cycle === 'monthly'
+      ? (this.t('checkout.cycle_monthly') || 'Mensal')
+      : cycle === 'yearly'
+        ? (this.t('checkout.cycle_yearly') || 'Anual')
+        : (this.t('checkout.cycle_one_time') || 'Único');
+    const cycleIcon = cycle === 'one_time' ? 'fas fa-shopping-bag' : 'fas fa-sync-alt';
+    const cycleCls  = cycle === 'one_time' ? '' : 'MpChip--sub';
+    const isService = p?.type === 'service';
+
+    return (
+      <li key={it.id} className="MpCheckout-summary-item">
+        <div className="MpCheckout-summary-item-img">
+          {p?.image
+            ? <img src={`/assets/marketplace/${p.image}`} alt="" />
+            : <i className={isService ? 'fas fa-concierge-bell' : 'fas fa-cube'} />}
+        </div>
+        <div className="MpCheckout-summary-item-body">
+          <div className="MpCheckout-summary-item-name">{p?.name}</div>
+          <div className="MpCheckout-summary-item-meta">
+            <span className={'MpChip ' + cycleCls}>
+              <i className={cycleIcon} /> {cycleLabel}
+            </span>
+            {isService && (
+              <span className="MpChip MpChip--ot">
+                <i className="fas fa-concierge-bell" /> {this.t('checkout.service_chip') || 'Serviço'}
+              </span>
+            )}
+            {it.quantity > 1 && <small>× {it.quantity}</small>}
+          </div>
+        </div>
+        <div className="MpCheckout-summary-item-price">
+          {formatMoney((p?.price ?? 0) * it.quantity)}
+        </div>
+      </li>
+    );
+  }
+
   field(name: keyof CheckoutPage['billing'], required = false, type = 'text') {
     return (
-      <div className="Form-group">
-        <label>{this.t('checkout.field.' + name)}</label>
+      <div className="MpCheckout-field">
+        <label>
+          {this.t('checkout.field.' + name)}
+          {required && <span className="MpCheckout-req">*</span>}
+        </label>
         <input
-          className="FormControl"
+          className="MpCheckout-input"
           type={type}
           required={required}
           value={this.billing[name]}

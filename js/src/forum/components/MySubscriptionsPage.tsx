@@ -1,30 +1,58 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 
+declare const m: any;
+
+type Sub = {
+  id: number;
+  product_id: number;
+  product_name: string;
+  product_image?: string | null;
+  product_type?: 'physical' | 'digital' | 'service';
+  package_name?: string | null;
+  billing_cycle?: 'one_time' | 'monthly' | 'yearly';
+  price: number;
+  status: string;
+  cancel_at_period_end: boolean;
+  current_period_end: string | null;
+  started_at: string | null;
+  ended_at: string | null;
+  license_key: string | null;
+  license_revoked_at: string | null;
+  can_regenerate: boolean;
+};
+
 export default class MySubscriptionsPage extends Page {
-  subs: any[] = [];
+  subs: Sub[] = [];
   loading = true;
+  search = '';
+  filter: 'all' | 'active' | 'cancelled' = 'all';
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MarketplaceSubscriptionsPage';
+    this.bodyClass = 'MarketplacePage MpSubs-body';
     if (!app.session.user) { m.route.set('/'); return; }
     this.load();
   }
 
   async load() {
-    const r = await api('GET', '/marketplace/my/subscriptions');
-    this.subs = r.data ?? [];
+    this.loading = true;
+    m.redraw();
+    try {
+      const r = await api('GET', '/marketplace/my/subscriptions');
+      this.subs = r.data ?? [];
+    } catch {
+      this.subs = [];
+    }
     this.loading = false;
     m.redraw();
   }
 
   t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.subscriptions.' + k, vars); }
 
-  async regenerateLicense(sub: any) {
+  async regenerateLicense(sub: Sub) {
     if (!window.confirm(this.t('regenerate_confirm') as string)) return;
     try {
       const r = await api('POST', `/marketplace/licenses/subscription/${sub.id}/regenerate`);
@@ -39,7 +67,7 @@ export default class MySubscriptionsPage extends Page {
     m.redraw();
   }
 
-  async cancel(sub: any, immediate = false) {
+  async cancel(sub: Sub, immediate = false) {
     const key = immediate ? 'confirm_cancel_immediate' : 'confirm_cancel';
     if (!window.confirm(this.t(key) as string)) return;
     try {
@@ -52,87 +80,235 @@ export default class MySubscriptionsPage extends Page {
     m.redraw();
   }
 
+  colorFor(name: string): string {
+    const palette = ['#3f88f6', '#8b5cf6', '#e7672e', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return palette[h % palette.length];
+  }
+
+  iconFor(s: Sub): string {
+    if (s.product_type === 'service') return 'fas fa-concierge-bell';
+    if (s.package_name)                return 'fab fa-php';
+    return 'fas fa-sync-alt';
+  }
+
+  formatDate(iso: string | null | undefined): string {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('pt-BR', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      timeZone: 'America/Sao_Paulo',
+    });
+  }
+
+  filtered(): Sub[] {
+    let list = this.subs;
+    if (this.filter === 'active') {
+      list = list.filter((s) => ['active', 'trialing', 'past_due'].includes(s.status));
+    } else if (this.filter === 'cancelled') {
+      list = list.filter((s) => !['active', 'trialing', 'past_due'].includes(s.status));
+    }
+    const q = this.search.trim().toLowerCase();
+    if (q) {
+      list = list.filter((s) =>
+        s.product_name.toLowerCase().includes(q)
+        || (s.package_name ?? '').toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }
+
   view() {
+    const list = this.filtered();
+    const activeCount = this.subs.filter((s) => ['active', 'trialing', 'past_due'].includes(s.status)).length;
+
     return (
-      <div className="container MarketplaceSubscriptions">
-        <header className="MarketplaceSubscriptions-header">
-          <h1>{this.t('title')}</h1>
-          <p>{this.t('subtitle')}</p>
+      <div className="MpSubs">
+        <header className="MpSubs-header">
+          <div className="MpSubs-headerTitle">
+            <h1>{this.t('title')}</h1>
+            <span className="MpSubs-count">
+              {activeCount} {this.t('active_count') || 'ativas'}
+            </span>
+          </div>
         </header>
 
-        {this.loading ? (
-          <LoadingIndicator />
-        ) : this.subs.length === 0 ? (
-          <div className="MarketplaceSubscriptions-empty">
-            <i className="fas fa-sync-alt" />
-            <p>{this.t('empty')}</p>
-            <a className="Button Button--primary" href={app.route('marketplace.shop')} config={m.route.link}>
-              {this.t('go_shop') || 'Ir à loja'}
+        <section className="MpSubs-section">
+          <div className="MpSubs-toolbar">
+            <div className="MpSubs-searchWrap">
+              <i className="fas fa-search" />
+              <input
+                type="text"
+                placeholder={this.t('search_placeholder') as string || 'Buscar assinaturas...'}
+                value={this.search}
+                oninput={(e: InputEvent) => { this.search = (e.target as HTMLInputElement).value; m.redraw(); }}
+              />
+            </div>
+            <div className="MpSubs-filters">
+              {[
+                { k: 'all',       label: this.t('filter_all') || 'Todas' },
+                { k: 'active',    label: this.t('filter_active') || 'Ativas' },
+                { k: 'cancelled', label: this.t('filter_cancelled') || 'Canceladas' },
+              ].map((f) => (
+                <button
+                  type="button"
+                  key={f.k}
+                  className={`MpSubs-filter ${this.filter === f.k ? 'is-active' : ''}`}
+                  onclick={() => { this.filter = f.k as any; m.redraw(); }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <a
+              href={app.route('marketplace.shop')}
+              config={m.route.link}
+              className="MpBtn MpBtn--primary MpSubs-shopBtn"
+            >
+              <i className="fas fa-store" /> {this.t('go_shop') || 'Ir à loja'}
             </a>
           </div>
-        ) : (
-          <ul className="MarketplaceSubscriptions-list">
-            {this.subs.map((s) => this.renderItem(s))}
-          </ul>
-        )}
+
+          {this.loading ? (
+            this.renderSkeleton()
+          ) : list.length === 0 ? (
+            this.renderEmpty()
+          ) : (
+            <div className="MpSubs-grid">
+              {list.map((s) => this.renderCard(s))}
+            </div>
+          )}
+        </section>
       </div>
     );
   }
 
-  renderItem(s: any) {
+  renderCard(s: Sub) {
+    const color = this.colorFor(s.product_name);
     const active = ['active', 'trialing', 'past_due'].includes(s.status);
-    const endDate = s.current_period_end ? new Date(s.current_period_end).toLocaleDateString() : null;
+    const revoked = !!s.license_revoked_at;
+    const endDate = this.formatDate(s.current_period_end);
+
     return (
-      <li className="MarketplaceSubscriptions-item" key={s.id}>
-        <div className="main">
-          <div className="info">
-            <div className="title">
-              <strong>{s.product_name}</strong>
-              {s.package_name && <code>{s.package_name}</code>}
-            </div>
-            <div className="meta">
-              <span>{formatMoney(s.price)} / {s.billing_cycle === 'yearly' ? this.t('per_year') : this.t('per_month')}</span>
+      <div className="MpSubs-card" key={s.id}>
+        <div className="MpSubs-cardHead">
+          <div
+            className="MpSubs-cardIcon"
+            style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
+          >
+            {s.product_image
+              ? <img src={`/assets/marketplace/${s.product_image}`} alt="" />
+              : <i className={this.iconFor(s)} />}
+          </div>
+          <div className="MpSubs-cardMain">
+            <h3 className="MpSubs-cardTitle">{s.product_name}</h3>
+            <div className="MpSubs-cardChips">
+              <span className={`MpChip MpSubs-statusChip MpSubs-statusChip--${this.statusClass(s.status)}`}>
+                <span className="dot" />
+                {this.t('status_' + s.status) || s.status}
+              </span>
+              {s.billing_cycle === 'monthly' && (
+                <span className="MpChip MpChip--sub">
+                  <i className="fas fa-sync-alt" /> {this.t('per_month_chip') || 'Mensal'}
+                </span>
+              )}
+              {s.billing_cycle === 'yearly' && (
+                <span className="MpChip MpChip--sub">
+                  <i className="fas fa-sync-alt" /> {this.t('per_year_chip') || 'Anual'}
+                </span>
+              )}
+              {s.package_name && (
+                <span className="MpChip MpChip--ot">
+                  <i className="fab fa-php" /> Composer
+                </span>
+              )}
+              {s.product_type === 'service' && (
+                <span className="MpChip MpChip--ot">
+                  <i className="fas fa-concierge-bell" /> {this.t('type_service') || 'Serviço'}
+                </span>
+              )}
             </div>
           </div>
-          <div className="status">
-            <span className={`MarketplaceBadge MarketplaceBadge--${this.statusClass(s.status)}`}>
-              {this.t('status_' + s.status) || s.status}
-            </span>
-            {s.cancel_at_period_end && (
-              <small>{this.t('ends_on', { date: endDate })}</small>
-            )}
-            {!s.cancel_at_period_end && active && endDate && (
-              <small>{this.t('renews_on', { date: endDate })}</small>
-            )}
+          <div className="MpSubs-cardPrice">
+            {formatMoney(s.price)}
+            <small>/{s.billing_cycle === 'yearly' ? this.t('per_year') : this.t('per_month')}</small>
           </div>
         </div>
-        {s.license_revoked_at && s.can_regenerate && (
-          <div className="actions actions--warn">
-            <div className="warn-text">
+
+        {revoked && s.can_regenerate && (
+          <div className="MpSubs-revokeBox">
+            <div className="MpSubs-revokeBox-text">
               <i className="fas fa-exclamation-triangle" />
               <span>{this.t('license_revoked_notice')}</span>
             </div>
             <button
               type="button"
-              className="Button Button--primary"
+              className="MpBtn MpBtn--primary MpBtn--small"
               onclick={() => this.regenerateLicense(s)}
             >
               <i className="fas fa-sync-alt" /> {this.t('regenerate')}
             </button>
           </div>
         )}
-        {active && !s.cancel_at_period_end && (
-          <div className="actions">
+
+        <div className="MpSubs-cardFoot">
+          <div className="MpSubs-cardFoot-info">
+            {s.cancel_at_period_end && endDate && (
+              <span><i className="fas fa-clock" /> {this.t('ends_on', { date: endDate })}</span>
+            )}
+            {!s.cancel_at_period_end && active && endDate && (
+              <span><i className="fas fa-sync-alt" /> {this.t('renews_on', { date: endDate })}</span>
+            )}
+            {!active && endDate && (
+              <span><i className="fas fa-ban" /> {this.t('ended_on', { date: endDate }) || endDate}</span>
+            )}
+          </div>
+          {active && !s.cancel_at_period_end && (
             <button
               type="button"
-              className="Button Button--text"
+              className="MpBtn MpBtn--ghost MpBtn--small"
               onclick={() => this.cancel(s, false)}
             >
-              {this.t('cancel_at_period_end')}
+              <i className="fas fa-times" /> {this.t('cancel_at_period_end')}
             </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  renderEmpty() {
+    return (
+      <div className="MpSubs-empty">
+        <i className="fas fa-sync-alt" />
+        <p>{this.t('empty')}</p>
+        <a
+          href={app.route('marketplace.shop')}
+          config={m.route.link}
+          className="MpBtn MpBtn--primary"
+        >
+          <i className="fas fa-store" /> {this.t('go_shop') || 'Ir à loja'}
+        </a>
+      </div>
+    );
+  }
+
+  renderSkeleton() {
+    return (
+      <div className="MpSubs-grid">
+        {[0, 1].map((i) => (
+          <div key={String(i)} className="MpSubs-cardSkel">
+            <div className="MpSubs-skelHead">
+              <div className="MpSubs-skelAvatar shimmer" />
+              <div className="MpSubs-skelBody">
+                <div className="MpSubs-skelLine MpSubs-skelLine--lg shimmer" />
+                <div className="MpSubs-skelLine MpSubs-skelLine--sm shimmer" />
+              </div>
+            </div>
+            <div className="MpSubs-skelLine MpSubs-skelLine--md shimmer" />
           </div>
-        )}
-      </li>
+        ))}
+      </div>
     );
   }
 

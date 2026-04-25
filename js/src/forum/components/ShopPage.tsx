@@ -4,6 +4,7 @@ import Button from 'flarum/common/components/Button';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { cartStore } from '../../common/utils/cartStore';
+import { productUrl } from '../../common/utils/productUrl';
 import DiscoverView from './DiscoverView';
 import type Mithril from 'mithril';
 
@@ -38,7 +39,7 @@ export default class ShopPage extends Page {
 
   oninit(vnode: Mithril.Vnode) {
     super.oninit(vnode);
-    this.bodyClass = 'MarketplacePage MarketplaceShopPage';
+    this.bodyClass = 'MarketplacePage MarketplaceShopPage MpShop-body';
     const slug = m.route.param('slug');
     if (slug) this.selectedCategoryBySlug(slug);
     this.loadCategories();
@@ -143,6 +144,7 @@ export default class ShopPage extends Page {
               ? [{ k: 'physical', label: t('physical'), icon: 'fa-box' }]
               : []),
             { k: 'digital', label: t('digital'), icon: 'fa-cloud-download-alt' },
+            { k: 'service', label: t('service'), icon: 'fa-concierge-bell' },
           ].map((t) => (
             <button
               key={t.k}
@@ -228,7 +230,7 @@ export default class ShopPage extends Page {
       <article className="MarketplaceProductCard" key={p.id}>
         <a
           className="MarketplaceProductCard-media"
-          href={app.route('marketplace.product', { id: p.id })}
+          href={productUrl(p)}
           config={m.route.link}
         >
           {p.image ? (
@@ -283,7 +285,7 @@ export default class ShopPage extends Page {
         <div className="MarketplaceProductCard-body">
           {p.category && <div className="MarketplaceProductCard-category">{p.category.name}</div>}
           <h3 className="MarketplaceProductCard-title">
-            <a href={app.route('marketplace.product', { id: p.id })} config={m.route.link}>
+            <a href={productUrl(p)} config={m.route.link}>
               {p.name}
             </a>
           </h3>

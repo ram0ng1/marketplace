@@ -6,6 +6,7 @@ import extractText from 'flarum/common/utils/extractText';
 import type Mithril from 'mithril';
 import { cartStore, CartState } from '../../common/utils/cartStore';
 import { formatMoney } from '../../common/utils/currency';
+import { productUrl } from '../../common/utils/productUrl';
 
 export default class CartDropdown extends Dropdown {
   unsub?: () => void;
@@ -139,7 +140,7 @@ export default class CartDropdown extends Dropdown {
                   <div className="info">
                     <a
                       className="name"
-                      href={it.product ? app.route('marketplace.product', { id: it.product.id }) : ''}
+                      href={it.product ? productUrl(it.product) : ''}
                       config={it.product ? m.route.link : null}
                     >
                       {it.product?.name ?? ''}
