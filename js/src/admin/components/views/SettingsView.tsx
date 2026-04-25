@@ -145,6 +145,7 @@ export default class SettingsView {
           {this.select('marketplace.stripe_mode', 'stripe_mode', ['test', 'live'])}
           {this.field('marketplace.stripe_publishable_key', 'stripe_publishable_key')}
           {this.field('marketplace.stripe_secret_key', 'stripe_secret_key', 'password')}
+          {this.field('marketplace.stripe_secret_key_alt', 'stripe_secret_key_alt', 'password')}
           {this.field('marketplace.stripe_webhook_secret', 'stripe_webhook_secret', 'password')}
           <p className="helpText">
             {app.translator.trans('ramon-marketplace.admin.settings.webhook_url')}:{' '}

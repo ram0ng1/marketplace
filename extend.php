@@ -218,6 +218,11 @@ return [
         ->default('marketplace.stripe_mode',               'test')
         ->default('marketplace.stripe_publishable_key',    '')
         ->default('marketplace.stripe_secret_key',         '')
+        // Key Stripe do modo "anterior" — usada como fallback quando uma
+        // operação (cancelar sub, refund, etc.) falha com `resource_missing`
+        // porque o recurso existe no outro modo (test↔live). Admin paste a
+        // key alternativa quando migra de test pra live (ou vice-versa).
+        ->default('marketplace.stripe_secret_key_alt',     '')
         ->default('marketplace.stripe_webhook_secret',     '')
         ->default('marketplace.stripe_fee_passthrough',    '0')
         ->default('marketplace.stripe_fee_percent',        '3.99')

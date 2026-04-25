@@ -45,19 +45,29 @@ class CancelMySubscriptionController implements RequestHandlerInterface
             $sub->save();
         } else {
             try {
-                if ($immediate) {
-                    $this->stripe->cancelSubscription($sub->stripe_subscription_id);
-                    $sub->status = 'cancelled';
-                    $sub->ended_at = Carbon::now();
-                } else {
-                    $stripeSub = $this->stripe->cancelSubscriptionAtPeriodEnd($sub->stripe_subscription_id);
-                    $sub->cancel_at_period_end = true;
-                    $sub->status = $stripeSub->status ?? $sub->status;
-                }
+                $this->doCancel($sub, $immediate);
                 $sub->save();
             } catch (\Throwable $e) {
-                $this->logger->warning('[marketplace] user cancel subscription failed: '.$e->getMessage());
-                return new JsonResponse(['error' => 'stripe_failed'], 500);
+                if ($this->isMissingResource($e)) {
+                    $altKey = $this->stripe->alternateSecretKey();
+                    if ($altKey === '') {
+                        $this->logger->warning('[marketplace] user sub not in current Stripe mode and no alt key configured', [
+                            'sub_id'              => $sub->id,
+                            'stripe_subscription' => $sub->stripe_subscription_id,
+                        ]);
+                        return new JsonResponse(['error' => 'stripe_mode_mismatch'], 409);
+                    }
+                    try {
+                        $this->doCancel($sub, $immediate, $altKey);
+                        $sub->save();
+                    } catch (\Throwable $e2) {
+                        $this->logger->warning('[marketplace] user cancel via alt key also failed: '.$e2->getMessage());
+                        return new JsonResponse(['error' => 'stripe_failed'], 500);
+                    }
+                } else {
+                    $this->logger->warning('[marketplace] user cancel subscription failed: '.$e->getMessage());
+                    return new JsonResponse(['error' => 'stripe_failed'], 500);
+                }
             }
         }
 
@@ -66,5 +76,31 @@ class CancelMySubscriptionController implements RequestHandlerInterface
             'status'               => $sub->status,
             'cancel_at_period_end' => (bool) $sub->cancel_at_period_end,
         ]]);
+    }
+
+    protected function doCancel(Subscription $sub, bool $immediate, ?string $key = null): void
+    {
+        if ($immediate) {
+            $this->stripe->cancelSubscription($sub->stripe_subscription_id, $key);
+            $sub->status = 'cancelled';
+            $sub->ended_at = Carbon::now();
+        } else {
+            $stripeSub = $this->stripe->cancelSubscriptionAtPeriodEnd($sub->stripe_subscription_id, $key);
+            $sub->cancel_at_period_end = true;
+            $sub->status = $stripeSub->status ?? $sub->status;
+        }
+    }
+
+    protected function isMissingResource(\Throwable $e): bool
+    {
+        if ($e instanceof \Stripe\Exception\InvalidRequestException
+            && $e->getStripeCode() === 'resource_missing') {
+            return true;
+        }
+        $msg = strtolower($e->getMessage());
+        return str_contains($msg, 'no such subscription')
+            || str_contains($msg, 'no such customer')
+            || str_contains($msg, 'similar object exists in test mode')
+            || str_contains($msg, 'similar object exists in live mode');
     }
 }

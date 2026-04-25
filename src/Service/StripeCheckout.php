@@ -202,10 +202,13 @@ class StripeCheckout
     /**
      * Cancela uma assinatura imediatamente no Stripe (não espera fim do período).
      * Usa o StripeClient porque cancel() não é estático em versões recentes do SDK.
+     *
+     * Aceita uma `$overrideSecretKey` opcional pra usar a key alternativa
+     * (modo anterior) quando o resource não existe no modo atual.
      */
-    public function cancelSubscription(string $stripeSubId): StripeSubscription
+    public function cancelSubscription(string $stripeSubId, ?string $overrideSecretKey = null): StripeSubscription
     {
-        $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
+        $secret = $overrideSecretKey ?: (string) $this->settings->get('marketplace.stripe_secret_key');
         $client = new \Stripe\StripeClient($secret);
         return $client->subscriptions->cancel($stripeSubId);
     }
@@ -213,11 +216,21 @@ class StripeCheckout
     /**
      * Programa cancelamento ao fim do período atual.
      */
-    public function cancelSubscriptionAtPeriodEnd(string $stripeSubId): StripeSubscription
+    public function cancelSubscriptionAtPeriodEnd(string $stripeSubId, ?string $overrideSecretKey = null): StripeSubscription
     {
-        $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
+        $secret = $overrideSecretKey ?: (string) $this->settings->get('marketplace.stripe_secret_key');
         $client = new \Stripe\StripeClient($secret);
         return $client->subscriptions->update($stripeSubId, ['cancel_at_period_end' => true]);
+    }
+
+    /**
+     * Retorna a key Stripe alternativa (do modo anterior) configurada pelo
+     * admin, ou string vazia se não tiver. Útil pra retentativas em
+     * cenário test↔live migration.
+     */
+    public function alternateSecretKey(): string
+    {
+        return (string) $this->settings->get('marketplace.stripe_secret_key_alt', '');
     }
 
     /**

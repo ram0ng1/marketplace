@@ -1063,6 +1063,7 @@ ramon-marketplace:
       stripe_mode: "Modo"
       stripe_publishable_key: "Chave publicável"
       stripe_secret_key: "Chave secreta"
+      stripe_secret_key_alt: "Chave secreta alternativa (modo anterior)"
       stripe_webhook_secret: "Segredo do webhook"
       webhook_url: "URL do webhook"
       stripe_resync: "Re-sincronizar Stripe"
