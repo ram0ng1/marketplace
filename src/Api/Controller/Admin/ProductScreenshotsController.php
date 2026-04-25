@@ -18,7 +18,7 @@ use Ramon\Marketplace\Product;
  */
 class ProductScreenshotsController extends AbstractAdminController
 {
-    public const MAX_SCREENSHOTS = 12;
+    public const MAX_SCREENSHOTS = 20;
 
     public function __construct(protected Paths $paths) {}
 

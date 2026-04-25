@@ -398,7 +398,7 @@ export default class ProductFormModal extends Modal<Attrs> {
               </button>
             </div>
           ))}
-          {list.length < 12 && (
+          {list.length < 20 && (
             <label className="MarketplaceScreenshots-add">
               <input
                 type="file"
@@ -423,7 +423,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     const productId = this.attrs.product?.id;
     if (!productId) return;
     const existing: string[] = Array.isArray(this.form.screenshots) ? this.form.screenshots : [];
-    const maxSlots = 12 - existing.length;
+    const maxSlots = 20 - existing.length;
     const toUpload = Array.from(files).slice(0, maxSlots);
 
     for (const file of toUpload) {

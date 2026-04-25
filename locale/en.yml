@@ -912,7 +912,7 @@ ramon-marketplace:
 
       # Screenshots (multiple images)
       screenshots_title: "Screenshots"
-      screenshots_hint: "Add up to 12 extra images — they form the gallery on the product page."
+      screenshots_hint: "Add up to 20 extra images — they form the gallery on the product page."
       screenshots_after_save: "Save the product first to attach screenshots."
       add_screenshot: "Add"
       remove_screenshot: "Remove this image"

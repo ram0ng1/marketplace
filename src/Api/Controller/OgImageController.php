@@ -13,9 +13,12 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Product;
 
 /**
- * GET /api/marketplace/products/{vendor}/{name}/og.png
+ * GET /api/marketplace/products/{vendor}/{name}/og
  *
  * Gera imagem OpenGraph (1200×630) única pro marketplace.
+ * Sem extensão `.png` na URL — alguns nginx interceptam URLs terminadas
+ * em extensões de imagem como estático antes de chegar no PHP. Crawlers
+ * OG seguem o Content-Type da resposta.
  * Estilo: fundo claro, título tingido, ícone 3D em quadrado colorido,
  * stats em mono, rodapé dark com package name + versão.
  *
