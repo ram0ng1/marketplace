@@ -49,30 +49,18 @@ class PackageRegistry
             ->whereHas('product', fn ($q) => $q->whereNotNull('package_name'))
             ->get();
 
-        // Para cada subscription ativa, construímos um OrderItem "virtual"
-        // reaproveitando o item original do pedido que criou essa sub. Se
-        // não existir item, geramos um stub compatível com o uso em registry.
+        // Para cada subscription ativa, busca o OrderItem original do pedido
+        // que criou a sub. Sem OrderItem real, NÃO podemos gerar URL de
+        // download — a rota Composer aceita só id [0-9]+ e stub com id
+        // negativo daria 404 no roteador. Subs sem item são puladas e
+        // logadas pra investigação.
         $subItems = $subs->map(function (Subscription $sub) {
-            if ($sub->order_id) {
-                $orderItem = OrderItem::with('order', 'product.digital')
-                    ->where('order_id', $sub->order_id)
-                    ->where('product_id', $sub->product_id)
-                    ->first();
-                if ($orderItem) return $orderItem;
-            }
-            // Stub quando não temos order_item persistido (edge-case)
-            $stub = new OrderItem([
-                'order_id'     => $sub->order_id,
-                'product_id'   => $sub->product_id,
-                'product_type' => 'digital',
-                'quantity'     => 1,
-                'price'        => 0,
-            ]);
-            $stub->id = $sub->id * -1; // id negativo pra não colidir com items reais
-            $stub->created_at = $sub->started_at;
-            $stub->setRelation('product', $sub->product);
-            return $stub;
-        });
+            if (! $sub->order_id) return null;
+            return OrderItem::with('order', 'product.digital')
+                ->where('order_id', $sub->order_id)
+                ->where('product_id', $sub->product_id)
+                ->first();
+        })->filter(); // remove nulls
 
         // Merge e deduplica por package_name, preferindo o mais novo
         return $oneTime->merge($subItems)

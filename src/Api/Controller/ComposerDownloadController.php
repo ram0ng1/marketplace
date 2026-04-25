@@ -9,6 +9,7 @@ use Laminas\Diactoros\Stream;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\DigitalVersion;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Subscription;
@@ -22,7 +23,10 @@ use Ramon\Marketplace\Subscription;
  */
 class ComposerDownloadController implements RequestHandlerInterface
 {
-    public function __construct(protected Paths $paths) {}
+    public function __construct(
+        protected Paths $paths,
+        protected LoggerInterface $logger,
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
@@ -35,15 +39,36 @@ class ComposerDownloadController implements RequestHandlerInterface
 
         $id = (int) ($request->getQueryParams()['orderItem'] ?? 0);
         $item = OrderItem::with('order', 'product.digital')->find($id);
-        if (! $item) return new TextResponse('Not found', 404);
+        if (! $item) {
+            $this->logger->warning('[marketplace] composer download: orderItem not found', [
+                'order_item_id' => $id,
+                'token_user_id' => $token->user_id,
+            ]);
+            return new TextResponse('OrderItem #'.$id.' not found', 404);
+        }
 
         if ($item->order?->user_id !== $token->user_id) {
+            $this->logger->warning('[marketplace] composer download: ownership mismatch', [
+                'order_item_id'    => $id,
+                'order_user_id'    => $item->order?->user_id,
+                'token_user_id'    => $token->user_id,
+            ]);
             return new TextResponse('Forbidden', 403);
         }
         if ($item->order->payment_status !== 'paid') {
+            $this->logger->info('[marketplace] composer download: order not paid', [
+                'order_item_id'  => $id,
+                'payment_status' => $item->order->payment_status,
+            ]);
             return new TextResponse('Payment required', 402);
         }
         if ($item->product_type !== 'digital' || ! $item->product?->digital || ! $item->product->package_name) {
+            $this->logger->info('[marketplace] composer download: not a composer package', [
+                'order_item_id' => $id,
+                'product_type'  => $item->product_type,
+                'has_digital'   => $item->product?->digital ? true : false,
+                'package_name'  => $item->product?->package_name,
+            ]);
             return new TextResponse('Not a package', 422);
         }
 
@@ -56,6 +81,11 @@ class ComposerDownloadController implements RequestHandlerInterface
                 ->whereIn('status', [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES])
                 ->exists();
             if (! $active) {
+                $this->logger->info('[marketplace] composer download: subscription inactive', [
+                    'order_item_id' => $id,
+                    'product_id'    => $item->product_id,
+                    'user_id'       => $token->user_id,
+                ]);
                 return new TextResponse('Subscription inactive', 402);
             }
         }
@@ -75,11 +105,19 @@ class ComposerDownloadController implements RequestHandlerInterface
         }
         // Fallback: versão corrente do DigitalProduct
         if (! $filePath || ! is_file($filePath)) {
-            $filePath = $storageDir . '/' . basename($item->product->digital->file_path);
+            $current = (string) ($item->product->digital->file_path ?? '');
+            $filePath = $current !== '' ? $storageDir . '/' . basename($current) : null;
         }
 
-        if (! is_file($filePath)) {
-            return new TextResponse('File missing', 500);
+        if (! $filePath || ! is_file($filePath)) {
+            $this->logger->warning('[marketplace] composer download: file missing on disk', [
+                'order_item_id'     => $id,
+                'requested_version' => $requestedVersion,
+                'expected_path'     => $filePath,
+                'product_id'        => $item->product_id,
+                'storage_dir'       => $storageDir,
+            ]);
+            return new TextResponse('File missing on server', 500);
         }
 
         // ── Per-customer license injection + obfuscação ─────────────
