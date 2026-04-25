@@ -35,6 +35,9 @@ class CreateProductController extends AbstractAdminController
             'name'          => $name,
             'slug'          => $slug,
             'price'         => (float) ($body['price'] ?? 0),
+            'price_yearly'  => isset($body['price_yearly']) && $body['price_yearly'] !== '' && $body['price_yearly'] !== null
+                ? (float) $body['price_yearly']
+                : null,
             'shipping_cost' => (float) ($body['shipping_cost'] ?? 0),
             'stock'         => (int) ($body['stock'] ?? 0),
             'type'          => in_array($body['type'] ?? 'physical', ['physical', 'digital', 'service'], true) ? $body['type'] : 'physical',
@@ -46,6 +49,7 @@ class CreateProductController extends AbstractAdminController
             'package_name'    => !empty($body['package_name']) ? trim((string) $body['package_name']) : null,
             'billing_cycle'   => in_array($body['billing_cycle'] ?? 'one_time', ['one_time', 'monthly', 'yearly'], true) ? $body['billing_cycle'] : 'one_time',
             'stripe_price_id' => !empty($body['stripe_price_id']) ? trim((string) $body['stripe_price_id']) : null,
+            'stripe_price_id_yearly' => !empty($body['stripe_price_id_yearly']) ? trim((string) $body['stripe_price_id_yearly']) : null,
         ]);
 
         // Se for assinatura e o admin não colou um Price manualmente,

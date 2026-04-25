@@ -271,7 +271,7 @@ export default class ShopPage extends Page {
                 {t('out_of_stock')}
               </span>
             )}
-            {p.already_owned && (
+            {p.already_owned && p.type !== 'physical' && (
               <span
                 className="MarketplaceProductCard-badge MarketplaceProductCard-badge--owned"
                 title={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
@@ -281,7 +281,7 @@ export default class ShopPage extends Page {
               </span>
             )}
           </div>
-          {!outOfStock && (
+          {!outOfStock && !(p.already_owned && p.type !== 'physical') && (
             <div className="MarketplaceProductCard-quickAdd">
               <Button
                 className="Button Button--primary"
@@ -290,8 +290,21 @@ export default class ShopPage extends Page {
                 onclick={async (e: Event) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  await cartStore.add(p.id, 1);
-                  app.alerts.show({ type: 'success' }, t('added_to_cart'));
+                  try {
+                    await cartStore.add(p.id, 1);
+                    app.alerts.show({ type: 'success' }, t('added_to_cart'));
+                  } catch (err: any) {
+                    const code = err?.response?.error ?? '';
+                    if (code === 'already_owned' || code.startsWith?.('bundle_already_owns')) {
+                      app.alerts.show({ type: 'warning' },
+                        app.translator.trans('ramon-marketplace.forum.product.already_owned_alert')
+                          || 'Você já possui este produto.');
+                      // Recarrega o listing pra atualizar already_owned no card.
+                      this.fetch();
+                    } else {
+                      app.alerts.show({ type: 'error' }, t('add_error'));
+                    }
+                  }
                 }}
               />
             </div>
@@ -323,16 +336,32 @@ export default class ShopPage extends Page {
             )}
             <Button
               className="Button Button--primary MarketplaceProductCard-addBtn"
-              icon="fas fa-cart-plus"
-              disabled={outOfStock}
+              icon={p.already_owned && p.type !== 'physical' ? 'fas fa-check-circle' : 'fas fa-cart-plus'}
+              disabled={outOfStock || (p.already_owned && p.type !== 'physical')}
               onclick={async (e: Event) => {
                 e.preventDefault();
                 e.stopPropagation();
-                await cartStore.add(p.id, 1);
-                app.alerts.show({ type: 'success' }, t('added_to_cart'));
+                try {
+                  await cartStore.add(p.id, 1);
+                  app.alerts.show({ type: 'success' }, t('added_to_cart'));
+                } catch (err: any) {
+                  const code = err?.response?.error ?? '';
+                  if (code === 'already_owned' || code.startsWith?.('bundle_already_owns')) {
+                    app.alerts.show({ type: 'warning' },
+                      app.translator.trans('ramon-marketplace.forum.product.already_owned_alert')
+                        || 'Você já possui este produto.');
+                    this.fetchProducts(true);
+                  } else {
+                    app.alerts.show({ type: 'error' }, t('add_error'));
+                  }
+                }
               }}
             >
-              {outOfStock ? t('out_of_stock') : t('add')}
+              {outOfStock
+                ? t('out_of_stock')
+                : (p.already_owned && p.type !== 'physical'
+                    ? (app.translator.trans('ramon-marketplace.forum.product.already_owned') || 'Já possui')
+                    : t('add'))}
             </Button>
           </div>
         </div>

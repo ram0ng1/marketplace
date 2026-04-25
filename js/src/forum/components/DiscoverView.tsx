@@ -21,6 +21,7 @@ type Product = {
   reviews_count?: number;
   is_open_source?: boolean;
   billing_cycle?: 'one_time' | 'monthly' | 'yearly';
+  already_owned?: boolean;
 };
 
 type Category = {
@@ -332,7 +333,10 @@ export default class DiscoverView {
     const color = this.colorFor(p.name);
     const isRecurring = p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly';
     const isFree = !!p.is_open_source;
-    const owned = false; // TODO: verificar via API "ownedProducts" — futuro
+    // Backend (ListProductsController) já devolve already_owned por produto
+    // — uma flag booleana que cobre tanto subscriptions ativas quanto OrderItems
+    // pagos do usuário logado. Físicos sempre re-compráveis (não considerados).
+    const owned = !!p.already_owned && p.type !== 'physical';
     const priceLabel = isFree
       ? (this.t('free') || 'Grátis')
       : formatMoney(p.price);
@@ -358,15 +362,18 @@ export default class DiscoverView {
             <h3 className="MpShop-cardTitle">{p.name}</h3>
             {this.renderCardChips(p)}
           </div>
-          {owned ? (
-            <div className="MpShop-ownedTag">
-              <i className="fas fa-check-circle" /> {this.t('owned') || 'Comprado'}
-            </div>
-          ) : (
-            <div className="MpShop-priceBtn">
-              {priceLabel}
-              {isRecurring && <small>/{p.billing_cycle === 'yearly' ? (this.t('per_year_short') || 'ano') : (this.t('per_month_short') || 'mês')}</small>}
-            </div>
+          <div className="MpShop-priceBtn">
+            {priceLabel}
+            {isRecurring && <small>/{p.billing_cycle === 'yearly' ? (this.t('per_year_short') || 'ano') : (this.t('per_month_short') || 'mês')}</small>}
+          </div>
+          {owned && (
+            <span
+              className="MpShop-ownedBadge"
+              title={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
+              aria-label={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
+            >
+              <i className="fas fa-check-circle" />
+            </span>
           )}
         </div>
 

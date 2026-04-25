@@ -70,8 +70,13 @@ class ListProductsController implements RequestHandlerInterface
                 ->pluck('product_id')
                 ->all();
 
+            // Restringe one-time a digital/service — produtos físicos são
+            // re-compráveis (estoque, unidades adicionais), não fazem sentido
+            // como "já possui". Sem esse filtro o badge aparecia em produto
+            // físico que o usuário comprou uma vez, mas pode comprar de novo.
             $itemIds = OrderItem::query()
                 ->whereIn('product_id', $pageIds)
+                ->whereIn('product_type', ['digital', 'service'])
                 ->whereNull('license_revoked_at')
                 ->whereHas('order', fn ($q) => $q
                     ->where('user_id', $actor->id)
@@ -80,6 +85,14 @@ class ListProductsController implements RequestHandlerInterface
                 ->all();
 
             $ownedProductIds = array_flip(array_merge($subIds, $itemIds));
+            // Defesa extra: nunca marcar produto físico como owned (mesmo que
+            // por algum motivo um OrderItem físico tenha vazado pra cima).
+            // Listing pode trazer produto físico cuja compra original era
+            // physical mesmo, mas o ID é compartilhado — protege o front.
+            $physicalIds = $products->where('type', 'physical')->pluck('id')->all();
+            foreach ($physicalIds as $pid) {
+                unset($ownedProductIds[$pid]);
+            }
         }
 
         $items = $products->map(fn(Product $p) => [
@@ -104,6 +117,7 @@ class ListProductsController implements RequestHandlerInterface
             'reviews_count'  => $p->reviews()->count(),
             'is_open_source' => (bool) $p->is_open_source,
             'billing_cycle'  => $p->billing_cycle ?? 'one_time',
+            'price_yearly'   => $p->hasDualBilling() ? (float) $p->price_yearly : null,
             'already_owned'  => isset($ownedProductIds[$p->id]),
         ]);
 

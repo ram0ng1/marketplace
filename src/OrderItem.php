@@ -28,7 +28,7 @@ class OrderItem extends AbstractModel
     protected $fillable = [
         'order_id', 'product_id', 'product_name', 'product_type',
         'bundle_id', 'bundle_name',
-        'quantity', 'price', 'download_count', 'download_limit',
+        'quantity', 'price', 'selected_cycle', 'download_count', 'download_limit',
         'license_key', 'license_revoked_at', 'license_domain',
     ];
 

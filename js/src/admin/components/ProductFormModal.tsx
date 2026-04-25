@@ -29,6 +29,8 @@ export default class ProductFormModal extends Modal<Attrs> {
     package_name: '',
     billing_cycle: 'one_time',
     stripe_price_id: '',
+    price_yearly: null as number | null,
+    stripe_price_id_yearly: '',
     screenshots: [] as string[],
   };
   saving = false;
@@ -660,6 +662,105 @@ export default class ProductFormModal extends Modal<Attrs> {
                   oninput={(e: InputEvent) => (this.form.stripe_price_id = (e.target as HTMLInputElement).value)}
                 />
                 <small className="helpText">{this.t('stripe_price_id_hint')}</small>
+              </div>
+            </details>
+          </div>
+        )}
+
+        {/* ── Ciclo dual (cliente escolhe mensal × anual) ─────────────── */}
+        {this.form.billing_cycle && this.form.billing_cycle !== 'one_time' && (
+          <div className="Form-group" style={{ marginTop: 14 }}>
+            <label className="MarketplaceToggle">
+              <input
+                type="checkbox"
+                checked={this.form.price_yearly !== null && this.form.price_yearly !== undefined && this.form.price_yearly !== ''}
+                onchange={(e: Event) => {
+                  const checked = (e.target as HTMLInputElement).checked;
+                  // Liga: pre-popula um placeholder mínimo > 0 pra o admin editar.
+                  // Desliga: zera ambos campos extras.
+                  if (checked) {
+                    this.form.price_yearly = this.form.price_yearly || Number(this.form.price || 0) * 10;
+                  } else {
+                    this.form.price_yearly = null;
+                    this.form.stripe_price_id_yearly = '';
+                  }
+                }}
+              />
+              <span className="MarketplaceToggle-track" />
+              <span className="MarketplaceToggle-label">
+                {this.t('dual_billing') || 'Permitir cliente escolher mensal × anual'}
+                <small>{this.t('dual_billing_hint') || 'Define dois preços. No checkout, o cliente escolhe entre mensal e anual.'}</small>
+              </span>
+            </label>
+          </div>
+        )}
+
+        {this.form.billing_cycle && this.form.billing_cycle !== 'one_time'
+          && this.form.price_yearly !== null && this.form.price_yearly !== undefined && this.form.price_yearly !== '' && (
+          <div className="MarketplaceAdmin-row2">
+            <div className="Form-group">
+              <label>{this.t('price_monthly') || 'Preço mensal'}</label>
+              <input
+                className="FormControl"
+                type="number"
+                step="0.01"
+                min="0"
+                value={this.form.price}
+                oninput={(e: InputEvent) => (this.form.price = Number((e.target as HTMLInputElement).value))}
+              />
+              <small className="helpText">{this.t('price_monthly_hint') || 'Valor cobrado todo mês.'}</small>
+            </div>
+            <div className="Form-group">
+              <label>{this.t('price_yearly') || 'Preço anual'}</label>
+              <input
+                className="FormControl"
+                type="number"
+                step="0.01"
+                min="0"
+                value={this.form.price_yearly}
+                oninput={(e: InputEvent) => (this.form.price_yearly = Number((e.target as HTMLInputElement).value))}
+              />
+              <small className="helpText">{this.t('price_yearly_hint') || 'Valor cobrado uma vez por ano.'}</small>
+            </div>
+          </div>
+        )}
+
+        {/* Stripe Price ID anual: auto-criado ao salvar quando dual estiver
+            ligado. Mostramos o ID atual (read-only) ou a "promessa" de
+            criação automática. Avançado mantém o input pra casos raros de
+            colar um Price ID já existente no Stripe. */}
+        {this.form.billing_cycle && this.form.billing_cycle !== 'one_time'
+          && this.form.price_yearly !== null && this.form.price_yearly !== undefined && this.form.price_yearly !== '' && (
+          <div className="MarketplaceAdmin-stripeSync">
+            {this.form.stripe_price_id_yearly ? (
+              <div className="MarketplaceAdmin-stripeSync-current">
+                <i className="fab fa-stripe-s" />
+                <div>
+                  <strong>{this.t('stripe_price_yearly_linked') || 'Price anual criado no Stripe'}</strong>
+                  <code>{this.form.stripe_price_id_yearly}</code>
+                </div>
+                <small className="helpText">{this.t('stripe_price_yearly_auto_hint') || 'Atualiza automático se o preço anual mudar. Assinantes atuais mantêm o valor antigo.'}</small>
+              </div>
+            ) : (
+              <div className="MarketplaceAdmin-stripeSync-pending">
+                <i className="fas fa-magic" />
+                <div>
+                  <strong>{this.t('stripe_price_yearly_will_create') || 'Price anual será criado ao salvar'}</strong>
+                  <small className="helpText">{this.t('stripe_price_yearly_will_create_hint') || 'Stripe Price recorrente com interval=year e o valor que você definiu acima — sem precisar abrir o dashboard.'}</small>
+                </div>
+              </div>
+            )}
+            <details className="MarketplaceAdmin-stripeSync-advanced">
+              <summary>{this.t('stripe_price_advanced')}</summary>
+              <div className="Form-group" style={{ marginTop: 8 }}>
+                <label>{this.t('stripe_price_id_yearly') || 'Stripe Price ID — anual'}</label>
+                <input
+                  className="FormControl"
+                  placeholder="price_XXXXXXXXXXXXXX"
+                  value={this.form.stripe_price_id_yearly || ''}
+                  oninput={(e: InputEvent) => (this.form.stripe_price_id_yearly = (e.target as HTMLInputElement).value)}
+                />
+                <small className="helpText">{this.t('stripe_price_id_yearly_hint_manual') || 'Opcional — cole aqui um Price ID anual já existente no Stripe se quiser reaproveitar.'}</small>
               </div>
             </details>
           </div>

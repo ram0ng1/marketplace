@@ -120,7 +120,10 @@ class StripeCheckout
 
         $lineItems = [];
         foreach ($order->items as $it) {
-            $priceId = $it->product?->stripe_price_id;
+            // Usa o stripe_price_id do CICLO escolhido pelo cliente. Quando
+            // o produto não tem ciclo dual, stripePriceIdFor() devolve o
+            // price_id padrão (mensal/anual conforme billing_cycle do produto).
+            $priceId = $it->product?->stripePriceIdFor($it->selected_cycle);
             if (! $priceId) {
                 throw new \RuntimeException("Produto '{$it->product_name}' sem stripe_price_id configurado");
             }
@@ -178,6 +181,19 @@ class StripeCheckout
         return $client->subscriptions->update($stripeSubId, ['cancel_at_period_end' => true]);
     }
 
+    /**
+     * Reverte um cancelamento agendado — só funciona enquanto a sub
+     * ainda está vigente (status active/trialing/past_due e dentro do
+     * current_period_end). Stripe troca cancel_at_period_end pra false
+     * e a sub continua renovando normalmente.
+     */
+    public function reactivateSubscription(string $stripeSubId): StripeSubscription
+    {
+        $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
+        $client = new \Stripe\StripeClient($secret);
+        return $client->subscriptions->update($stripeSubId, ['cancel_at_period_end' => false]);
+    }
+
     public function retrieveSubscription(string $stripeSubId): StripeSubscription
     {
         $this->configure();
@@ -206,12 +222,58 @@ class StripeCheckout
 
         $this->configure();
 
-        $changed = false;
-        $currency = strtolower($this->currency->code());
-        $amount   = $this->currency->toStripeAmount((float) $product->price);
-        $interval = $product->billing_cycle === 'yearly' ? 'year' : 'month';
+        $changed = $this->ensureStripeProduct($product);
 
-        // 1) Stripe Product — upsert
+        // ── Price principal ────────────────────────────────────────────
+        // Quando dual: `price` é SEMPRE o mensal (price_yearly cobre o anual).
+        // Quando não-dual: `price` casa com o `billing_cycle` do produto.
+        $primaryInterval = $product->hasDualBilling()
+            ? 'month'
+            : ($product->billing_cycle === 'yearly' ? 'year' : 'month');
+        if ($this->ensurePriceFor(
+            $product,
+            $product->stripe_price_id,
+            (float) $product->price,
+            $primaryInterval,
+            function (?string $newId) use ($product) { $product->stripe_price_id = $newId; }
+        )) {
+            $changed = true;
+        }
+
+        // ── Price secundário (anual, dual-billing apenas) ──────────────
+        // Auto-criação do "Stripe Price ID — anual" pedido pelo admin —
+        // sem precisar mais colar Price ID manualmente: marca o checkbox
+        // "Permitir cliente escolher mensal × anual" + define price_yearly,
+        // o Stripe Price recorrente anual é criado aqui.
+        if ($product->hasDualBilling()) {
+            if ($this->ensurePriceFor(
+                $product,
+                $product->stripe_price_id_yearly,
+                (float) $product->price_yearly,
+                'year',
+                function (?string $newId) use ($product) { $product->stripe_price_id_yearly = $newId; }
+            )) {
+                $changed = true;
+            }
+        } elseif ($product->stripe_price_id_yearly) {
+            // Admin desligou dual-billing — desativa o Price anual antigo
+            // pra ele não aparecer no Stripe Dashboard como ativo solto.
+            try { StripePrice::update($product->stripe_price_id_yearly, ['active' => false]); }
+            catch (\Throwable) { /* ignora */ }
+            $product->stripe_price_id_yearly = null;
+            $changed = true;
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Garante que o Stripe Product associado existe. Cria se não tem,
+     * atualiza name/description se já tem; recria se foi apagado lá.
+     * Retorna true se alterou algo no modelo local.
+     */
+    protected function ensureStripeProduct(Product $product): bool
+    {
         if (! $product->stripe_product_id) {
             $stripeProduct = StripeProduct::create([
                 'name'        => $product->name,
@@ -219,57 +281,73 @@ class StripeCheckout
                 'metadata'    => ['marketplace_product_id' => (string) $product->id],
             ]);
             $product->stripe_product_id = $stripeProduct->id;
-            $changed = true;
-        } else {
-            try {
-                StripeProduct::update($product->stripe_product_id, [
-                    'name'        => $product->name,
-                    'description' => $product->description ?: null,
-                ]);
-            } catch (\Throwable) {
-                // Produto do Stripe foi apagado manualmente — recria
-                $stripeProduct = StripeProduct::create([
-                    'name'     => $product->name,
-                    'metadata' => ['marketplace_product_id' => (string) $product->id],
-                ]);
-                $product->stripe_product_id = $stripeProduct->id;
-                $changed = true;
-            }
+            return true;
         }
+        try {
+            StripeProduct::update($product->stripe_product_id, [
+                'name'        => $product->name,
+                'description' => $product->description ?: null,
+            ]);
+            return false;
+        } catch (\Throwable) {
+            $stripeProduct = StripeProduct::create([
+                'name'     => $product->name,
+                'metadata' => ['marketplace_product_id' => (string) $product->id],
+            ]);
+            $product->stripe_product_id = $stripeProduct->id;
+            return true;
+        }
+    }
 
-        // 2) Stripe Price — checa se o atual ainda casa; se não, cria novo
-        $needsNewPrice = empty($product->stripe_price_id);
-        if (! $needsNewPrice) {
+    /**
+     * Garante que existe um Stripe Price com (amount, currency, interval) pro
+     * produto. Se o $currentPriceId já casa, não faz nada. Se não casa ou
+     * está vazio, desativa o antigo e cria um novo, chamando $assign com o
+     * novo ID. Retorna true se mudou algo.
+     */
+    protected function ensurePriceFor(
+        Product $product,
+        ?string $currentPriceId,
+        float $amountFloat,
+        string $interval,
+        callable $assign,
+    ): bool {
+        if ($amountFloat <= 0) return false;
+        $currency = strtolower($this->currency->code());
+        $amount   = $this->currency->toStripeAmount($amountFloat);
+
+        $needsNew = empty($currentPriceId);
+        if (! $needsNew) {
             try {
-                $existing = StripePrice::retrieve($product->stripe_price_id);
+                $existing = StripePrice::retrieve($currentPriceId);
                 $sameAmount   = (int) $existing->unit_amount === (int) $amount;
                 $sameCurrency = strtolower((string) $existing->currency) === $currency;
                 $sameInterval = ($existing->recurring->interval ?? null) === $interval;
-                if (! ($sameAmount && $sameCurrency && $sameInterval)) {
-                    $needsNewPrice = true;
+                $isActive     = ! empty($existing->active);
+                if (! ($sameAmount && $sameCurrency && $sameInterval && $isActive)) {
+                    $needsNew = true;
                 }
             } catch (\Throwable) {
-                $needsNewPrice = true;
+                $needsNew = true;
             }
         }
 
-        if ($needsNewPrice) {
-            // Desativa o Price antigo (não apaga — Stripe não deixa)
-            if ($product->stripe_price_id) {
-                try { StripePrice::update($product->stripe_price_id, ['active' => false]); }
-                catch (\Throwable) { /* ignora */ }
-            }
-            $newPrice = StripePrice::create([
-                'product'     => $product->stripe_product_id,
-                'unit_amount' => $amount,
-                'currency'    => $currency,
-                'recurring'   => ['interval' => $interval],
-            ]);
-            $product->stripe_price_id = $newPrice->id;
-            $changed = true;
-        }
+        if (! $needsNew) return false;
 
-        return $changed;
+        // Desativa o Price antigo (Stripe não permite delete; assinantes
+        // existentes continuam ligados ao price_id antigo até upgrade).
+        if ($currentPriceId) {
+            try { StripePrice::update($currentPriceId, ['active' => false]); }
+            catch (\Throwable) { /* ignora */ }
+        }
+        $newPrice = StripePrice::create([
+            'product'     => $product->stripe_product_id,
+            'unit_amount' => $amount,
+            'currency'    => $currency,
+            'recurring'   => ['interval' => $interval],
+        ]);
+        $assign($newPrice->id);
+        return true;
     }
 
     public function constructEvent(string $payload, string $signatureHeader): \Stripe\Event

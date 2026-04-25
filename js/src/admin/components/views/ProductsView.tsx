@@ -56,6 +56,40 @@ export default class ProductsView {
     }
   }
 
+  /**
+   * Coluna "Preço": empilha mensal e anual quando o produto tem ciclo dual
+   * (price_yearly preenchido). Caso contrário mostra um valor único com
+   * sufixo do ciclo (/mês /ano /Grátis).
+   */
+  renderPriceCell(p: any) {
+    const isFree = !!p.is_open_source;
+    if (isFree) return <span className="MarketplaceAdmin-priceCell">{app.translator.trans('ramon-marketplace.forum.shop.free') || 'Grátis'}</span>;
+
+    // Dual: mensal + anual em duas linhas, label discreto
+    if (p.price_yearly !== null && p.price_yearly !== undefined && Number(p.price_yearly) > 0
+        && (p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly')) {
+      return (
+        <div className="MarketplaceAdmin-priceCell MarketplaceAdmin-priceCell--dual">
+          <div><strong>{formatMoney(p.price)}</strong> <small>/mês</small></div>
+          <div><strong>{formatMoney(p.price_yearly)}</strong> <small>/ano</small></div>
+        </div>
+      );
+    }
+
+    // Recorrente sem dual: valor + sufixo do ciclo
+    if (p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly') {
+      return (
+        <span className="MarketplaceAdmin-priceCell">
+          <strong>{formatMoney(p.price)}</strong>{' '}
+          <small>/{p.billing_cycle === 'yearly' ? 'ano' : 'mês'}</small>
+        </span>
+      );
+    }
+
+    // One-time / físico
+    return <span className="MarketplaceAdmin-priceCell">{formatMoney(p.price)}</span>;
+  }
+
   view() {
     if (this.viewingFilesOf !== null) {
       return (
@@ -107,7 +141,7 @@ export default class ProductsView {
                   <td>{p.id}</td>
                   <td>{p.name}</td>
                   <td>{p.category_name}</td>
-                  <td>{formatMoney(p.price)}</td>
+                  <td>{this.renderPriceCell(p)}</td>
                   <td>{p.type === 'physical' ? p.stock : '∞'}</td>
                   <td>
                     <span className={'MarketplaceAdmin-typeTag MarketplaceAdmin-typeTag--' + p.type}>

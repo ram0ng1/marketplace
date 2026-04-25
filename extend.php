@@ -125,6 +125,7 @@ return [
         // User's subscriptions
         ->get('/marketplace/my/subscriptions', 'marketplace.my.subscriptions', C\ListMySubscriptionsController::class)
         ->delete('/marketplace/my/subscriptions/{id:[0-9]+}', 'marketplace.my.subscriptions.cancel', C\CancelMySubscriptionController::class)
+        ->post('/marketplace/my/subscriptions/{id:[0-9]+}/reactivate', 'marketplace.my.subscriptions.reactivate', C\ReactivateMySubscriptionController::class)
 
         // Regenerate a revoked license (when plan/purchase is still active)
         ->post('/marketplace/licenses/{scope}/{id:[0-9]+}/regenerate', 'marketplace.licenses.regenerate', C\RegenerateLicenseController::class)

@@ -27,14 +27,15 @@ class Product extends AbstractModel
     protected $table = 'marketplace_products';
 
     protected $fillable = [
-        'category_id', 'name', 'slug', 'price', 'shipping_cost', 'stock',
+        'category_id', 'name', 'slug', 'price', 'price_yearly', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active',
         'is_open_source', 'is_saas',
-        'package_name', 'billing_cycle', 'stripe_price_id', 'stripe_product_id',
+        'package_name', 'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
     ];
 
     protected $casts = [
         'price'          => 'decimal:2',
+        'price_yearly'   => 'decimal:2',
         'shipping_cost'  => 'decimal:2',
         'stock'          => 'int',
         'active'         => 'bool',
@@ -43,6 +44,38 @@ class Product extends AbstractModel
         'views'          => 'int',
         'screenshots'    => 'array',
     ];
+
+    /**
+     * Produto oferece os DOIS ciclos (cliente escolhe mensal/anual)?
+     * Critério: tem price_yearly preenchido E billing_cycle é recorrente.
+     * Se sim, no checkout o cliente vê um seletor; se não, usa só o ciclo
+     * configurado em billing_cycle.
+     */
+    public function hasDualBilling(): bool
+    {
+        return $this->isSubscription()
+            && $this->price_yearly !== null
+            && (float) $this->price_yearly > 0
+            && (float) $this->price > 0;
+    }
+
+    /** Preço aplicável a um ciclo escolhido pelo cliente. */
+    public function priceFor(?string $cycle): float
+    {
+        if ($this->hasDualBilling() && $cycle === 'yearly') {
+            return (float) $this->price_yearly;
+        }
+        return (float) $this->price;
+    }
+
+    /** Stripe Price ID aplicável a um ciclo escolhido pelo cliente. */
+    public function stripePriceIdFor(?string $cycle): ?string
+    {
+        if ($this->hasDualBilling() && $cycle === 'yearly') {
+            return $this->stripe_price_id_yearly ?: null;
+        }
+        return $this->stripe_price_id ?: null;
+    }
 
     /**
      * SaaS = a license_key vai bater repetidamente na sua API. Comportamento

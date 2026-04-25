@@ -32,6 +32,16 @@ class UpdateProductController extends AbstractAdminController
         foreach (['price', 'shipping_cost'] as $f) {
             if (array_key_exists($f, $body)) $product->$f = (float) $body[$f];
         }
+        if (array_key_exists('price_yearly', $body)) {
+            $product->price_yearly = ($body['price_yearly'] === '' || $body['price_yearly'] === null)
+                ? null
+                : (float) $body['price_yearly'];
+        }
+        if (array_key_exists('stripe_price_id_yearly', $body)) {
+            $product->stripe_price_id_yearly = !empty($body['stripe_price_id_yearly'])
+                ? trim((string) $body['stripe_price_id_yearly'])
+                : null;
+        }
         if (array_key_exists('stock', $body))       $product->stock = (int) $body['stock'];
         if (array_key_exists('category_id', $body)) $product->category_id = (int) $body['category_id'];
         if (isset($body['type']) && in_array($body['type'], ['physical', 'digital', 'service'], true)) {
@@ -45,6 +55,7 @@ class UpdateProductController extends AbstractAdminController
         }
         $oldBilling = $product->billing_cycle;
         $oldPrice   = (float) $product->price;
+        $oldYearly  = $product->price_yearly !== null ? (float) $product->price_yearly : null;
 
         if (isset($body['billing_cycle']) && in_array($body['billing_cycle'], ['one_time', 'monthly', 'yearly'], true)) {
             $product->billing_cycle = $body['billing_cycle'];
@@ -60,11 +71,17 @@ class UpdateProductController extends AbstractAdminController
 
         // Se virou assinatura (ou mudou de ciclo/preço) e não há Price manual
         // recente, ressincroniza com o Stripe (cria Product/Price novos).
+        // Dual-billing (`price_yearly` preenchido) também triggera — assim
+        // o Stripe Price ID anual é criado automaticamente quando admin
+        // marca "Permitir cliente escolher mensal × anual".
         if ($product->isSubscription()) {
             $priceChanged   = (float) $product->price !== $oldPrice;
             $cycleChanged   = $product->billing_cycle !== $oldBilling;
             $missingPrice   = empty($product->stripe_price_id);
-            if ($missingPrice || $priceChanged || $cycleChanged) {
+            $newYearly      = $product->price_yearly !== null ? (float) $product->price_yearly : null;
+            $yearlyChanged  = $newYearly !== $oldYearly;
+            $missingYearly  = $product->hasDualBilling() && empty($product->stripe_price_id_yearly);
+            if ($missingPrice || $priceChanged || $cycleChanged || $yearlyChanged || $missingYearly) {
                 try {
                     if ($this->stripe->syncStripePrice($product)) $product->save();
                 } catch (\Throwable $e) {

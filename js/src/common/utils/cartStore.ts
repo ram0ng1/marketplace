@@ -122,8 +122,12 @@ export const cartStore = {
       emit();
     }
   },
-  async add(productId: number, quantity = 1) {
-    const r = await api('POST', '/marketplace/cart/items', { product_id: productId, quantity });
+  async add(productId: number, quantity = 1, cycle?: 'monthly' | 'yearly') {
+    // cycle só importa pra produtos com dual-billing — backend ignora
+    // pra demais (cai no billing_cycle do produto).
+    const body: any = { product_id: productId, quantity };
+    if (cycle === 'monthly' || cycle === 'yearly') body.cycle = cycle;
+    const r = await api('POST', '/marketplace/cart/items', body);
     state.totals = r.totals ?? state.totals;
     writeTotals(state.totals);
     unread = unread + quantity;

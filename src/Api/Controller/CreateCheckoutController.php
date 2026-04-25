@@ -36,6 +36,35 @@ class CreateCheckoutController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'cart_empty'], 422);
         }
 
+        // ── Defesa final anti-duplicação ─────────────────────────────────
+        // O carrinho já valida no add(), mas itens podem ter ficado de
+        // sessões antigas (antes do user logar, antes da compra anterior,
+        // etc.). Re-validamos aqui antes de criar Order — vale TANTO pra
+        // checkout via Stripe quanto pra pedidos grátis (que pulam o
+        // Stripe direto pra Order paid). Bundles: se QUALQUER produto do
+        // bundle já é possuído, rejeita o bundle inteiro.
+        $duplicates = [];
+        foreach ($items as $it) {
+            if ($it->product) {
+                if ($this->cart->ownsProduct($request, $it->product)) {
+                    $duplicates[] = $it->product->name;
+                }
+            } elseif ($it->bundle) {
+                $it->bundle->loadMissing('products');
+                foreach ($it->bundle->products as $bp) {
+                    if ($this->cart->ownsProduct($request, $bp)) {
+                        $duplicates[] = $bp->name . ' (' . $it->bundle->name . ')';
+                    }
+                }
+            }
+        }
+        if (! empty($duplicates)) {
+            return new JsonResponse([
+                'error'      => 'already_owned',
+                'duplicates' => $duplicates,
+            ], 422);
+        }
+
         $body = (array) $request->getParsedBody();
         $billing = (array) ($body['billing'] ?? []);
         $notes = (string) ($body['notes'] ?? '');
@@ -100,12 +129,16 @@ class CreateCheckoutController implements RequestHandlerInterface
             if (! $actor || $actor->isGuest()) {
                 return new JsonResponse(['error' => 'login_required_for_subscription'], 422);
             }
-            // Todos os produtos precisam ter stripe_price_id
+            // Todos os produtos precisam ter stripe_price_id no ciclo correto
+            // (mensal usa stripe_price_id, anual usa stripe_price_id_yearly).
             foreach ($items as $it) {
-                if ($it->product && $it->product->isSubscription() && ! $it->product->stripe_price_id) {
+                if (! $it->product || ! $it->product->isSubscription()) continue;
+                $priceId = $it->product->stripePriceIdFor($it->selected_cycle);
+                if (! $priceId) {
                     return new JsonResponse([
                         'error' => 'missing_stripe_price',
                         'product' => $it->product->name,
+                        'cycle'   => $it->selected_cycle ?? $it->product->billing_cycle,
                     ], 422);
                 }
             }
@@ -191,7 +224,8 @@ class CreateCheckoutController implements RequestHandlerInterface
                 'product_name'   => $it->product->name,
                 'product_type'   => $it->product->type,
                 'quantity'       => $it->quantity,
-                'price'          => $it->product->price,
+                'price'          => $it->product->priceFor($it->selected_cycle),
+                'selected_cycle' => $it->selected_cycle,
                 'download_count' => 0,
                 'download_limit' => $it->product->isDigital()
                     ? (int) ($it->product->digital?->download_limit ?? 5)

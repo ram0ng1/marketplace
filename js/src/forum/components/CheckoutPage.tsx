@@ -382,12 +382,24 @@ export default class CheckoutPage extends Page {
       }
     } catch (e: any) {
       const err = e?.response?.error ?? 'error';
-      app.alerts.show(
-        { type: 'error' },
-        this.t('checkout.error.' + err, {
-          fallback: this.t('checkout.error.generic'),
-        })
-      );
+      // Defesa anti-duplicação: backend rejeitou itens que o cliente já
+      // possui. Mostra os nomes específicos pra ele saber o que tirar
+      // do carrinho. O cart agora bloqueia já no add(), então isso só
+      // dispara em estados raros (carrinho velho de antes da compra).
+      if (err === 'already_owned' && Array.isArray(e?.response?.duplicates)) {
+        app.alerts.show(
+          { type: 'warning' },
+          (this.t('checkout.error.already_owned_list', { items: e.response.duplicates.join(', ') })
+            || ('Você já possui: ' + e.response.duplicates.join(', '))) as any
+        );
+      } else {
+        app.alerts.show(
+          { type: 'error' },
+          this.t('checkout.error.' + err, {
+            fallback: this.t('checkout.error.generic'),
+          })
+        );
+      }
     } finally {
       this.submitting = false;
       m.redraw();

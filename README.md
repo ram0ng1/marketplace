@@ -35,6 +35,24 @@ downloads digitais com limite, reviews e painel admin com tabs.
   `starts_at`/`expires_at`.
 - **Repasse de taxa Stripe ao cliente** (gross-up: `(net+fixed)/(1-pct) - net`)
   via setting opcional.
+- **Ciclo dual mensal × anual**: produtos recorrentes podem ter dois preços
+  (mensal e anual). Cliente escolhe na página do produto; o `selected_cycle`
+  trafega CartItem → OrderItem → Stripe (line item usa `stripe_price_id` ou
+  `stripe_price_id_yearly` conforme seleção). Webhook resolve produto por
+  qualquer um dos dois Price IDs.
+- **Anti-duplicação em todos os fluxos** (Stripe, grátis, offline):
+  - `CartManager::add`/`addBundle` rejeitam se o cliente já tem uma
+    Subscription ativa/em graça do produto, ou um OrderItem digital/service
+    pago e não-revogado. Retorna `error: "already_owned"` (ou
+    `bundle_already_owns:Nome` se for um item dentro de bundle).
+  - `CreateCheckoutController` re-valida antes de criar Order — pega itens
+    que ficaram de carrinhos antigos (de antes da compra). Retorna 422 com
+    a lista `duplicates: [...]`.
+  - Físicos ficam fora — `stock>0` permite re-compra (unidades adicionais).
+- **Reativação de assinatura cancelada**: `POST /api/marketplace/my/
+  subscriptions/{id}/reactivate` desfaz o `cancel_at_period_end` (Stripe +
+  banco). UI mostra um aviso "Assinatura cancelada" + botão "Reativar"
+  enquanto a sub estiver vigente mas com cancelamento agendado.
 
 ### Pacotes Composer
 - Repositório Composer privado embutido em `/api/marketplace/composer/packages.json`.
@@ -145,6 +163,12 @@ progresso visual em 3 etapas (upload → análise/injeção → concluído).
 - E-mail informativo opcional ao cliente após cadastro manual.
 - Status `active`, `trialing`, `past_due`, `canceled`, `incomplete_expired`,
   `unpaid` (`canceled` US e `cancelled` UK ambos aceitos para retrocompat).
+- **Cancelamento agendado vs imediato**: `DELETE /my/subscriptions/{id}` com
+  `immediate: true` cancela na hora; sem flag, agenda pro fim do ciclo
+  (`cancel_at_period_end=true`) — cliente mantém acesso até `current_period_end`.
+- **Reativação**: `POST /my/subscriptions/{id}/reactivate` reverte o
+  cancelamento agendado (Stripe + banco). Só funciona enquanto a sub está
+  vigente; depois do `current_period_end` o cliente precisa assinar de novo.
 
 ### Notificações por e-mail
 - Sistema usa o **Mailer do Flarum** (qualquer driver SMTP configurado em
@@ -230,12 +254,17 @@ sob supervisor (systemd / pm2). Não cobre `send-reminders`.
 
 ```
 marketplace_products              produtos do catálogo
+                                  (com price_yearly + stripe_price_id_yearly
+                                   pra ciclo dual; is_saas pra TTL menor;
+                                   screenshots json pra galeria)
 marketplace_categories            árvore de categorias
 marketplace_digital_products      arquivo digital atual + version corrente
 marketplace_digital_versions      histórico de versões (Composer)
 marketplace_orders                pedido (one-time ou subscription start)
-marketplace_order_items           item do pedido (com bundle_id se de bundle)
-marketplace_cart_items            cart sessão/usuário (com bundle_id)
+marketplace_order_items           item do pedido (bundle_id se de bundle,
+                                   selected_cycle pra ciclo dual)
+marketplace_cart_items            cart sessão/usuário (bundle_id +
+                                   selected_cycle pra ciclo dual)
 marketplace_subscriptions         espelho Stripe + license_key
 marketplace_tokens                Composer tokens por user
 marketplace_reviews               1-5 estrelas + comentário
@@ -281,6 +310,17 @@ php flarum marketplace:debug-shop-path                # mostra rotas geradas
   ThrottleApi`).
 - **SQL**: 100% via Eloquent ORM. Os 2 `whereRaw` existentes usam placeholders.
 - **XSS**: zero `m.trust()` ou `innerHTML` no frontend (Mithril auto-escape).
+- **Anti-duplicação**: `CartManager::add` e `CreateCheckoutController` checam
+  `ownsProduct()` antes de qualquer mutação. Cobre Stripe, free orders e
+  fluxo offline. Bundles falham se QUALQUER componente for owned.
+- **Domain-lock de licença**: primeira chamada de `/license/check` fixa
+  `license_domain`. Domínio diferente → 403 com `domain_mismatch` (sem vazar
+  qual domínio está fixado, pra atacante com a chave não saber onde testar).
+  Admin libera via `unlock_domain` action no painel.
+- **Cooldown de regenerate**: 24h por (scope, id) via cache — bloqueia abuso
+  de rotação repetida da chave.
+- **Rate-limit de cupons**: `ValidateCouponController` limita 20 tentativas
+  por IP+ator a cada 60s — bloqueia brute-force de códigos.
 
 Reportar vulnerabilidades: **ramon@ramonguilherme.com.br** (privadamente).
 

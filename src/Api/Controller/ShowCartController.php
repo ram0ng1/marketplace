@@ -15,20 +15,26 @@ class ShowCartController implements RequestHandlerInterface
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $items = $this->cart->items($request)->map(fn($i) => [
-            'id'         => $i->id,
-            'product_id' => $i->product_id,
-            'bundle_id'  => $i->bundle_id,
-            'quantity'   => $i->quantity,
+            'id'             => $i->id,
+            'product_id'     => $i->product_id,
+            'bundle_id'      => $i->bundle_id,
+            'quantity'       => $i->quantity,
+            // Ciclo escolhido pelo cliente (mensal × anual). Null = produto
+            // não tem dual-billing; o front cai no billing_cycle do produto.
+            'selected_cycle' => $i->selected_cycle,
             'product'    => $i->product ? [
                 'id'    => $i->product->id,
                 'name'  => $i->product->name,
-                'price' => (float) $i->product->price,
+                // Preço efetivo desse line-item (já considera o ciclo escolhido).
+                'price' => (float) $i->product->priceFor($i->selected_cycle),
                 'image' => $i->product->image,
                 'type'  => $i->product->type,
                 'stock' => $i->product->stock,
                 'shipping_cost'  => (float) $i->product->shipping_cost,
                 'is_open_source' => (bool) $i->product->is_open_source,
                 'billing_cycle'  => $i->product->billing_cycle ?? 'one_time',
+                'has_dual_billing' => $i->product->hasDualBilling(),
+                'price_yearly'   => $i->product->hasDualBilling() ? (float) $i->product->price_yearly : null,
             ] : null,
             'bundle'     => $i->bundle ? [
                 'id'    => $i->bundle->id,

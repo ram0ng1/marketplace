@@ -35,6 +35,10 @@ export default class ProductPage extends Page {
   // ~1.4s então volta — feedback de que a ação foi confirmada.
   justAddedToCart = false;
   justAddedTimer: any = null;
+  reactivating = false;
+  // Ciclo escolhido pelo cliente (mensal × anual). Inicializado em load()
+  // baseado no billing_cycle do produto. Só usado quando has_dual_billing.
+  selectedCycle: 'monthly' | 'yearly' = 'monthly';
 
   oninit(vnode: any) {
     super.oninit(vnode);
@@ -48,10 +52,32 @@ export default class ProductPage extends Page {
     if (this.justAddedTimer) clearTimeout(this.justAddedTimer);
   }
 
+  async reactivateSubscription(p: any) {
+    if (this.reactivating || !p.existing_subscription_id) return;
+    if (!window.confirm(this.t('product.confirm_reactivate') as string
+        || 'Reativar a assinatura? Ela vai voltar a renovar normalmente.')) return;
+    this.reactivating = true;
+    m.redraw();
+    try {
+      await api('POST', `/marketplace/my/subscriptions/${p.existing_subscription_id}/reactivate`);
+      p.subscription_cancelling = false;
+      app.alerts.show({ type: 'success' }, this.t('product.reactivated') || 'Assinatura reativada');
+    } catch (e: any) {
+      const code = e?.response?.error ?? 'reactivate_error';
+      app.alerts.show({ type: 'error' }, this.t('product.' + code) || this.t('product.reactivate_error') || 'Não foi possível reativar');
+    } finally {
+      this.reactivating = false;
+      m.redraw();
+    }
+  }
+
   async addToCart(productId: number) {
     if (this.justAddedTimer) clearTimeout(this.justAddedTimer);
     try {
-      await cartStore.add(productId, this.qty);
+      // Só passa cycle se o produto suporta dual-billing — caso contrário
+      // o backend usa billing_cycle do produto como default.
+      const cycle = this.product?.has_dual_billing ? this.selectedCycle : undefined;
+      await cartStore.add(productId, this.qty, cycle);
       this.justAddedToCart = true;
       m.redraw();
       this.justAddedTimer = setTimeout(() => {
@@ -59,9 +85,33 @@ export default class ProductPage extends Page {
         this.justAddedTimer = null;
         m.redraw();
       }, 1400);
-    } catch {
+    } catch (e: any) {
+      const code = e?.response?.error ?? '';
+      // Backend rejeita compra duplicada com error="already_owned" (ou
+      // "bundle_already_owns:Nome" pra bundles). Recarregamos o produto
+      // pra atualizar `already_subscribed` / `already_owned` e o botão
+      // já alterna pro estado correto sozinho.
+      if (code === 'already_owned' || code.startsWith?.('bundle_already_owns')) {
+        app.alerts.show({ type: 'warning' }, this.t('product.already_owned_alert') || 'Você já possui este produto.');
+        this.load();
+        return;
+      }
       app.alerts.show({ type: 'error' }, this.t('shop.add_error') || 'Erro ao adicionar');
     }
+  }
+
+  /** Ciclo efetivo: dual-billing usa selectedCycle, senão cai no billing_cycle. */
+  effectiveCycle(p: any): 'monthly' | 'yearly' | 'one_time' {
+    if (p.has_dual_billing) return this.selectedCycle;
+    return p.billing_cycle || 'one_time';
+  }
+
+  /** Preço a exibir conforme o ciclo efetivo. */
+  activePriceFor(p: any): number {
+    if (p.has_dual_billing && this.selectedCycle === 'yearly') {
+      return Number(p.price_yearly || p.price);
+    }
+    return Number(p.price);
   }
 
   async load() {
@@ -80,6 +130,12 @@ export default class ProductPage extends Page {
     try {
       const r = await api('GET', endpoint);
       this.product = r.data;
+
+      // Default do seletor de ciclo: o billing_cycle padrão do produto
+      // (se o admin marcou "yearly", começa em yearly; senão monthly).
+      if (this.product?.has_dual_billing) {
+        this.selectedCycle = this.product.billing_cycle === 'yearly' ? 'yearly' : 'monthly';
+      }
 
       // Atualiza título com nome do produto (SEO + UX da aba do navegador).
       if (this.product?.name) {
@@ -251,15 +307,42 @@ export default class ProductPage extends Page {
               ) : (
                 <>
                   <div className="MpProduct-priceAmount">
-                    {formatMoney(p.price)}
+                    {formatMoney(this.activePriceFor(p))}
                     {isRecurring && (
-                      <small>/{p.billing_cycle === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}</small>
+                      <small>/{this.effectiveCycle(p) === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}</small>
                     )}
                   </div>
                   <div className="MpProduct-priceLabel">{this.billingLabel(p)}</div>
                 </>
               )}
             </div>
+
+            {/* Seletor mensal × anual — só aparece quando o produto tem
+                ambos preços configurados (admin marcou "ciclo dual"). */}
+            {p.has_dual_billing && !p.already_subscribed && (
+              <div className="MpProduct-cycleSwitch" role="radiogroup" aria-label={this.t('shop.choose_billing') as string || 'Escolha o ciclo'}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={this.selectedCycle === 'monthly'}
+                  className={this.selectedCycle === 'monthly' ? 'is-active' : ''}
+                  onclick={() => { this.selectedCycle = 'monthly'; m.redraw(); }}
+                >
+                  {this.t('shop.cycle_monthly') || 'Mensal'}
+                  <small>{formatMoney(p.price)}/{this.t('shop.per_month_short') || 'mês'}</small>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={this.selectedCycle === 'yearly'}
+                  className={this.selectedCycle === 'yearly' ? 'is-active' : ''}
+                  onclick={() => { this.selectedCycle = 'yearly'; m.redraw(); }}
+                >
+                  {this.t('shop.cycle_yearly') || 'Anual'}
+                  <small>{formatMoney(p.price_yearly)}/{this.t('shop.per_year_short') || 'ano'}</small>
+                </button>
+              </div>
+            )}
             {p.type === 'physical' && !outOfStock && (
               <div className="MpProduct-qty">
                 <button
@@ -339,6 +422,42 @@ export default class ProductPage extends Page {
     // pro detalhe pra o cliente acessar a license_key/download/cancelar
     // num clique (em vez de ter que procurar na lista).
     if (p.already_subscribed) {
+      // Sub vigente mas com cancelamento agendado — mostra aviso e
+      // botão de reativar. POST /my/subscriptions/{id}/reactivate
+      // remove o cancel_at_period_end na Stripe e aqui no banco.
+      if (p.subscription_cancelling && p.existing_subscription_id) {
+        // Formata a data do fim do período em PT-BR — "25 de mai. de 2026"
+        // pra ficar curto e claro. Se vier null, fallback pra mensagem genérica.
+        const endsAt = p.subscription_period_end
+          ? new Date(p.subscription_period_end).toLocaleDateString(undefined, {
+              day: '2-digit', month: 'short', year: 'numeric',
+            })
+          : null;
+        const msg = endsAt
+          ? (this.t('product.subscription_cancelling_until', { date: endsAt })
+              || `Assinatura cancelada. Acesso até ${endsAt}.`)
+          : (this.t('product.subscription_cancelling') || 'Assinatura cancelada — acesso até o fim do ciclo.');
+        return (
+          <div className="MpProduct-cancelling">
+            <button
+              type="button"
+              className="MpBtn MpBtn--primary MpBtn--small MpProduct-cancelling-btn"
+              disabled={this.reactivating}
+              onclick={() => this.reactivateSubscription(p)}
+            >
+              <i className={this.reactivating ? 'fas fa-circle-notch fa-spin' : 'fas fa-redo'} />{' '}
+              {this.t('product.reactivate_subscription') || 'Reativar assinatura'}
+            </button>
+            <small className="MpProduct-cancelling-msg">{msg}</small>
+          </div>
+        );
+      }
+
+      // Texto diferenciado: assinatura recorrente VS serviço (sem cobrança
+      // dual via Stripe Subs). Tooltip mantém a frase completa.
+      const subLabel = p.type === 'service'
+        ? (this.t('product.service_active') || 'Serviço ativo')
+        : (this.t('product.subscription_active') || 'Assinatura ativa');
       const href = p.existing_subscription_id
         ? app.route('marketplace.subscriptions') + '#sub-' + p.existing_subscription_id
         : app.route('marketplace.subscriptions');
@@ -347,10 +466,10 @@ export default class ProductPage extends Page {
           href={href}
           config={m.route.link}
           className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn"
-          title={this.t('product.already_owned') as string}
+          title={subLabel as string}
         >
           <i className="fas fa-check-circle" />
-          {this.t('product.already_owned') || 'Já possui'}
+          {subLabel}
         </a>
       );
     }
@@ -358,6 +477,11 @@ export default class ProductPage extends Page {
     // são entregues uma vez e ponto. Físico é re-comprável (pode pedir
     // unidades adicionais), então sempre mostra o botão normal de compra.
     if (p.already_owned && p.type !== 'physical') {
+      // Service one-time (sem subscription) também mostra "Serviço ativo"
+      // — é um acesso único concedido e o cliente já tem.
+      const ownedLabel = p.type === 'service'
+        ? (this.t('product.service_active') || 'Serviço ativo')
+        : (this.t('product.already_owned') || 'Já possui');
       const href = p.existing_order_id
         ? app.route('marketplace.order.detail', { id: p.existing_order_id })
         : app.route('marketplace.orders');
@@ -366,10 +490,10 @@ export default class ProductPage extends Page {
           href={href}
           config={m.route.link}
           className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn"
-          title={this.t('product.already_owned') as string}
+          title={ownedLabel as string}
         >
           <i className="fas fa-check-circle" />
-          {this.t('product.already_owned') || 'Já possui'}
+          {ownedLabel}
         </a>
       );
     }

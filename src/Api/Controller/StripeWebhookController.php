@@ -239,11 +239,16 @@ class StripeWebhookController implements RequestHandlerInterface
             $productId = $productId ?? ($orderItem?->product_id);
         }
 
-        // Última tentativa: derivar do Price → encontra produto que usa esse Price
+        // Última tentativa: derivar do Price → encontra produto que usa esse Price.
+        // Verifica TANTO stripe_price_id (mensal/default) QUANTO stripe_price_id_yearly,
+        // porque produtos com dual-billing têm dois prices e o cliente pode ter
+        // assinado o anual.
         if (! $productId) {
             $priceId = $obj->items->data[0]->price->id ?? null;
             if ($priceId) {
-                $p = Product::where('stripe_price_id', $priceId)->first();
+                $p = Product::where('stripe_price_id', $priceId)
+                    ->orWhere('stripe_price_id_yearly', $priceId)
+                    ->first();
                 if ($p) $productId = $p->id;
             }
         }

@@ -105,6 +105,7 @@
 // ── Card ────────────────────────────────────────────────────────────
 // Sem hover (sem transform/shadow/border). Fica estático, visual "calmo".
 .MpShop-card {
+  position: relative;
   border: 1px solid var(--mp-border);
   border-radius: 21px;
   padding: 18px;
@@ -210,6 +211,71 @@
   gap: 6px;
 
   i { font-size: 14px; }
+}
+
+// Badge "Já possui" — canto superior esquerdo do card, sobre o ícone.
+// Sai de cima do priceBtn (que mora no canto direito do MpShop-cardHead)
+// e ganha tooltip CSS instantâneo em vez de depender só do title nativo
+// (que tem delay grande do browser).
+.MpShop-ownedBadge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35), 0 0 0 2px #fff;
+  z-index: 3;
+  cursor: help;
+
+  i { font-size: 12px; color: inherit; }
+
+  // Tooltip CSS-only — usa o atributo title como conteúdo. Aparece em
+  // ~120ms (vs 700-1000ms do tooltip nativo), com seta apontando pro badge.
+  &::after {
+    content: attr(title);
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-4px);
+    background: #1f2937;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 9px;
+    border-radius: 6px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s, transform 0.15s;
+    z-index: 4;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-4px);
+    border: 5px solid transparent;
+    border-bottom-color: #1f2937;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s, transform 0.15s;
+    z-index: 4;
+  }
+
+  &:hover::after,
+  &:hover::before {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 }
 
 .MpShop-cardDesc {

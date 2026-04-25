@@ -31,6 +31,8 @@ export default class MySubscriptionsPage extends Page {
   loading = true;
   search = '';
   filter: 'all' | 'active' | 'cancelled' = 'all';
+  // ID da sub que está sendo reativada (pra mostrar spinner no botão).
+  reactivating: number | null = null;
 
   oninit(vnode: any) {
     super.oninit(vnode);
@@ -68,6 +70,26 @@ export default class MySubscriptionsPage extends Page {
       app.alerts.show({ type: 'error' }, this.t(code));
     }
     m.redraw();
+  }
+
+  async reactivate(sub: Sub) {
+    if (this.reactivating !== null) return;
+    if (!window.confirm(this.t('confirm_reactivate') as string
+        || 'Reativar a assinatura? Ela volta a renovar normalmente no fim do ciclo atual.')) return;
+    this.reactivating = sub.id;
+    m.redraw();
+    try {
+      const r = await api('POST', `/marketplace/my/subscriptions/${sub.id}/reactivate`);
+      Object.assign(sub, r.data);
+      sub.cancel_at_period_end = false;
+      app.alerts.show({ type: 'success' }, this.t('reactivated') || 'Assinatura reativada');
+    } catch (e: any) {
+      const code = e?.response?.error ?? 'reactivate_error';
+      app.alerts.show({ type: 'error' }, this.t(code) || this.t('reactivate_error') || 'Não foi possível reativar');
+    } finally {
+      this.reactivating = null;
+      m.redraw();
+    }
   }
 
   async cancel(sub: Sub, immediate = false) {
@@ -274,6 +296,17 @@ export default class MySubscriptionsPage extends Page {
               onclick={() => this.cancel(s, false)}
             >
               <i className="fas fa-times" /> {this.t('cancel_at_period_end')}
+            </button>
+          )}
+          {active && s.cancel_at_period_end && (
+            <button
+              type="button"
+              className="MpBtn MpBtn--primary MpBtn--small"
+              disabled={this.reactivating === s.id}
+              onclick={() => this.reactivate(s)}
+            >
+              <i className={this.reactivating === s.id ? 'fas fa-circle-notch fa-spin' : 'fas fa-redo'} />{' '}
+              {this.t('reactivate') || 'Reativar'}
             </button>
           )}
         </div>

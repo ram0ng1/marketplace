@@ -183,6 +183,78 @@
   box-shadow: 0 4px 12px rgba(63,136,246,0.25);
 }
 
+// Switch mensal × anual — aparece em produtos com dual-billing.
+// Dois pills lado a lado, o ativo destaca em verde com borda mais forte.
+.MpProduct-cycleSwitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+
+  > button {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 12px;
+    border: 1.5px solid var(--mp-border);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--mp-text);
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+
+    small {
+      font-weight: 500;
+      font-size: 12px;
+      color: var(--mp-muted);
+    }
+
+    &:hover { border-color: #c4c5d0; }
+
+    &.is-active {
+      border-color: var(--primary-color);
+      background: color-mix(in srgb, var(--primary-color) 8%, #fff);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 18%, transparent);
+
+      small { color: var(--primary-color); }
+    }
+  }
+}
+
+// Bloco "Assinatura cancelada" — botão de reativar + nota fina abaixo.
+// Aparece em vez do botão "Assinar agora" quando a sub do usuário está
+// vigente mas com cancelamento agendado (cancel_at_period_end=true).
+.MpProduct-cancelling {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+
+  &-btn {
+    height: 36px !important;
+    padding: 0 16px !important;
+    font-size: 13px !important;
+    box-shadow: none !important;
+    align-self: flex-start;
+  }
+
+  // Nota explicativa — só texto, sem fundo nem ícone. Discreto, quebra
+  // em qualquer largura (não estoura o priceBlock).
+  &-msg {
+    display: block;
+    max-width: 220px;
+    font-size: 11.5px;
+    color: var(--mp-muted);
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
+
 // Variant "já possui / já assina" — verde sutil, link clicável pra /my/*
 .MpProduct-ownedBtn {
   background: rgba(34, 197, 94, 0.12);
@@ -264,10 +336,52 @@
     small { color: var(--mp-muted); font-size: 12px; }
   }
 
-  code {
-    font-family: SFMono-Regular, Consolas, Menlo, monospace;
-    font-size: 12px;
-    margin-right: 4px;
+  // Botão "composer require ..." com layout de "terminal" — fundo escuro
+  // e mono, como uma linha de comando real, com o ícone de copiar destacado.
+  // Ghost foi sobrescrito completamente pra ficar coerente com o conteúdo.
+  > .MpBtn--ghost {
+    background: #1e1b2e;
+    color: #e9e7f5;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 8px 12px 8px 14px;
+    gap: 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    transition: background 0.15s, border-color 0.15s;
+
+    code {
+      font-family: SFMono-Regular, Consolas, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #c7e0ff;
+      background: transparent;
+      padding: 0;
+      letter-spacing: 0.02em;
+
+      // Prefixo $ "fake" pra dar cara de terminal.
+      &::before {
+        content: '$';
+        color: #6366f1;
+        margin-right: 8px;
+        font-weight: 700;
+      }
+    }
+
+    > i {
+      font-size: 13px;
+      color: #a5a8c0;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      transition: color 0.15s, background 0.15s;
+    }
+
+    &:hover {
+      background: #25223a;
+      border-color: rgba(99, 102, 241, 0.4);
+      color: #e9e7f5;
+
+      > i { color: #fff; background: rgba(99, 102, 241, 0.35); }
+    }
   }
 }
 

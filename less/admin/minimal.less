@@ -1,0 +1,496 @@
+// ==========================================================================
+// Admin minimalist polish
+// Camada final de polish — sobrescreve as regras anteriores forçando
+// espaçamento consistente, tipografia clean e cantos arredondados sutis.
+// Carregada DEPOIS dos outros admin/*.less pra vencer specificity de
+// regras antigas (mesma classe, ordem manda).
+// ==========================================================================
+
+// ── Sistema de spacing tokens ──────────────────────────────────────────
+// 4 múltiplos só — padrão 8/12/16/24, alinhado à grid do Flarum core.
+@mp-admin-gap-xs: 8px;
+@mp-admin-gap-sm: 12px;
+@mp-admin-gap:    16px;
+@mp-admin-gap-lg: 24px;
+@mp-admin-gap-xl: 32px;
+
+// ── Form groups: respiro consistente entre campos ─────────────────────
+.ExtensionPage-body,
+.MarketplaceProductModal-panel,
+.MarketplaceAdmin-modal,
+.MarketplaceAdmin-couponForm {
+  .Form-group {
+    margin-bottom: @mp-admin-gap;
+
+    > label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mp-title);
+      margin-bottom: 6px;
+      letter-spacing: -0.01em;
+    }
+
+    > .helpText {
+      display: block;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--mp-muted);
+      line-height: 1.5;
+    }
+  }
+
+  // Inputs/selects/textarea — borda sutil, focus suave (sem sombra colorida).
+  .FormControl {
+    border: 1px solid var(--mp-border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--mp-text);
+    transition: border-color 0.15s, background 0.15s;
+
+    &:hover:not(:focus):not(:disabled) {
+      border-color: #c4c5d0;
+    }
+    &:focus {
+      border-color: var(--primary-color);
+      outline: 0;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 14%, transparent);
+    }
+    &:disabled {
+      background: var(--mp-surface-alt);
+      color: var(--mp-muted);
+      cursor: not-allowed;
+    }
+  }
+
+  textarea.FormControl {
+    min-height: 88px;
+    line-height: 1.5;
+    font-family: inherit;
+  }
+}
+
+// ── Rows (lado-a-lado) sempre com gap consistente ─────────────────────
+.MarketplaceAdmin-row2,
+.MarketplaceAdmin-row3 {
+  display: grid;
+  gap: @mp-admin-gap;
+  margin-bottom: @mp-admin-gap;
+}
+.MarketplaceAdmin-row2 { grid-template-columns: 1fr 1fr; }
+.MarketplaceAdmin-row3 { grid-template-columns: 1fr 1fr 1fr; }
+
+@media (max-width: 720px) {
+  .MarketplaceAdmin-row2,
+  .MarketplaceAdmin-row3 {
+    grid-template-columns: 1fr;
+    gap: @mp-admin-gap-sm;
+  }
+}
+
+// ── Painéis do modal de produto (Básico / Mídia / etc) ────────────────
+.MarketplaceProductModal-panel {
+  padding: @mp-admin-gap-lg @mp-admin-gap-lg @mp-admin-gap;
+
+  > h4 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--mp-title);
+    letter-spacing: -0.01em;
+  }
+  > p.helpText,
+  > .helpText {
+    margin: 0 0 @mp-admin-gap;
+    font-size: 13px;
+    color: var(--mp-muted);
+    line-height: 1.5;
+  }
+
+  // Quando dois panels colam (basic + digital, p. ex.) separa com hairline
+  + .MarketplaceProductModal-panel {
+    border-top: 1px solid var(--mp-border-soft, var(--mp-border));
+    padding-top: @mp-admin-gap-lg;
+  }
+}
+
+// ── Modal: padding generoso + tipografia limpa ────────────────────────
+.MarketplaceAdmin-modal {
+  border-radius: 14px;
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 16px 48px rgba(20, 22, 35, 0.18);
+
+  > header {
+    padding: @mp-admin-gap-lg @mp-admin-gap-lg @mp-admin-gap-sm;
+    border-bottom: 1px solid var(--mp-border-soft, var(--mp-border));
+
+    h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--mp-title);
+    }
+  }
+
+  > p.helpText,
+  > .helpText {
+    padding: @mp-admin-gap-sm @mp-admin-gap-lg 0;
+    margin: 0;
+  }
+
+  > .Form-group {
+    padding-left: @mp-admin-gap-lg;
+    padding-right: @mp-admin-gap-lg;
+    &:first-of-type { padding-top: @mp-admin-gap; }
+  }
+
+  > footer {
+    padding: @mp-admin-gap @mp-admin-gap-lg;
+    border-top: 1px solid var(--mp-border-soft, var(--mp-border));
+    background: var(--mp-surface-alt);
+    display: flex;
+    gap: @mp-admin-gap-sm;
+    justify-content: flex-end;
+  }
+}
+
+// ── Tabelas: padding uniforme + header sutil ──────────────────────────
+.MarketplaceAdmin-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13.5px;
+
+  thead th {
+    padding: @mp-admin-gap-sm @mp-admin-gap;
+    background: var(--mp-surface-alt);
+    border-bottom: 1px solid var(--mp-border);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mp-muted);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: @mp-admin-gap-sm @mp-admin-gap;
+    border-bottom: 1px solid var(--mp-border-soft, var(--mp-border));
+    vertical-align: middle;
+    color: var(--mp-text);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--mp-surface-alt) 60%, transparent);
+  }
+
+  // Botões inline na última coluna ficam compactos e sem fundo
+  .Button--text {
+    padding: 4px 8px;
+    font-size: 12.5px;
+  }
+}
+
+// ── Headers de view (página admin) ────────────────────────────────────
+.MarketplaceAdmin-header {
+  padding: @mp-admin-gap-sm 0 @mp-admin-gap;
+  margin-bottom: @mp-admin-gap;
+  gap: @mp-admin-gap-sm;
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--mp-title);
+  }
+}
+
+.MarketplaceAdmin-actions {
+  gap: @mp-admin-gap-xs;
+  flex-wrap: wrap;
+
+  .Button {
+    height: 34px;
+    padding: 0 14px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+  .FormControl {
+    height: 34px;
+    font-size: 13px;
+  }
+}
+
+// ── Toggles (switch) — alinhamento melhor ─────────────────────────────
+.MarketplaceToggle {
+  display: flex;
+  align-items: flex-start;
+  gap: @mp-admin-gap-sm;
+  cursor: pointer;
+  user-select: none;
+
+  &-label {
+    flex: 1;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--mp-text);
+    line-height: 1.45;
+
+    small {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--mp-muted);
+      line-height: 1.5;
+    }
+  }
+}
+
+// ── Empty states minimalistas ─────────────────────────────────────────
+.MarketplaceAdmin-emptyHint {
+  padding: @mp-admin-gap-xl @mp-admin-gap-lg;
+  text-align: center;
+  color: var(--mp-muted);
+  border: 1px dashed var(--mp-border);
+  border-radius: 12px;
+  background: var(--mp-surface-alt);
+
+  > i {
+    display: block;
+    font-size: 28px;
+    margin-bottom: 12px;
+    color: var(--mp-muted);
+    opacity: 0.6;
+  }
+
+  > p {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mp-text);
+  }
+
+  > .helpText,
+  > small {
+    display: block;
+    font-size: 12.5px;
+    color: var(--mp-muted);
+    line-height: 1.5;
+  }
+}
+
+// ── Stripe sync card (auto-criação de Price) ─────────────────────────
+.MarketplaceAdmin-stripeSync {
+  margin: @mp-admin-gap 0;
+  padding: @mp-admin-gap;
+  border: 1px solid var(--mp-border-soft, var(--mp-border));
+  border-radius: 10px;
+  background: var(--mp-surface-alt);
+
+  &-current,
+  &-pending {
+    display: flex;
+    align-items: flex-start;
+    gap: @mp-admin-gap-sm;
+
+    > i {
+      font-size: 18px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    > div {
+      flex: 1;
+      min-width: 0;
+
+      strong {
+        display: block;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--mp-title);
+        margin-bottom: 4px;
+      }
+      code {
+        display: inline-block;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.05);
+        font-size: 11.5px;
+        word-break: break-all;
+      }
+      .helpText {
+        display: block;
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--mp-muted);
+        line-height: 1.5;
+      }
+    }
+  }
+
+  &-current > i { color: #6772e5; }
+  &-pending > i { color: var(--primary-color); }
+
+  &-advanced {
+    margin-top: @mp-admin-gap-sm;
+    padding-top: @mp-admin-gap-sm;
+    border-top: 1px dashed var(--mp-border);
+
+    summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--mp-muted);
+      padding: 4px 0;
+      list-style: none;
+
+      &::-webkit-details-marker { display: none; }
+      &::before {
+        content: '\f054'; /* fa-chevron-right */
+        font-family: 'Font Awesome 6 Free';
+        font-weight: 900;
+        font-size: 9px;
+        margin-right: 8px;
+        transition: transform 0.15s;
+        display: inline-block;
+      }
+    }
+
+    &[open] summary::before { transform: rotate(90deg); }
+  }
+}
+
+// ── Type chooser (radio cards de tipo de produto) ────────────────────
+.MarketplaceTypeChooser {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: @mp-admin-gap-sm;
+  margin-bottom: @mp-admin-gap;
+}
+.MarketplaceTypeChooser-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: @mp-admin-gap-sm;
+  padding: @mp-admin-gap-sm @mp-admin-gap;
+  border: 1.5px solid var(--mp-border);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover { border-color: #c4c5d0; }
+
+  > input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &.active {
+    border-color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 6%, #fff);
+  }
+
+  &-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--mp-surface-alt);
+    color: var(--mp-muted);
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  &.active &-icon {
+    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+    color: var(--primary-color);
+  }
+
+  &-text {
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--mp-title);
+      line-height: 1.2;
+      margin-bottom: 2px;
+    }
+    small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--mp-muted);
+      line-height: 1.4;
+    }
+  }
+}
+
+// ── Coluna Preço da tabela admin: mostra dual em duas linhas ─────────
+.MarketplaceAdmin-priceCell {
+  display: inline-block;
+  line-height: 1.35;
+
+  strong {
+    font-weight: 700;
+    color: var(--mp-title);
+  }
+  small {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--mp-muted);
+  }
+
+  &--dual {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+// ── Section divider clean ─────────────────────────────────────────────
+hr,
+.MarketplaceAdmin-divider {
+  border: 0;
+  border-top: 1px solid var(--mp-border-soft, var(--mp-border));
+  margin: @mp-admin-gap-lg 0;
+}
+
+// ── Composer field (vendor / name) ────────────────────────────────────
+.MarketplaceComposerField {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+
+  > .FormControl { flex: 1; }
+  > .FormControl:first-child  { border-radius: 8px 0 0 8px; }
+  > .FormControl:last-child   { border-radius: 0 8px 8px 0; border-left: 0; }
+
+  &-sep {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    font-weight: 700;
+    color: var(--mp-muted);
+    background: var(--mp-surface-alt);
+    border-top: 1px solid var(--mp-border);
+    border-bottom: 1px solid var(--mp-border);
+  }
+}

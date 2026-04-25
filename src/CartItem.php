@@ -17,7 +17,7 @@ class CartItem extends AbstractModel
 {
     protected $table = 'marketplace_cart_items';
 
-    protected $fillable = ['user_id', 'session_key', 'product_id', 'bundle_id', 'quantity'];
+    protected $fillable = ['user_id', 'session_key', 'product_id', 'bundle_id', 'quantity', 'selected_cycle'];
 
     protected $casts = ['quantity' => 'int'];
 

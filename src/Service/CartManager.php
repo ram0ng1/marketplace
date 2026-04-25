@@ -8,7 +8,9 @@ use Flarum\User\User;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Bundle;
 use Ramon\Marketplace\CartItem;
+use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Subscription;
 
 class CartManager
 {
@@ -66,6 +68,15 @@ class CartManager
             throw new \RuntimeException('Bundle vazio');
         }
 
+        // Anti-duplicação: se QUALQUER produto do bundle já é possuído
+        // pelo cliente, recusa o bundle inteiro. Bundle parcial não faz
+        // sentido (preço rateado, sem como "pular" um item).
+        foreach ($bundle->products as $bp) {
+            if ($this->ownsProduct($request, $bp)) {
+                throw new \RuntimeException('bundle_already_owns:' . $bp->name);
+            }
+        }
+
         $s = $this->scope($request);
         $item = CartItem::whereNull('product_id')->where('bundle_id', $bundleId);
         if ($s['user_id']) {
@@ -90,7 +101,7 @@ class CartManager
         return $item;
     }
 
-    public function add(ServerRequestInterface $request, int $productId, int $qty = 1): CartItem
+    public function add(ServerRequestInterface $request, int $productId, int $qty = 1, ?string $cycle = null): CartItem
     {
         $product = Product::findOrFail($productId);
         if (! $product->active) {
@@ -103,12 +114,37 @@ class CartManager
             throw new \RuntimeException('Estoque insuficiente');
         }
 
+        // ── Anti-duplicação ──────────────────────────────────────────────
+        // Cliente logado já tem esse produto? Bloqueia desde aqui (não deixa
+        // nem entrar no carrinho). Cobre tanto Stripe quanto pedidos grátis,
+        // que pulam Stripe direto pra Order paid.
+        // Subscription: ativa OU em graça (still vigente, mesmo cancelando).
+        // One-time digital/service: OrderItem pago e não-revogado.
+        // Físico fica fora — re-comprável por design.
+        if ($this->ownsProduct($request, $product)) {
+            throw new \RuntimeException('already_owned');
+        }
+
+        // Resolve o ciclo efetivo: só vale se o produto suporta dual.
+        // Senão, NULL (= usa billing_cycle do produto no checkout).
+        $effectiveCycle = ($product->hasDualBilling() && in_array($cycle, ['monthly', 'yearly'], true))
+            ? $cycle
+            : null;
+
         $s = $this->scope($request);
+        // Match incluindo o ciclo — produto com cycle=monthly e cycle=yearly
+        // ficam como CartItems separados (preços diferentes, line items
+        // distintos no Stripe).
         $item = CartItem::where('product_id', $productId);
         if ($s['user_id']) {
             $item->where('user_id', $s['user_id']);
         } else {
             $item->where('session_key', $s['session_key']);
+        }
+        if ($effectiveCycle === null) {
+            $item->whereNull('selected_cycle');
+        } else {
+            $item->where('selected_cycle', $effectiveCycle);
         }
         $item = $item->first();
 
@@ -120,10 +156,11 @@ class CartManager
             $item->save();
         } else {
             $item = CartItem::create([
-                'user_id'     => $s['user_id'],
-                'session_key' => $s['session_key'],
-                'product_id'  => $productId,
-                'quantity'    => $qty,
+                'user_id'        => $s['user_id'],
+                'session_key'    => $s['session_key'],
+                'product_id'     => $productId,
+                'quantity'       => $qty,
+                'selected_cycle' => $effectiveCycle,
             ]);
         }
         return $item;
@@ -152,6 +189,41 @@ class CartManager
             $q->where('session_key', $s['session_key']);
         }
         $q->delete();
+    }
+
+    /**
+     * Cliente já possui este produto (anti-duplicação)?
+     *  - Subscription: status ativo/graça e não revogada → true.
+     *  - One-time digital/service: OrderItem em order paga e não-revogado → true.
+     *  - Physical: sempre re-comprável → false.
+     *  - Guest (sem user_id): false (não tem como saber até logar).
+     */
+    public function ownsProduct(ServerRequestInterface $request, Product $product): bool
+    {
+        $actor = RequestUtil::getActor($request);
+        if ($actor->isGuest()) return false;
+        if ($product->isPhysical()) return false;
+
+        if ($product->isSubscription()) {
+            return Subscription::query()
+                ->where('user_id', $actor->id)
+                ->where('product_id', $product->id)
+                ->whereNull('license_revoked_at')
+                ->whereIn('status', [
+                    ...Subscription::ACTIVE_STATUSES,
+                    ...Subscription::GRACE_STATUSES,
+                ])
+                ->exists();
+        }
+
+        return OrderItem::query()
+            ->where('product_id', $product->id)
+            ->whereIn('product_type', ['digital', 'service'])
+            ->whereNull('license_revoked_at')
+            ->whereHas('order', fn ($q) => $q
+                ->where('user_id', $actor->id)
+                ->where('payment_status', 'paid'))
+            ->exists();
     }
 
     protected function findOwnedItem(ServerRequestInterface $request, int $itemId): CartItem
@@ -193,7 +265,10 @@ class CartManager
                 continue;
             }
             if (! $it->product) continue;
-            $subtotal += (float) $it->product->price * $it->quantity;
+            // Respeita o ciclo escolhido em produtos com dual-billing
+            // (mensal × anual). priceFor() devolve price ou price_yearly
+            // conforme selected_cycle; pra produtos sem dual sempre price.
+            $subtotal += (float) $it->product->priceFor($it->selected_cycle) * $it->quantity;
             if ($it->product->isPhysical()) {
                 $hasPhysical = true;
                 $shipping += (float) $it->product->shipping_cost * $it->quantity;

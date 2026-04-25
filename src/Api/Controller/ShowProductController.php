@@ -61,10 +61,12 @@ class ShowProductController implements RequestHandlerInterface
         // Os endpoints de detalhe revalidam ownership (actor.id == user_id),
         // então expor o ID aqui não vaza acesso — só economiza um clique.
         $actor = RequestUtil::getActor($request);
-        $alreadySubscribed   = false;
-        $alreadyOwned        = false;
-        $existingOrderId     = null;
-        $existingSubscriptionId = null;
+        $alreadySubscribed       = false;
+        $subscriptionCancelling  = false; // true se a sub ainda vigente está com cancelamento agendado
+        $subscriptionPeriodEnd   = null;  // ISO8601 do current_period_end pra exibir na mensagem
+        $alreadyOwned            = false;
+        $existingOrderId         = null;
+        $existingSubscriptionId  = null;
 
         if (! $actor->isGuest()) {
             if ($product->isSubscription()) {
@@ -79,8 +81,10 @@ class ShowProductController implements RequestHandlerInterface
                     ->latest('id')
                     ->first();
                 if ($sub) {
-                    $alreadySubscribed = true;
-                    $existingSubscriptionId = $sub->id;
+                    $alreadySubscribed       = true;
+                    $existingSubscriptionId  = $sub->id;
+                    $subscriptionCancelling  = (bool) $sub->cancel_at_period_end;
+                    $subscriptionPeriodEnd   = $sub->current_period_end?->toIso8601String();
                 }
             } else {
                 $item = OrderItem::query()
@@ -121,15 +125,19 @@ class ShowProductController implements RequestHandlerInterface
             'reviews_count'  => $product->reviews()->where('approved', true)->count(),
             'is_open_source' => (bool) $product->is_open_source,
             'billing_cycle'  => $product->billing_cycle ?? 'one_time',
+            'price_yearly'   => $product->hasDualBilling() ? (float) $product->price_yearly : null,
+            'has_dual_billing' => $product->hasDualBilling(),
             'has_download'   => (bool) $product->digital,
             'download_limit' => $product->digital?->download_limit ?? 0,
             'version'        => $product->digital?->version,
             'changelog'      => $product->digital?->changelog,
             'version_updated_at' => $product->digital?->version_updated_at?->toIso8601String(),
-            'already_subscribed'      => $alreadySubscribed,
-            'already_owned'           => $alreadyOwned,
-            'existing_order_id'       => $existingOrderId,
-            'existing_subscription_id'=> $existingSubscriptionId,
+            'already_subscribed'       => $alreadySubscribed,
+            'subscription_cancelling'  => $subscriptionCancelling,
+            'subscription_period_end'  => $subscriptionPeriodEnd,
+            'already_owned'            => $alreadyOwned,
+            'existing_order_id'        => $existingOrderId,
+            'existing_subscription_id' => $existingSubscriptionId,
         ]]);
     }
 }
