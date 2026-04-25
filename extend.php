@@ -216,6 +216,10 @@ return [
         ->default('marketplace.require_purchase_to_review','1')
         ->default('marketplace.physical_enabled',          '1')
         ->default('marketplace.shop_path',                 '/shop')
+        // Taxa de câmbio BRL → USD pra exibição em locales en/*. Loja segue
+        // armazenando preço em BRL; o front converte na hora de exibir.
+        // Stripe ainda cobra na moeda configurada em marketplace.currency.
+        ->default('marketplace.fx_usd',                    '0.20')
         ->serializeToForum('marketplace_store_name',             'marketplace.store_name')
         ->serializeToForum('marketplace_shop_path',              'marketplace.shop_path')
         ->serializeToForum('marketplace_physical_enabled',       'marketplace.physical_enabled', fn ($v) => (bool) $v)
@@ -230,7 +234,8 @@ return [
         ->serializeToForum('marketplace_allow_reviews',          'marketplace.allow_reviews', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_stripe_fee_passthrough', 'marketplace.stripe_fee_passthrough', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_stripe_fee_percent',     'marketplace.stripe_fee_percent', fn ($v) => (float) $v)
-        ->serializeToForum('marketplace_stripe_fee_fixed',       'marketplace.stripe_fee_fixed',   fn ($v) => (float) $v),
+        ->serializeToForum('marketplace_stripe_fee_fixed',       'marketplace.stripe_fee_fixed',   fn ($v) => (float) $v)
+        ->serializeToForum('marketplace_fx_usd',                 'marketplace.fx_usd',             fn ($v) => (float) $v),
 
     // Scheduler server-side: sincroniza assinaturas com Stripe e revoga
     // licenças expiradas a cada minuto. Requer cron do sistema chamando

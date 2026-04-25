@@ -72,6 +72,21 @@ export default class SettingsView {
             {this.field('marketplace.decimal_separator', 'decimal_separator')}
             {this.field('marketplace.thousand_separator', 'thousand_separator')}
           </div>
+
+          <h4 style={{ marginTop: 24, fontSize: 14, fontWeight: 700 }}>
+            {app.translator.trans('ramon-marketplace.admin.settings.fx_section') || 'Currency conversion'}
+          </h4>
+          <p className="helpText">
+            {app.translator.trans('ramon-marketplace.admin.settings.fx_section_hint')
+              || 'Customers viewing the forum in English see prices in USD. The store still charges in the configured currency.'}
+          </p>
+          <div className="Form-group">
+            {this.field('marketplace.fx_usd', 'fx_usd', 'number')}
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.fx_usd_hint')
+                || '1 BRL = X USD. Update periodically.'}
+            </p>
+          </div>
         </section>
 
         <section className="MarketplaceSettings-section">

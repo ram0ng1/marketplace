@@ -159,7 +159,7 @@ export default class CartDropdown extends Dropdown {
                         {formatMoney((it.product?.price ?? 0) * it.quantity)}
                         {(it.product?.billing_cycle === 'monthly' || it.product?.billing_cycle === 'yearly') && (
                           <small style={{ display: 'block', fontSize: 10, color: 'var(--mp-muted)', fontWeight: 500 }}>
-                            /{it.product.billing_cycle === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}
+                            /{(it.selected_cycle || it.product.billing_cycle) === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}
                           </small>
                         )}
                       </>

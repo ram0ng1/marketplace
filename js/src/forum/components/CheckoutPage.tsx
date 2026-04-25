@@ -86,7 +86,10 @@ export default class CheckoutPage extends Page {
     // Encontra o item recorrente (há no máximo um por checkout; o backend
     // garante single-subscription-per-checkout).
     const subItem = state.items.find((i) => i.product?.billing_cycle && i.product.billing_cycle !== 'one_time');
-    const subCycle = subItem?.product?.billing_cycle;
+    // Quando o produto suporta dual-billing, o cliente já decidiu mensal/anual
+    // no add-to-cart — esse valor mora em selected_cycle. Caímos no
+    // billing_cycle padrão pra produtos sem dual.
+    const subCycle = (subItem as any)?.selected_cycle || subItem?.product?.billing_cycle;
     const subPrice = subItem ? formatMoney((subItem.product?.price ?? 0) * subItem.quantity) : '';
 
     return (
@@ -308,7 +311,9 @@ export default class CheckoutPage extends Page {
 
   renderSummaryItem(it: any) {
     const p = it.product;
-    const cycle = p?.billing_cycle ?? 'one_time';
+    // Ciclo efetivo: se o cliente escolheu mensal/anual em produto dual,
+    // selected_cycle vence o billing_cycle default do produto.
+    const cycle = it.selected_cycle || p?.billing_cycle || 'one_time';
     const cycleLabel = cycle === 'monthly'
       ? (this.t('checkout.cycle_monthly') || 'Mensal')
       : cycle === 'yearly'

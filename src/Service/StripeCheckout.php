@@ -119,6 +119,7 @@ class StripeCheckout
         $order->loadMissing('items.product');
 
         $lineItems = [];
+        $primaryInterval = 'month';
         foreach ($order->items as $it) {
             // Usa o stripe_price_id do CICLO escolhido pelo cliente. Quando
             // o produto não tem ciclo dual, stripePriceIdFor() devolve o
@@ -128,6 +129,30 @@ class StripeCheckout
                 throw new \RuntimeException("Produto '{$it->product_name}' sem stripe_price_id configurado");
             }
             $lineItems[] = ['price' => $priceId, 'quantity' => $it->quantity];
+
+            // Captura o intervalo dominante pra alinhar a taxa recorrente
+            // ao mesmo ciclo do produto (mensal × anual).
+            $cycle = $it->selected_cycle ?? $it->product?->billing_cycle;
+            if ($cycle === 'yearly') $primaryInterval = 'year';
+        }
+
+        // ── Taxa de processamento recorrente ─────────────────────────────
+        // Sem isso, a taxa aparece no resumo do checkout local mas o Stripe
+        // cobra apenas os Prices dos produtos — cliente paga MENOS do que
+        // o Order.total, e a taxa some. Adicionamos como line item inline
+        // (price_data com recurring), que o Stripe aceita em subscription.
+        // O interval casa com o ciclo dominante do produto pra cobrar todo
+        // ciclo junto da fatura principal.
+        if ($stripeFee > 0) {
+            $lineItems[] = [
+                'quantity'   => 1,
+                'price_data' => [
+                    'currency'     => strtolower($this->currency->code()),
+                    'unit_amount'  => $this->currency->toStripeAmount($stripeFee),
+                    'recurring'    => ['interval' => $primaryInterval],
+                    'product_data' => ['name' => 'Processing fee'],
+                ],
+            ];
         }
 
         $base = rtrim($this->config->url(), '/');

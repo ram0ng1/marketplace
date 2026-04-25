@@ -200,6 +200,10 @@ export default class CartPage extends Page {
     const isService  = p.type === 'service';
     const isComposer = !!p.package_name;
     const isRecurring = p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly';
+    // Em produtos com dual-billing o cliente escolhe o ciclo no momento do
+    // add-to-cart, salvo em CartItem.selected_cycle. Aqui usamos esse valor
+    // como "ciclo efetivo" — sem ele, cai no billing_cycle padrão do produto.
+    const effectiveCycle: string = it.selected_cycle || p.billing_cycle;
 
     return (
       <div className="MpCart-item" key={it.id}>
@@ -234,12 +238,12 @@ export default class CartPage extends Page {
                 <i className="fas fa-concierge-bell" /> {this.t('shop.service') || 'Serviço'}
               </span>
             )}
-            {p.billing_cycle === 'monthly' && (
+            {effectiveCycle === 'monthly' && (
               <span className="MpChip MpChip--sub">
                 <i className="fas fa-sync-alt" /> {this.t('checkout.cycle_monthly') || 'Mensal'}
               </span>
             )}
-            {p.billing_cycle === 'yearly' && (
+            {effectiveCycle === 'yearly' && (
               <span className="MpChip MpChip--sub">
                 <i className="fas fa-sync-alt" /> {this.t('checkout.cycle_yearly') || 'Anual'}
               </span>
@@ -291,7 +295,7 @@ export default class CartPage extends Page {
             <>
               <strong>{formatMoney(p.price * it.quantity)}</strong>
               {isRecurring && (
-                <small>/{p.billing_cycle === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}</small>
+                <small>/{effectiveCycle === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}</small>
               )}
             </>
           )}

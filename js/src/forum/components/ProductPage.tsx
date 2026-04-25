@@ -209,8 +209,11 @@ export default class ProductPage extends Page {
 
   billingLabel(p: any): string {
     if (p.is_open_source) return this.t('shop.open_source') as string;
-    if (p.billing_cycle === 'monthly') return this.t('shop.billing_monthly') as string;
-    if (p.billing_cycle === 'yearly')  return this.t('shop.billing_yearly')  as string;
+    // Em produtos com dual-billing o label segue o ciclo escolhido pelo
+    // cliente — caso contrário mantém o billing_cycle do produto.
+    const cycle = p.has_dual_billing ? this.selectedCycle : p.billing_cycle;
+    if (cycle === 'monthly') return this.t('shop.billing_monthly') as string;
+    if (cycle === 'yearly')  return this.t('shop.billing_yearly')  as string;
     return this.t('shop.billing_one_time') as string;
   }
 

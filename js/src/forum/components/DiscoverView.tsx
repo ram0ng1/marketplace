@@ -362,14 +362,22 @@ export default class DiscoverView {
             <h3 className="MpShop-cardTitle">{p.name}</h3>
             {this.renderCardChips(p)}
           </div>
-          <div className="MpShop-priceBtn">
-            {priceLabel}
-            {isRecurring && <small>/{p.billing_cycle === 'yearly' ? (this.t('per_year_short') || 'ano') : (this.t('per_month_short') || 'mês')}</small>}
-          </div>
+          {/* Preço: dual-billing mostra mensal + anual em duas linhas; senão, valor único. */}
+          {!isFree && p.price_yearly && Number(p.price_yearly) > 0 ? (
+            <div className="MpShop-priceBtn MpShop-priceBtn--dual">
+              <div>{formatMoney(p.price)}<small>/{this.t('per_month_short') || 'mês'}</small></div>
+              <div>{formatMoney(p.price_yearly)}<small>/{this.t('per_year_short') || 'ano'}</small></div>
+            </div>
+          ) : (
+            <div className="MpShop-priceBtn">
+              {priceLabel}
+              {isRecurring && !isFree && <small>/{p.billing_cycle === 'yearly' ? (this.t('per_year_short') || 'ano') : (this.t('per_month_short') || 'mês')}</small>}
+            </div>
+          )}
           {owned && (
             <span
               className="MpShop-ownedBadge"
-              title={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
+              data-tooltip={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
               aria-label={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
             >
               <i className="fas fa-check-circle" />
