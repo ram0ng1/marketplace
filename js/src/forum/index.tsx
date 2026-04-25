@@ -13,6 +13,7 @@ import CartPage from './components/CartPage';
 import CheckoutPage from './components/CheckoutPage';
 import CheckoutSuccessPage from './components/CheckoutSuccessPage';
 import MyOrdersPage from './components/MyOrdersPage';
+import BundlePage from './components/BundlePage';
 import OrderDetailPage from './components/OrderDetailPage';
 import DownloadsPage from './components/DownloadsPage';
 import PackagesPage from './components/PackagesPage';
@@ -55,6 +56,7 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
   app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
   app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
+  app.routes['marketplace.bundle']  = { path: '/bundle/:slug',   component: BundlePage };
 
   // ── Helpers: construção dos items do marketplace ────────────────────
   // Filosofia: poluir ao mínimo a nav principal. "Loja" é link direto

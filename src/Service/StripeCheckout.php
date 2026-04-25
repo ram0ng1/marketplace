@@ -32,7 +32,7 @@ class StripeCheckout
         Stripe::setApiKey($this->settings->get('marketplace.stripe_secret_key'));
     }
 
-    public function createSession(Order $order, ?string $stripeCouponId = null): StripeSession
+    public function createSession(Order $order, ?string $stripeCouponId = null, float $stripeFee = 0.0): StripeSession
     {
         $this->configure();
 
@@ -42,7 +42,7 @@ class StripeCheckout
         // Nesse caso TODOS os itens precisam ter stripe_price_id (Price recorrente do Stripe).
         $hasSubscription = $order->items->contains(fn ($i) => $i->product?->isSubscription());
         if ($hasSubscription) {
-            return $this->createSubscriptionSession($order, $stripeCouponId);
+            return $this->createSubscriptionSession($order, $stripeCouponId, $stripeFee);
         }
 
         $lineItems = [];
@@ -73,6 +73,19 @@ class StripeCheckout
             ];
         }
 
+        // Taxa de processamento (gross-up Stripe) repassada ao cliente,
+        // se a setting estiver ligada e fee > 0.
+        if ($stripeFee > 0) {
+            $lineItems[] = [
+                'quantity'   => 1,
+                'price_data' => [
+                    'currency'     => strtolower($this->currency->code()),
+                    'unit_amount'  => $this->currency->toStripeAmount($stripeFee),
+                    'product_data' => ['name' => 'Taxa de processamento'],
+                ],
+            ];
+        }
+
         $base = rtrim($this->config->url(), '/');
 
         $payload = [
@@ -98,7 +111,7 @@ class StripeCheckout
      * Sessão do Stripe no modo "subscription" — todos os itens devem ter
      * stripe_price_id (Price recorrente criado no dashboard do Stripe).
      */
-    public function createSubscriptionSession(Order $order, ?string $stripeCouponId = null): StripeSession
+    public function createSubscriptionSession(Order $order, ?string $stripeCouponId = null, float $stripeFee = 0.0): StripeSession
     {
         $this->configure();
         $order->loadMissing('items.product');

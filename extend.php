@@ -53,6 +53,7 @@ return [
         ->route('/my/packages', 'marketplace.packages')
         ->route('/my/subscriptions', 'marketplace.subscriptions')
         ->route('/my/marketplace', 'marketplace.account')
+        ->route('/bundle/{slug}', 'marketplace.bundle')
         ->content(Frontend\OgMetaContent::class),
 
     (new Extend\Frontend('admin'))
@@ -95,6 +96,7 @@ return [
 
         // Bundles (catálogo público)
         ->get('/marketplace/bundles', 'marketplace.bundles.index', C\ListBundlesController::class)
+        ->get('/marketplace/bundles/{slug}', 'marketplace.bundles.show', C\ShowBundleController::class)
 
         // Stripe webhook (CSRF isento)
         ->post('/marketplace/stripe/webhook', 'marketplace.stripe.webhook', C\StripeWebhookController::class)
@@ -161,6 +163,7 @@ return [
 
         ->get('/marketplace/admin/subscriptions', 'marketplace.admin.subscriptions.index', A\ListSubscriptionsController::class)
         ->delete('/marketplace/admin/subscriptions/{id:[0-9]+}', 'marketplace.admin.subscriptions.cancel', A\CancelSubscriptionController::class)
+        ->post('/marketplace/admin/subscriptions',                'marketplace.admin.subscriptions.create', A\CreateManualSubscriptionController::class)
         ->get('/marketplace/admin/products/{id:[0-9]+}/access', 'marketplace.admin.products.access', A\ProductAccessController::class)
 
         ->get('/marketplace/admin/packages', 'marketplace.admin.packages.index', A\ListPackagesAdminController::class)
@@ -171,6 +174,7 @@ return [
         ->patch('/marketplace/admin/licenses/{scope}/{id:[0-9]+}', 'marketplace.admin.licenses.update', A\RevokeLicenseController::class)
 
         ->get('/marketplace/admin/customers', 'marketplace.admin.customers.index', A\ListCustomersController::class)
+        ->get('/marketplace/admin/customers/{id:[0-9]+}/notifications', 'marketplace.admin.customers.notifications', A\ListUserNotificationsController::class)
 
         // Coupons (admin CRUD)
         ->get('/marketplace/admin/coupons',                          'marketplace.admin.coupons.index',  A\ListCouponsController::class)
@@ -182,7 +186,8 @@ return [
         ->get('/marketplace/admin/bundles',                          'marketplace.admin.bundles.index',  A\ListBundlesController::class)
         ->post('/marketplace/admin/bundles',                         'marketplace.admin.bundles.create', A\CreateBundleController::class)
         ->patch('/marketplace/admin/bundles/{id:[0-9]+}',            'marketplace.admin.bundles.update', A\UpdateBundleController::class)
-        ->delete('/marketplace/admin/bundles/{id:[0-9]+}',           'marketplace.admin.bundles.delete', A\DeleteBundleController::class),
+        ->delete('/marketplace/admin/bundles/{id:[0-9]+}',           'marketplace.admin.bundles.delete', A\DeleteBundleController::class)
+        ->post('/marketplace/admin/bundles/{id:[0-9]+}/image',       'marketplace.admin.bundles.image',  A\UploadBundleImageController::class),
 
     (new Extend\Settings())
         ->default('marketplace.store_name',                'Marketplace')
@@ -198,6 +203,13 @@ return [
         ->default('marketplace.stripe_publishable_key',    '')
         ->default('marketplace.stripe_secret_key',         '')
         ->default('marketplace.stripe_webhook_secret',     '')
+        ->default('marketplace.stripe_fee_passthrough',    '0')
+        ->default('marketplace.stripe_fee_percent',        '3.99')
+        ->default('marketplace.stripe_fee_fixed',          '0.40')
+        ->default('marketplace.email_renewal_enabled',     '1')
+        ->default('marketplace.email_expired_enabled',     '1')
+        ->default('marketplace.email_welcome_enabled',     '0')
+        ->default('marketplace.email_renewal_days_before', '3')
         ->default('marketplace.allow_reviews',             '1')
         ->default('marketplace.require_purchase_to_review','1')
         ->default('marketplace.physical_enabled',          '1')
@@ -213,7 +225,10 @@ return [
         ->serializeToForum('marketplace_free_shipping_over',     'marketplace.free_shipping_over')
         ->serializeToForum('marketplace_stripe_enabled',         'marketplace.stripe_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_stripe_publishable_key', 'marketplace.stripe_publishable_key')
-        ->serializeToForum('marketplace_allow_reviews',          'marketplace.allow_reviews', fn ($v) => (bool) $v),
+        ->serializeToForum('marketplace_allow_reviews',          'marketplace.allow_reviews', fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_stripe_fee_passthrough', 'marketplace.stripe_fee_passthrough', fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_stripe_fee_percent',     'marketplace.stripe_fee_percent', fn ($v) => (float) $v)
+        ->serializeToForum('marketplace_stripe_fee_fixed',       'marketplace.stripe_fee_fixed',   fn ($v) => (float) $v),
 
     // Scheduler server-side: sincroniza assinaturas com Stripe e revoga
     // licenças expiradas a cada minuto. Requer cron do sistema chamando
@@ -222,7 +237,13 @@ return [
         ->command(Console\SyncLicensesCommand::class)
         ->command(Console\DebugPackagesCommand::class)
         ->command(Console\DebugShopPathCommand::class)
+        ->command(Console\SendRemindersCommand::class)
         ->schedule(Console\SyncLicensesCommand::class, function ($event) {
             $event->everyMinute()->withoutOverlapping();
+        })
+        ->schedule(Console\SendRemindersCommand::class, function ($event) {
+            // Diariamente às 09:00 (UTC-3 do servidor) — manda reminders
+            // de renovação e avisos de expiração.
+            $event->dailyAt('09:00')->withoutOverlapping();
         }),
 ];

@@ -158,79 +158,88 @@ export default class DiscoverView {
     return (
       <div className="MpShop">
         {this.renderHeader()}
-        {this.bundles.length > 0 && this.renderBundles()}
         {this.renderSection()}
+        {this.bundles.length > 0 && this.renderBundles()}
       </div>
     );
   }
 
   renderBundles() {
     return (
-      <section className="MpShop-bundles">
+      <section className="MpShop-section MpShop-bundles">
         <header className="MpShop-bundlesHead">
           <h2><i className="fas fa-boxes" /> {this.t('bundles_title') || 'Pacotes promocionais'}</h2>
           <p>{this.t('bundles_subtitle') || 'Compre vários produtos juntos com desconto.'}</p>
         </header>
-        <div className="MpShop-bundleGrid">
+        <div className="MpShop-grid">
           {this.bundles.map((b) => this.renderBundleCard(b))}
         </div>
       </section>
     );
   }
 
+  // Card de bundle no MESMO formato visual que MpShop-card (produto),
+  // mantendo consistência da loja. Diferencia via chip "Pacote" + chip
+  // "−X%" quando há economia. Card é um <a> que abre /bundle/:slug.
   renderBundleCard(b: Bundle) {
     const savings = b.products_total - b.price;
     const pct = b.products_total > 0 ? Math.round((savings / b.products_total) * 100) : 0;
-    const adding = this.addingBundleId === b.id;
     const color = this.colorFor(b.name);
 
     return (
-      <div className="MpBundle-card" key={b.id}>
-        <div
-          className="MpBundle-cardBanner"
-          style={{
-            '--mp-icon-bg': color + '22',
-            '--mp-icon-fg': color,
-          } as any}
-        >
-          {b.image
-            ? <img src={`/assets/marketplace/${b.image}`} alt={b.name} />
-            : <i className="fas fa-boxes" />}
-          {savings > 0 && (
-            <span className="MpBundle-saveBadge">−{pct}%</span>
-          )}
-        </div>
-        <div className="MpBundle-cardBody">
-          <h3 className="MpBundle-cardTitle">{b.name}</h3>
-          {b.description && <p className="MpBundle-cardDesc">{b.description}</p>}
-          <ul className="MpBundle-cardItems">
-            {b.products.slice(0, 4).map((p) => (
-              <li key={p.id}>
-                <i className={p.package_name ? 'fab fa-php' : 'fas fa-cube'} /> {p.name}
-              </li>
-            ))}
-            {b.products.length > 4 && (
-              <li className="MpBundle-more">+{b.products.length - 4} {this.t('more') || 'mais'}</li>
-            )}
-          </ul>
-          <div className="MpBundle-cardPrice">
-            {savings > 0 && (
-              <span className="MpBundle-cardPrice-list">{formatMoney(b.products_total)}</span>
-            )}
-            <strong>{formatMoney(b.price)}</strong>
-          </div>
-          <button
-            type="button"
-            className="MpBtn MpBtn--primary MpBundle-cardBtn"
-            disabled={adding}
-            onclick={() => this.addBundle(b)}
+      <a
+        href={app.route('marketplace.bundle', { slug: b.slug })}
+        config={m.route.link}
+        className="MpShop-card MpShop-card--bundle"
+        key={b.id}
+      >
+        <div className="MpShop-cardHead">
+          <div
+            className="MpShop-cardIcon"
+            style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
           >
-            {adding
-              ? <i className="fas fa-circle-notch fa-spin" />
-              : <><i className="fas fa-shopping-cart" /> {this.t('bundle_buy') || 'Comprar pacote'}</>}
-          </button>
+            {b.image
+              ? <img src={`/assets/marketplace/${b.image}`} alt="" />
+              : <i className="fas fa-boxes" />}
+          </div>
+          <div className="MpShop-cardMain">
+            <h3 className="MpShop-cardTitle">{b.name}</h3>
+            <div className="MpShop-cardChips">
+              <span className="MpChip MpChip--ot">
+                <i className="fas fa-boxes" /> {this.t('bundle_chip') || 'Pacote'}
+              </span>
+              {savings > 0 && (
+                <span className="MpChip MpChip--save">
+                  <i className="fas fa-tag" /> −{pct}%
+                </span>
+              )}
+              <span className="MpChip">
+                <i className="fas fa-cubes" /> {b.products.length}
+              </span>
+            </div>
+          </div>
+          <div className="MpShop-priceBtn">
+            {formatMoney(b.price)}
+            {savings > 0 && (
+              <small className="MpShop-priceBtn-list">{formatMoney(b.products_total)}</small>
+            )}
+          </div>
         </div>
-      </div>
+
+        <p className="MpShop-cardDesc">
+          {b.description || this.t('bundle_default_desc') || 'Pacote com vários produtos juntos.'}
+        </p>
+
+        <div className="MpShop-cardFoot">
+          <span className="MpShop-cardCategory">
+            {b.products.slice(0, 3).map((p) => p.name).join(' · ')}
+            {b.products.length > 3 && ` +${b.products.length - 3}`}
+          </span>
+          <span className="MpShop-cardDetails">
+            {this.t('details') || 'Ver detalhes'} <i className="fas fa-chevron-right" />
+          </span>
+        </div>
+      </a>
     );
   }
 

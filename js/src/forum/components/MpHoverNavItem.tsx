@@ -29,6 +29,7 @@ interface Attrs {
 export default class MpHoverNavItem extends Component<Attrs> {
   open = false;
   closeTimer: any = null;
+  openTimer: any = null;
 
   view(vnode: Mithril.Vnode<Attrs>) {
     const { href, icon, label, subItems } = vnode.attrs;
@@ -86,23 +87,39 @@ export default class MpHoverNavItem extends Component<Attrs> {
   }
 
   show() {
+    // Cancela qualquer fechamento pendente.
     if (this.closeTimer) {
       clearTimeout(this.closeTimer);
       this.closeTimer = null;
     }
-    if (!this.open) {
+    if (this.open) return;
+    // Delay de abertura: ignora passes rápidos do mouse pelo botão
+    // (movimento "de passagem" não deve abrir o submenu — só hovers
+    // intencionais com >=90ms de permanência).
+    if (this.openTimer) return;
+    this.openTimer = setTimeout(() => {
+      this.openTimer = null;
       this.open = true;
       m.redraw();
-    }
+    }, 90);
   }
 
   scheduleHide() {
+    // Se o usuário saiu antes do delay de abrir terminar, simplesmente
+    // cancela o open pendente — nada foi aberto, nada para fechar.
+    if (this.openTimer) {
+      clearTimeout(this.openTimer);
+      this.openTimer = null;
+    }
     if (this.closeTimer) clearTimeout(this.closeTimer);
-    // Delay curto: dá tempo do mouse entrar no submenu antes de fechar.
-    this.closeTimer = setTimeout(() => this.hideNow(), 180);
+    // Delay generoso: dá tempo do mouse atravessar o gap até o submenu
+    // ou voltar pro trigger (especialmente útil quando o usuário move
+    // o mouse de baixo pra cima — o cursor passa pela área do submenu).
+    this.closeTimer = setTimeout(() => this.hideNow(), 320);
   }
 
   hideNow() {
+    if (this.openTimer) { clearTimeout(this.openTimer); this.openTimer = null; }
     if (this.closeTimer) {
       clearTimeout(this.closeTimer);
       this.closeTimer = null;
@@ -114,6 +131,7 @@ export default class MpHoverNavItem extends Component<Attrs> {
   }
 
   onremove() {
+    if (this.openTimer) clearTimeout(this.openTimer);
     if (this.closeTimer) clearTimeout(this.closeTimer);
   }
 

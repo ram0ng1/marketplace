@@ -243,6 +243,15 @@ export default class CheckoutPage extends Page {
                       <strong>− {formatMoney(this.couponApplied.discount_amount)}</strong>
                     </div>
                   )}
+                  {(state.totals as any).stripe_fee > 0 && (
+                    <div className="MpCheckout-summary-row">
+                      <span title={this.t('checkout.fee_hint') as string || 'Taxa de processamento Stripe repassada ao cliente'}>
+                        {this.t('checkout.processing_fee') || 'Taxa de processamento'}
+                        <i className="fas fa-info-circle MpCheckout-feeInfo" />
+                      </span>
+                      <strong>{formatMoney((state.totals as any).stripe_fee)}</strong>
+                    </div>
+                  )}
                   <div className="MpCheckout-summary-row MpCheckout-summary-row--total">
                     <span>{this.t('cart.total')}</span>
                     <strong>{formatMoney(Math.max(0, state.totals.total - (this.couponApplied?.discount_amount ?? 0)))}</strong>
@@ -268,8 +277,22 @@ export default class CheckoutPage extends Page {
                   className="MpBtn MpBtn--primary MpCheckout-payBtn"
                   loading={this.submitting}
                 >
-                  <i className="fas fa-lock" />{' '}
-                  {subCycle ? this.t('checkout.subscribe') : this.t('checkout.pay')}
+                  {/*
+                    Pedido grátis (todos itens open-source ou cupom 100%):
+                    botão diz "Finalizar" — não há cartão envolvido.
+                    Caso contrário: "Assinar com cartão" (assinatura) ou
+                    "Pagar com cartão" (one-time).
+                  */}
+                  {(() => {
+                    const allFree = state.items.length > 0
+                      && state.items.every((i: any) => i.product?.is_open_source || (i.product?.price ?? 0) === 0);
+                    const finalTotal = Math.max(0, state.totals.total - (this.couponApplied?.discount_amount ?? 0));
+                    const isFree = allFree || finalTotal <= 0;
+                    if (isFree) {
+                      return <><i className="fas fa-check" />{' '}{this.t('checkout.finish') || 'Finalizar'}</>;
+                    }
+                    return <><i className="fas fa-lock" />{' '}{subCycle ? this.t('checkout.subscribe') : this.t('checkout.pay')}</>;
+                  })()}
                 </Button>
 
                 <div className="MpCheckout-secure">

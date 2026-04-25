@@ -172,6 +172,16 @@ class CartManager
 
     public function totals(ServerRequestInterface $request): array
     {
+        return $this->totalsWith($request, 0.0);
+    }
+
+    /**
+     * Calcula totals com um desconto opcional já aplicado (cupom). Útil
+     * pro CreateCheckoutController, que precisa repassar a fee Stripe
+     * SOBRE o total já descontado (não sobre o subtotal cheio).
+     */
+    public function totalsWith(ServerRequestInterface $request, float $discount = 0.0): array
+    {
         $items = $this->items($request);
         $subtotal = 0.0;
         $shipping = 0.0;
@@ -198,11 +208,37 @@ class CartManager
             $shipping = 0.0;
         }
 
+        // ── Fee do Stripe repassada ao cliente (opcional) ─────────────
+        // Aplicada sobre (subtotal - desconto + shipping). A fórmula
+        // padrão do Stripe é price * (1 + fee%) + fixed; porém o que o
+        // usuário paga deve cobrir a taxa de forma que o vendedor receba
+        // o valor original. Solucionamos: target = subtotal - desconto +
+        // shipping; fee é calculada pra compensar exatamente — formula
+        // gross-up:  fee = (target + fixed) / (1 - %) - target.
+        $netBefore = max(0.0, $subtotal - $discount + $shipping);
+        $stripeFee = 0.0;
+        if ((bool) $this->settings->get('marketplace.stripe_fee_passthrough', false)
+            && (bool) $this->settings->get('marketplace.stripe_enabled', false)
+            && $netBefore > 0) {
+            $pct   = (float) $this->settings->get('marketplace.stripe_fee_percent', 3.99) / 100;
+            $fixed = (float) $this->settings->get('marketplace.stripe_fee_fixed', 0.40);
+            // Gross-up: o cliente paga a fee, vendedor recebe netBefore inteiro.
+            if ($pct > 0 && $pct < 1) {
+                $stripeFee = round((($netBefore + $fixed) / (1 - $pct)) - $netBefore, 2);
+            } else {
+                $stripeFee = round($fixed, 2);
+            }
+        }
+
+        $total = round($subtotal - $discount + $shipping + $stripeFee, 2);
+
         return [
-            'subtotal' => round($subtotal, 2),
-            'shipping' => round($shipping, 2),
-            'total'    => round($subtotal + $shipping, 2),
-            'count'    => $items->sum('quantity'),
+            'subtotal'   => round($subtotal, 2),
+            'shipping'   => round($shipping, 2),
+            'discount'   => round($discount, 2),
+            'stripe_fee' => round($stripeFee, 2),
+            'total'      => max(0, $total),
+            'count'      => $items->sum('quantity'),
         ];
     }
 }

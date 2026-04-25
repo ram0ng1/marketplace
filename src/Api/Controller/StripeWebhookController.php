@@ -12,6 +12,7 @@ use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\CouponService;
+use Ramon\Marketplace\Service\MarketplaceMailer;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Subscription;
 
@@ -21,6 +22,7 @@ class StripeWebhookController implements RequestHandlerInterface
         protected StripeCheckout $stripe,
         protected LoggerInterface $logger,
         protected CouponService $coupons,
+        protected MarketplaceMailer $mailer,
     ) {}
 
     protected function recordCouponIfAny(Order $order): void
@@ -28,6 +30,11 @@ class StripeWebhookController implements RequestHandlerInterface
         if (! $order->coupon_code) return;
         $coupon = Coupon::whereRaw('UPPER(code) = ?', [strtoupper($order->coupon_code)])->first();
         if ($coupon) $this->coupons->recordRedemption($coupon, $order);
+    }
+
+    protected function notifyWelcome(Order $order): void
+    {
+        try { $this->mailer->sendWelcome($order); } catch (\Throwable) {}
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -111,6 +118,7 @@ class StripeWebhookController implements RequestHandlerInterface
             $order->last_webhook_event_id = $event->id;
             $order->save();
             $this->recordCouponIfAny($order);
+            $this->notifyWelcome($order);
             return;
         }
 
@@ -122,6 +130,7 @@ class StripeWebhookController implements RequestHandlerInterface
         $order->last_webhook_event_id = $event->id;
         $order->save();
         $this->recordCouponIfAny($order);
+        $this->notifyWelcome($order);
     }
 
     protected function handleSessionFailed($event): void

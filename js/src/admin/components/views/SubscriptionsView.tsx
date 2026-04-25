@@ -1,6 +1,9 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
+
+declare const m: any;
 
 interface Attrs { page: any }
 
@@ -9,8 +12,93 @@ export default class SubscriptionsView {
   loading = true;
   search = '';
   status = '';
+  showForm = false;
+  saving = false;
+  // Pickers data
+  productOpts: Array<{ id: number; name: string; billing_cycle: string }> = [];
+  userOpts: Array<{ id: number; username: string; email: string }> = [];
+  userSearch = '';
+  userSearchTimer: any = null;
+  draft = this.emptyDraft();
 
-  oninit() { this.load(); }
+  emptyDraft() {
+    return {
+      user_id: 0,
+      user_label: '',
+      product_id: 0,
+      status: 'active',
+      started_at: '',
+      current_period_end: '',
+      cancel_at_period_end: false,
+      stripe_subscription_id: '',
+      stripe_customer_id: '',
+    };
+  }
+
+  oninit() {
+    this.load();
+    this.loadProducts();
+  }
+
+  async loadProducts() {
+    try {
+      const r = await api('GET', '/marketplace/admin/products');
+      this.productOpts = ((r.data ?? []) as any[])
+        .filter((p) => p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly')
+        .map((p) => ({ id: p.id, name: p.name, billing_cycle: p.billing_cycle }));
+      m.redraw();
+    } catch { /* silent */ }
+  }
+
+  async searchUsers() {
+    if (!this.userSearch || this.userSearch.length < 2) {
+      this.userOpts = [];
+      m.redraw();
+      return;
+    }
+    try {
+      // Flarum: GET /api/users?filter[q]=...
+      const apiUrl = (app.forum.attribute('apiUrl') || '/api') + '/users?filter[q]=' + encodeURIComponent(this.userSearch);
+      const res = await fetch(apiUrl, {
+        credentials: 'include',
+        headers: { 'X-CSRF-Token': app.session.csrfToken },
+      });
+      const json = await res.json();
+      const items = ((json?.data ?? []) as any[]).slice(0, 8).map((u) => ({
+        id: Number(u.id),
+        username: u.attributes?.username ?? '',
+        email: u.attributes?.email ?? '',
+      }));
+      this.userOpts = items;
+    } catch {
+      this.userOpts = [];
+    }
+    m.redraw();
+  }
+
+  async saveManual() {
+    if (this.saving) return;
+    if (!this.draft.user_id || !this.draft.product_id) {
+      app.alerts.show({ type: 'error' }, this.t('manual_missing_user_product') || 'Selecione cliente e produto');
+      return;
+    }
+    this.saving = true;
+    try {
+      await api('POST', '/marketplace/admin/subscriptions', this.draft);
+      app.alerts.show({ type: 'success' }, this.t('manual_created') || 'Assinatura criada');
+      this.draft = this.emptyDraft();
+      this.userOpts = [];
+      this.userSearch = '';
+      this.showForm = false;
+      await this.load();
+    } catch (e: any) {
+      const err = e?.response?.error ?? 'error';
+      app.alerts.show({ type: 'error' }, this.t('err_' + err) || this.t('manual_error') || 'Erro ao criar');
+    } finally {
+      this.saving = false;
+      m.redraw();
+    }
+  }
 
   async load() {
     this.loading = true;
@@ -25,6 +113,193 @@ export default class SubscriptionsView {
   }
 
   t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.admin.subscriptions.' + k, vars); }
+
+  renderManualForm() {
+    return (
+      <div className="MpAdminForm">
+        <div className="MpAdminForm-head">
+          <h3><i className="fas fa-user-plus" /> {this.t('manual_title') || 'Cadastrar cliente existente'}</h3>
+          <button type="button" className="MpAdminForm-close" onclick={() => { this.showForm = false; }}>
+            <i className="fas fa-times" />
+          </button>
+        </div>
+
+        <fieldset className="MpAdminForm-section">
+          <legend>
+            <span className="MpAdminForm-num">1</span>
+            {this.t('manual_section_user') || 'Cliente'}
+          </legend>
+          <div className="MpAdminForm-field">
+            <label>{this.t('manual_field_user') || 'Buscar cliente (username ou email)'}</label>
+            {this.draft.user_id ? (
+              <div className="MarketplaceAdmin-pickedUser">
+                <i className="fas fa-check-circle" />
+                <strong>{this.draft.user_label}</strong>
+                <button
+                  type="button"
+                  className="Button Button--link"
+                  onclick={() => { this.draft.user_id = 0; this.draft.user_label = ''; }}
+                >
+                  <i className="fas fa-times" /> {this.t('change') || 'Trocar'}
+                </button>
+              </div>
+            ) : (
+              <>
+                <input
+                  className="FormControl"
+                  placeholder={this.t('manual_placeholder_user') as string || 'Digite username ou email...'}
+                  value={this.userSearch}
+                  oninput={(e: InputEvent) => {
+                    this.userSearch = (e.target as HTMLInputElement).value;
+                    if (this.userSearchTimer) clearTimeout(this.userSearchTimer);
+                    this.userSearchTimer = setTimeout(() => this.searchUsers(), 250);
+                  }}
+                />
+                {this.userOpts.length > 0 && (
+                  <ul className="MarketplaceAdmin-userResults">
+                    {this.userOpts.map((u) => (
+                      <li
+                        key={u.id}
+                        onclick={() => {
+                          this.draft.user_id = u.id;
+                          this.draft.user_label = `${u.username} (${u.email})`;
+                          this.userOpts = [];
+                          this.userSearch = '';
+                          m.redraw();
+                        }}
+                      >
+                        <strong>{u.username}</strong>
+                        <small>{u.email}</small>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <small className="MpAdminForm-hint">
+                  <i className="fas fa-info-circle" />
+                  {this.t('manual_hint_user') || 'O cliente precisa ter conta no fórum. Para criar conta primeiro, vá em Usuários do Flarum.'}
+                </small>
+              </>
+            )}
+          </div>
+        </fieldset>
+
+        <fieldset className="MpAdminForm-section">
+          <legend>
+            <span className="MpAdminForm-num">2</span>
+            {this.t('manual_section_product') || 'Produto e cobrança'}
+          </legend>
+          <div className="MpAdminForm-row MpAdminForm-row--2col">
+            <div className="MpAdminForm-field">
+              <label>{this.t('manual_field_product') || 'Produto (assinatura)'}</label>
+              <select
+                className="FormControl"
+                value={this.draft.product_id}
+                onchange={(e: Event) => { this.draft.product_id = Number((e.target as HTMLSelectElement).value); }}
+              >
+                <option value={0}>{this.t('manual_pick_product') || '— escolha um produto —'}</option>
+                {this.productOpts.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.billing_cycle === 'yearly' ? 'Anual' : 'Mensal'})
+                  </option>
+                ))}
+              </select>
+              <small className="MpAdminForm-hint">
+                <i className="fas fa-info-circle" />
+                {this.t('manual_hint_product') || 'Apenas produtos com billing_cycle = monthly ou yearly aparecem aqui.'}
+              </small>
+            </div>
+            <div className="MpAdminForm-field">
+              <label>{this.t('manual_field_status') || 'Status'}</label>
+              <select
+                className="FormControl"
+                value={this.draft.status}
+                onchange={(e: Event) => { this.draft.status = (e.target as HTMLSelectElement).value; }}
+              >
+                <option value="active">active</option>
+                <option value="trialing">trialing</option>
+                <option value="past_due">past_due</option>
+                <option value="canceled">canceled</option>
+              </select>
+              <small className="MpAdminForm-hint">
+                {this.t('manual_hint_status') || 'Use "active" para clientes que estão pagando agora.'}
+              </small>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="MpAdminForm-section">
+          <legend>
+            <span className="MpAdminForm-num">3</span>
+            {this.t('manual_section_period') || 'Período'}
+            <small className="MpAdminForm-legendHint">{this.t('manual_period_hint') || '(deixe vazio para auto-calcular)'}</small>
+          </legend>
+          <div className="MpAdminForm-row MpAdminForm-row--2col">
+            <div className="MpAdminForm-field">
+              <label>{this.t('manual_field_started') || 'Início da assinatura'}</label>
+              <input
+                className="FormControl"
+                type="datetime-local"
+                value={this.draft.started_at}
+                oninput={(e: InputEvent) => { this.draft.started_at = (e.target as HTMLInputElement).value; }}
+              />
+              <small className="MpAdminForm-hint">{this.t('manual_hint_started') || 'Vazio = agora.'}</small>
+            </div>
+            <div className="MpAdminForm-field">
+              <label>{this.t('manual_field_period_end') || 'Próxima renovação'}</label>
+              <input
+                className="FormControl"
+                type="datetime-local"
+                value={this.draft.current_period_end}
+                oninput={(e: InputEvent) => { this.draft.current_period_end = (e.target as HTMLInputElement).value; }}
+              />
+              <small className="MpAdminForm-hint">{this.t('manual_hint_period_end') || 'Vazio = +1 mês ou +1 ano (conforme o cycle do produto).'}</small>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="MpAdminForm-section">
+          <legend>
+            <span className="MpAdminForm-num">4</span>
+            {this.t('manual_section_stripe') || 'Stripe (opcional)'}
+            <small className="MpAdminForm-legendHint">{this.t('manual_stripe_hint') || '(se já existem no Stripe)'}</small>
+          </legend>
+          <div className="MpAdminForm-row MpAdminForm-row--2col">
+            <div className="MpAdminForm-field">
+              <label>{this.t('manual_field_stripe_sub') || 'Stripe subscription ID'}</label>
+              <input
+                className="FormControl"
+                placeholder="sub_xxxxxxxxxxxxx"
+                value={this.draft.stripe_subscription_id}
+                oninput={(e: InputEvent) => { this.draft.stripe_subscription_id = (e.target as HTMLInputElement).value; }}
+              />
+            </div>
+            <div className="MpAdminForm-field">
+              <label>{this.t('manual_field_stripe_customer') || 'Stripe customer ID'}</label>
+              <input
+                className="FormControl"
+                placeholder="cus_xxxxxxxxxxxxx"
+                value={this.draft.stripe_customer_id}
+                oninput={(e: InputEvent) => { this.draft.stripe_customer_id = (e.target as HTMLInputElement).value; }}
+              />
+            </div>
+          </div>
+          <small className="MpAdminForm-hint">
+            <i className="fas fa-info-circle" />
+            {this.t('manual_hint_stripe') || 'Use estes campos só se a assinatura JÁ existe no Stripe e você quer mantê-la sincronizada. Caso contrário deixe vazio (a renovação vira manual).'}
+          </small>
+        </fieldset>
+
+        <div className="MpAdminForm-foot">
+          <Button className="Button" onclick={() => { this.showForm = false; }} disabled={this.saving}>
+            {this.t('cancel') || 'Cancelar'}
+          </Button>
+          <Button className="Button Button--primary" loading={this.saving} onclick={() => this.saveManual()}>
+            <i className="fas fa-check" /> {this.t('manual_save') || 'Cadastrar assinatura'}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   async cancel(sub: any, mode: 'now' | 'end_of_period') {
     const msg = mode === 'now' ? this.t('confirm_cancel_now') : this.t('confirm_cancel_eop');
@@ -45,6 +320,15 @@ export default class SubscriptionsView {
         <div className="MarketplaceAdmin-header">
           <h2>{this.t('title')}</h2>
           <div className="MarketplaceAdmin-actions">
+            <Button
+              className="Button Button--primary"
+              onclick={() => { this.showForm = !this.showForm; if (this.showForm) this.draft = this.emptyDraft(); }}
+            >
+              <i className={'fas ' + (this.showForm ? 'fa-times' : 'fa-user-plus')} />{' '}
+              {this.showForm
+                ? (this.t('cancel') || 'Cancelar')
+                : (this.t('register_existing') || 'Cadastrar cliente existente')}
+            </Button>
             <select
               className="FormControl"
               value={this.status}
@@ -70,6 +354,8 @@ export default class SubscriptionsView {
             />
           </div>
         </div>
+
+        {this.showForm && this.renderManualForm()}
 
         {this.loading ? (
           <LoadingIndicator />

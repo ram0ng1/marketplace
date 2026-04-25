@@ -15,6 +15,7 @@ use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\CouponService;
 use Ramon\Marketplace\Service\CurrencyFormatter;
+use Ramon\Marketplace\Service\MarketplaceMailer;
 use Ramon\Marketplace\Service\StripeCheckout;
 
 class CreateCheckoutController implements RequestHandlerInterface
@@ -25,6 +26,7 @@ class CreateCheckoutController implements RequestHandlerInterface
         protected CurrencyFormatter $currency,
         protected SettingsRepositoryInterface $settings,
         protected CouponService $coupons,
+        protected MarketplaceMailer $mailer,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -56,8 +58,6 @@ class CreateCheckoutController implements RequestHandlerInterface
             $actor = null;
         }
 
-        $totals = $this->cart->totals($request);
-
         // ── Cupom (opcional) ──────────────────────────────────────────
         $couponCode = strtoupper(trim((string) ($body['coupon_code'] ?? '')));
         $coupon = null;
@@ -68,12 +68,13 @@ class CreateCheckoutController implements RequestHandlerInterface
             } catch (\DomainException $e) {
                 return new JsonResponse(['error' => 'coupon_' . $e->getMessage()], 422);
             }
-            $discountAmount = $coupon->calculateDiscount((float) $totals['subtotal']);
-            // Ajusta totals para refletir desconto. O Stripe vai aplicar
-            // via `discounts: [{coupon: ...}]` — mas gravamos o valor
-            // descontado no Order para consistência local.
-            $totals['total'] = max(0, round($totals['total'] - $discountAmount, 2));
+            // Usa subtotal "puro" pra calcular desconto (não inclui fees).
+            $rawTotals = $this->cart->totals($request);
+            $discountAmount = $coupon->calculateDiscount((float) $rawTotals['subtotal']);
         }
+
+        // Recalcula totals incluindo desconto + fee Stripe gross-up.
+        $totals = $this->cart->totalsWith($request, $discountAmount);
 
         // Mixed cart guard: assinatura + one-time não podem coexistir numa
         // única Stripe Checkout Session.
@@ -216,6 +217,8 @@ class CreateCheckoutController implements RequestHandlerInterface
             // Registra redemption do cupom também em pedidos grátis (quando
             // foi o cupom que zerou o total).
             if ($coupon) $this->coupons->recordRedemption($coupon, $order);
+            // Welcome email para pedidos grátis também
+            $this->mailer->sendWelcome($order);
             $this->cart->clear($request);
             return new JsonResponse([
                 'data' => [
@@ -252,7 +255,7 @@ class CreateCheckoutController implements RequestHandlerInterface
         }
 
         try {
-            $session = $this->stripe->createSession($order, $stripeCouponId);
+            $session = $this->stripe->createSession($order, $stripeCouponId, (float) ($totals['stripe_fee'] ?? 0));
             $order->stripe_session_id = $session->id;
             $order->save();
         } catch (\Throwable $e) {

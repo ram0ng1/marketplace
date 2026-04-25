@@ -483,3 +483,52 @@
   justify-content: center;
   margin-top: 4px;
 }
+
+// Chip "−X%" pra bundles ─────────────────────────────────────────
+.MpChip--save {
+  background: color-mix(in srgb, #16a34a 14%, #fff);
+  color: #15803d;
+  font-weight: 800;
+
+  i { color: #16a34a; }
+}
+
+// Card de bundle: mesmo MpShop-card + preço de lista riscado embaixo
+.MpShop-card--bundle {
+  .MpShop-priceBtn {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+
+    &-list {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--mp-muted);
+      text-decoration: line-through;
+    }
+  }
+}
+
+// Header de seção bundles ────────────────────────────────────────
+.MpShop-bundlesHead {
+  margin-bottom: 14px;
+
+  h2 {
+    font-size: 22px;
+    font-weight: 900;
+    margin: 0 0 4px;
+    color: var(--mp-title);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    i { color: var(--primary-color); font-size: 18px; }
+  }
+
+  p {
+    margin: 0;
+    color: var(--mp-muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}

@@ -116,7 +116,7 @@ export default class ProductsView {
                         : p.type === 'service'  ? 'fas fa-concierge-bell'
                         : 'fas fa-box'
                       } />
-                      {app.translator.trans('ramon-marketplace.forum.shop.' + p.type)}
+                      {app.translator.trans('ramon-marketplace.admin.types.' + p.type)}
                     </span>
                   </td>
                   <td>

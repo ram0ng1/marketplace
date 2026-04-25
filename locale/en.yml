@@ -401,6 +401,11 @@ ramon-marketplace:
       purchased_on: "Purchased on {date}"
 
   admin:
+    types:
+      physical: "Physical"
+      digital: "Digital"
+      service: "Service"
+
     nav:
       dashboard: "Dashboard"
       products: "Products"

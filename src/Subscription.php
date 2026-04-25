@@ -42,6 +42,8 @@ class Subscription extends AbstractModel
         'started_at'           => 'datetime',
         'ended_at'             => 'datetime',
         'last_checked_at'      => 'datetime',
+        'last_reminder_at'     => 'datetime',
+        'expired_notified_at'  => 'datetime',
         'license_revoked_at'   => 'datetime',
     ];
 

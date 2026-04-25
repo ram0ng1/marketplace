@@ -104,6 +104,74 @@ export default class SettingsView {
             {app.translator.trans('ramon-marketplace.admin.settings.webhook_url')}:{' '}
             <code>{app.forum.attribute('apiUrl')}/marketplace/stripe/webhook</code>
           </p>
+
+          <h4 style="margin-top: 20px;">{app.translator.trans('ramon-marketplace.admin.settings.stripe_fees') || 'Repasse de taxa Stripe'}</h4>
+          <div className="Form-group">
+            <label>
+              <input
+                type="checkbox"
+                checked={this.setting('marketplace.stripe_fee_passthrough')() === '1'}
+                onchange={(e: Event) =>
+                  this.setting('marketplace.stripe_fee_passthrough')((e.target as HTMLInputElement).checked ? '1' : '0')
+                }
+              />{' '}
+              {app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_passthrough') || 'Repassar taxa de processamento ao cliente'}
+            </label>
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_passthrough_hint') || 'Adiciona uma linha "Taxa de processamento" no checkout, calculada via gross-up para que você receba o valor cheio. Cobre a taxa que o Stripe deduz da sua conta.'}
+            </p>
+          </div>
+          {this.field('marketplace.stripe_fee_percent', 'stripe_fee_percent')}
+          <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_percent_hint') || 'Percentual da taxa Stripe (ex.: 3.99 para 3.99% no BR; 2.9 para 2.9% global). Confira na sua dashboard.'}</p>
+          {this.field('marketplace.stripe_fee_fixed', 'stripe_fee_fixed')}
+          <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_fixed_hint') || 'Valor fixo cobrado por transação (ex.: 0.40 BR; 0.30 USD).'}</p>
+        </section>
+
+        <section className="MarketplaceSettings-section">
+          <h3>{app.translator.trans('ramon-marketplace.admin.settings.emails') || 'E-mails automáticos'}</h3>
+          <p className="helpText">
+            {app.translator.trans('ramon-marketplace.admin.settings.emails_hint') || 'Usa o sistema de e-mail do Flarum (configurado em "E-mail" no admin do Flarum). Disparos diários são feitos via cron — configure php flarum schedule:run no servidor.'}
+          </p>
+          <div className="Form-group">
+            <label>
+              <input
+                type="checkbox"
+                checked={this.setting('marketplace.email_renewal_enabled')() === '1'}
+                onchange={(e: Event) =>
+                  this.setting('marketplace.email_renewal_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')
+                }
+              />{' '}
+              {app.translator.trans('ramon-marketplace.admin.settings.email_renewal_enabled') || 'Lembrete de renovação'}
+            </label>
+            <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.email_renewal_hint') || 'Manda lembrete de renovação X dias antes da próxima cobrança.'}</p>
+          </div>
+          {this.field('marketplace.email_renewal_days_before', 'email_renewal_days_before')}
+          <div className="Form-group">
+            <label>
+              <input
+                type="checkbox"
+                checked={this.setting('marketplace.email_expired_enabled')() === '1'}
+                onchange={(e: Event) =>
+                  this.setting('marketplace.email_expired_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')
+                }
+              />{' '}
+              {app.translator.trans('ramon-marketplace.admin.settings.email_expired_enabled') || 'Aviso de assinatura expirada'}
+            </label>
+            <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.email_expired_hint') || 'Avisa o cliente quando a assinatura é cancelada/expira (após falha de pagamento ou fim do período).'}</p>
+          </div>
+          <div className="Form-group">
+            <label>
+              <input
+                type="checkbox"
+                checked={this.setting('marketplace.email_welcome_enabled')() === '1'}
+                onchange={(e: Event) =>
+                  this.setting('marketplace.email_welcome_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')
+                }
+              />{' '}
+              {app.translator.trans('ramon-marketplace.admin.settings.email_welcome_enabled') || 'E-mail de boas-vindas'}
+            </label>
+            <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.email_welcome_hint') || 'Manda e-mail de boas-vindas após o primeiro pedido pago.'}</p>
+          </div>
         </section>
 
         <section className="MarketplaceSettings-section">
