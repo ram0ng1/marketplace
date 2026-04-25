@@ -105,17 +105,20 @@ class PackageRegistry
                 if (! is_file($filePath)) continue;
 
                 $version = $v->version ?: '0.0.0';
-                $shasum = sha1_file($filePath);
                 $downloadUrl = $this->downloadUrl($item->id, $version);
 
+                // Sem shasum: o controller serve um ZIP PERSONALIZADO por
+                // cliente (license key injetada + obfuscação com random_bytes)
+                // — o conteúdo difere a cada download, então o sha1 do
+                // arquivo original NUNCA bateria com o que o Composer
+                // recebe. Composer aceita dist sem `shasum`.
                 $packages[$packageName][$version] = [
                     'name'    => $packageName,
                     'version' => $version,
                     'type'    => $this->detectComposerType($filePath) ?: 'library',
                     'dist'    => [
-                        'type'   => 'zip',
-                        'url'    => $downloadUrl,
-                        'shasum' => $shasum,
+                        'type' => 'zip',
+                        'url'  => $downloadUrl,
                     ],
                     'time'    => $v->released_at instanceof \DateTimeInterface
                         ? $v->released_at->format(DATE_ATOM)
