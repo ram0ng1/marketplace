@@ -36,6 +36,7 @@ class ListProductsAdminController extends AbstractAdminController
             'category_id'    => $p->category_id,
             'category_name'  => $p->category?->name,
             'is_open_source'  => (bool) $p->is_open_source,
+            'is_saas'         => (bool) $p->is_saas,
             'package_name'    => $p->package_name,
             'billing_cycle'   => $p->billing_cycle,
             'stripe_price_id' => $p->stripe_price_id,

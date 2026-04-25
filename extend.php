@@ -62,6 +62,19 @@ return [
 
     new Extend\Locales(__DIR__.'/locale'),
 
+    // Expõe ao frontend se o tema Avocado está ativo. O CSS customizado do
+    // marketplace (look-and-feel "moderno") só é aplicado quando essa flag
+    // é true — caso contrário as páginas seguem o estilo padrão do Flarum.
+    (new Extend\ApiSerializer(\Flarum\Api\Serializer\ForumSerializer::class))
+        ->attribute('marketplaceAvocadoActive', function () {
+            try {
+                $em = resolve(\Flarum\Extension\ExtensionManager::class);
+                return $em->isEnabled('ramon-avocado');
+            } catch (\Throwable) {
+                return false;
+            }
+        }),
+
     (new Extend\Csrf())
         ->exemptRoute('marketplace.stripe.webhook')
         ->exemptRoute('marketplace.composer.packages')

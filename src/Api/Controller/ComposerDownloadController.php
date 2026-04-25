@@ -180,16 +180,66 @@ class ComposerDownloadController implements RequestHandlerInterface
     }
 
     /**
-     * Empacota o PHP em `eval(base64_decode('...'))`. Não é criptografia
-     * — é uma camada de "não-edita-por-acidente" + esconde a URL do
-     * marketplace de uma busca trivial em grep no servidor do cliente.
+     * Obfuscação multi-camada do license.php. Não é criptografia
+     * — atacante que ler o loader consegue extrair. Mas combinado com
+     * domain-lock no /license/check, a chave extraída só funciona no
+     * domínio onde já foi registrada (qualquer outro = revogação).
+     *
+     * Camadas (cada uma simples, combinadas sobem o custo):
+     *   1. PHP source minificado.
+     *   2. XOR com chave random (32 bytes, ÚNICA por download).
+     *   3. Resultado em base64.
+     *   4. Loader gerado com nomes de variáveis randomizados — cada
+     *      download tem um loader literalmente diferente, então
+     *      ferramentas automatizadas não casam por padrão fixo.
+     *   5. Chave XOR fragmentada em 4 pedaços base64 — `grep -E
+     *      "[A-Za-z0-9+/=]{50,}"` no servidor do cliente não acha a
+     *      chave inteira de uma vez.
      */
     protected function obfuscate(string $php): string
     {
         $body = preg_replace('/^\s*<\?php\s*/i', '', $php, 1) ?? $php;
-        $b64 = base64_encode($body);
+
+        // Chave XOR aleatória de 32 bytes — diferente a cada download.
+        $xorKey = random_bytes(32);
+
+        // XOR + base64 do payload completo
+        $encoded = base64_encode($this->xorString($body, $xorKey));
+
+        // Fragmenta a chave XOR em 4 pedaços base64-encoded
+        $chunks = str_split($xorKey, 8);
+        $keyVars = array_map('base64_encode', $chunks);
+
+        // Mangling: nomes de vars pseudo-aleatórios — per-download mutation.
+        $rand = fn() => '$' . substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 6);
+        [$v1, $v2, $v3, $v4, $v5, $v6, $v7] = [$rand(), $rand(), $rand(), $rand(), $rand(), $rand(), $rand()];
+
+        // Loader: reagrupa chave → decodifica payload → XOR → eval.
+        $loader = "{$v1}=base64_decode('{$keyVars[0]}');"
+                . "{$v2}=base64_decode('{$keyVars[1]}');"
+                . "{$v3}=base64_decode('{$keyVars[2]}');"
+                . "{$v4}=base64_decode('{$keyVars[3]}');"
+                . "{$v5}={$v1}.{$v2}.{$v3}.{$v4};"
+                . "{$v6}=base64_decode('{$encoded}');"
+                . "{$v7}='';"
+                . "for(\$i=0;\$i<strlen({$v6});\$i++){"
+                .     "{$v7}.={$v6}[\$i]^{$v5}[\$i%32];"
+                . "}"
+                . "eval({$v7});";
+
         return "<?php\n"
-            . "/* @marketplace-license — DO NOT EDIT — reinstale o pacote para trocar a chave */\n"
-            . "eval(base64_decode('" . $b64 . "'));\n";
+            . "/* @marketplace-license — DO NOT EDIT — chave atrelada ao DOMÍNIO ativado. Mover/extrair invalida. Reinstale o pacote para trocar a chave. */\n"
+            . $loader . "\n";
+    }
+
+    /** XOR byte-a-byte (chave repete em loop). */
+    protected function xorString(string $data, string $key): string
+    {
+        $out = '';
+        $kl = strlen($key);
+        for ($i = 0, $l = strlen($data); $i < $l; $i++) {
+            $out .= $data[$i] ^ $key[$i % $kl];
+        }
+        return $out;
     }
 }

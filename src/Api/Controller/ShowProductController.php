@@ -51,14 +51,18 @@ class ShowProductController implements RequestHandlerInterface
         // Detecta se o usuário logado já tem este produto.
         //  - Assinatura: `already_subscribed=true` se existe Subscription ativa/grace
         //  - One-time: `already_owned=true` se existe OrderItem pago e não-reembolsado
+        // O front só precisa saber SE o usuário já tem o produto, não a chave.
+        // A chave fica disponível em /my/orders/{id} e /my/subscriptions
+        // (endpoints que reverificam ownership). Não vazamos aqui pra evitar
+        // que XSS em qualquer outro contexto consiga ler a license_key do
+        // payload deste endpoint público.
         $actor = RequestUtil::getActor($request);
         $alreadySubscribed = false;
         $alreadyOwned      = false;
-        $existingLicense   = null;
 
         if (! $actor->isGuest()) {
             if ($product->isSubscription()) {
-                $sub = Subscription::query()
+                $alreadySubscribed = Subscription::query()
                     ->where('user_id', $actor->id)
                     ->where('product_id', $product->id)
                     ->whereNull('license_revoked_at')
@@ -66,23 +70,15 @@ class ShowProductController implements RequestHandlerInterface
                         ...Subscription::ACTIVE_STATUSES,
                         ...Subscription::GRACE_STATUSES,
                     ])
-                    ->first();
-                if ($sub) {
-                    $alreadySubscribed = true;
-                    $existingLicense   = $sub->license_key;
-                }
+                    ->exists();
             } else {
-                $item = OrderItem::query()
+                $alreadyOwned = OrderItem::query()
                     ->where('product_id', $product->id)
                     ->whereHas('order', fn ($q) => $q
                         ->where('user_id', $actor->id)
                         ->where('payment_status', 'paid'))
                     ->whereNull('license_revoked_at')
-                    ->first();
-                if ($item) {
-                    $alreadyOwned    = true;
-                    $existingLicense = $item->license_key;
-                }
+                    ->exists();
             }
         }
 
@@ -116,7 +112,6 @@ class ShowProductController implements RequestHandlerInterface
             'version_updated_at' => $product->digital?->version_updated_at?->toIso8601String(),
             'already_subscribed' => $alreadySubscribed,
             'already_owned'      => $alreadyOwned,
-            'existing_license'   => $existingLicense,
         ]]);
     }
 }

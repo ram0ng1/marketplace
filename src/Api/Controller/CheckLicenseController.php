@@ -7,6 +7,7 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Subscription;
 
@@ -17,16 +18,30 @@ use Ramon\Marketplace\Subscription;
  * Público — extensão do cliente bate aqui periodicamente. Retorna se a
  * licença ainda é válida para o pacote especificado.
  *
- * Aproveita para gravar o domínio e last_checked_at (auditoria do admin).
+ * **DOMAIN LOCK** (anti-extração): a primeira chamada com `domain` não-vazio
+ * e não-localhost fixa o domínio na licença. Chamadas posteriores de
+ * outro domínio retornam 403 `domain_mismatch` e o evento é logado.
+ * Cliente que extrair a chave e tentar usar em outro servidor é
+ * automaticamente rejeitado pelo marketplace, sem precisar de ação do admin.
  */
 class CheckLicenseController implements RequestHandlerInterface
 {
+    /**
+     * Domínios sempre permitidos (dev, staging, healthcheck local).
+     * Não fixam o domínio na licença — várias máquinas dev podem usar.
+     */
+    protected const DEV_DOMAINS = [
+        'localhost', '127.0.0.1', '::1', '0.0.0.0', '',
+    ];
+
+    public function __construct(protected LoggerInterface $logger) {}
+
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $body    = (array) $request->getParsedBody();
         $key     = trim((string) ($body['key']     ?? ''));
         $package = trim((string) ($body['package'] ?? ''));
-        $domain  = trim((string) ($body['domain']  ?? ''));
+        $domain  = strtolower(trim((string) ($body['domain']  ?? '')));
 
         if ($key === '') {
             return $this->respond(false, 'missing_key');
@@ -47,6 +62,14 @@ class CheckLicenseController implements RequestHandlerInterface
 
     protected function checkSubscription(Subscription $sub, string $package, string $domain): JsonResponse
     {
+        // Domain-lock antes de qualquer outra checagem — chave usada em
+        // outro domínio não passa, mesmo que esteja "ativa".
+        if (! $this->checkDomainLock($sub, $domain, 'subscription')) {
+            // Não retornamos `registered_domain` — quem extraiu a chave não
+            // precisa saber em qual servidor ela está fixada. Cliente legítimo
+            // pede pro admin liberar via "Permitir mudança de servidor".
+            return $this->respond(false, 'domain_mismatch', ['kind' => 'subscription']);
+        }
         $this->recordCheck($sub, $domain);
 
         if ($sub->license_revoked_at) {
@@ -72,11 +95,15 @@ class CheckLicenseController implements RequestHandlerInterface
             'package'              => $sub->product?->package_name,
             'expires_at'           => $sub->current_period_end?->toIso8601String(),
             'cancel_at_period_end' => (bool) $sub->cancel_at_period_end,
+            'saas'                 => (bool) $sub->product?->isSaas(),
         ]);
     }
 
     protected function checkOrderItem(OrderItem $item, string $package, string $domain): JsonResponse
     {
+        if (! $this->checkDomainLock($item, $domain, 'one_time')) {
+            return $this->respond(false, 'domain_mismatch', ['kind' => 'one_time']);
+        }
         $this->recordCheck($item, $domain);
 
         if ($item->license_revoked_at) {
@@ -91,13 +118,63 @@ class CheckLicenseController implements RequestHandlerInterface
         return $this->respond($paid, $paid ? 'paid' : 'not_paid', [
             'kind'    => 'one_time',
             'package' => $item->product?->package_name,
+            'saas'    => (bool) $item->product?->isSaas(),
         ]);
+    }
+
+    /**
+     * Aplica o domain-lock:
+     *  - Se ainda não há domínio registrado e o request veio com um
+     *    domínio "real" (não-dev), fixa.
+     *  - Se já há domínio registrado e o request vem de um diferente
+     *    (também não-dev), retorna false e loga a violação.
+     *  - Domínios dev/local sempre passam (sem fixar nem violar).
+     */
+    protected function checkDomainLock($record, string $domain, string $kind): bool
+    {
+        // Domínio dev — sempre passa, sem alterar registro.
+        if ($this->isDevDomain($domain)) return true;
+
+        $registered = strtolower((string) ($record->license_domain ?? ''));
+
+        // Sem domínio registrado ainda OU registrado é dev → permite
+        // (vai gravar no recordCheck()).
+        if ($registered === '' || $this->isDevDomain($registered)) return true;
+
+        // Match exato → ok.
+        if ($registered === $domain) return true;
+
+        // Domain DIFERENTE — viola o lock. Loga e rejeita.
+        $this->logger->warning('[marketplace] license domain mismatch', [
+            'kind'              => $kind,
+            'record_id'         => $record->id,
+            'registered_domain' => $registered,
+            'attempted_domain'  => $domain,
+            'license_key_hint'  => substr((string) $record->license_key, 0, 12) . '…',
+        ]);
+
+        // Marca timestamp da última tentativa (campo já existe no model
+        // como last_checked_at — registramos pra admin investigar).
+        $record->last_checked_at = Carbon::now();
+        $record->save();
+
+        return false;
+    }
+
+    protected function isDevDomain(string $domain): bool
+    {
+        if (in_array($domain, self::DEV_DOMAINS, true)) return true;
+        // *.test, *.local, *.localhost — convenções de dev.
+        return (bool) preg_match('/\.(test|local|localhost)$/', $domain);
     }
 
     protected function recordCheck($record, string $domain): void
     {
         $record->last_checked_at = Carbon::now();
-        if ($domain !== '' && strlen($domain) <= 255) {
+        // Só fixa o domínio na primeira chamada "real" (não-dev).
+        if (! $this->isDevDomain($domain)
+            && strlen($domain) <= 255
+            && ($record->license_domain === null || $record->license_domain === '')) {
             $record->license_domain = $domain;
         }
         $record->save();

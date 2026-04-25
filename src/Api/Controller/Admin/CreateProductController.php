@@ -42,6 +42,7 @@ class CreateProductController extends AbstractAdminController
             'features'      => $body['features'] ?? null,
             'active'         => (bool) ($body['active'] ?? true),
             'is_open_source'  => (bool) ($body['is_open_source'] ?? false),
+            'is_saas'         => (bool) ($body['is_saas'] ?? false),
             'package_name'    => !empty($body['package_name']) ? trim((string) $body['package_name']) : null,
             'billing_cycle'   => in_array($body['billing_cycle'] ?? 'one_time', ['one_time', 'monthly', 'yearly'], true) ? $body['billing_cycle'] : 'one_time',
             'stripe_price_id' => !empty($body['stripe_price_id']) ? trim((string) $body['stripe_price_id']) : null,

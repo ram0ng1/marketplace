@@ -28,7 +28,8 @@ class Product extends AbstractModel
 
     protected $fillable = [
         'category_id', 'name', 'slug', 'price', 'shipping_cost', 'stock',
-        'type', 'image', 'screenshots', 'description', 'features', 'active', 'is_open_source',
+        'type', 'image', 'screenshots', 'description', 'features', 'active',
+        'is_open_source', 'is_saas',
         'package_name', 'billing_cycle', 'stripe_price_id', 'stripe_product_id',
     ];
 
@@ -38,9 +39,22 @@ class Product extends AbstractModel
         'stock'          => 'int',
         'active'         => 'bool',
         'is_open_source' => 'bool',
+        'is_saas'        => 'bool',
         'views'          => 'int',
         'screenshots'    => 'array',
     ];
+
+    /**
+     * SaaS = a license_key vai bater repetidamente na sua API. Comportamento
+     * adicional disparado por essa flag:
+     *   - cache TTL do validador injetado é menor (1h vs 6h)
+     *   - resposta de /license/check inclui `saas: true` pro extension reagir
+     *   - admin pode permitir mudança de servidor mais facilmente
+     */
+    public function isSaas(): bool
+    {
+        return (bool) $this->is_saas;
+    }
 
     public function isFree(): bool
     {

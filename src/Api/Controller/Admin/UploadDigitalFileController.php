@@ -57,7 +57,7 @@ class UploadDigitalFileController extends AbstractAdminController
         $processing = ['normalized' => false, 'obfuscated_count' => 0, 'license_injected' => false];
         if (strtolower($ext) === 'zip' && $product->package_name) {
             try {
-                $processing = $this->zipProcessor->process($fullPath, true, $product->package_name);
+                $processing = $this->zipProcessor->process($fullPath, true, $product->package_name, $product->isSaas());
             } catch (\Throwable $e) {
                 $this->logger->warning('[marketplace] zip post-process failed: ' . $e->getMessage());
             }

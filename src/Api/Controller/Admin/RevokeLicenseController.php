@@ -14,11 +14,16 @@ use Ramon\Marketplace\Subscription;
 /**
  * PATCH /marketplace/admin/licenses/{scope}/{id}
  * scope = 'subscription' | 'one_time'
- * body: { action: 'revoke' | 'reactivate' }
+ * body: { action: 'revoke' | 'reactivate' | 'unlock_domain' }
  *
- * Revogar marca `license_revoked_at = now()` e faz push imediato para o
- * Flarum do cliente (/api/{short}/license/revoke) — a extensão se desativa
- * AGORA, sem esperar polling nem cache.
+ * - revoke:        marca `license_revoked_at = now()` e faz push imediato para
+ *                  o Flarum do cliente — a extensão se desativa AGORA, sem
+ *                  esperar polling nem cache.
+ * - reactivate:    limpa `license_revoked_at`.
+ * - unlock_domain: limpa `license_domain`. Próxima chamada de /license/check
+ *                  vinda de qualquer servidor refixa o domínio. Use quando o
+ *                  cliente está migrando de servidor e não quer revogar +
+ *                  reinstalar.
  */
 class RevokeLicenseController extends AbstractAdminController
 {
@@ -46,15 +51,19 @@ class RevokeLicenseController extends AbstractAdminController
         } elseif ($action === 'reactivate') {
             $model->license_revoked_at = null;
             $model->save();
+        } elseif ($action === 'unlock_domain') {
+            $model->license_domain = null;
+            $model->save();
         } else {
             return new JsonResponse(['error' => 'invalid_action'], 422);
         }
 
         return new JsonResponse(['data' => [
-            'scope'   => $scope,
-            'id'      => $model->id,
-            'revoked' => $model->license_revoked_at !== null,
-            'pushed'  => $pushed,
+            'scope'           => $scope,
+            'id'              => $model->id,
+            'revoked'         => $model->license_revoked_at !== null,
+            'license_domain'  => $model->license_domain,
+            'pushed'          => $pushed,
         ]]);
     }
 }

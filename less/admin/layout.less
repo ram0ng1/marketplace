@@ -1130,6 +1130,24 @@
   tr.is-revoked td { opacity: 0.55; }
 }
 
+.MarketplaceAdmin-domainCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  .Button--text {
+    padding: 2px 6px;
+    color: var(--mp-muted);
+    opacity: 0.55;
+    transition: opacity .15s, color .15s;
+
+    &:hover {
+      color: var(--mp-warning);
+      opacity: 1;
+    }
+  }
+}
+
 /* ── Header padrão de views admin ────────────────────────────── */
 .MarketplaceAdmin-header {
   display: flex;

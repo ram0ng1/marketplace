@@ -6,10 +6,12 @@ use Flarum\Http\Exception\RouteNotFoundException;
 use Flarum\Http\RequestUtil;
 use Flarum\User\Exception\NotAuthenticatedException;
 use Flarum\User\Exception\PermissionDeniedException;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Subscription;
 
@@ -28,6 +30,14 @@ use Ramon\Marketplace\Subscription;
  */
 class RegenerateLicenseController implements RequestHandlerInterface
 {
+    /** Janela mínima entre regenerações sucessivas pelo mesmo dono. */
+    protected const COOLDOWN_SECONDS = 86400; // 24h
+
+    public function __construct(
+        protected CacheRepository $cache,
+        protected LoggerInterface $logger,
+    ) {}
+
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $actor = RequestUtil::getActor($request);
@@ -36,11 +46,36 @@ class RegenerateLicenseController implements RequestHandlerInterface
         $scope = (string) ($request->getQueryParams()['scope'] ?? '');
         $id    = (int)    ($request->getQueryParams()['id']    ?? 0);
 
-        return match ($scope) {
+        // Anti-abuso: cooldown por (scope, id). Bloqueia regenerações em
+        // rajada — atacante autenticado que comprometa a conta não consegue
+        // rotacionar a chave repetidas vezes pra confundir o admin/auditoria.
+        $cacheKey = sprintf('mp.regen.%s.%d', $scope, $id);
+        if ($this->cache->has($cacheKey)) {
+            $this->logger->warning('[marketplace] regenerate blocked by cooldown', [
+                'scope' => $scope, 'id' => $id, 'user_id' => $actor->id,
+            ]);
+            return new JsonResponse([
+                'error'           => 'cooldown',
+                'retry_after_sec' => self::COOLDOWN_SECONDS,
+            ], 429);
+        }
+
+        $response = match ($scope) {
             'subscription' => $this->regenerateSubscription($actor, $id),
             'one_time'     => $this->regenerateOrderItem($actor, $id),
             default        => throw new RouteNotFoundException(),
         };
+
+        // Só fixa o cooldown em sucesso (status 200). Erros 422 não consomem
+        // o slot, pra cliente legítimo poder corrigir e retentar.
+        if ($response->getStatusCode() === 200) {
+            $this->cache->put($cacheKey, 1, self::COOLDOWN_SECONDS);
+            $this->logger->info('[marketplace] license regenerated', [
+                'scope' => $scope, 'id' => $id, 'user_id' => $actor->id,
+            ]);
+        }
+
+        return $response;
     }
 
     protected function regenerateSubscription($actor, int $id): JsonResponse

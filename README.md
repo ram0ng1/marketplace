@@ -74,15 +74,49 @@ Cada `composer require` resolve a license_key específica do cliente
 
 1. Abre o ZIP, encontra `.marketplace/license.php`.
 2. Substitui `{{LICENSE_KEY}}` pela chave real do cliente.
-3. Empacota em `eval(base64_decode('...'))` — soft-obfuscation:
-   impede edição casual + esconde a URL do marketplace de `grep`.
-4. Re-escreve, faz cache por `(orderItem_id, key_hash, mtime)` em
+3. **Obfuscação multi-camada** (`obfuscate()`), com mutação per-download:
+   - PHP minificado.
+   - XOR com chave aleatória de 32 bytes (única por download).
+   - Resultado em base64.
+   - Chave XOR fragmentada em 4 pedaços base64 — `grep -E
+     '[A-Za-z0-9+/=]{50,}'` no servidor do cliente não acha a chave
+     inteira de uma vez.
+   - Loader gerado com nomes de variáveis pseudo-aleatórios — cada
+     download tem código literalmente diferente, ferramentas
+     automatizadas não casam por padrão fixo.
+4. Re-escreve, cacheia por `(orderItem_id, key_hash, mtime)` em
    `storage/marketplace/personalized/<hash>.zip` — evita
    reprocessamento em downloads subsequentes do mesmo cliente.
 
-**Resultado**: cada cliente recebe ZIP com **a chave dele embutida e
-ofuscada**. Sem configuração no `config.php` ou `.env`. Para trocar
-a chave, **reinstalar via Composer**.
+#### Anti-extração: domain-lock
+
+Mesmo que o cliente reverse-engineere a obfuscação e extraia a
+license_key, ela é **inútil em outro servidor**:
+
+- Na primeira chamada ao `/api/marketplace/license/check` com um
+  domínio "real" (não `localhost`/`*.test`/`*.local`), o marketplace
+  **fixa** o `license_domain` na licença.
+- Chamadas subsequentes com domínio diferente retornam
+  `valid: false, reason: domain_mismatch` E o evento é logado em
+  warning level (admin investiga via Flarum logs).
+- Domínios dev (`localhost`, `127.0.0.1`, `*.test`, `*.local`,
+  `*.localhost`) são whitelisteados — várias máquinas de
+  desenvolvimento podem usar a mesma chave.
+- Cliente que troca de servidor legitimamente precisa pedir reset
+  ao admin (revoga a chave atual + regenera em `/my/packages` ou
+  na página da assinatura).
+
+**Resultado combinado**: cada cliente recebe ZIP com **a chave dele
+embutida e ofuscada**, atrelada ao domínio que ele instalou. Sem
+configuração no `config.php` ou `.env`. Para trocar de domínio,
+admin revoga + cliente reinstala via Composer.
+
+**Importante: a obfuscação NÃO é criptografia.** Atacante determinado
+consegue extrair (PHP roda no servidor do cliente). A defesa real é
+o domain-lock + revogação remota: chave extraída só funciona no
+domínio onde foi originalmente ativada. Para proteção mais forte
+(bytecode binário), use ionCube/SourceGuardian sobre os arquivos PHP
+do pacote — não está integrado por default.
 
 **O vendedor não escreve validação alguma** — o source da extensão
 fica completamente limpo (veja `workbench/hello-flarum` como exemplo

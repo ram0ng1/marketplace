@@ -22,7 +22,9 @@ define(__NAMESPACE__ . '\\LICENSE_LOADED', true);
 const MARKETPLACE_URL = '{{MARKETPLACE_URL}}';
 const PACKAGE_NAME    = '{{PACKAGE_NAME}}';
 const LICENSE_KEY     = '{{LICENSE_KEY}}';
-const CACHE_TTL       = 21600; // 6h
+// IS_SAAS = '1' → produto é SaaS, TTL menor pra revogações se propagarem rápido.
+const IS_SAAS         = '{{IS_SAAS}}';
+const CACHE_TTL       = (IS_SAAS === '1') ? 3600 : 21600; // 1h SaaS, 6h normal
 
 /**
  * Resolve a chave de licença. Prioridade:

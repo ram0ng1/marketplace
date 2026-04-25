@@ -23,6 +23,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     features: '',
     active: true,
     is_open_source: false,
+    is_saas: false,
     version: '',
     changelog: '',
     package_name: '',
@@ -595,6 +596,21 @@ export default class ProductFormModal extends Modal<Attrs> {
                   </>
                 )}
               </small>
+            </div>
+
+            <div className="Form-group">
+              <label className="MarketplaceToggle">
+                <input
+                  type="checkbox"
+                  checked={this.form.is_saas}
+                  onchange={(e: Event) => (this.form.is_saas = (e.target as HTMLInputElement).checked)}
+                />
+                <span className="MarketplaceToggle-track" />
+                <span className="MarketplaceToggle-label">
+                  {this.t('is_saas')}
+                  <small>{this.t('is_saas_hint')}</small>
+                </span>
+              </label>
             </div>
           </>
         )}

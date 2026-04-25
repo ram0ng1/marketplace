@@ -45,7 +45,7 @@ class ZipPostProcessor
     /**
      * @return array{normalized: bool, obfuscated_count: int, total_files: int, license_injected: bool}
      */
-    public function process(string $zipPath, bool $obfuscate = true, ?string $packageName = null): array
+    public function process(string $zipPath, bool $obfuscate = true, ?string $packageName = null, bool $isSaas = false): array
     {
         if (! is_file($zipPath)) {
             throw new \RuntimeException('ZIP not found: ' . $zipPath);
@@ -83,7 +83,7 @@ class ZipPostProcessor
         // Coloca o stub em <root>/.marketplace/license.php (com URL e
         // package_name substituídos) E adiciona um require_once no topo
         // do extend.php. Idempotente — se já foi injetado, pula.
-        $licenseInjected = $this->injectLicenseValidator($tmpDir, $marketplaceUrl, $packageName);
+        $licenseInjected = $this->injectLicenseValidator($tmpDir, $marketplaceUrl, $packageName, $isSaas);
 
         $obfuscated = 0;
         $injected   = 0;
@@ -155,7 +155,7 @@ class ZipPostProcessor
      * Retorna `true` se o stub foi gravado (mesmo se o require não
      * pôde ser injetado por extend.php inexistente).
      */
-    protected function injectLicenseValidator(string $rootDir, string $marketplaceUrl, ?string $packageName): bool
+    protected function injectLicenseValidator(string $rootDir, string $marketplaceUrl, ?string $packageName, bool $isSaas = false): bool
     {
         $tplPath = __DIR__ . '/templates/license-stub.php.tpl';
         if (! is_file($tplPath)) {
@@ -180,6 +180,7 @@ class ZipPostProcessor
             '{{PACKAGE_NAME}}'    => $packageName ?: 'unknown/unknown',
             '{{GENERATED_AT}}'    => gmdate('Y-m-d\TH:i:s\Z'),
             '{{NAMESPACE_HASH}}'  => substr(hash('sha256', ($packageName ?? '') . '|' . $marketplaceUrl), 0, 12),
+            '{{IS_SAAS}}'         => $isSaas ? '1' : '0',
         ]);
 
         $licenseFile = $licenseDir . '/license.php';

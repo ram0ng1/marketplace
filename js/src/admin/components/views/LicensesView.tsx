@@ -83,6 +83,22 @@ export default class LicensesView {
     m.redraw();
   }
 
+  async unlockDomain(lic: License) {
+    if (!lic.license_domain) return;
+    const msg = this.t('confirm_unlock_domain', { domain: lic.license_domain });
+    if (!window.confirm(msg as string)) return;
+    try {
+      const r = await api('PATCH', `/marketplace/admin/licenses/${lic.scope}/${lic.id}`, {
+        action: 'unlock_domain',
+      });
+      lic.license_domain = r.data.license_domain ?? null;
+      app.alerts.show({ type: 'success' }, this.t('domain_unlocked'));
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('error'));
+    }
+    m.redraw();
+  }
+
   async checkNow() {
     if (this.checking) return;
     this.checking = true;
@@ -245,10 +261,18 @@ export default class LicensesView {
                   </td>
                   <td>
                     {l.license_domain ? (
-                      <>
+                      <div className="MarketplaceAdmin-domainCell">
                         <i className="fas fa-globe" style={{ color: 'var(--mp-muted)', marginRight: 4 }} />
                         <span>{l.license_domain}</span>
-                      </>
+                        <button
+                          type="button"
+                          className="Button Button--text"
+                          title={this.t('unlock_domain') as string}
+                          onclick={() => this.unlockDomain(l)}
+                        >
+                          <i className="fas fa-unlock" />
+                        </button>
+                      </div>
                     ) : (
                       <small style={{ color: 'var(--mp-muted)' }}>—</small>
                     )}
