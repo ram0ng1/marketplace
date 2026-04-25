@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Api\Controller;
 
 use Carbon\Carbon;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -35,9 +36,21 @@ class CheckLicenseController implements RequestHandlerInterface
         'localhost', '127.0.0.1', '::1', '0.0.0.0', '',
     ];
 
+    /**
+     * Limite de chamadas por chave em 1 hora. Cliente com cache funcional
+     * faz 1-6 chamadas/hora (TTL 6h normal, 1h SaaS) — o limite é generoso
+     * o bastante pra cobrir reinicializações + várias instâncias, mas
+     * mata loops infinitos (1000+ req/segundo) na origem.
+     */
+    protected const MAX_PER_HOUR_PER_KEY = 30;
+
+    /** Limite por IP em 1 hora — proteção adicional contra brute-force. */
+    protected const MAX_PER_HOUR_PER_IP  = 600;
+
     public function __construct(
         protected LoggerInterface $logger,
         protected LicenseSigner $signer,
+        protected CacheRepository $cache,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -46,6 +59,38 @@ class CheckLicenseController implements RequestHandlerInterface
         $key     = trim((string) ($body['key']     ?? ''));
         $package = trim((string) ($body['package'] ?? ''));
         $domain  = strtolower(trim((string) ($body['domain']  ?? '')));
+
+        // ── Rate limit ───────────────────────────────────────────────────
+        // Por chave: 30/hora (~1 a cada 2min). Cliente em loop infinito
+        // bate em segundos e para de saturar — 429 retorna SEM tocar no
+        // banco, sem assinar resposta, sem qualquer trabalho pesado.
+        if ($key !== '') {
+            $keyBucket = 'mp.license.rl.k.' . substr(hash('sha256', $key), 0, 16);
+            $keyHits = (int) $this->cache->get($keyBucket, 0);
+            if ($keyHits >= self::MAX_PER_HOUR_PER_KEY) {
+                // Loga uma vez por hora por chave — evita poluir log com
+                // o mesmo loop. O proprio cache::has já filtra repetições.
+                $logKey = 'mp.license.rl.k.logged.' . substr(hash('sha256', $key), 0, 16);
+                if (! $this->cache->has($logKey)) {
+                    $this->logger->warning('[marketplace] license/check rate-limited (per key)', [
+                        'key_hint' => substr($key, 0, 12) . '…',
+                        'hits'     => $keyHits,
+                    ]);
+                    $this->cache->put($logKey, 1, 3600);
+                }
+                return new JsonResponse(['error' => 'rate_limited'], 429);
+            }
+            $this->cache->put($keyBucket, $keyHits + 1, 3600);
+        }
+
+        // Por IP: 600/hora — cobre múltiplos clientes legítimos atrás de NAT.
+        $ip = (string) ($request->getServerParams()['REMOTE_ADDR'] ?? 'unknown');
+        $ipBucket = 'mp.license.rl.ip.' . substr(hash('sha256', $ip), 0, 16);
+        $ipHits = (int) $this->cache->get($ipBucket, 0);
+        if ($ipHits >= self::MAX_PER_HOUR_PER_IP) {
+            return new JsonResponse(['error' => 'rate_limited'], 429);
+        }
+        $this->cache->put($ipBucket, $ipHits + 1, 3600);
 
         if ($key === '') {
             return $this->respond(false, 'missing_key');
