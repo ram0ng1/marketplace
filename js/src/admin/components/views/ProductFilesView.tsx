@@ -37,6 +37,9 @@ export default class ProductFilesView {
   newDownloadLimit = 5;
   newFile: File | null = null;
   uploading = false;
+  uploadStage: 'idle' | 'uploading' | 'processing' | 'done' = 'idle';
+  uploadProgress = 0;     // 0-100
+  lastProcessing: any = null;
   dragOver = false;
 
   // Edição inline
@@ -95,6 +98,10 @@ export default class ProductFilesView {
       return;
     }
     this.uploading = true;
+    this.uploadStage = 'uploading';
+    this.uploadProgress = 0;
+    m.redraw();
+
     try {
       const fd = new FormData();
       fd.append('file', this.newFile);
@@ -102,30 +109,66 @@ export default class ProductFilesView {
       fd.append('changelog', this.newChangelog);
       fd.append('download_limit', String(this.newDownloadLimit));
 
-      const r = await fetch(
-        app.forum.attribute('apiUrl') + `/marketplace/admin/products/${this.attrs.productId}/file`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'X-CSRF-Token': app.session.csrfToken },
-          body: fd,
-        },
-      );
-      if (!r.ok) {
-        const msg = await r.text();
-        throw new Error(msg || 'upload_failed');
-      }
+      // XMLHttpRequest pra ter onprogress real (fetch ainda não tem
+      // streaming progress estável em todos browsers). Quando bytes
+      // terminam de subir, mudamos pro stage "processing" — server vai
+      // processar (extrair, injetar licença, ofuscar, recompactar).
+      const json: any = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', app.forum.attribute('apiUrl') + `/marketplace/admin/products/${this.attrs.productId}/file`);
+        xhr.withCredentials = true;
+        xhr.setRequestHeader('X-CSRF-Token', app.session.csrfToken);
 
-      // Reset form
+        xhr.upload.onprogress = (e: ProgressEvent) => {
+          if (e.lengthComputable) {
+            this.uploadProgress = Math.round((e.loaded / e.total) * 100);
+            m.redraw();
+          }
+        };
+        xhr.upload.onload = () => {
+          // Bytes 100% no servidor — agora ele está processando
+          this.uploadStage = 'processing';
+          this.uploadProgress = 100;
+          m.redraw();
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try { resolve(JSON.parse(xhr.responseText || '{}')); }
+            catch { reject(new Error('invalid_response')); }
+          } else {
+            reject(new Error(xhr.responseText || 'upload_failed_' + xhr.status));
+          }
+        };
+        xhr.onerror = () => reject(new Error('network_error'));
+        xhr.onabort = () => reject(new Error('aborted'));
+        xhr.send(fd);
+      });
+
+      this.uploadStage = 'done';
+      const proc = json?.data?.processing ?? null;
+      this.lastProcessing = proc;
+
+      // Mensagem rica mostrando o que o post-processor fez
+      let msg = this.t('uploaded') as any;
+      if (proc) {
+        const parts: string[] = [];
+        if (proc.license_injected) parts.push(this.t('license_injected') as any || 'licença injetada');
+        if (proc.obfuscated_count) parts.push((this.t('obfuscated_n', { n: proc.obfuscated_count }) as any) || `${proc.obfuscated_count} PHP ofuscados`);
+        if (proc.normalized) parts.push(this.t('paths_normalized') as any || 'paths normalizados');
+        if (parts.length) msg = msg + ' — ' + parts.join(', ');
+      }
+      app.alerts.show({ type: 'success' }, msg);
+
       this.newVersion = '';
       this.newChangelog = '';
       this.newFile = null;
-      app.alerts.show({ type: 'success' }, this.t('uploaded'));
       await this.load();
     } catch (e: any) {
       app.alerts.show({ type: 'error' }, this.t('upload_error') + ': ' + (e?.message || ''));
     } finally {
       this.uploading = false;
+      this.uploadStage = 'idle';
+      this.uploadProgress = 0;
       m.redraw();
     }
   }
@@ -178,6 +221,44 @@ export default class ProductFilesView {
     } catch {
       app.alerts.show({ type: 'error' }, this.t('error'));
     }
+  }
+
+  renderProgress() {
+    const stages: Array<['uploading' | 'processing' | 'done', string, string]> = [
+      ['uploading',  'fa-cloud-upload-alt',     this.t('stage_uploading')  as any || 'Enviando arquivo'],
+      ['processing', 'fa-cogs',                 this.t('stage_processing') as any || 'Analisando ZIP & injetando licença'],
+      ['done',       'fa-check-circle',         this.t('stage_done')       as any || 'Concluído'],
+    ];
+    const currentIdx = stages.findIndex(([s]) => s === this.uploadStage);
+
+    return (
+      <div className="MpUploadProgress">
+        <ol className="MpUploadProgress-stages">
+          {stages.map(([stage, icon, label], idx) => {
+            const state = idx < currentIdx ? 'done' : idx === currentIdx ? 'active' : 'pending';
+            return (
+              <li key={stage} className={'MpUploadProgress-stage is-' + state}>
+                <span className="MpUploadProgress-icon">
+                  <i className={'fas ' + (state === 'active' && stage !== 'done' ? 'fa-circle-notch fa-spin' : icon)} />
+                </span>
+                <span className="MpUploadProgress-label">{label}</span>
+              </li>
+            );
+          })}
+        </ol>
+        {this.uploadStage === 'uploading' && (
+          <div className="MpUploadProgress-bar">
+            <span style={{ width: this.uploadProgress + '%' }} />
+            <small>{this.uploadProgress}%</small>
+          </div>
+        )}
+        {this.uploadStage === 'processing' && (
+          <small className="MpUploadProgress-hint">
+            <i className="fas fa-info-circle" /> {this.t('processing_hint') || 'Extraindo arquivos, normalizando paths, injetando validador de licença e ofuscando código PHP. Pode levar alguns segundos em ZIPs maiores.'}
+          </small>
+        )}
+      </div>
+    );
   }
 
   view() {
@@ -313,7 +394,7 @@ export default class ProductFilesView {
           >
             <i className="fas fa-upload" /> {this.t('upload_button')}
           </Button>
-          {this.newFile && (
+          {this.newFile && !this.uploading && (
             <button
               type="button"
               className="Button Button--text"
@@ -323,6 +404,8 @@ export default class ProductFilesView {
             </button>
           )}
         </div>
+
+        {this.uploading && this.renderProgress()}
       </section>
     );
   }

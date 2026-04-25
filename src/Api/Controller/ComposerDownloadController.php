@@ -82,11 +82,25 @@ class ComposerDownloadController implements RequestHandlerInterface
             return new TextResponse('File missing', 500);
         }
 
+        // ── Per-customer license injection + obfuscação ─────────────
+        // Resolve a license_key específica deste cliente (vem da
+        // Subscription ativa OU do OrderItem one-time) e gera um ZIP
+        // personalizado: edita .marketplace/license.php substituindo
+        // {{LICENSE_KEY}} pela chave real, depois ofusca via base64-eval.
+        // Cache por (orderItem, license_key hash) — invalidado quando
+        // a chave muda (revoga + regenera).
+        $licenseKey = $this->resolveLicenseKey($item);
+        if ($licenseKey) {
+            $personalized = $this->buildPersonalizedZip($filePath, $licenseKey, $item);
+            if ($personalized && is_file($personalized)) {
+                $filePath = $personalized;
+            }
+        }
+
         $fh = @fopen($filePath, 'rb');
         if (! $fh) return new TextResponse('File unreadable', 500);
         $stream = new Stream($fh);
         $filename = basename($item->product->digital->original_filename ?: $filePath);
-        // Sanitização anti header-injection.
         $safe = preg_replace('/[\r\n"]+/', '', $filename) ?: 'package.zip';
 
         return new Response($stream, 200, [
@@ -95,5 +109,87 @@ class ComposerDownloadController implements RequestHandlerInterface
             'Content-Disposition' => 'attachment; filename="' . $safe . '"',
             'Cache-Control'       => 'private, no-store',
         ]);
+    }
+
+    /**
+     * Resolve a license_key correta pra este download. Para produtos de
+     * assinatura, vem da Subscription ativa do usuário. Para one-time,
+     * vem do próprio OrderItem.
+     */
+    protected function resolveLicenseKey(OrderItem $item): ?string
+    {
+        if ($item->product?->isSubscription()) {
+            $sub = Subscription::where('user_id', $item->order->user_id)
+                ->where('product_id', $item->product_id)
+                ->whereIn('status', [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES])
+                ->whereNull('license_revoked_at')
+                ->first();
+            return $sub?->license_key;
+        }
+        return $item->license_key;
+    }
+
+    /**
+     * Cria (ou reusa do cache) um ZIP personalizado com a chave do
+     * cliente embutida e ofuscada. Cache fica em
+     * `storage/marketplace/personalized/<order_item>_<key_hash>.zip`.
+     */
+    protected function buildPersonalizedZip(string $sourceZip, string $licenseKey, OrderItem $item): ?string
+    {
+        $cacheDir = $this->paths->storage . '/marketplace/personalized';
+        if (! is_dir($cacheDir)) @mkdir($cacheDir, 0775, true);
+
+        // Hash inclui mtime do source para invalidar quando admin sobe
+        // nova versão do ZIP no produto.
+        $cacheKey = hash('sha256', $item->id . '|' . $licenseKey . '|' . filemtime($sourceZip));
+        $cached = $cacheDir . '/' . substr($cacheKey, 0, 32) . '.zip';
+        if (is_file($cached)) return $cached;
+
+        // Copia source pro cache, depois edita IN PLACE.
+        if (! @copy($sourceZip, $cached)) return null;
+
+        $zip = new \ZipArchive();
+        if ($zip->open($cached) !== true) {
+            @unlink($cached);
+            return null;
+        }
+
+        // Procura o license.php em qualquer subdir (alguns ZIPs têm
+        // wrapper-dir/.marketplace/license.php; outros, /.marketplace/...).
+        $licenseEntry = null;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if ($name && str_ends_with($name, '.marketplace/license.php')) {
+                $licenseEntry = $name;
+                break;
+            }
+        }
+
+        if ($licenseEntry !== null) {
+            $original = $zip->getFromName($licenseEntry);
+            if (is_string($original) && $original !== '') {
+                $injected = str_replace('{{LICENSE_KEY}}', addslashes($licenseKey), $original);
+                $obfuscated = $this->obfuscate($injected);
+                $zip->deleteName($licenseEntry);
+                $zip->addFromString($licenseEntry, $obfuscated);
+            }
+        }
+
+        $zip->close();
+        return $cached;
+    }
+
+    /**
+     * Empacota o PHP em `eval(base64_decode('...'))`. Não é criptografia
+     * — é uma camada de "não-edita-por-acidente" + esconde a URL do
+     * marketplace de uma busca trivial em grep no servidor do cliente.
+     */
+    protected function obfuscate(string $php): string
+    {
+        $body = preg_replace('/^\s*<\?php\s*/i', '', $php, 1) ?? $php;
+        $b64 = base64_encode($body);
+        return "<?php\n"
+            . "/* @marketplace-license — DO NOT EDIT — reinstale o pacote para trocar a chave */\n"
+            . "eval(base64_decode('" . $b64 . "'));\n";
     }
 }

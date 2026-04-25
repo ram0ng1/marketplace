@@ -51,11 +51,13 @@ class UploadDigitalFileController extends AbstractAdminController
         $file->moveTo($dir . '/' . $stored);
         $fullPath = $dir . '/' . $stored;
 
-        // Pós-processa se for ZIP: normaliza separadores de path e ofusca PHP
-        $processing = ['normalized' => false, 'obfuscated_count' => 0];
+        // Pós-processa se for ZIP: normaliza paths, ofusca PHP e INJETA o
+        // validador de licença automaticamente. Passa `package_name` pro
+        // stub gerar namespace único + identificar o pacote no /license/check.
+        $processing = ['normalized' => false, 'obfuscated_count' => 0, 'license_injected' => false];
         if (strtolower($ext) === 'zip' && $product->package_name) {
             try {
-                $processing = $this->zipProcessor->process($fullPath, true);
+                $processing = $this->zipProcessor->process($fullPath, true, $product->package_name);
             } catch (\Throwable $e) {
                 $this->logger->warning('[marketplace] zip post-process failed: ' . $e->getMessage());
             }

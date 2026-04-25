@@ -42,7 +42,52 @@ downloads digitais com limite, reviews e painel admin com tabs.
 - Download via `/api/marketplace/composer/download/{orderItem}.zip`.
 - Licença `mp_lic_…` gerada por OrderItem ou Subscription, validada pelo
   cliente em `/api/marketplace/license/check`.
-- **Pós-processamento de ZIP**: normaliza paths, ofusca PHP da extensão.
+#### Pós-processamento ao subir o ZIP (admin)
+1. Normaliza separadores de path (Windows `\` → Unix `/`).
+2. **Injeta** `<root>/.marketplace/license.php` — validador completo
+   (HTTP call ao `/api/marketplace/license/check`, cache local 6h,
+   fail-closed após 12h sem rede + sem cache).
+3. **Injeção INLINE no `extend.php` original** (não cria arquivos
+   extras nem renomeia): usa o tokenizer do PHP (`token_get_all`)
+   para localizar:
+   - O fim do bloco de `namespace` + `use` declarations top-level →
+     insere `require_once __DIR__ . '/.marketplace/license.php';`
+     logo depois.
+   - O `return [...]` top-level → envolve o valor de retorno em
+     `\MpLicense_<hash>\gate(...)`. Inválido → `gate()` retorna `[]`
+     e a extensão fica "morta" no Flarum do cliente.
+
+   Funciona com `extend.php` complexos: helpers/funções, classes,
+   constantes, condicionais, closures aninhadas — tudo preservado
+   intacto. O parser valida o resultado antes de gravar.
+
+   **Fallback automático**: se o tokenizer não conseguir identificar
+   pontos de injeção seguros (estrutura inesperada), o sistema cai
+   pra estratégia "shim" (renomeia `extend.php` → `extend.original.php`
+   e cria um wrapper). Garante que todo ZIP recebe a proteção.
+4. Minifica todos os `.php` via `php_strip_whitespace`.
+5. Recompacta o ZIP.
+
+#### Per-download (`ComposerDownloadController`)
+Cada `composer require` resolve a license_key específica do cliente
+(do `OrderItem` one-time OU da `Subscription` ativa) e:
+
+1. Abre o ZIP, encontra `.marketplace/license.php`.
+2. Substitui `{{LICENSE_KEY}}` pela chave real do cliente.
+3. Empacota em `eval(base64_decode('...'))` — soft-obfuscation:
+   impede edição casual + esconde a URL do marketplace de `grep`.
+4. Re-escreve, faz cache por `(orderItem_id, key_hash, mtime)` em
+   `storage/marketplace/personalized/<hash>.zip` — evita
+   reprocessamento em downloads subsequentes do mesmo cliente.
+
+**Resultado**: cada cliente recebe ZIP com **a chave dele embutida e
+ofuscada**. Sem configuração no `config.php` ou `.env`. Para trocar
+a chave, **reinstalar via Composer**.
+
+**O vendedor não escreve validação alguma** — o source da extensão
+fica completamente limpo (veja `workbench/hello-flarum` como exemplo
+de extensão "vazia" que recebe a validação injetada). Admin vê
+progresso visual em 3 etapas (upload → análise/injeção → concluído).
 
 ### Licenças & push
 - Comando `marketplace:sync-licenses` agendado a cada minuto (via

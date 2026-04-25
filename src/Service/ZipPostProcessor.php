@@ -13,15 +13,29 @@ use ZipArchive;
  * Pós-processa ZIPs enviados pelo admin antes de servi-los ao cliente:
  *
  *  1. Normaliza separadores de path (Windows \\ -> Unix /)
- *  2. Substitui o placeholder {{MARKETPLACE_URL}} nos .php pela URL
- *     do servidor atual — garante que a extensão sempre valide licença
- *     contra o marketplace do vendedor, não contra o Flarum do cliente.
- *  3. Ofusca PHP via php_strip_whitespace()
- *  4. Re-zip com paths padronizados
+ *  2. INJETA AUTOMATICAMENTE um validador de licença em
+ *     `.marketplace/license.php` + adiciona `require_once` no início do
+ *     `extend.php` do pacote. O cliente não precisa escrever NADA de
+ *     validação na sua extensão — sobe o ZIP "limpo" no admin e o
+ *     marketplace embute a checagem.
+ *  3. Substitui o placeholder {{MARKETPLACE_URL}} nos .php (suporte
+ *     legacy — extensões com checagem manual).
+ *  4. Ofusca PHP via php_strip_whitespace()
+ *  5. Re-zip com paths padronizados
+ *
+ * Para mudar a chave de licença num cliente, ele deve REINSTALAR o
+ * pacote via composer (o validador injetado lê a chave de `config.php`
+ * ou env var no servidor do cliente — não viaja embutida no ZIP).
  */
 class ZipPostProcessor
 {
     public const MARKETPLACE_URL_PLACEHOLDER = '{{MARKETPLACE_URL}}';
+
+    /** Diretório (dentro do ZIP) onde o validador injetado mora. */
+    public const LICENSE_DIR_IN_ZIP = '.marketplace';
+
+    /** Marker no extend.php para idempotência do require injetado. */
+    public const LICENSE_REQUIRE_MARKER = '/* @marketplace-license-injected */';
 
     public function __construct(
         protected LoggerInterface $logger,
@@ -29,9 +43,9 @@ class ZipPostProcessor
     ) {}
 
     /**
-     * @return array{normalized: bool, obfuscated_count: int, total_files: int}
+     * @return array{normalized: bool, obfuscated_count: int, total_files: int, license_injected: bool}
      */
-    public function process(string $zipPath, bool $obfuscate = true): array
+    public function process(string $zipPath, bool $obfuscate = true, ?string $packageName = null): array
     {
         if (! is_file($zipPath)) {
             throw new \RuntimeException('ZIP not found: ' . $zipPath);
@@ -64,6 +78,12 @@ class ZipPostProcessor
         }
 
         $marketplaceUrl = $this->resolveMarketplaceUrl();
+
+        // ── Injeção automática do validador de licença ───────────────
+        // Coloca o stub em <root>/.marketplace/license.php (com URL e
+        // package_name substituídos) E adiciona um require_once no topo
+        // do extend.php. Idempotente — se já foi injetado, pula.
+        $licenseInjected = $this->injectLicenseValidator($tmpDir, $marketplaceUrl, $packageName);
 
         $obfuscated = 0;
         $injected   = 0;
@@ -121,7 +141,257 @@ class ZipPostProcessor
             'injected_count'   => $injected,
             'total_files'      => $total,
             'marketplace_url'  => $marketplaceUrl,
+            'license_injected' => $licenseInjected,
         ];
+    }
+
+    /**
+     * Copia o stub `templates/license-stub.php.tpl` para
+     * `<root>/.marketplace/license.php` substituindo placeholders, e
+     * insere `require_once __DIR__ . '/.marketplace/license.php';` no
+     * topo do `extend.php` se ele existir e ainda não tiver sido
+     * processado. Idempotente.
+     *
+     * Retorna `true` se o stub foi gravado (mesmo se o require não
+     * pôde ser injetado por extend.php inexistente).
+     */
+    protected function injectLicenseValidator(string $rootDir, string $marketplaceUrl, ?string $packageName): bool
+    {
+        $tplPath = __DIR__ . '/templates/license-stub.php.tpl';
+        if (! is_file($tplPath)) {
+            $this->logger->warning('[marketplace] license-stub template missing, skipping injection');
+            return false;
+        }
+
+        // Identifica a "raiz" da extensão dentro do tmpDir. ZIPs do GitHub
+        // costumam ter um wrapper extra (vendor-pkg-sha/extend.php). Subimos
+        // até achar o extend.php OU composer.json — esse é o root real.
+        $extensionRoot = $this->detectExtensionRoot($rootDir);
+
+        $licenseDir = $extensionRoot . '/' . self::LICENSE_DIR_IN_ZIP;
+        if (! is_dir($licenseDir)) @mkdir($licenseDir, 0775, true);
+
+        $tpl = (string) @file_get_contents($tplPath);
+        // {{LICENSE_KEY}} fica como placeholder — substituído pelo
+        // ComposerDownloadController em runtime, com a chave do cliente
+        // que está baixando.
+        $tpl = strtr($tpl, [
+            '{{MARKETPLACE_URL}}' => $marketplaceUrl ?: '',
+            '{{PACKAGE_NAME}}'    => $packageName ?: 'unknown/unknown',
+            '{{GENERATED_AT}}'    => gmdate('Y-m-d\TH:i:s\Z'),
+            '{{NAMESPACE_HASH}}'  => substr(hash('sha256', ($packageName ?? '') . '|' . $marketplaceUrl), 0, 12),
+        ]);
+
+        $licenseFile = $licenseDir . '/license.php';
+        @file_put_contents($licenseFile, $tpl);
+
+        // Aqui apenas minifica via php_strip_whitespace (sem obfuscação).
+        // A obfuscação completa (base64-eval) acontece no
+        // ComposerDownloadController, DEPOIS de injetar a license_key
+        // específica do cliente. Manter o placeholder legível aqui é
+        // necessário pra o download conseguir substituí-lo.
+        $stripped = @php_strip_whitespace($licenseFile);
+        if (is_string($stripped) && $stripped !== '') {
+            @file_put_contents($licenseFile, $stripped);
+        }
+
+        // Estratégia preferida: INJEÇÃO INLINE no extend.php original.
+        // Usa o tokenizer do PHP pra achar:
+        //   1. O ponto após `<?php` + `namespace` + `use` declarations
+        //      onde inserir o `require_once` do validador.
+        //   2. O `return` top-level e seu expression — envolvido em
+        //      `\MpLicense_<hash>\gate(...)`.
+        // Isso preserva todo o código do desenvolvedor (helpers, classes,
+        // condicionais, etc.) num único arquivo.
+        //
+        // Se o tokenizer falhar (estrutura inesperada), cai no fallback
+        // "shim" — renomeia o original e cria um wrapper.
+        $extendPath = $extensionRoot . '/extend.php';
+        if (is_file($extendPath)) {
+            $current = (string) @file_get_contents($extendPath);
+            // Idempotência via marker — não reprocessar ZIP já injetado.
+            if (! str_contains($current, self::LICENSE_REQUIRE_MARKER)) {
+                $nsHash = substr(hash('sha256', ($packageName ?? '') . '|' . $marketplaceUrl), 0, 12);
+                $injected = $this->tryInjectInline($current, $nsHash);
+                if ($injected !== null) {
+                    @file_put_contents($extendPath, $injected);
+                } else {
+                    // Fallback: shim approach
+                    $this->logger->info('[marketplace] inline injection skipped, falling back to shim for ' . ($packageName ?? '?'));
+                    $originalPath = $extensionRoot . '/extend.original.php';
+                    @rename($extendPath, $originalPath);
+                    $shim = "<?php\n"
+                        . self::LICENSE_REQUIRE_MARKER . "\n"
+                        . "require_once __DIR__ . '/" . self::LICENSE_DIR_IN_ZIP . "/license.php';\n"
+                        . "\$mp_extenders = require __DIR__ . '/extend.original.php';\n"
+                        . "return \\MpLicense_" . $nsHash . "\\gate(is_array(\$mp_extenders) ? \$mp_extenders : []);\n";
+                    @file_put_contents($extendPath, $shim);
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Injeta o gate de licença DIRETO no extend.php usando o tokenizer
+     * do PHP. Não renomeia, não cria arquivo extra. Garantido funcionar
+     * com qualquer estrutura de extend.php desde que ela tenha:
+     *   - `<?php` no início
+     *   - exatamente 1 `return` top-level (no fim, formato Flarum padrão)
+     *
+     * Retorna o código modificado, ou `null` se o parser não conseguiu
+     * identificar pontos de injeção seguros (caller cai no fallback).
+     */
+    protected function tryInjectInline(string $code, string $nsHash): ?string
+    {
+        if (! function_exists('token_get_all')) return null;
+
+        $tokens = @token_get_all($code, TOKEN_PARSE);
+        if (! is_array($tokens) || count($tokens) < 3) return null;
+
+        // Calcula posição em bytes de cada token no código original.
+        $offsets = [];
+        $byteOffset = 0;
+        foreach ($tokens as $i => $tok) {
+            $offsets[$i] = $byteOffset;
+            $text = is_array($tok) ? $tok[1] : $tok;
+            $byteOffset += strlen($text);
+        }
+        $totalBytes = $byteOffset;
+        $count = count($tokens);
+
+        // Walk tokens rastreando depth de chaves `{}`. Procuramos:
+        //   - openTagEndIdx: posição do token logo após o último `<?php` ou
+        //     `T_NAMESPACE`/`T_USE` declaration top-level (depth=0).
+        //     É onde o require_once vai ser inserido.
+        //   - returnIdx: índice do T_RETURN top-level que retorna a array.
+        //   - semiIdx: índice do `;` que fecha esse return.
+        $depth = 0;
+        $openTagEndIdx = null;
+        $lastTopLevelStmtEndIdx = null;  // último ';' top-level antes do return
+        $returnIdx = null;
+        $semiIdx = null;
+        $insideNsOrUse = false;
+
+        for ($i = 0; $i < $count; $i++) {
+            $tok = $tokens[$i];
+
+            if (is_string($tok)) {
+                if ($tok === '{') {
+                    // Pode ser body de função/classe — sobe depth
+                    $depth++;
+                } elseif ($tok === '}') {
+                    $depth--;
+                } elseif ($tok === ';' && $depth === 0) {
+                    if ($insideNsOrUse) {
+                        $lastTopLevelStmtEndIdx = $i;
+                        $insideNsOrUse = false;
+                    }
+                    if ($returnIdx !== null) {
+                        $semiIdx = $i;
+                        break; // achou o return + ';' — sai
+                    }
+                }
+                continue;
+            }
+
+            // [type, text, line]
+            $tid = $tok[0];
+
+            if ($tid === T_OPEN_TAG && $openTagEndIdx === null) {
+                $openTagEndIdx = $i; // o próprio token é o `<?php`; require entra DEPOIS dele
+                continue;
+            }
+
+            if ($depth === 0) {
+                if ($tid === T_NAMESPACE || $tid === T_USE) {
+                    $insideNsOrUse = true;
+                    continue;
+                }
+                if ($tid === T_RETURN && $returnIdx === null) {
+                    $returnIdx = $i;
+                }
+            }
+        }
+
+        if ($returnIdx === null || $semiIdx === null || $openTagEndIdx === null) {
+            return null;
+        }
+        if ($returnIdx >= $semiIdx) return null;
+
+        // Posição (em bytes) onde inserir o require_once: logo após o
+        // último `;` de namespace/use, OU logo após `<?php` se não houver.
+        $injectAfterIdx = $lastTopLevelStmtEndIdx ?? $openTagEndIdx;
+        $injectAfterEndByte = $offsets[$injectAfterIdx] + strlen(
+            is_array($tokens[$injectAfterIdx]) ? $tokens[$injectAfterIdx][1] : $tokens[$injectAfterIdx]
+        );
+
+        // Posição da expressão do return (skip whitespace após T_RETURN)
+        $exprStartIdx = $returnIdx + 1;
+        while ($exprStartIdx < $semiIdx
+               && is_array($tokens[$exprStartIdx])
+               && in_array($tokens[$exprStartIdx][0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+            $exprStartIdx++;
+        }
+        $exprStartByte = $offsets[$exprStartIdx];
+        $semiByte      = $offsets[$semiIdx];
+        $exprText      = substr($code, $exprStartByte, $semiByte - $exprStartByte);
+
+        // Sanity: deve começar por `[` (Flarum return [...] pattern). Se for
+        // qualquer outra coisa (return $foo;, return func(...);), envolvemos
+        // mesmo assim — gate() aceita qualquer array.
+        $wrapped = '\\MpLicense_' . $nsHash . '\\gate(' . $exprText . ')';
+
+        $injection = "\n" . self::LICENSE_REQUIRE_MARKER
+                   . "\nrequire_once __DIR__ . '/" . self::LICENSE_DIR_IN_ZIP . "/license.php';\n";
+
+        // Monta novo código em duas etapas (cuidado com a ordem das offsets!).
+        // Fazemos a substituição da expressão PRIMEIRO (no fim do arquivo),
+        // depois a inserção do require_once (no início) — assim os offsets
+        // calculados na primeira não invalidam a segunda.
+        $newCode = substr($code, 0, $exprStartByte)
+                 . $wrapped
+                 . substr($code, $semiByte);
+
+        // Recalcula a posição de injeção em $newCode caso o injectAfterIdx
+        // estivesse antes da expressão (que é o caso normal). Como inserimos
+        // ANTES da modificação do return, o byte offset não muda — está
+        // antes de onde o return foi modificado.
+        if ($injectAfterEndByte > $exprStartByte) {
+            // Caso patológico — namespace/use depois do return? rejeita.
+            return null;
+        }
+        $newCode = substr($newCode, 0, $injectAfterEndByte)
+                 . $injection
+                 . substr($newCode, $injectAfterEndByte);
+
+        // Validação final: parseia o resultado pra garantir que não quebrou.
+        $check = @token_get_all($newCode, TOKEN_PARSE);
+        if (! is_array($check) || count($check) < 3) return null;
+
+        return $newCode;
+    }
+
+    /**
+     * Detecta a raiz real da extensão dentro do diretório extraído.
+     * Retorna o subdir que contém extend.php OU composer.json. Se nada
+     * for encontrado, retorna o próprio rootDir.
+     */
+    protected function detectExtensionRoot(string $rootDir): string
+    {
+        if (is_file($rootDir . '/extend.php') || is_file($rootDir . '/composer.json')) {
+            return $rootDir;
+        }
+        $entries = @scandir($rootDir) ?: [];
+        foreach ($entries as $e) {
+            if ($e === '.' || $e === '..') continue;
+            $sub = $rootDir . '/' . $e;
+            if (is_dir($sub) && (is_file($sub . '/extend.php') || is_file($sub . '/composer.json'))) {
+                return $sub;
+            }
+        }
+        return $rootDir;
     }
 
     protected function resolveMarketplaceUrl(): string

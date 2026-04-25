@@ -618,6 +618,112 @@
   > button + button { margin-left: 4px; }
 }
 
+// ── Progresso de upload + post-processing (ProductFilesView) ─────
+.MpUploadProgress {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--mp-border);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--mp-surface-2) 0%, #fff 100%);
+}
+
+.MpUploadProgress-stages {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.MpUploadProgress-stage {
+  flex: 1;
+  min-width: 140px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--mp-surface-3);
+  transition: border-color 0.18s, background 0.18s;
+
+  &.is-active {
+    border-color: color-mix(in srgb, var(--primary-color) 35%, transparent);
+    background: color-mix(in srgb, var(--primary-color) 5%, #fff);
+
+    .MpUploadProgress-icon { color: var(--primary-color); }
+    .MpUploadProgress-label { color: var(--mp-title); font-weight: 700; }
+  }
+
+  &.is-done {
+    border-color: color-mix(in srgb, #16a34a 28%, transparent);
+    background: color-mix(in srgb, #16a34a 5%, #fff);
+
+    .MpUploadProgress-icon { color: #16a34a; }
+    .MpUploadProgress-label { color: var(--mp-title); }
+  }
+
+  &.is-pending {
+    opacity: 0.55;
+    .MpUploadProgress-icon { color: var(--mp-muted-2); }
+  }
+}
+
+.MpUploadProgress-icon {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.MpUploadProgress-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mp-body);
+  line-height: 1.3;
+}
+
+.MpUploadProgress-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--mp-surface-3);
+  overflow: hidden;
+  margin-top: 12px;
+
+  > span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-color), color-mix(in srgb, var(--primary-color) 60%, #fff));
+    transition: width 0.18s ease-out;
+  }
+  > small {
+    position: absolute;
+    right: 6px;
+    top: -18px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--mp-muted);
+  }
+}
+
+.MpUploadProgress-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--mp-muted);
+  line-height: 1.45;
+
+  > i { color: var(--primary-color); margin-top: 2px; }
+}
+
 .MpAdmin-code {
   display: inline-block;
   padding: 2px 8px;
