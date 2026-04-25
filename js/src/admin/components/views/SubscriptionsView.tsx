@@ -360,6 +360,29 @@ export default class SubscriptionsView {
     m.redraw();
   }
 
+  /** ID da sub que está sendo reativada (pra spinner inline no botão). */
+  reactivating: number | null = null;
+
+  async reactivate(sub: any) {
+    if (this.reactivating !== null) return;
+    if (!window.confirm(this.t('confirm_reactivate') as string
+        || 'Reativar a assinatura? Ela volta a renovar normalmente no fim do ciclo atual.')) return;
+    this.reactivating = sub.id;
+    m.redraw();
+    try {
+      const r = await api('POST', `/marketplace/admin/subscriptions/${sub.id}/reactivate`);
+      Object.assign(sub, r.data);
+      sub.cancel_at_period_end = false;
+      app.alerts.show({ type: 'success' }, this.t('reactivated') || 'Assinatura reativada');
+    } catch (e: any) {
+      const code = e?.response?.error ?? 'reactivate_error';
+      app.alerts.show({ type: 'error' }, this.t(code) || this.t('reactivate_error') || 'Não foi possível reativar');
+    } finally {
+      this.reactivating = null;
+      m.redraw();
+    }
+  }
+
   view() {
     return (
       <>
@@ -450,6 +473,19 @@ export default class SubscriptionsView {
                       : '—'}
                   </td>
                   <td>
+                    {/* Sub vigente com cancelamento agendado: admin pode
+                        reverter (atende cliente que mudou de ideia). */}
+                    {['active', 'trialing', 'past_due'].includes(s.status) && s.cancel_at_period_end && (
+                      <button
+                        className="Button Button--text"
+                        disabled={this.reactivating === s.id}
+                        onclick={() => this.reactivate(s)}
+                        style={{ color: 'var(--mp-success)' }}
+                      >
+                        <i className={this.reactivating === s.id ? 'fas fa-circle-notch fa-spin' : 'fas fa-redo'} />{' '}
+                        {this.t('reactivate') || 'Reativar'}
+                      </button>
+                    )}
                     {['active', 'trialing', 'past_due'].includes(s.status) && !s.cancel_at_period_end && (
                       <button className="Button Button--text" onclick={() => this.cancel(s, 'end_of_period')}>
                         <i className="fas fa-hourglass-end" /> {this.t('cancel_at_eop')}

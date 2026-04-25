@@ -164,6 +164,7 @@ return [
 
         ->get('/marketplace/admin/subscriptions', 'marketplace.admin.subscriptions.index', A\ListSubscriptionsController::class)
         ->delete('/marketplace/admin/subscriptions/{id:[0-9]+}', 'marketplace.admin.subscriptions.cancel', A\CancelSubscriptionController::class)
+        ->post('/marketplace/admin/subscriptions/{id:[0-9]+}/reactivate', 'marketplace.admin.subscriptions.reactivate', A\ReactivateSubscriptionController::class)
         ->post('/marketplace/admin/subscriptions',                'marketplace.admin.subscriptions.create', A\CreateManualSubscriptionController::class)
         ->get('/marketplace/admin/products/{id:[0-9]+}/access', 'marketplace.admin.products.access', A\ProductAccessController::class)
 
