@@ -1,6 +1,7 @@
 {
     "name": "ramon/marketplace",
     "description": "Marketplace privado para Flarum v2 — catálogo (digital, físico, serviço), carrinho, checkout Stripe, assinaturas, pacotes Composer com licença, bundles, cupons, downloads, reviews e painel admin.",
+    "version": "1.0",
     "keywords": [
         "flarum",
         "marketplace",
