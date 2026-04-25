@@ -24,7 +24,15 @@ const PACKAGE_NAME    = '{{PACKAGE_NAME}}';
 const LICENSE_KEY     = '{{LICENSE_KEY}}';
 // IS_SAAS = '1' → produto é SaaS, TTL menor pra revogações se propagarem rápido.
 const IS_SAAS         = '{{IS_SAAS}}';
-const CACHE_TTL       = (IS_SAAS === '1') ? 3600 : 21600; // 1h SaaS, 6h normal
+// 1 dia normal, 6 horas SaaS. O cliente bate no /license/check no MÁXIMO
+// uma vez por dia em uso normal — revogações imediatas chegam via push
+// (RevokeHandler), não via polling.
+const CACHE_TTL       = (IS_SAAS === '1') ? 21600 : 86400;
+// Anti-stampede: depois de uma tentativa de callRemote() (sucedida OU
+// falha), aguarda no MÍNIMO N segundos antes de tentar de novo, mesmo
+// que o cache esteja expirado. Mata loops onde várias requests do
+// Flarum disparam validação simultânea.
+const REMOTE_BACKOFF  = 300; // 5 minutos
 // Chave pública Ed25519 (sodium) do servidor marketplace, base64.
 // Usada pra verificar a assinatura das respostas — fake server NÃO consegue
 // gerar resposta `valid:true` aceita aqui mesmo se controlar o DNS/proxy.
@@ -197,39 +205,64 @@ function writeCache(string $cacheFile, array $data, string $key): void
 
 function isValid(): bool
 {
+    static $memo = null; // Memo da resposta na MESMA request (evita reler cache)
+    if ($memo !== null) return $memo;
+
     $key = readLicenseKey();
-    if ($key === '' || $key === null) return false;
+    if ($key === '' || $key === null) return $memo = false;
 
     $cache = cacheFile();
     $now   = time();
+    $data  = readCache($cache, $key);
 
-    // Lê com verificação HMAC — cache adulterado retorna null
-    $data = readCache($cache, $key);
+    // 1) Cache fresco dentro do TTL → retorna sem nem pensar em chamar remoto.
     if (is_array($data) && isset($data['ts'], $data['ok'])
         && ($now - (int) $data['ts']) < CACHE_TTL
         && ($data['key'] ?? null) === $key) {
-        return (bool) $data['ok'];
+        return $memo = (bool) $data['ok'];
     }
 
+    // 2) Anti-stampede: a última TENTATIVA (sucesso ou falha) foi recente?
+    //    Se foi, NÃO chama remoto — retorna o último `ok` cacheado, mesmo
+    //    que o TTL tenha expirado. Mata loops infinitos: várias requests
+    //    paralelas do Flarum não disparam N HTTPs simultâneos pro server.
+    if (is_array($data) && isset($data['attempt_at'])
+        && ($now - (int) $data['attempt_at']) < REMOTE_BACKOFF) {
+        return $memo = (bool) ($data['ok'] ?? false);
+    }
+
+    // 3) TTL expirou e backoff também — tenta remoto.
     $remote = callRemote($key);
     if (is_array($remote) && isset($remote['valid'])) {
         $ok = (bool) $remote['valid'];
         writeCache($cache, [
-            'ts'     => $now,
-            'ok'     => $ok,
-            'key'    => $key,
-            'reason' => $remote['reason'] ?? null,
+            'ts'         => $now,
+            'attempt_at' => $now,
+            'ok'         => $ok,
+            'key'        => $key,
+            'reason'     => $remote['reason'] ?? null,
         ], $key);
-        return $ok;
+        return $memo = $ok;
     }
 
-    // Sem rede E sem cache válido (mas HMAC ok) — fail-closed após CACHE_TTL*2.
-    $data = readCache($cache, $key);
-    if (is_array($data) && isset($data['ts'], $data['ok'])
-        && ($now - (int) $data['ts']) < (CACHE_TTL * 2)) {
-        return (bool) $data['ok'];
+    // 4) Remote falhou. Persiste o `attempt_at` pra que próximas requests
+    //    desta janela (5min) não tentem de novo — fail-closed mas SEM
+    //    martelar o servidor. Mantém o último `ok` válido se existir.
+    $lastOk = is_array($data) && isset($data['ok']) ? (bool) $data['ok'] : false;
+    $lastTs = is_array($data) && isset($data['ts']) ? (int) $data['ts'] : 0;
+    writeCache($cache, [
+        'ts'         => $lastTs,
+        'attempt_at' => $now,
+        'ok'         => $lastOk,
+        'key'        => $key,
+        'reason'     => 'remote_unreachable',
+    ], $key);
+
+    // Fail-closed após CACHE_TTL*2 sem confirmação remota.
+    if ($lastTs > 0 && ($now - $lastTs) < (CACHE_TTL * 2)) {
+        return $memo = $lastOk;
     }
-    return false;
+    return $memo = false;
 }
 
 /**

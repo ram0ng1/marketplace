@@ -37,12 +37,11 @@ class CheckLicenseController implements RequestHandlerInterface
     ];
 
     /**
-     * Limite de chamadas por chave em 1 hora. Cliente com cache funcional
-     * faz 1-6 chamadas/hora (TTL 6h normal, 1h SaaS) — o limite é generoso
-     * o bastante pra cobrir reinicializações + várias instâncias, mas
-     * mata loops infinitos (1000+ req/segundo) na origem.
+     * Limite por chave em 1 DIA. Cliente bem comportado faz 1 chamada/dia
+     * (cache TTL = 24h no stub). 5/dia cobre rebooting de container,
+     * reinicializações de FPM, edge cases — mas mata loops 1000×/seg.
      */
-    protected const MAX_PER_HOUR_PER_KEY = 30;
+    protected const MAX_PER_DAY_PER_KEY = 5;
 
     /** Limite por IP em 1 hora — proteção adicional contra brute-force. */
     protected const MAX_PER_HOUR_PER_IP  = 600;
@@ -61,26 +60,26 @@ class CheckLicenseController implements RequestHandlerInterface
         $domain  = strtolower(trim((string) ($body['domain']  ?? '')));
 
         // ── Rate limit ───────────────────────────────────────────────────
-        // Por chave: 30/hora (~1 a cada 2min). Cliente em loop infinito
-        // bate em segundos e para de saturar — 429 retorna SEM tocar no
-        // banco, sem assinar resposta, sem qualquer trabalho pesado.
+        // Por chave: 5/dia. Cliente bem comportado faz 1/dia (cache TTL
+        // = 24h no stub). Excedeu = 429 imediato sem tocar no banco,
+        // sem assinar resposta. Janela de 86400s sliding (cache TTL).
         if ($key !== '') {
             $keyBucket = 'mp.license.rl.k.' . substr(hash('sha256', $key), 0, 16);
             $keyHits = (int) $this->cache->get($keyBucket, 0);
-            if ($keyHits >= self::MAX_PER_HOUR_PER_KEY) {
-                // Loga uma vez por hora por chave — evita poluir log com
-                // o mesmo loop. O proprio cache::has já filtra repetições.
+            if ($keyHits >= self::MAX_PER_DAY_PER_KEY) {
+                // Loga uma vez por dia por chave — evita poluir log com
+                // o mesmo loop.
                 $logKey = 'mp.license.rl.k.logged.' . substr(hash('sha256', $key), 0, 16);
                 if (! $this->cache->has($logKey)) {
                     $this->logger->warning('[marketplace] license/check rate-limited (per key)', [
                         'key_hint' => substr($key, 0, 12) . '…',
                         'hits'     => $keyHits,
                     ]);
-                    $this->cache->put($logKey, 1, 3600);
+                    $this->cache->put($logKey, 1, 86400);
                 }
                 return new JsonResponse(['error' => 'rate_limited'], 429);
             }
-            $this->cache->put($keyBucket, $keyHits + 1, 3600);
+            $this->cache->put($keyBucket, $keyHits + 1, 86400);
         }
 
         // Por IP: 600/hora — cobre múltiplos clientes legítimos atrás de NAT.
