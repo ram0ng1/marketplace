@@ -60,6 +60,7 @@ ramon-marketplace:
       per_year_short: "yr"
       monthly: "Monthly"
       yearly: "Yearly"
+      monthly_or_yearly: "Monthly × Yearly"
       oss: "Open source"
       service: "Service"
       subscription: "Subscription"

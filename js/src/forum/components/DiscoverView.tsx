@@ -21,6 +21,7 @@ type Product = {
   reviews_count?: number;
   is_open_source?: boolean;
   billing_cycle?: 'one_time' | 'monthly' | 'yearly';
+  price_yearly?: number | null;
   already_owned?: boolean;
 };
 
@@ -406,8 +407,18 @@ export default class DiscoverView {
     // Garante que a mesma coluna do card sempre mostra a mesma info entre produtos.
     const chips: Array<{ icon: string; label: string; cls?: string }> = [];
 
-    if (p.billing_cycle === 'monthly')  chips.push({ icon: 'fas fa-sync-alt', label: this.t('monthly') as any || 'Mensal', cls: 'MpChip--sub' });
-    else if (p.billing_cycle === 'yearly') chips.push({ icon: 'fas fa-sync-alt', label: this.t('yearly')  as any || 'Anual',  cls: 'MpChip--sub' });
+    // Se o produto oferece os dois ciclos (price_yearly preenchido), mostra
+    // "Mensal × Anual" pra deixar claro que o cliente escolhe — em vez do
+    // valor fixo do billing_cycle padrão.
+    const hasDual = p.price_yearly != null && Number(p.price_yearly) > 0
+                    && (p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly');
+    if (hasDual) {
+      chips.push({ icon: 'fas fa-sync-alt', label: this.t('monthly_or_yearly') as any || 'Mensal × Anual', cls: 'MpChip--sub' });
+    } else if (p.billing_cycle === 'monthly') {
+      chips.push({ icon: 'fas fa-sync-alt', label: this.t('monthly') as any || 'Mensal', cls: 'MpChip--sub' });
+    } else if (p.billing_cycle === 'yearly') {
+      chips.push({ icon: 'fas fa-sync-alt', label: this.t('yearly') as any || 'Anual', cls: 'MpChip--sub' });
+    }
 
     if (p.type === 'service')           chips.push({ icon: 'fas fa-concierge-bell', label: this.t('service') as any || 'Serviço', cls: 'MpChip--ot' });
     if (p.package_name)                 chips.push({ icon: 'fab fa-php',      label: 'Composer',                                cls: 'MpChip--ot' });

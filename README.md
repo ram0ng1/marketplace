@@ -182,6 +182,31 @@ progresso visual em 3 etapas (upload → análise/injeção → concluído).
 - 1-5 estrelas + comentário opcional, com setting `require_purchase_to_review`.
 - Editáveis pelo autor; deletáveis pelo autor ou admin.
 
+### Moeda & i18n
+- **Conversão automática por locale**: `formatMoney()` no front usa
+  `Intl.NumberFormat` com o locale do usuário. Usuário em `pt-BR` vê
+  `R$ 1.700,00`; em `en/en-*` vê `$340.00` (conversão BRL→USD pela taxa
+  configurável em **Admin → Configurações → Moeda → Conversão de moeda**,
+  default `0.20`). A loja **continua armazenando e cobrando em BRL** via
+  Stripe — a conversão é só visual.
+- **Tradução do Stripe Checkout**: line items dinâmicos ("Frete",
+  "Taxa de processamento") usam `TranslatorInterface` do Flarum no
+  `StripeCheckout`, então a página externa do Stripe aparece no idioma
+  do cliente automaticamente.
+- **Locales completas em pt-BR e en**: 984 chaves em ambos os arquivos,
+  cobrindo loja, painel admin (forms), checkout, modais e mensagens de erro.
+
+### Auto-criação Stripe Price ID anual
+- Quando o admin marca "Permitir cliente escolher mensal × anual" e define
+  `price_yearly`, o `StripeCheckout::syncStripePrice()` cria/atualiza
+  AMBOS os Prices automaticamente (`stripe_price_id` mensal +
+  `stripe_price_id_yearly`) — sem precisar abrir o dashboard do Stripe.
+  Ao desligar dual-billing, o Price anual antigo é desativado.
+- Taxa de processamento (`stripe_fee_passthrough`) também é cobrada em
+  **subscriptions**: line item recorrente inline (`price_data` +
+  `recurring.interval`) alinhado ao ciclo dominante. Antes só funcionava
+  em one-time orders.
+
 ### Painel admin
 - Tabs: **Dashboard**, **Produtos**, **Pacotes Composer**, **Licenças**,
   **Categorias**, **Pedidos**, **Assinaturas**, **Cupons**, **Bundles**,
@@ -267,6 +292,8 @@ marketplace_cart_items            cart sessão/usuário (bundle_id +
                                    selected_cycle pra ciclo dual)
 marketplace_subscriptions         espelho Stripe + license_key
 marketplace_tokens                Composer tokens por user
+                                  (token_hash sha256 + preview "mp_xxx…wxyz";
+                                   plaintext NUNCA persistido)
 marketplace_reviews               1-5 estrelas + comentário
 marketplace_download_logs         auditoria de downloads
 marketplace_coupons               cupons % ou fixed
@@ -287,9 +314,18 @@ php flarum marketplace:sync-licenses --watch -i 30    # interval 30s
 
 php flarum marketplace:send-reminders                 # uma rodada de e-mails
 
+php flarum marketplace:cleanup-zips                   # apaga ZIPs personalizados >7 dias
+php flarum marketplace:cleanup-zips --days=14         # idade mínima customizada
+php flarum marketplace:cleanup-zips --dry-run         # lista o que seria apagado
+
 php flarum marketplace:debug-packages                 # dump packages.json
 php flarum marketplace:debug-shop-path                # mostra rotas geradas
 ```
+
+Schedule automático (via `php flarum schedule:run` no cron):
+- `marketplace:sync-licenses` — a cada minuto (sync Stripe + revogações + push)
+- `marketplace:send-reminders` — diariamente às 09:00 UTC
+- `marketplace:cleanup-zips` — diariamente às 03:00 (cache de downloads >7d)
 
 ---
 
@@ -321,6 +357,17 @@ php flarum marketplace:debug-shop-path                # mostra rotas geradas
   de rotação repetida da chave.
 - **Rate-limit de cupons**: `ValidateCouponController` limita 20 tentativas
   por IP+ator a cada 60s — bloqueia brute-force de códigos.
+- **PackageToken hash + preview**: tokens Composer **nunca** vivem em
+  plaintext no DB — só `token_hash` (SHA-256 hex) + `preview`
+  ("mp_xxxx…wxyz") pra exibir na lista. Plaintext é retornado UMA VEZ no
+  `CreateTokenController` (estilo GitHub PAT). Lookup em `ComposerAuth`
+  faz `hashToken($input)` e compara com `token_hash` indexado. Vazamento
+  de DB **não** compromete tokens ativos.
+- **Stripe error sanitizado**: `getMessage()` do SDK não vaza pro cliente
+  — só vai pro logger server-side. Resposta pública é `{error: code}`.
+- **Cleanup de ZIPs personalizados**: `marketplace:cleanup-zips --days=7`
+  agendado às 03:00 todo dia. Sem isso, `storage/marketplace/personalized/`
+  cresce indefinidamente (cada download Composer cria 1 ZIP único).
 
 Reportar vulnerabilidades: **ramon@ramonguilherme.com.br** (privadamente).
 

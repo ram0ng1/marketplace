@@ -861,6 +861,18 @@
   .MpProduct-title { font-size: 26px; }
   .MpProduct-heroIcon { width: 64px; height: 64px; font-size: 24px; }
   .MpProduct-hero { padding: 18px; gap: 14px; }
-  .MpProduct-heroRight { width: 100%; justify-content: space-between; }
+  // Hero ocupa 100% e empilha vertical: priceBlock → switch → botão.
+  .MpProduct-heroRight {
+    width: 100%;
+    justify-content: stretch;
+    align-items: stretch;
+  }
+  .MpProduct-priceBlock { text-align: left; }
+  // Cycle switch ocupa toda a largura — botões iguais lado a lado.
+  .MpProduct-cycleSwitch { width: 100%; flex: 1 1 100%; }
   .MpProduct-buyBtn { width: 100%; }
+
+  // Cancelling block: botão + nota também ocupam toda a largura
+  .MpProduct-cancelling-btn { align-self: stretch; }
+  .MpProduct-cancelling-msg { max-width: 100%; }
 }

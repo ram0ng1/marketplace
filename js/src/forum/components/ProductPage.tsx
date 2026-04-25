@@ -283,7 +283,7 @@ export default class ProductPage extends Page {
                   {isRecurring && (
                     <span className="MpChip MpChip--sub">
                       <i className="fas fa-sync-alt" />
-                      {p.billing_cycle === 'yearly' ? this.t('shop.billing_yearly') : this.t('shop.billing_monthly')}
+                      {this.effectiveCycle(p) === 'yearly' ? this.t('shop.billing_yearly') : this.t('shop.billing_monthly')}
                     </span>
                   )}
                   {isComposer && (
