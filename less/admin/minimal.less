@@ -213,6 +213,11 @@
     font-weight: 700;
     letter-spacing: -0.015em;
     color: var(--mp-title);
+    // Headers com ícone (ex: <h2><i class="fas fa-ticket-alt"></i> Cupons</h2>)
+    // precisam ser flex pra alinhar ícone+texto centralizado.
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
   }
 }
 
@@ -229,6 +234,90 @@
   .FormControl {
     height: 34px;
     font-size: 13px;
+  }
+}
+
+// ── Alinhamento de ícones FA — admin all over ─────────────────────────
+// Default do FontAwesome é `display: inline-block` com baseline alignment,
+// que deixa o ícone ~1-2px abaixo do x-height da fonte. Em titles/buttons
+// com texto ao lado, dá aquela sensação de desalinho. As regras abaixo
+// forçam vertical-align consistente em todo o admin marketplace.
+
+// Qualquer elemento texto que coloca ícone inline ganha micro-ajuste vertical
+// (sem precisar trocar pra flex em todos os lugares).
+.ExtensionPage-body,
+.MarketplaceAdmin-modal,
+.MarketplaceProductModal-panel,
+.MarketplaceAdmin-couponForm {
+  i.fa,
+  i.fas,
+  i.far,
+  i.fab,
+  i.fa-solid,
+  i.fa-regular,
+  i.fa-brands {
+    vertical-align: -0.08em;
+    line-height: 1;
+  }
+
+  // Estruturas de texto+ícone preferem flex centrado (sobrescreve o
+  // micro-ajuste com algo mais robusto onde o layout permite).
+  h1, h2, h3, h4, h5, h6,
+  .MarketplaceAdmin-empty,
+  .MarketplaceAdmin-emptyHint,
+  .MarketplaceAdmin-typeTag,
+  .MarketplaceAdmin-activeTag,
+  .MarketplaceAdmin-activeToggle,
+  .MarketplaceAdmin-stripeSync-current,
+  .MarketplaceAdmin-stripeSync-pending,
+  details summary,
+  label.MarketplaceToggle-label,
+  .MarketplaceAdmin-chip {
+    > i.fa,
+    > i.fas,
+    > i.far,
+    > i.fab,
+    > i.fa-solid,
+    > i.fa-regular,
+    > i.fa-brands {
+      vertical-align: middle;
+      margin-right: 6px;
+      line-height: 1;
+    }
+  }
+
+  // Botões: tudo que herda Flarum `.Button` com ícone fica inline-flex
+  // garantido. Cobre `.Button--icon` (só ícone, gap zero), `.Button--text`
+  // (admin actions), e o nosso `.MpBtn` reusado em modais admin.
+  .Button,
+  button.Button--text,
+  a.Button,
+  .MpBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    > i,
+    > .Button-icon {
+      vertical-align: middle;
+      line-height: 1;
+    }
+
+    // Sem gap quando o botão é só ícone (Button--icon)
+    &.Button--icon { gap: 0; }
+  }
+
+  // Tabela admin: badges/chips dentro de células
+  .MarketplaceAdmin-table {
+    .MarketplaceAdmin-typeTag,
+    .MarketplaceAdmin-activeToggle,
+    .MarketplaceAdmin-activeTag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1;
+    }
   }
 }
 
