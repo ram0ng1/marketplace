@@ -9,6 +9,7 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderItem;
@@ -27,6 +28,7 @@ class CreateCheckoutController implements RequestHandlerInterface
         protected SettingsRepositoryInterface $settings,
         protected CouponService $coupons,
         protected MarketplaceMailer $mailer,
+        protected LoggerInterface $logger,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -284,7 +286,11 @@ class CreateCheckoutController implements RequestHandlerInterface
             try {
                 $stripeCouponId = $this->coupons->ensureStripeCoupon($coupon);
             } catch (\Throwable $e) {
-                return new JsonResponse(['error' => 'coupon_stripe_sync', 'message' => $e->getMessage()], 500);
+                // Não retornamos $e->getMessage() pro cliente — Stripe SDK
+                // pode incluir partes da request (request_id, secret hint).
+                // Logamos no servidor; cliente recebe só o erro genérico.
+                $this->logger->warning('[marketplace] coupon stripe sync failed: ' . $e->getMessage());
+                return new JsonResponse(['error' => 'coupon_stripe_sync'], 500);
             }
         }
 
@@ -293,7 +299,8 @@ class CreateCheckoutController implements RequestHandlerInterface
             $order->stripe_session_id = $session->id;
             $order->save();
         } catch (\Throwable $e) {
-            return new JsonResponse(['error' => 'stripe_failed', 'message' => $e->getMessage()], 500);
+            $this->logger->warning('[marketplace] stripe session create failed: ' . $e->getMessage());
+            return new JsonResponse(['error' => 'stripe_failed'], 500);
         }
 
         $this->cart->clear($request);

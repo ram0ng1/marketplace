@@ -245,6 +245,7 @@ return [
         ->command(Console\DebugPackagesCommand::class)
         ->command(Console\DebugShopPathCommand::class)
         ->command(Console\SendRemindersCommand::class)
+        ->command(Console\CleanupZipsCommand::class)
         ->schedule(Console\SyncLicensesCommand::class, function ($event) {
             $event->everyMinute()->withoutOverlapping();
         })
@@ -252,5 +253,11 @@ return [
             // Diariamente às 09:00 (UTC-3 do servidor) — manda reminders
             // de renovação e avisos de expiração.
             $event->dailyAt('09:00')->withoutOverlapping();
+        })
+        ->schedule(Console\CleanupZipsCommand::class, function ($event) {
+            // Madrugada — apaga ZIPs personalizados com mais de 7 dias do
+            // cache em storage/marketplace/personalized. Próximo download
+            // recria sob demanda.
+            $event->dailyAt('03:00')->withoutOverlapping();
         }),
 ];

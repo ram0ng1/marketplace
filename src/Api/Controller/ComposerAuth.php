@@ -34,7 +34,10 @@ class ComposerAuth
 
         if (! $pass) return null;
 
-        $token = PackageToken::where('token', $pass)
+        // Lookup é por HASH — plaintext nunca toca o DB. Comparação direta
+        // por equality em índice (sha256 hex), constant-time não é
+        // necessário aqui pois o atacante já tem que adivinhar o input.
+        $token = PackageToken::where('token_hash', PackageToken::hashToken($pass))
             ->whereNull('revoked_at')
             ->first();
 

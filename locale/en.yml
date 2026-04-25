@@ -245,7 +245,9 @@ ramon-marketplace:
       cycle_one_time: "One-time"
       finish: "Finish"
       processing_fee: "Processing fee"
-      fee_hint: "Stripe processing fee passed on to the customer"
+      fee_hint: "Stripe processing"
+      stripe_label_shipping: "Shipping"
+      stripe_label_processing_fee: "Processing fee"
       secure: "Secure payment processed by Stripe"
       field:
         full_name: "Full name"

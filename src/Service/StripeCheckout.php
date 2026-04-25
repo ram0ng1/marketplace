@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Service;
 
 use Flarum\Foundation\Config;
+use Flarum\Locale\TranslatorInterface;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Ramon\Marketplace\Order;
@@ -21,7 +22,20 @@ class StripeCheckout
         protected SettingsRepositoryInterface $settings,
         protected Config $config,
         protected CurrencyFormatter $currency,
+        protected TranslatorInterface $translator,
     ) {}
+
+    /**
+     * Tradução com fallback. Como esse serviço roda em request handlers,
+     * o Translator do Flarum já vem com o locale do ator atual aplicado.
+     * Se a chave não estiver no YAML, devolve o $fallback (em PT-BR pra
+     * não vazar a key bruta no checkout do Stripe).
+     */
+    protected function t(string $key, string $fallback): string
+    {
+        $val = (string) $this->translator->trans('ramon-marketplace.' . $key);
+        return ($val === '' || $val === 'ramon-marketplace.' . $key) ? $fallback : $val;
+    }
 
     public function isEnabled(): bool
     {
@@ -70,7 +84,7 @@ class StripeCheckout
                 'price_data' => [
                     'currency'     => strtolower($this->currency->code()),
                     'unit_amount'  => $this->currency->toStripeAmount($order->shipping_cost),
-                    'product_data' => ['name' => 'Frete'],
+                    'product_data' => ['name' => $this->t('forum.checkout.stripe_label_shipping', 'Frete')],
                 ],
             ];
         }
@@ -83,7 +97,7 @@ class StripeCheckout
                 'price_data' => [
                     'currency'     => strtolower($this->currency->code()),
                     'unit_amount'  => $this->currency->toStripeAmount($stripeFee),
-                    'product_data' => ['name' => 'Taxa de processamento'],
+                    'product_data' => ['name' => $this->t('forum.checkout.stripe_label_processing_fee', 'Taxa de processamento')],
                 ],
             ];
         }
@@ -150,7 +164,7 @@ class StripeCheckout
                     'currency'     => strtolower($this->currency->code()),
                     'unit_amount'  => $this->currency->toStripeAmount($stripeFee),
                     'recurring'    => ['interval' => $primaryInterval],
-                    'product_data' => ['name' => 'Processing fee'],
+                    'product_data' => ['name' => $this->t('forum.checkout.stripe_label_processing_fee', 'Taxa de processamento')],
                 ],
             ];
         }

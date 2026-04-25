@@ -232,7 +232,9 @@ ramon-marketplace:
       cycle_one_time: "Único"
       secure: "Pagamento seguro processado pelo Stripe"
       processing_fee: "Taxa de processamento"
-      fee_hint: "Taxa de processamento Stripe repassada ao cliente"
+      fee_hint: "Taxa de processamento Stripe"
+      stripe_label_shipping: "Frete"
+      stripe_label_processing_fee: "Taxa de processamento"
       field:
         full_name: "Nome completo"
         email: "E-mail"

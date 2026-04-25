@@ -90,7 +90,14 @@ export default class CheckoutPage extends Page {
     // no add-to-cart — esse valor mora em selected_cycle. Caímos no
     // billing_cycle padrão pra produtos sem dual.
     const subCycle = (subItem as any)?.selected_cycle || subItem?.product?.billing_cycle;
-    const subPrice = subItem ? formatMoney((subItem.product?.price ?? 0) * subItem.quantity) : '';
+    // O preço cobrado a cada ciclo INCLUI a taxa de processamento (quando
+    // o passthrough está ligado). Backend manda essa taxa por ciclo em
+    // totals.stripe_fee — somamos pra refletir o que o Stripe vai cobrar
+    // de fato em cada renovação.
+    const stripeFee = Number(state.totals?.stripe_fee ?? 0);
+    const subPrice = subItem
+      ? formatMoney(((subItem.product?.price ?? 0) * subItem.quantity) + stripeFee)
+      : '';
 
     return (
       <div className="MpCheckout">
@@ -248,7 +255,7 @@ export default class CheckoutPage extends Page {
                   )}
                   {(state.totals as any).stripe_fee > 0 && (
                     <div className="MpCheckout-summary-row">
-                      <span title={this.t('checkout.fee_hint') as string || 'Taxa de processamento Stripe repassada ao cliente'}>
+                      <span title={this.t('checkout.fee_hint') as string || 'Taxa de processamento'}>
                         {this.t('checkout.processing_fee') || 'Taxa de processamento'}
                         <i className="fas fa-info-circle MpCheckout-feeInfo" />
                       </span>

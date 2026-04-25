@@ -149,6 +149,7 @@
 
 .MpProduct-priceBlock {
   text-align: right;
+  // Preço fica numa linha própria acima do cycleSwitch + button.
   flex-basis: 100%;
 }
 
@@ -189,15 +190,14 @@
 
 // Switch mensal × anual — minimalista, tipo "segmented control".
 // Um único container com fundo cinza-claro e o ativo em branco
-// elevado por dentro. flex-basis: 100% pra ocupar linha própria
-// dentro do flex-row do .MpProduct-heroRight.
+// elevado por dentro. Fica na MESMA linha do botão "Assinar agora"
+// (à esquerda dele) — flex sem flex-basis: 100% pra não quebrar.
 .MpProduct-cycleSwitch {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  margin: 4px 0 8px;
-  flex-basis: 100%;
-  width: 100%;
+  margin: 0;
+  flex: 0 1 auto;
   background: var(--mp-surface-alt);
   border-radius: 10px;
   border: 1px solid var(--mp-border);
@@ -209,7 +209,7 @@
     gap: 1px;
     align-items: center;
     justify-content: center;
-    padding: 7px 10px;
+    padding: 6px 12px;
     border: 0;
     border-radius: 7px;
     background: transparent;
@@ -220,6 +220,7 @@
     cursor: pointer;
     transition: color 0.15s, background 0.15s, box-shadow 0.15s;
     text-align: center;
+    white-space: nowrap;
 
     small {
       display: block;

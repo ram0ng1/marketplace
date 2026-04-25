@@ -23,8 +23,9 @@ class ListTokensController implements RequestHandlerInterface
             ->map(fn ($t) => [
                 'id'           => $t->id,
                 'name'         => $t->name,
-                // preview do token: mp_xxxx…xxxx
-                'preview'      => substr($t->token, 0, 6) . '…' . substr($t->token, -4),
+                // Preview "mp_xxxx…xxxx" salvo no momento da criação —
+                // o plaintext não vive no DB, então não dá pra reconstruir.
+                'preview'      => $t->preview ?: '—',
                 'last_used_at' => $t->last_used_at?->toIso8601String(),
                 'revoked_at'   => $t->revoked_at?->toIso8601String(),
                 'created_at'   => $t->created_at?->toIso8601String(),
