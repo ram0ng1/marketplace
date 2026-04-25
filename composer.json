@@ -1,15 +1,22 @@
 {
     "name": "ramon/marketplace",
-    "description": "Loja completa (física + digital) para Flarum v2 — catálogo, carrinho, checkout Stripe, downloads digitais, reviews e painel admin.",
+    "description": "Marketplace privado para Flarum v2 — catálogo (digital, físico, serviço), carrinho, checkout Stripe, assinaturas, pacotes Composer com licença, bundles, cupons, downloads, reviews e painel admin.",
     "keywords": [
         "flarum",
         "marketplace",
         "ecommerce",
         "shop",
-        "stripe"
+        "stripe",
+        "subscriptions",
+        "composer-packages",
+        "private"
     ],
     "type": "flarum-extension",
-    "license": "MIT",
+    "license": "proprietary",
+    "homepage": "https://ramonguilherme.com.br",
+    "support": {
+        "email": "ramon@ramonguilherme.com.br"
+    },
     "authors": [
         {
             "name": "Ramon Guilherme",

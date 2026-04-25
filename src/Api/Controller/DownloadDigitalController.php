@@ -76,11 +76,18 @@ class DownloadDigitalController implements RequestHandlerInterface
         $filename = $item->product->digital->original_filename ?: basename($filePath);
         $mime = $item->product->digital->mime_type ?: 'application/octet-stream';
 
-        $stream = new Stream(fopen($filePath, 'rb'));
-        return (new Response($stream, 200, [
+        // Sanitização do filename — remove CR/LF (header injection) e
+        // aspas (quebram o atributo quoted). Caracteres não-ASCII são
+        // preservados via filename* (RFC 6266) pra suportar acentos.
+        $safe = preg_replace('/[\r\n"]+/', '', $filename) ?: 'download';
+        $disp = 'attachment; filename="' . $safe . '"; filename*=UTF-8\'\'' . rawurlencode($filename);
+
+        $fh = @fopen($filePath, 'rb');
+        if (! $fh) return new JsonResponse(['error' => 'file_unreadable'], 500);
+        return (new Response(new Stream($fh), 200, [
             'Content-Type'        => $mime,
             'Content-Length'      => (string) filesize($filePath),
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Disposition' => $disp,
             'Cache-Control'       => 'private, no-store',
         ]));
     }

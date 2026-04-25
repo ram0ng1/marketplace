@@ -1,100 +1,239 @@
-# Marketplace — Flarum v2
+# Marketplace para Flarum v2 — `ramon/marketplace`
 
-Extensão completa de loja virtual para Flarum v2, adaptada do projeto *melody-masters-online-store*.
-Namespace: `Ramon\Marketplace`.
+> **⚠️ Software privado e proprietário.** Esta extensão **não é open source**.
+> Veja [LICENSE.md](LICENSE.md). Uso restrito ao titular da licença e aos clientes
+> autorizados por escrito por Ramon Guilherme. Distribuição, redistribuição ou
+> uso não autorizado é proibido.
 
-## Recursos
+Marketplace completo construído sobre Flarum 2.x: catálogo de produtos
+(digital, físico, serviço), assinaturas Stripe, pacotes Composer entregues
+com licença e push de revogação remota, bundles promocionais, cupons,
+downloads digitais com limite, reviews e painel admin com tabs.
 
-- Catálogo de produtos **físicos e digitais** com categorias hierárquicas
-- Carrinho persistido (sessão para visitantes, banco para usuários logados)
-- Checkout com Stripe (Checkout Session + webhook)
-- Pedidos, limites de download e logs por download
-- Avaliações com estrelas (opcional: exigir compra)
-- Frete grátis a partir de valor configurável
-- Painel admin completo: Dashboard com KPIs e atividade recente, CRUD de produtos/categorias, gestão de pedidos/clientes, settings
-- Moeda e separadores totalmente configuráveis no admin
-- Reaproveita os tokens de design da extensão Avocado
+---
+
+## Funcionalidades principais
+
+### Loja & catálogo
+- **Tipos de produto**: `digital` (download), `physical` (com estoque + frete),
+  `service` (sem entrega de arquivo — apenas registro de acesso).
+- **Categorias hierárquicas** com slug e ícone.
+- Página `/shop` (Discover) com busca, filtros por tipo/categoria, ordenação,
+  paginação por scroll.
+- Página individual de produto (`/extension/:vendor/:name`, `/item/:slug`,
+  `/product/:id` — legacy).
+- **OG image dinâmica** gerada via GD (`og.png` por produto, cache 1h).
+
+### Carrinho & checkout
+- Carrinho de sessão (cookie) ou vinculado ao usuário logado.
+- Bundles entram como linha única, expandem em N OrderItems no checkout.
+- **Stripe Checkout** (modo `payment` para one-time, `subscription` para mensais
+  /anuais). Mixed cart é bloqueado.
+- **Cupons** (% ou valor fixo) sincronizados 1:1 com Stripe — funcionam tanto
+  em one-time quanto em assinaturas (zera 1ª fatura via `duration: once`).
+- Suporte a `coupon_code`, `new_users_only`, `max_redemptions`,
+  `starts_at`/`expires_at`.
+- **Repasse de taxa Stripe ao cliente** (gross-up: `(net+fixed)/(1-pct) - net`)
+  via setting opcional.
+
+### Pacotes Composer
+- Repositório Composer privado embutido em `/api/marketplace/composer/packages.json`.
+- Auth via HTTP Basic / Bearer com **PackageToken** por usuário.
+- Download via `/api/marketplace/composer/download/{orderItem}.zip`.
+- Licença `mp_lic_…` gerada por OrderItem ou Subscription, validada pelo
+  cliente em `/api/marketplace/license/check`.
+- **Pós-processamento de ZIP**: normaliza paths, ofusca PHP da extensão.
+
+### Licenças & push
+- Comando `marketplace:sync-licenses` agendado a cada minuto (via
+  `schedule:run`): consulta estado no Stripe, expira por tempo, e dispara
+  push HTTP para o Flarum do cliente revogar a extensão imediatamente.
+- Modo daemon: `--watch --interval=60` (alternativo ao cron).
+
+### Bundles
+- Combinação de 2+ produtos one-time num pacote com preço único.
+- Card no mesmo grid de produtos, com chips "Pacote", "−X%" e preço de lista.
+- Página dedicada `/bundle/:slug` com banner explicativo.
+- No checkout, expande em N OrderItems com preço **rateado proporcionalmente**.
+- **Filtragem automática**: bundles com produto físico somem da loja se a
+  setting `physical_enabled` estiver desligada.
+
+### Assinaturas
+- Modelo `Subscription` espelhado com Stripe.
+- **Cadastro manual de cliente legado** com auto-criação de Customer +
+  Subscription no Stripe em modo `trialing` (zero cobrança imediata; cobra
+  apenas na próxima renovação).
+- E-mail informativo opcional ao cliente após cadastro manual.
+- Status `active`, `trialing`, `past_due`, `canceled`, `incomplete_expired`,
+  `unpaid` (`canceled` US e `cancelled` UK ambos aceitos para retrocompat).
+
+### Notificações por e-mail
+- Sistema usa o **Mailer do Flarum** (qualquer driver SMTP configurado em
+  Admin → E-mail).
+- Tipos: `renewal_reminder`, `subscription_expired`, `welcome`, `manual_welcome`.
+- Comando `marketplace:send-reminders` agendado diariamente às 09:00 UTC.
+- Histórico completo em `marketplace_notifications` por cliente — admin vê
+  no painel via "Histórico de notificações".
+
+### Reviews
+- 1-5 estrelas + comentário opcional, com setting `require_purchase_to_review`.
+- Editáveis pelo autor; deletáveis pelo autor ou admin.
+
+### Painel admin
+- Tabs: **Dashboard**, **Produtos**, **Pacotes Composer**, **Licenças**,
+  **Categorias**, **Pedidos**, **Assinaturas**, **Cupons**, **Bundles**,
+  **Clientes**, **Configurações**.
+- Forms didáticos com fieldsets numerados, hints contextuais e preview ao vivo
+  (cupom % e bundle savings).
+
+---
+
+## Requisitos
+
+- **Flarum** ≥ 2.0.0
+- **PHP** ≥ 8.1 (enums + `match` + readonly props)
+- **MySQL** ≥ 5.7 / **MariaDB** ≥ 10.3
+- **stripe/stripe-php** ^13/^14/^15/^16
+- Extensão **GD** (geração de OG images)
+- **Cron do SO** rodando `php flarum schedule:run` a cada minuto
+
+---
 
 ## Instalação
 
+A extensão **não está no Packagist**. Instalação via repositório privado.
+
 ```bash
-cd flarum/
-composer require ramon/marketplace:*@dev
-php flarum extension:enable ramon-marketplace
+# composer.json do Flarum:
+"repositories": [
+  { "type": "vcs", "url": "git@github.com:ram0ng1/marketplace.git" }
+]
+
+composer require ramon/marketplace:^1.0
 php flarum migrate
+php flarum cache:clear
+php flarum extension:enable ramon-marketplace
 ```
 
-Para build do JS:
+Após habilitar, configure em **Admin → Marketplace → Configurações**:
+
+1. **Loja**: nome, moeda, separadores, frete grátis a partir de X.
+2. **Stripe**: enable + chaves (test/live) + webhook secret.
+3. **E-mails automáticos**: habilita renewal/expired/welcome/manual_welcome.
+4. **Repasse de taxa Stripe** (opcional).
+5. **URL da loja** (default `/shop`, configurável).
+
+Webhook do Stripe: aponte para
+`https://seu-forum.test/api/marketplace/stripe/webhook` e copie o secret.
+
+---
+
+## Cron / agendamento
+
+Configure no SO:
+
+```cron
+* * * * * cd /caminho/flarum && php flarum schedule:run >> /dev/null 2>&1
+```
+
+Isso dispara automaticamente:
+- `marketplace:sync-licenses` (every minute) — sincroniza Stripe, revoga
+  expiradas, push imediato pra clientes.
+- `marketplace:send-reminders` (daily 09:00 UTC) — manda lembretes de
+  renovação e avisos de expiração.
+
+Alternativa: `php flarum marketplace:sync-licenses --watch --interval=60`
+sob supervisor (systemd / pm2). Não cobre `send-reminders`.
+
+---
+
+## Modelo de dados
+
+```
+marketplace_products              produtos do catálogo
+marketplace_categories            árvore de categorias
+marketplace_digital_products      arquivo digital atual + version corrente
+marketplace_digital_versions      histórico de versões (Composer)
+marketplace_orders                pedido (one-time ou subscription start)
+marketplace_order_items           item do pedido (com bundle_id se de bundle)
+marketplace_cart_items            cart sessão/usuário (com bundle_id)
+marketplace_subscriptions         espelho Stripe + license_key
+marketplace_tokens                Composer tokens por user
+marketplace_reviews               1-5 estrelas + comentário
+marketplace_download_logs         auditoria de downloads
+marketplace_coupons               cupons % ou fixed
+marketplace_coupon_redemptions    quem usou cupom em qual pedido
+marketplace_bundles               pacote de produtos
+marketplace_bundle_products       pivot bundle ↔ produto
+marketplace_notifications         log de e-mails enviados (sent/failed)
+```
+
+---
+
+## Comandos console
 
 ```bash
-cd workbench/marketplace/js
-npm install
-npm run build
+php flarum marketplace:sync-licenses                  # uma rodada
+php flarum marketplace:sync-licenses --watch          # daemon loop
+php flarum marketplace:sync-licenses --watch -i 30    # interval 30s
+
+php flarum marketplace:send-reminders                 # uma rodada de e-mails
+
+php flarum marketplace:debug-packages                 # dump packages.json
+php flarum marketplace:debug-shop-path                # mostra rotas geradas
 ```
 
-## Configuração do Stripe
+---
 
-1. Admin → Marketplace → Configurações → Stripe
-2. Habilite a integração, cole as chaves (publishable + secret)
-3. No dashboard do Stripe, adicione um endpoint de webhook para:
-   `https://seu-forum.tld/api/marketplace/stripe/webhook`
-4. Eventos a escutar: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `checkout.session.async_payment_failed`
-5. Cole o signing secret (`whsec_...`) em "Segredo do webhook"
+## Segurança
 
-## Estrutura
+- **Path traversal**: todos os file ops em `storage/marketplace/digital/` e
+  `public/assets/marketplace/` aplicam `basename()` antes de concatenar.
+- **Upload de imagens**: limite 5 MB + whitelist de extensões + validação de
+  MIME real via `finfo` (bloqueia .php renomeado pra .jpg).
+- **Header injection**: `Content-Disposition` sanitizado (remove CR/LF/aspas).
+- **Authorization**: todos os controllers em `src/Api/Controller/Admin/`
+  estendem `AbstractAdminController` (checa `isAdmin`); endpoints "minhas
+  X" checam `isGuest()` + `user_id === actor->id`.
+- **CSRF exempt**: apenas em endpoints que precisam (Stripe webhook com
+  signature, Composer com Basic auth, license check com chave).
+- **Stripe webhook**: signature obrigatória via secret.
+- **Rate limiting**: usa o throttle padrão do Flarum (`Flarum\Api\Middleware\
+  ThrottleApi`).
+- **SQL**: 100% via Eloquent ORM. Os 2 `whereRaw` existentes usam placeholders.
+- **XSS**: zero `m.trust()` ou `innerHTML` no frontend (Mithril auto-escape).
+
+Reportar vulnerabilidades: **ramon@ramonguilherme.com.br** (privadamente).
+
+---
+
+## Estrutura de diretórios
 
 ```
-marketplace/
-├── composer.json           → requer flarum/core ^2 e stripe/stripe-php ^15
-├── extend.php              → rotas, frontend, settings serializados ao forum, CSRF exempt no webhook
-├── icon.svg
-├── migrations/             → 9 migrations (categories, products, digital_products, orders, order_items, reviews, cart_items, download_logs, settings defaults)
-├── src/
-│   ├── MarketplaceServiceProvider.php
-│   ├── Category.php / Product.php / DigitalProduct.php / Order.php / OrderItem.php / Review.php / CartItem.php / DownloadLog.php
-│   ├── Service/  → CartManager, CurrencyFormatter, StripeCheckout
-│   └── Api/Controller/
-│       ├── (public)   ListProducts, ShowProduct, ListCategories, cart CRUD, CreateCheckout, OrderStatus, StripeWebhook, ListMyOrders, ShowOrder, ListDownloads, DownloadDigital, reviews CRUD
-│       └── Admin/     DashboardStats, ActivityFeed, products CRUD + uploads, categories CRUD, orders list/show/update, customers list
-├── js/src/
-│   ├── common/utils/   api, currency, cartStore
-│   ├── forum/          index + ShopPage, ProductPage, CartPage, CheckoutPage, CheckoutSuccessPage, MyOrdersPage, OrderDetailPage, DownloadsPage
-│   └── admin/          index + Dashboard, Products (+ FormModal), Categories, Orders, OrderDetail, Customers, Settings
-├── less/
-│   ├── common/   tokens (reaproveita vars Avocado) + badges
-│   ├── forum/    shop, product, cart, checkout, orders, header
-│   └── admin/    layout + dashboard + tabelas
-└── locale/     en.yml, pt-BR.yml
+src/
+  Api/Controller/                 endpoints públicos (forum)
+  Api/Controller/Admin/           endpoints admin
+  Api/Resource/                   JSON:API resources
+  Console/                        comandos artisan-like
+  Frontend/                       OG meta + content injection
+  Service/                        StripeCheckout, CouponService,
+                                  MarketplaceMailer, PackageRegistry, etc.
+  *.php                           Eloquent models
+js/src/forum/                     Mithril SPA do fórum
+js/src/admin/                     painel admin (tabs)
+js/src/common/                    utils compartilhados (api, cartStore)
+less/forum/                       CSS por página
+less/admin/                       CSS do painel
+locale/                           pt-BR.yml + en.yml
+migrations/                       Eloquent migrations
+extend.php                        manifesto Flarum
 ```
 
-## Armazenamento
+---
 
-- Imagens de produtos: `public/assets/marketplace/`
-- Arquivos digitais (privados): `storage/marketplace/digital/`
+## Suporte & licença
 
-## Endpoints
+Suporte e novas funcionalidades exclusivos para clientes com licença ativa.
+Contato: **ramon@ramonguilherme.com.br**.
 
-Públicos / autenticados:
-- `GET  /api/marketplace/products[?search=&category=&type=&sort=]`
-- `GET  /api/marketplace/products/{id}`
-- `GET  /api/marketplace/categories`
-- `GET/POST/PATCH/DELETE /api/marketplace/cart[/items[/{id}]]`
-- `POST /api/marketplace/checkout`
-- `GET  /api/marketplace/checkout/{id}`
-- `POST /api/marketplace/stripe/webhook` *(CSRF isento)*
-- `GET  /api/marketplace/my/orders[/{id}]`
-- `GET  /api/marketplace/my/downloads`
-- `GET  /api/marketplace/download/{orderItem}`
-- `GET/POST/DELETE /api/marketplace/products/{id}/reviews`
-
-Admin (exige `isAdmin`):
-- `GET  /api/marketplace/admin/stats`
-- `GET  /api/marketplace/admin/activity`
-- CRUD `/api/marketplace/admin/{products|categories|orders}`
-- `GET  /api/marketplace/admin/customers`
-- `POST /api/marketplace/admin/products/{id}/image`
-- `POST /api/marketplace/admin/products/{id}/file`
-
-## Licença
-
-MIT © 2026 Ramon Guilherme
+Esta extensão é **proprietária** — leia [LICENSE.md](LICENSE.md) antes de usar.

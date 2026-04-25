@@ -82,13 +82,17 @@ class ComposerDownloadController implements RequestHandlerInterface
             return new TextResponse('File missing', 500);
         }
 
-        $stream = new Stream(fopen($filePath, 'rb'));
+        $fh = @fopen($filePath, 'rb');
+        if (! $fh) return new TextResponse('File unreadable', 500);
+        $stream = new Stream($fh);
         $filename = basename($item->product->digital->original_filename ?: $filePath);
+        // Sanitização anti header-injection.
+        $safe = preg_replace('/[\r\n"]+/', '', $filename) ?: 'package.zip';
 
         return new Response($stream, 200, [
             'Content-Type'        => 'application/zip',
             'Content-Length'      => (string) filesize($filePath),
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Disposition' => 'attachment; filename="' . $safe . '"',
             'Cache-Control'       => 'private, no-store',
         ]);
     }
