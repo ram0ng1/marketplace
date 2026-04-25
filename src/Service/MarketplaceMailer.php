@@ -15,10 +15,17 @@ use Ramon\Marketplace\Subscription;
 
 /**
  * Envia e-mails do marketplace (renovação, expirado, boas-vindas)
- * usando o Mailer do Flarum (Laravel). Templates inline em texto e
- * HTML simples — sem dependência de blade. Cada método é idempotente
- * via setting flag `last_*_sent` no próprio Subscription pra não
- * disparar duplicado quando o cron rodar várias vezes.
+ * usando o Mailer do Flarum (Laravel). Templates inline em texto puro.
+ *
+ * IDEMPOTÊNCIA acontece em CAMADA SUPERIOR (não nos métodos desta
+ * classe):
+ *  - `SendRemindersCommand` filtra `last_reminder_at < now-2 dias` e
+ *    `expired_notified_at IS NULL` antes de chamar.
+ *  - `StripeWebhookController::notifyWelcome` checa NotificationLog
+ *    para evitar duplicar quando o Stripe entrega múltiplos eventos
+ *    para o mesmo pedido (`completed` + `async_payment_succeeded`).
+ * Os métodos abaixo apenas garantem guards básicos (setting habilitada,
+ * usuário com e-mail, sub não cancelada).
  */
 class MarketplaceMailer
 {
@@ -109,6 +116,13 @@ class MarketplaceMailer
         if (! $this->isEnabled('renewal')) return false;
         $sub->loadMissing('user', 'product');
         if (! $sub->user?->email || ! $sub->product) return false;
+        // Defesa em profundidade: se a sub já está marcada para cancelar
+        // ao fim do período, NÃO mandamos lembrete de renovação — o
+        // cliente cancelou de propósito, não queremos confundir. O
+        // command já filtra isso na query, mas chamadas diretas ao
+        // método (via tests/integrations) podem pular o filtro.
+        if ($sub->cancel_at_period_end) return false;
+        if (! in_array($sub->status, ['active', 'trialing'], true)) return false;
 
         $forum    = $this->forumTitle();
         $name     = $sub->user->display_name ?? 'Cliente';
@@ -175,6 +189,51 @@ TXT;
         return $this->send(
             $sub->user->email, $subject, $text,
             'subscription_expired', $sub->user_id, 'subscription', $sub->id
+        );
+    }
+
+    /**
+     * E-mail informativo após cadastro manual de assinatura no admin.
+     * Avisa o cliente legado que sua conta no marketplace foi vinculada e
+     * mostra os detalhes da assinatura (produto, status, próxima
+     * renovação) + link da área dele.
+     */
+    public function sendManualSubscriptionWelcome(Subscription $sub): bool
+    {
+        if (! $this->isEnabled('manual_welcome')) return false;
+        $sub->loadMissing('user', 'product');
+        if (! $sub->user?->email || ! $sub->product) return false;
+
+        $forum    = $this->forumTitle();
+        $name     = $sub->user->display_name ?? 'Cliente';
+        $product  = $sub->product->name;
+        $status   = $sub->status;
+        $renews   = $this->fmt($sub->current_period_end);
+        $myUrl    = $this->url->to('forum')->base() . '/my/subscriptions';
+
+        $subject = "[$forum] Sua assinatura de \"$product\" foi registrada";
+
+        $text = <<<TXT
+Olá, $name!
+
+Seu acesso ao "$product" foi cadastrado no nosso marketplace.
+
+Detalhes da assinatura:
+- Produto: $product
+- Status: $status
+- Próxima renovação: $renews
+
+Você pode acompanhar tudo (chave de licença, datas e cancelamento) na sua área:
+$myUrl
+
+Se algum dado estiver incorreto, responda este e-mail que ajustamos.
+
+— Equipe $forum
+TXT;
+
+        return $this->send(
+            $sub->user->email, $subject, $text,
+            'manual_welcome', $sub->user_id, 'subscription', $sub->id
         );
     }
 

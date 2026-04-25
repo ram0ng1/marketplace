@@ -159,22 +159,7 @@ export default class DiscoverView {
       <div className="MpShop">
         {this.renderHeader()}
         {this.renderSection()}
-        {this.bundles.length > 0 && this.renderBundles()}
       </div>
-    );
-  }
-
-  renderBundles() {
-    return (
-      <section className="MpShop-section MpShop-bundles">
-        <header className="MpShop-bundlesHead">
-          <h2><i className="fas fa-boxes" /> {this.t('bundles_title') || 'Pacotes promocionais'}</h2>
-          <p>{this.t('bundles_subtitle') || 'Compre vários produtos juntos com desconto.'}</p>
-        </header>
-        <div className="MpShop-grid">
-          {this.bundles.map((b) => this.renderBundleCard(b))}
-        </div>
-      </section>
     );
   }
 
@@ -216,13 +201,15 @@ export default class DiscoverView {
               <span className="MpChip">
                 <i className="fas fa-cubes" /> {b.products.length}
               </span>
+              {savings > 0 && (
+                <span className="MpChip MpChip--list" title={this.t('bundle_list_price') as string || 'Preço de lista'}>
+                  <s>{formatMoney(b.products_total)}</s>
+                </span>
+              )}
             </div>
           </div>
           <div className="MpShop-priceBtn">
             {formatMoney(b.price)}
-            {savings > 0 && (
-              <small className="MpShop-priceBtn-list">{formatMoney(b.products_total)}</small>
-            )}
           </div>
         </div>
 
@@ -285,11 +272,15 @@ export default class DiscoverView {
 
         {this.loading ? (
           this.renderSkeleton()
-        ) : this.products.length === 0 ? (
+        ) : (this.products.length === 0 && this.bundles.length === 0) ? (
           this.renderEmpty()
         ) : (
           <>
             <div className="MpShop-grid">
+              {/* Bundles aparecem PRIMEIRO no mesmo grid dos produtos —
+                  mesmo card visual, identificável pelos chips "Pacote"
+                  e "−X%". Sem seção separada. */}
+              {this.bundles.map((b) => this.renderBundleCard(b))}
               {this.products.map((p) => this.renderCard(p))}
             </div>
             {this.hasMore && (

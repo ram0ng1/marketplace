@@ -318,41 +318,12 @@
   // Preserva só o essencial.
 }
 
-// ── Bundles (pacotes promocionais) ───────────────────────────────
-.MpShop-bundles {
-  margin: 22px 0;
-}
-
-.MpShop-bundlesHead {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-
-  h2 {
-    font-size: 22px;
-    font-weight: 900;
-    margin: 0;
-    color: var(--mp-title);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    i { color: var(--primary-color); font-size: 18px; }
-  }
-  p {
-    margin: 0;
-    color: var(--mp-muted);
-    font-size: 13px;
-    font-weight: 600;
-  }
-}
-
-.MpShop-bundleGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 14px;
-}
+// ── Bundles ──────────────────────────────────────────────────────
+// Bundles renderizam usando o MESMO MpShop-card que os produtos —
+// ficam misturados no MpShop-grid principal, identificáveis pelos
+// chips "Pacote" + "−X%" + preço de lista. Estilos abaixo são
+// compatibilidade com a versão antiga (página dedicada do bundle
+// /bundle/:slug ainda usa MpBundle-* para o hero).
 
 .MpBundle-card {
   display: flex;
@@ -484,7 +455,7 @@
   margin-top: 4px;
 }
 
-// Chip "−X%" pra bundles ─────────────────────────────────────────
+// Chip "−X%" para bundles (sinaliza economia) ─────────────────────
 .MpChip--save {
   background: color-mix(in srgb, #16a34a 14%, #fff);
   color: #15803d;
@@ -493,42 +464,13 @@
   i { color: #16a34a; }
 }
 
-// Card de bundle: mesmo MpShop-card + preço de lista riscado embaixo
-.MpShop-card--bundle {
-  .MpShop-priceBtn {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
+// Chip de "preço de lista" riscado — usado em bundles para mostrar o
+// preço cheio dos produtos somados, ao lado do preço final do pacote.
+// Compacto pra caber junto dos outros chips no header do card.
+.MpChip--list {
+  background: var(--mp-surface-2);
+  color: var(--mp-muted);
+  font-weight: 700;
 
-    &-list {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--mp-muted);
-      text-decoration: line-through;
-    }
-  }
-}
-
-// Header de seção bundles ────────────────────────────────────────
-.MpShop-bundlesHead {
-  margin-bottom: 14px;
-
-  h2 {
-    font-size: 22px;
-    font-weight: 900;
-    margin: 0 0 4px;
-    color: var(--mp-title);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-
-    i { color: var(--primary-color); font-size: 18px; }
-  }
-
-  p {
-    margin: 0;
-    color: var(--mp-muted);
-    font-size: 13px;
-    font-weight: 600;
-  }
+  s { text-decoration: line-through; }
 }

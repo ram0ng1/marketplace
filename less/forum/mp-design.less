@@ -75,7 +75,7 @@
   li.item-marketplace-shop { display: none !important; }
 }
 @media (min-width: 768px) {
-  // No desktop, items "*-mobile" precisam fugir do AvocadoHomeNav
+  // Desktop: items "*-mobile" precisam fugir do AvocadoHomeNav
   // (regras `> .LinkButton` com `display: inline-flex !important`,
   // specificity 0,2,0) e do sidebar do IndexPage. Subimos a
   // especificidade pra 0,2,1 com tag+classe e usamos !important
@@ -88,6 +88,7 @@
   .MpNav-mobileItem,
   li[class*="item-marketplace-"][class*="-mobile"] { display: none !important; }
 }
+
 
 // ── MpHoverNavItem (Marketplace nav) ──────────────────────────────
 // Item que VISUALMENTE é um LinkButton comum (mesma classe do Flarum),

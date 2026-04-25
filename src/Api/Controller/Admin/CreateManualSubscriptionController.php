@@ -8,6 +8,8 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\MarketplaceMailer;
+use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Subscription;
 
 /**
@@ -21,6 +23,11 @@ use Ramon\Marketplace\Subscription;
  */
 class CreateManualSubscriptionController extends AbstractAdminController
 {
+    public function __construct(
+        protected MarketplaceMailer $mailer,
+        protected StripeCheckout $stripe,
+    ) {}
+
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $body = $request->getParsedBody() ?? [];
@@ -71,12 +78,55 @@ class CreateManualSubscriptionController extends AbstractAdminController
             ], 409);
         }
 
+        // ── Sincroniza com Stripe (opcional via flag) ──────────────
+        // Default = TRUE: criamos Customer + Subscription automaticamente.
+        // `charge_next_cycle_only` (default true) faz a sub iniciar em
+        // estado `trialing` até `current_period_end` — ZERO cobrança
+        // imediata; Stripe só cobra na renovação.
+        $syncStripe       = ! array_key_exists('sync_stripe',           $body) || (bool) $body['sync_stripe'];
+        $chargeNextCycle  = ! array_key_exists('charge_next_cycle_only', $body) || (bool) $body['charge_next_cycle_only'];
+
+        $stripeSubId = $body['stripe_subscription_id'] ?? null;
+        $stripeCusId = $body['stripe_customer_id']     ?? null;
+        $stripeError = null;
+        $stripeStatus = null;
+
+        if ($syncStripe && $this->stripe->isEnabled()) {
+            // Validação: produto precisa ter stripe_price_id pra sub remota.
+            if (! $product->stripe_price_id) {
+                return new JsonResponse([
+                    'error'   => 'missing_stripe_price',
+                    'message' => 'Configure stripe_price_id no produto antes de criar via Stripe',
+                ], 422);
+            }
+
+            try {
+                $trialEnd = $chargeNextCycle ? $periodEnd->getTimestamp() : null;
+                $remote = $this->stripe->createMigrationSubscription($user, $product, $trialEnd);
+                if ($remote) {
+                    $stripeSubId  = $remote['stripe_subscription_id'];
+                    $stripeCusId  = $remote['stripe_customer_id'];
+                    $stripeStatus = $remote['status'];
+                    // Se Stripe disse trialing/active, sobrescreve o status
+                    // local pra refletir o estado real da remota.
+                    if (in_array($stripeStatus, ['trialing', 'active', 'incomplete'], true)) {
+                        $status = $stripeStatus;
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Não bloqueia o cadastro — admin pode fixar depois e
+                // chamar de novo. Devolvemos o erro no payload para
+                // exibição no frontend.
+                $stripeError = $e->getMessage();
+            }
+        }
+
         $sub = new Subscription([
             'user_id'              => $userId,
             'product_id'           => $productId,
             'order_id'             => null,  // sem pedido — registrado manual
-            'stripe_subscription_id' => $body['stripe_subscription_id'] ?? null,
-            'stripe_customer_id'   => $body['stripe_customer_id'] ?? null,
+            'stripe_subscription_id' => $stripeSubId,
+            'stripe_customer_id'   => $stripeCusId,
             'stripe_price_id'      => $product->stripe_price_id,
             'status'               => $status,
             'cancel_at_period_end' => (bool) ($body['cancel_at_period_end'] ?? false),
@@ -89,6 +139,19 @@ class CreateManualSubscriptionController extends AbstractAdminController
         ]);
         $sub->save();
 
+        // Manda e-mail informativo (controlado pela setting
+        // `marketplace.email_manual_welcome_enabled`). Falha de envio
+        // não bloqueia a criação — só fica logado em NotificationLog.
+        $emailSent = false;
+        $sendEmail = ! array_key_exists('send_email', $body) || (bool) $body['send_email'];
+        if ($sendEmail) {
+            try {
+                $emailSent = $this->mailer->sendManualSubscriptionWelcome($sub);
+            } catch (\Throwable) {
+                // log já registra falha
+            }
+        }
+
         return new JsonResponse([
             'data' => [
                 'id'           => $sub->id,
@@ -98,6 +161,9 @@ class CreateManualSubscriptionController extends AbstractAdminController
                 'started_at'   => $sub->started_at?->toIso8601String(),
                 'current_period_end' => $sub->current_period_end?->toIso8601String(),
                 'license_key'  => $sub->license_key,
+                'email_sent'   => $emailSent,
+                'stripe_synced' => $stripeSubId !== null,
+                'stripe_error'  => $stripeError,
             ],
         ], 201);
     }

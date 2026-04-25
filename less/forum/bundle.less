@@ -147,6 +147,40 @@
   }
 }
 
+// ── Banner informativo (o que o cliente recebe) ──────────────────
+.MpBundle-info {
+  display: flex;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary-color) 6%, var(--mp-surface-2));
+  border: 1px solid color-mix(in srgb, var(--primary-color) 18%, transparent);
+  margin-bottom: 22px;
+  align-items: flex-start;
+
+  > i {
+    color: var(--primary-color);
+    font-size: 18px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  > div { flex: 1; min-width: 0; }
+  strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--mp-title);
+    margin-bottom: 4px;
+  }
+  p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--mp-body);
+    line-height: 1.5;
+  }
+}
+
 // ── Section: produtos do pacote ──────────────────────────────────
 .MpBundle-section {
   margin-top: 8px;

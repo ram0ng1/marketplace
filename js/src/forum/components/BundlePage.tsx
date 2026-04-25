@@ -188,6 +188,22 @@ export default class BundlePage extends Page {
           </div>
         </header>
 
+        {/* Banner explicativo: o que ESPERAR ao comprar este bundle.
+            Cliente desavisado pode pensar que é "uma compra só" — na
+            verdade cada produto vira um item próprio com licença,
+            download, acesso etc. Sem cobrança recorrente — bundles são
+            sempre one-time (assinaturas são bloqueadas no admin). */}
+        <section className="MpBundle-info">
+          <i className="fas fa-info-circle" />
+          <div>
+            <strong>{this.t('info_title') || 'O que você recebe'}</strong>
+            <p>
+              {this.t('info_body') ||
+                'Compra única — sem renovação automática. Você recebe acesso individual a cada produto: chave de licença Composer, download de arquivo digital ou acesso a serviço, conforme o tipo. Cada item aparece separadamente em "Pedidos", "Downloads" e "Pacotes Composer".'}
+            </p>
+          </div>
+        </section>
+
         {/* Lista de produtos do pacote */}
         <section className="MpBundle-section">
           <h2 className="MpBundle-sectionTitle">

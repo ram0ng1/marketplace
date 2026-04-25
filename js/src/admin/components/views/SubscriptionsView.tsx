@@ -30,8 +30,9 @@ export default class SubscriptionsView {
       started_at: '',
       current_period_end: '',
       cancel_at_period_end: false,
-      stripe_subscription_id: '',
-      stripe_customer_id: '',
+      sync_stripe: true,             // Cria Customer + Subscription no Stripe
+      charge_next_cycle_only: true,  // trial_end = period_end (não cobra agora)
+      send_email: true,
     };
   }
 
@@ -84,8 +85,26 @@ export default class SubscriptionsView {
     }
     this.saving = true;
     try {
-      await api('POST', '/marketplace/admin/subscriptions', this.draft);
-      app.alerts.show({ type: 'success' }, this.t('manual_created') || 'Assinatura criada');
+      const r = await api('POST', '/marketplace/admin/subscriptions', this.draft);
+      const sentEmail = !!r.data?.email_sent;
+      const stripeSynced = !!r.data?.stripe_synced;
+      const stripeError = r.data?.stripe_error as string | null | undefined;
+
+      // Múltiplas mensagens — uma por aspecto. Erro Stripe vira warning.
+      if (this.draft.sync_stripe && stripeError) {
+        app.alerts.show({ type: 'warning' },
+          (this.t('manual_stripe_failed') as any || 'Assinatura criada localmente, mas Stripe falhou: ') + stripeError);
+      } else if (this.draft.sync_stripe && stripeSynced) {
+        app.alerts.show({ type: 'success' },
+          this.draft.charge_next_cycle_only
+            ? (this.t('manual_stripe_synced_trial') || 'Assinatura criada no Stripe em modo trial — cliente só será cobrado na próxima renovação')
+            : (this.t('manual_stripe_synced') || 'Assinatura criada e sincronizada no Stripe'));
+      } else {
+        app.alerts.show({ type: 'success' }, this.t('manual_created') || 'Assinatura criada');
+      }
+      if (this.draft.send_email && !sentEmail) {
+        app.alerts.show({ type: 'warning' }, this.t('manual_created_email_failed') || 'O e-mail informativo falhou (veja log do cliente)');
+      }
       this.draft = this.emptyDraft();
       this.userOpts = [];
       this.userSearch = '';
@@ -260,33 +279,60 @@ export default class SubscriptionsView {
         <fieldset className="MpAdminForm-section">
           <legend>
             <span className="MpAdminForm-num">4</span>
-            {this.t('manual_section_stripe') || 'Stripe (opcional)'}
-            <small className="MpAdminForm-legendHint">{this.t('manual_stripe_hint') || '(se já existem no Stripe)'}</small>
+            {this.t('manual_section_stripe') || 'Stripe'}
           </legend>
-          <div className="MpAdminForm-row MpAdminForm-row--2col">
-            <div className="MpAdminForm-field">
-              <label>{this.t('manual_field_stripe_sub') || 'Stripe subscription ID'}</label>
+
+          <div className="MpAdminForm-field MpAdminForm-field--check">
+            <label className="MpAdminForm-checkLabel">
               <input
-                className="FormControl"
-                placeholder="sub_xxxxxxxxxxxxx"
-                value={this.draft.stripe_subscription_id}
-                oninput={(e: InputEvent) => { this.draft.stripe_subscription_id = (e.target as HTMLInputElement).value; }}
+                type="checkbox"
+                checked={this.draft.sync_stripe}
+                onchange={(e: Event) => { this.draft.sync_stripe = (e.target as HTMLInputElement).checked; }}
               />
-            </div>
-            <div className="MpAdminForm-field">
-              <label>{this.t('manual_field_stripe_customer') || 'Stripe customer ID'}</label>
-              <input
-                className="FormControl"
-                placeholder="cus_xxxxxxxxxxxxx"
-                value={this.draft.stripe_customer_id}
-                oninput={(e: InputEvent) => { this.draft.stripe_customer_id = (e.target as HTMLInputElement).value; }}
-              />
-            </div>
+              <strong>{this.t('manual_field_sync_stripe') || 'Criar assinatura no Stripe automaticamente'}</strong>
+            </label>
+            <small className="MpAdminForm-hint">
+              <i className="fas fa-info-circle" />
+              {this.t('manual_hint_sync_stripe') || 'Cria/encontra o Customer pelo e-mail do cliente e abre uma Subscription no Stripe vinculada ao stripe_price_id do produto. Se desligar, a assinatura fica somente local — você gerencia cobranças por fora.'}
+            </small>
           </div>
-          <small className="MpAdminForm-hint">
-            <i className="fas fa-info-circle" />
-            {this.t('manual_hint_stripe') || 'Use estes campos só se a assinatura JÁ existe no Stripe e você quer mantê-la sincronizada. Caso contrário deixe vazio (a renovação vira manual).'}
-          </small>
+
+          <div className="MpAdminForm-field MpAdminForm-field--check" style={'opacity:' + (this.draft.sync_stripe ? '1' : '0.5')}>
+            <label className="MpAdminForm-checkLabel">
+              <input
+                type="checkbox"
+                disabled={!this.draft.sync_stripe}
+                checked={this.draft.charge_next_cycle_only}
+                onchange={(e: Event) => { this.draft.charge_next_cycle_only = (e.target as HTMLInputElement).checked; }}
+              />
+              <strong>{this.t('manual_field_charge_next') || 'Cobrar apenas no próximo ciclo'}</strong>
+            </label>
+            <small className="MpAdminForm-hint">
+              <i className="fas fa-info-circle" />
+              {this.t('manual_hint_charge_next') || 'Recomendado para clientes legados. Stripe cria a sub em estado "trialing" até a próxima renovação — ZERO cobrança imediata. Na data de renovação o cliente é cobrado normalmente. Se desmarcar, Stripe vai tentar cobrar agora (precisa de método de pagamento já vinculado ao Customer).'}
+            </small>
+          </div>
+        </fieldset>
+
+        <fieldset className="MpAdminForm-section">
+          <legend>
+            <span className="MpAdminForm-num">5</span>
+            {this.t('manual_section_email') || 'Notificação ao cliente'}
+          </legend>
+          <div className="MpAdminForm-field MpAdminForm-field--check">
+            <label className="MpAdminForm-checkLabel">
+              <input
+                type="checkbox"
+                checked={this.draft.send_email}
+                onchange={(e: Event) => { this.draft.send_email = (e.target as HTMLInputElement).checked; }}
+              />
+              <strong>{this.t('manual_field_send_email') || 'Enviar e-mail informativo ao cliente'}</strong>
+            </label>
+            <small className="MpAdminForm-hint">
+              <i className="fas fa-info-circle" />
+              {this.t('manual_hint_send_email') || 'Avisa o cliente que a assinatura foi cadastrada, com produto, status e próxima renovação. Útil ao migrar clientes legados.'}
+            </small>
+          </div>
         </fieldset>
 
         <div className="MpAdminForm-foot">

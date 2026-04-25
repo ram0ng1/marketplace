@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Http\Exception\RouteNotFoundException;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -11,6 +12,8 @@ use Ramon\Marketplace\Bundle;
 
 class ShowBundleController implements RequestHandlerInterface
 {
+    public function __construct(protected SettingsRepositoryInterface $settings) {}
+
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $slug = (string) ($request->getQueryParams()['slug'] ?? '');
@@ -20,6 +23,14 @@ class ShowBundleController implements RequestHandlerInterface
             ->first();
 
         if (! $bundle) throw new RouteNotFoundException();
+
+        // Se a venda de físicos está desativada e o bundle tem item físico,
+        // tratamos como inexistente para o cliente final (404). Admin pode
+        // ainda gerenciar o bundle no painel — só some da loja pública.
+        $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
+        if (! $physicalEnabled && $bundle->products->contains(fn ($p) => $p->type === 'physical')) {
+            throw new RouteNotFoundException();
+        }
 
         return new JsonResponse(['data' => [
             'id'           => $bundle->id,

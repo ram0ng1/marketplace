@@ -96,13 +96,13 @@ app.initializers.add('ramon-marketplace', () => {
     );
   };
 
-  // IndexSidebar — registramos exatamente UM item por viewport:
+  // IndexSidebar:
   //   - desktop: pill "Loja" (MpHoverNavItem com submenu hover)
-  //   - mobile : LinkButton "Dashboard" → /my/marketplace
-  // Cada um aparece só no seu viewport via CSS (mp-design.less). O
-  // SelectDropdown mobile mostra "Dashboard" como rótulo quando o
-  // usuário está em qualquer rota marketplace — propositalmente sem
-  // refletir cada subpágina, pra manter a gaveta limpa.
+  //   - mobile : UM ÚNICO LinkButton "Marketplace" → /my/marketplace.
+  //     Esse é o único atalho que aparece na lista do SelectDropdown
+  //     mobile. O label dinâmico do botão Dropdown-toggle (Pedidos,
+  //     Carrinho, etc.) é resolvido via override de `defaultLabel`
+  //     mais abaixo, sem precisar registrar item por rota.
   extend(IndexSidebar.prototype, 'navItems', function (items) {
     items.add('marketplace-shop', shopNavItem(), 75);
     if (app.session.user) {
@@ -141,3 +141,46 @@ app.initializers.add('ramon-marketplace', () => {
 
   cartStore.load().catch(() => void 0);
 });
+
+// ─── Initializer com prioridade BAIXA (-300) ──────────────────────────
+// O SelectDropdown mobile precisa do `defaultLabel` sobrescrito DEPOIS
+// que o tema avocado-v2 (priority -200) seta `defaultLabel = "All
+// Discussions"`. Como `extend()` empilha callbacks na ordem que foram
+// registrados, registramos NOSSO extend num initializer que roda mais
+// tarde — assim nosso callback executa por último em runtime e nosso
+// label vence. Sem isso, em rotas marketplace o botão mostra sempre
+// "All Discussions" (override do avocado).
+const PATH_LABEL_RULES: Array<[RegExp, string]> = [
+  [/^\/my\/orders(\/|$)/,        'Pedidos'],
+  [/^\/my\/downloads(\/|$)/,     'Downloads'],
+  [/^\/my\/packages(\/|$)/,      'Pacotes'],
+  [/^\/my\/subscriptions(\/|$)/, 'Assinaturas'],
+  [/^\/my\/marketplace(\/|$)/,   'Marketplace'],
+  [/^\/cart(\/|$)/,              'Carrinho'],
+  [/^\/checkout\/success/,       'Pedido confirmado'],
+  [/^\/checkout(\/|$)/,          'Checkout'],
+  [/^\/bundle\//,                'Pacote'],
+  [/^\/extension\//,             'Produto'],
+  [/^\/item\//,                  'Produto'],
+  [/^\/product\//,               'Produto'],
+  [/^\/shop(\/|$)/,              'Loja'],
+];
+
+app.initializers.add('ramon-marketplace-late', () => {
+  extend(IndexSidebar.prototype, 'items', function (items) {
+    const nav: any = items.get('nav');
+    if (! nav?.attrs) return;
+
+    // Path do route Mithril atual (ex.: "/my/orders/25"). Fallback
+    // pro window.location.pathname se m.route ainda não inicializou.
+    const raw = (typeof m !== 'undefined' && m.route?.get?.()) || window.location.pathname || '';
+    const path = String(raw).split('?')[0];
+
+    for (const [re, lbl] of PATH_LABEL_RULES) {
+      if (re.test(path)) {
+        nav.attrs.defaultLabel = lbl;
+        return;
+      }
+    }
+  });
+}, -300);

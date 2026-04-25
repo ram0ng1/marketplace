@@ -34,6 +34,17 @@ class StripeWebhookController implements RequestHandlerInterface
 
     protected function notifyWelcome(Order $order): void
     {
+        // Idempotência: o webhook do Stripe pode entregar tanto
+        // `checkout.session.completed` quanto `async_payment_succeeded`
+        // para o mesmo pedido — event_ids diferentes, mas o handler é o
+        // mesmo. Sem este guard, mandamos welcome 2× para o mesmo
+        // cliente. Checa via NotificationLog se já foi enviado.
+        $alreadySent = \Ramon\Marketplace\NotificationLog::where('related_type', 'order')
+            ->where('related_id', $order->id)
+            ->where('type', 'welcome')
+            ->where('status', 'sent')
+            ->exists();
+        if ($alreadySent) return;
         try { $this->mailer->sendWelcome($order); } catch (\Throwable) {}
     }
 

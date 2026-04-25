@@ -2,6 +2,7 @@
 
 namespace Ramon\Marketplace\Api\Controller;
 
+use Flarum\Settings\SettingsRepositoryInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -14,13 +15,25 @@ use Ramon\Marketplace\Bundle;
  */
 class ListBundlesController implements RequestHandlerInterface
 {
+    public function __construct(protected SettingsRepositoryInterface $settings) {}
+
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
+        $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
+
         $rows = Bundle::with('products')
             ->where('active', true)
             ->orderBy('sort_order')
             ->orderByDesc('id')
             ->get()
+            // Se a venda de produtos físicos está desativada e o bundle
+            // contém pelo menos um produto físico, ele some da loja —
+            // evita oferecer um pacote que o cliente não consegue
+            // efetivamente comprar (item físico bloqueia o checkout).
+            ->reject(function (Bundle $b) use ($physicalEnabled) {
+                if ($physicalEnabled) return false;
+                return $b->products->contains(fn ($p) => $p->type === 'physical');
+            })
             ->map(fn (Bundle $b) => [
                 'id'           => $b->id,
                 'name'         => $b->name,
@@ -39,7 +52,7 @@ class ListBundlesController implements RequestHandlerInterface
                     'price'        => (float) $p->price,
                     'quantity'     => (int) $p->pivot->quantity,
                 ])->values(),
-            ]);
+            ])->values();
 
         return new JsonResponse(['data' => $rows]);
     }

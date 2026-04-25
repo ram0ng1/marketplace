@@ -4,9 +4,11 @@ namespace Ramon\Marketplace\Service;
 
 use Flarum\Foundation\Config;
 use Flarum\Settings\SettingsRepositoryInterface;
+use Flarum\User\User;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\Product;
 use Stripe\Checkout\Session as StripeSession;
+use Stripe\Customer as StripeCustomer;
 use Stripe\Price as StripePrice;
 use Stripe\Product as StripeProduct;
 use Stripe\Stripe;
@@ -282,5 +284,91 @@ class StripeCheckout
     public function publishableKey(): string
     {
         return (string) $this->settings->get('marketplace.stripe_publishable_key', '');
+    }
+
+    /**
+     * Busca ou cria um Customer no Stripe pra um usuário do fórum
+     * (idempotente — usa o e-mail como chave). Retorna o customer ID.
+     */
+    public function ensureCustomer(User $user): ?string
+    {
+        if (! $this->isEnabled()) return null;
+        $this->configure();
+
+        // Tenta achar por e-mail (paginação simples; se houver mais de
+        // 1 customer com o mesmo e-mail no Stripe, pega o primeiro —
+        // raro em prática).
+        $email = $user->email;
+        if (! $email) return null;
+
+        $existing = StripeCustomer::all(['email' => $email, 'limit' => 1]);
+        if (! empty($existing->data)) {
+            return $existing->data[0]->id;
+        }
+
+        $customer = StripeCustomer::create([
+            'email' => $email,
+            'name'  => $user->display_name,
+            'metadata' => [
+                'flarum_user_id' => (string) $user->id,
+            ],
+        ]);
+        return $customer->id;
+    }
+
+    /**
+     * Cria uma Subscription no Stripe pra cliente legado (cadastro
+     * manual). O parâmetro `$trialEnd` (timestamp UNIX) faz Stripe
+     * NÃO cobrar imediatamente — a primeira fatura é gerada na data
+     * informada. Útil pra migrar clientes com ciclo já em andamento.
+     *
+     * Retorna [stripe_subscription_id, stripe_customer_id, current_period_end]
+     * ou null em caso de falha.
+     */
+    public function createMigrationSubscription(
+        User $user,
+        Product $product,
+        ?int $trialEnd = null
+    ): ?array {
+        if (! $this->isEnabled()) return null;
+        if (! $product->stripe_price_id) {
+            throw new \RuntimeException("Produto '{$product->name}' não tem stripe_price_id configurado");
+        }
+
+        $this->configure();
+
+        $customerId = $this->ensureCustomer($user);
+        if (! $customerId) return null;
+
+        $payload = [
+            'customer' => $customerId,
+            'items'    => [['price' => $product->stripe_price_id]],
+            'metadata' => [
+                'flarum_user_id'  => (string) $user->id,
+                'product_id'      => (string) $product->id,
+                'created_via'     => 'admin_manual',
+            ],
+            // Sem cartão na hora — quando trial_end chegar, Stripe vai
+            // tentar cobrar. Se ainda não houver método de pagamento,
+            // a sub vira `incomplete` e o webhook avisa o admin.
+            'payment_behavior' => 'default_incomplete',
+            // Permite criar sem `default_payment_method` setado.
+            'payment_settings' => [
+                'save_default_payment_method' => 'on_subscription',
+            ],
+        ];
+
+        if ($trialEnd && $trialEnd > time()) {
+            $payload['trial_end'] = $trialEnd;
+        }
+
+        $sub = StripeSubscription::create($payload);
+
+        return [
+            'stripe_subscription_id' => $sub->id,
+            'stripe_customer_id'     => $customerId,
+            'current_period_end'     => $sub->current_period_end ?? $trialEnd,
+            'status'                 => $sub->status, // tipicamente 'trialing'
+        ];
     }
 }
