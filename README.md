@@ -16,8 +16,16 @@ downloads digitais com limite, reviews e painel admin com tabs.
 
 ### Loja & catálogo
 - **Tipos de produto**: `digital` (download), `physical` (com estoque + frete),
-  `service` (sem entrega de arquivo — apenas registro de acesso).
-- **Categorias hierárquicas** com slug e ícone.
+  `service` (sem entrega de arquivo — apenas registro de acesso),
+  **`digital + unique_per_buyer`** (pool de tickets/códigos — ver seção Pool).
+- **Toggles independentes por tipo** (Admin → Configurações → Tipos de produto):
+  ligar/desligar `physical`, `digital`, `pool` separadamente. Tipo desligado
+  some da loja, do checkout e da página de detalhe (mas continua no DB).
+  Permite, por exemplo, configurar uma "loja só de ingressos" desligando os
+  outros dois. Bundles que contêm produto de tipo desabilitado também somem
+  automaticamente.
+- **Categorias hierárquicas** com slug e ícone — categorias filtradas pelos
+  toggles acima (categoria `physical` some quando físicos estão off).
 - Página `/shop` (Discover) com busca, filtros por tipo/categoria, ordenação,
   paginação por scroll.
 - Página individual de produto (`/extension/:vendor/:name`, `/item/:slug`,
@@ -243,8 +251,61 @@ progresso visual em 3 etapas (upload → análise/injeção → concluído).
 - Card no mesmo grid de produtos, com chips "Pacote", "−X%" e preço de lista.
 - Página dedicada `/bundle/:slug` com banner explicativo.
 - No checkout, expande em N OrderItems com preço **rateado proporcionalmente**.
-- **Filtragem automática**: bundles com produto físico somem da loja se a
-  setting `physical_enabled` estiver desligada.
+- **Filtragem automática**: bundle some da loja (e do detalhe) se contém
+  qualquer produto cujo tipo (`physical`, `digital`, `pool`) está desligado
+  — evita oferecer pacote que o cliente não consegue completar no checkout.
+
+### Pool — tickets / códigos únicos por comprador
+Subtipo de `digital` ativado pelo toggle `unique_per_buyer` no produto.
+Cada compra entrega **um arquivo distinto** de um pool pré-uploadado pelo
+admin — ideal para ingressos digitais, códigos serial, chaves de licença
+únicas, vouchers, etc.
+
+- **Pool inventory** (Admin → Marketplace → **Pool**): página dedicada de
+  controle de estoque com cards de overview (disponíveis/entregues/baixos/
+  esgotados), filtros (todos/baixo/esgotado) e barra de progresso por
+  produto. Drill-in pra gerenciar arquivos individuais.
+- **Upload multi-arquivo** com dropzone (drag & drop). Cada arquivo vira
+  um asset distinto (`marketplace_digital_assets`). Pré-gere os ingressos
+  com QR codes únicos (ex: 100 PDFs) e faça upload em lote.
+- **Atomicidade do claim**: `UPDATE ... LIMIT 1` com `UNIQUE INDEX` em
+  `claimed_by_order_item_id` — sem race condition mesmo com 100+ compras
+  simultâneas.
+- **OrderObserver**: claim acontece **automaticamente** quando o pedido
+  vira `payment_status=paid`, em qualquer caminho (Stripe webhook, free
+  order, admin marca manualmente). Sem "estoque fantasma" entre compra e
+  visualização.
+- **Estoque visível na loja**: chip `MpChip--pool` no card mostra
+  "X restantes" / "Esgotado". Pool zerado bloqueia novas compras.
+- **Quantity > 1**: cliente pode comprar N ingressos de uma vez. O
+  `CreateCheckoutController` divide em N OrderItems (1:1 com asset). Cap
+  pelo `pool_available` em todos os pontos (ProductPage, CartPage,
+  CartManager::add e ::update).
+- **Refund automático em pool exhausted** (Stripe): se o pool zerar entre
+  o pagamento e o webhook, o `StripeWebhookController::handleClaimFailures`
+  dispara `Refund::create` no PaymentIntent (parcial ou total) e envia
+  e-mail "Estoque esgotado — reembolso processado" ao cliente. Order vira
+  `Refunded` se TODOS os items falharam.
+- **Asset release ao cancelar**: marcar o pedido como `Cancelled`/
+  `Refunded` no admin libera o asset de volta pro pool (recicla).
+
+#### TicketPage — visualização do ingresso pelo cliente
+Acesso em `/my/ticket/{order_item_id}` (auth required, ownership checada).
+
+- **QR code** gerado client-side (lib `qrcode`) apontando pra magic-link
+  de download.
+- **Magic-link assinado**: URL `/api/marketplace/asset?token=…&expires=…&sig=…`
+  — HMAC-SHA256 sobre `token|expires` com secret auto-gerado em
+  `marketplace.ticket_signing_secret`.
+- **TTL configurável** (`marketplace.ticket_link_ttl`, default 360s = 6 min):
+  cada vez que o cliente abre `/my/ticket`, gera URL nova. Print/share do
+  QR antigo expira em poucos minutos — proteção contra vazamento.
+- **Countdown ao vivo** com cor laranja-warning quando faltam <60s e
+  auto-refresh quando chega em 0 (busca novo link sem reload).
+- **Sem download_limit** pra pool — link funciona ilimitadas vezes
+  enquanto válido (ingressos precisam ser re-baixáveis).
+- Botões: "Baixar documento" (target=_blank), "Copiar link", botão
+  manual ⟳ pra regenerar.
 
 ### Assinaturas
 - Modelo `Subscription` espelhado com Stripe.
@@ -299,11 +360,23 @@ progresso visual em 3 etapas (upload → análise/injeção → concluído).
   em one-time orders.
 
 ### Painel admin
-- Tabs: **Dashboard**, **Produtos**, **Pacotes Composer**, **Licenças**,
-  **Categorias**, **Pedidos**, **Assinaturas**, **Cupons**, **Bundles**,
-  **Clientes**, **Configurações**.
+- Tabs: **Dashboard**, **Produtos**, **Pool**, **Pacotes Composer**,
+  **Licenças**, **Categorias**, **Pedidos**, **Assinaturas**, **Cupons**,
+  **Bundles**, **Clientes**, **Configurações**.
+- **Modal de produto com 6 abas dinâmicas**: `Básico` / `Mídia` /
+  `Entrega` (só digital regular ou serviço) / `Pool` (só digital) /
+  `Faturamento` / `Versões` (só Composer puro). A visibilidade respeita
+  o tipo do produto e flags — admin não vê opções que não fazem sentido
+  pro produto que está editando.
+- **Busca live** em todas as views admin (Produtos, Pedidos, Assinaturas,
+  Licenças, Pacotes, Pool) com debounce de 250ms — sem precisar Enter.
+  Backend de produtos busca em `name` + `slug` + `package_name`.
 - Forms didáticos com fieldsets numerados, hints contextuais e preview ao vivo
   (cupom % e bundle savings).
+- **Stripe alternate key** (Configurações → Stripe → "Chave secreta
+  alternativa"): pra cancelar assinaturas órfãs após migração test↔live.
+  Quando uma operação Stripe retorna `resource_missing`, o sistema retenta
+  com a alt key automaticamente.
 
 ---
 
@@ -372,10 +445,16 @@ sob supervisor (systemd / pm2). Não cobre `send-reminders`.
 marketplace_products              produtos do catálogo
                                   (com price_yearly + stripe_price_id_yearly
                                    pra ciclo dual; is_saas pra TTL menor;
+                                   unique_per_buyer pro modo pool;
                                    screenshots json pra galeria)
 marketplace_categories            árvore de categorias
 marketplace_digital_products      arquivo digital atual + version corrente
+                                  (modo digital regular)
 marketplace_digital_versions      histórico de versões (Composer)
+marketplace_digital_assets        pool de arquivos únicos (modo pool)
+                                  — cada row é 1 ticket com download_token
+                                   HMAC-assinado, claimed_by_order_item_id
+                                   UNIQUE pra evitar double-claim
 marketplace_orders                pedido (one-time ou subscription start)
 marketplace_order_items           item do pedido (bundle_id se de bundle,
                                    selected_cycle pra ciclo dual)
@@ -459,6 +538,15 @@ Schedule automático (via `php flarum schedule:run` no cron):
 - **Cleanup de ZIPs personalizados**: `marketplace:cleanup-zips --days=7`
   agendado às 03:00 todo dia. Sem isso, `storage/marketplace/personalized/`
   cresce indefinidamente (cada download Composer cria 1 ZIP único).
+- **Magic-link de ticket assinado**: URL de download de asset pool é
+  HMAC-SHA256 sobre `token|expires` com TTL curto (default 6 min). Trocar
+  o secret (`marketplace.ticket_signing_secret`) invalida TODOS os links
+  em circulação — kill switch. Asset cancelado/reembolsado tem o token
+  zerado (link existente vira 404).
+- **OrderObserver atomic claim**: assets pool são reservados no exato
+  momento que `payment_status` vira `paid`, em qualquer fluxo. Sem
+  janela de "estoque fantasma" entre compra e visualização. Pool zerado
+  entre Stripe paid e webhook → refund automático + notificação.
 
 Reportar vulnerabilidades: **ramon@ramonguilherme.com.br** (privadamente).
 
