@@ -168,6 +168,14 @@ class ZipPostProcessor
      */
     protected function injectLicenseValidator(string $rootDir, string $marketplaceUrl, ?string $packageName, bool $isSaas = false): bool
     {
+        // Sem package_name (ZIP avulso, snippet, theme): não há
+        // extend.php pra injetar require_once nem identificador único
+        // pra o /license/check. Pula a injeção mas mantém o resto do
+        // pipeline (limpeza de fontes, ofuscação) ativo.
+        if (! $packageName) {
+            return false;
+        }
+
         $tplPath = __DIR__ . '/templates/license-stub.php.tpl';
         if (! is_file($tplPath)) {
             $this->logger->warning('[marketplace] license-stub template missing, skipping injection');
@@ -478,6 +486,72 @@ class ZipPostProcessor
      */
     protected function stripUnwantedFiles(string $dir): void
     {
+        // ── 1. Diretórios "dev" inteiros — fontes, tooling, CI, testes.
+        // Removemos PRIMEIRO os diretórios pra acelerar a iteração de
+        // arquivos e evitar caminhar em árvore que vai sumir. Os matches
+        // são de path RELATIVO ao root do extracted, com '/' no fim pra
+        // não pegar arquivos homônimos (ex: 'src' raiz do PHP backend
+        // NUNCA é removido).
+        $dirsToStrip = [
+            // Source TypeScript do bundle — anula ofuscação se for junto.
+            'js/src',
+            // Dependências e tooling do build do bundle JS.
+            'js/node_modules',
+            // package.json/lock, tsconfig, webpack — só pra build.
+            // (arquivos individuais tratados abaixo)
+            // Build artifacts maps (alternativo ao varrer .map; cobre o diretório inteiro).
+            // Outros diretórios típicos de dev/CI:
+            'node_modules',
+            'tests',
+            'test',
+            '.git',
+            '.github',
+            '.idea',
+            '.vscode',
+            '.husky',
+            'docs',
+        ];
+        foreach ($dirsToStrip as $rel) {
+            $abs = $dir . '/' . $rel;
+            if (is_dir($abs)) {
+                $this->rrmdir($abs);
+            }
+        }
+
+        // ── 2. Arquivos individuais — tooling e configs de desenvolvimento
+        // que vazam estrutura interna ou stack do desenvolvedor.
+        $filesToStrip = [
+            'js/package.json',
+            'js/package-lock.json',
+            'js/yarn.lock',
+            'js/pnpm-lock.yaml',
+            'js/tsconfig.json',
+            'js/webpack.config.js',
+            'js/webpack.config.mjs',
+            'js/.gitignore',
+            'js/Gulpfile.js',
+            'phpunit.xml',
+            'phpunit.xml.dist',
+            '.editorconfig',
+            '.gitignore',
+            '.gitattributes',
+            '.styleci.yml',
+            '.eslintrc',
+            '.eslintrc.json',
+            '.prettierrc',
+        ];
+        foreach ($filesToStrip as $rel) {
+            $abs = $dir . '/' . $rel;
+            if (is_file($abs)) {
+                @unlink($abs);
+            }
+        }
+
+        // ── 3. Walk: source maps e LICENSEs permissivos em qualquer
+        // profundidade. Source maps anulam o trabalho de ofuscação
+        // (DevTools reconstrói o source original). LICENSEs permissivos
+        // (MIT/Apache/etc) contradizem o caráter proprietário do pacote
+        // entregue ao cliente.
         $licenseNames = ['LICENSE', 'LICENCE', 'COPYING', 'MIT-LICENSE', 'LICENSE.md', 'LICENSE.txt'];
 
         $it = new RecursiveIteratorIterator(
@@ -486,13 +560,11 @@ class ZipPostProcessor
         foreach ($it as $file) {
             if (! $file->isFile()) continue;
 
-            // Sourcemaps — qualquer .map em qualquer subdir
             if (strtolower($file->getExtension()) === 'map') {
                 @unlink($file->getPathname());
                 continue;
             }
 
-            // Arquivos de licença open-source — match exato (case-insensitive)
             $name = $file->getFilename();
             foreach ($licenseNames as $candidate) {
                 if (strcasecmp($name, $candidate) === 0) {
