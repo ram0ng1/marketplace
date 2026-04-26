@@ -58,31 +58,56 @@ class IntegrityInjector
             return ['hashed' => 0, 'injected' => 0, 'namespace' => null];
         }
 
-        // 2. Calcula hashes
-        $hashes = [];
-        foreach ($phpFiles as $abs) {
-            $rel = $this->relativePath($extensionRoot, $abs);
-            $hash = @hash_file('sha256', $abs);
-            if ($hash !== false) {
-                // Trunca pra economizar espaço — colisão sha256-128 ainda
-                // é 2^64, suficiente pra detectar edição maliciosa.
-                $hashes[$rel] = substr($hash, 0, 32);
-            }
-        }
-        if (empty($hashes)) {
-            return ['hashed' => 0, 'injected' => 0, 'namespace' => null];
-        }
-
-        // 3. Gera identificadores randomizados pra essa build
+        // 2. Gera identificadores randomizados pra essa build
         $nsHash    = bin2hex(random_bytes(6));
         $namespace = 'MpIntegrity_' . $nsHash;
         $checkFn   = '_c' . substr(bin2hex(random_bytes(3)), 0, 5);
 
-        // 4. Escreve o módulo de integridade
+        // 3. Cria pasta de integridade (precisa existir antes do injectIntoFile)
         $integrityDir = $extensionRoot . '/.marketplace';
         if (! is_dir($integrityDir)) @mkdir($integrityDir, 0775, true);
         $integrityFile = $integrityDir . '/integrity_' . $nsHash . '.php';
+        // Cria placeholder pra que injectIntoFile resolva o basename.
+        @file_put_contents($integrityFile, "<?php\nnamespace $namespace;\n");
 
+        // 4. Injeta snippet em N arquivos aleatórios (modifica conteúdo!)
+        $candidates = array_filter($phpFiles, function ($f) use ($extensionRoot) {
+            $rel = $this->relativePath($extensionRoot, $f);
+            // Não injeta no próprio integrity nem em arquivos de bootstrap
+            // que dependem de carregar antes do autoloader (extend.php OK,
+            // mas pulamos config/composer-autoload internos se houver).
+            return strpos($rel, '.marketplace/') !== 0;
+        });
+        $candidates = array_values($candidates);
+        shuffle($candidates);
+
+        $count = max(self::MIN_INJECTIONS, (int) ceil(count($candidates) * self::INJECTION_RATIO));
+        $count = min($count, count($candidates));
+
+        $injectLine = "\\$namespace\\$checkFn(__FILE__);";
+        $injected = 0;
+        for ($i = 0; $i < $count; $i++) {
+            if ($this->injectIntoFile($candidates[$i], $injectLine, $integrityFile)) {
+                $injected++;
+            }
+        }
+
+        // 5. AGORA calcula hashes (com snippets JÁ injetados nos arquivos
+        //    que receberam). Sem isso, runtime vê hash diferente do salvo
+        //    e marca o canário a cada boot — extensão fica permanentemente
+        //    invalidada. Hashear DEPOIS é o pulo do gato.
+        $hashes = [];
+        foreach ($phpFiles as $abs) {
+            $rel = $this->relativePath($extensionRoot, $abs);
+            // Pula o próprio integrity file (evita auto-referência circular).
+            if (str_starts_with($rel, '.marketplace/integrity_')) continue;
+            $hash = @hash_file('sha256', $abs);
+            if ($hash !== false) {
+                $hashes[$rel] = substr($hash, 0, 32);
+            }
+        }
+
+        // 6. Escreve o módulo de integridade FINAL com os hashes corretos.
         $mapPhp = var_export($hashes, true);
         $stub = <<<PHP
 <?php
@@ -113,33 +138,7 @@ function $checkFn(string \$file): void
 }
 
 PHP;
-
         @file_put_contents($integrityFile, $stub);
-
-        // 5. Atualiza o map com o próprio hash do integrity file (auto-check)
-        // Ah não — o stub mudaria toda vez. Pulamos isso.
-
-        // 6. Injeta calls em N arquivos aleatórios
-        $candidates = array_filter($phpFiles, function ($f) use ($extensionRoot) {
-            $rel = $this->relativePath($extensionRoot, $f);
-            // Não injeta no próprio integrity nem no license stub
-            // (que precisa ser idempotente e auto-contido).
-            return strpos($rel, '.marketplace/') !== 0;
-        });
-        $candidates = array_values($candidates);
-        shuffle($candidates);
-
-        $count = max(self::MIN_INJECTIONS, (int) ceil(count($candidates) * self::INJECTION_RATIO));
-        $count = min($count, count($candidates));
-
-        $injected = 0;
-        $injectLine = "\\$namespace\\$checkFn(__FILE__);";
-
-        for ($i = 0; $i < $count; $i++) {
-            if ($this->injectIntoFile($candidates[$i], $injectLine, $integrityFile)) {
-                $injected++;
-            }
-        }
 
         return [
             'hashed'    => count($hashes),

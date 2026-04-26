@@ -10,6 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\Service\ClientIp;
 use Ramon\Marketplace\Service\LicenseDomainGuard;
 use Ramon\Marketplace\Service\LicensePayloadBuilder;
 use Ramon\Marketplace\Service\LicenseSigner;
@@ -54,8 +55,9 @@ class CheckLicenseController implements RequestHandlerInterface
         $package = trim((string) ($body['package'] ?? ''));
         $domain  = strtolower(trim((string) ($body['domain']  ?? '')));
 
-        $serverParams = $request->getServerParams();
-        $ip = (string) ($serverParams['REMOTE_ADDR'] ?? 'unknown');
+        // IP via helper que trata proxies (Laragon/Nginx/Cloudflare).
+        // REMOTE_ADDR cru retorna 127.0.0.1 atrás de proxy reverso.
+        $ip = ClientIp::resolve($request);
         $ua = (string) ($request->getHeaderLine('User-Agent') ?? '');
         $phpVer    = (string) ($body['php_version']    ?? '');
         $flarumVer = (string) ($body['flarum_version'] ?? '');

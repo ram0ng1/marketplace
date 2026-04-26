@@ -5,6 +5,7 @@ namespace Ramon\Marketplace\Api\Controller;
 use Carbon\Carbon;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\PackageToken;
+use Ramon\Marketplace\Service\ClientIp;
 
 /**
  * Helper estático para autenticação das rotas Composer. Aceita duas formas:
@@ -71,7 +72,7 @@ class ComposerAuth
     protected static function checkAndBindDomain(PackageToken $token, ServerRequestInterface $request): bool
     {
         $domain = self::detectDomain($request);
-        $ip     = (string) ($request->getServerParams()['REMOTE_ADDR'] ?? '');
+        $ip     = ClientIp::resolve($request);
         $isDev  = self::isDevDomain($domain);
 
         // Sem bind ainda — registra na primeira chamada real.
@@ -114,10 +115,10 @@ class ComposerAuth
         if ($custom) return strtolower(trim($custom));
 
         // Composer envia "Composer/2.x.y (Linux; PHP 8.x.y; cURL ...)" sem
-        // domínio — fallback é o IP, que serve pra detectar mudança de
-        // servidor mesmo sem identificador explícito.
-        $ip = (string) ($request->getServerParams()['REMOTE_ADDR'] ?? '');
-        return $ip ? 'ip:' . $ip : '';
+        // domínio — fallback é o IP REAL (via proxy-aware), que serve pra
+        // detectar mudança de servidor mesmo sem identificador explícito.
+        $ip = ClientIp::resolve($request);
+        return ($ip && $ip !== 'unknown') ? 'ip:' . $ip : '';
     }
 
     protected static function isDevDomain(string $domain): bool
