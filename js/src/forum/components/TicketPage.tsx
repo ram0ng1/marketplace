@@ -1,5 +1,5 @@
 import app from 'flarum/forum/app';
-import Page from 'flarum/forum/components/Page';
+import Page from 'flarum/common/components/Page';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import Button from 'flarum/common/components/Button';
 import QRCode from 'qrcode';
@@ -24,6 +24,11 @@ export default class TicketPage extends Page {
   qrDataUrl: string | null = null;
   qrLoading = false;
   copied = false;
+  // Countdown da expiração do link assinado (default ~6 min). Quando
+  // chega em 0, o link mostrado é inválido — auto-regenera.
+  secondsLeft = 0;
+  private countdownTimer: any = null;
+  private autoRefreshTimer: any = null;
 
   oninit(vnode: any) {
     super.oninit(vnode);
@@ -32,6 +37,11 @@ export default class TicketPage extends Page {
     } else {
       this.loading = false;
     }
+  }
+
+  onremove() {
+    if (this.countdownTimer) clearInterval(this.countdownTimer);
+    if (this.autoRefreshTimer) clearTimeout(this.autoRefreshTimer);
   }
 
   t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.ticket.' + k, vars); }
@@ -46,6 +56,7 @@ export default class TicketPage extends Page {
       this.error = null;
       // Gera QR pro download_url
       await this.regenerateQR();
+      this.startCountdown();
     } catch (e: any) {
       this.error = e?.response?.error ?? 'load_error';
       this.ticket = null;
@@ -53,6 +64,36 @@ export default class TicketPage extends Page {
       this.loading = false;
       m.redraw();
     }
+  }
+
+  /**
+   * Inicia countdown até `expires_at` do link assinado. Quando chega em
+   * zero, automaticamente recarrega pra obter novo link/QR (visitante
+   * nunca vê QR inválido).
+   */
+  startCountdown() {
+    if (this.countdownTimer) clearInterval(this.countdownTimer);
+    if (this.autoRefreshTimer) clearTimeout(this.autoRefreshTimer);
+    if (!this.ticket?.asset?.expires_at) return;
+
+    const tick = () => {
+      const exp = Number(this.ticket?.asset?.expires_at) || 0;
+      this.secondsLeft = Math.max(0, exp - Math.floor(Date.now() / 1000));
+      m.redraw();
+      if (this.secondsLeft <= 0) {
+        clearInterval(this.countdownTimer);
+        // Auto-refresh: pega novo link assinado em vez de ficar mostrando expirado.
+        this.load();
+      }
+    };
+    tick();
+    this.countdownTimer = setInterval(tick, 1000);
+  }
+
+  formatCountdown(): string {
+    const m_ = Math.floor(this.secondsLeft / 60);
+    const s = this.secondsLeft % 60;
+    return m_ + ':' + String(s).padStart(2, '0');
   }
 
   async regenerateQR() {
@@ -167,23 +208,49 @@ export default class TicketPage extends Page {
             </div>
 
             <div className="MpTicket-body">
-              <div className="MpTicket-qrWrap">
-                {this.qrLoading ? (
-                  <div className="MpTicket-qrLoading"><LoadingIndicator /></div>
-                ) : this.qrDataUrl ? (
-                  <>
-                    <img src={this.qrDataUrl} alt="QR code" className="MpTicket-qrImg" />
-                    <small className="MpTicket-qrHint">
-                      <i className="fas fa-qrcode" />
-                      {this.t('qr_hint') || 'Escaneie pra abrir o documento'}
-                    </small>
-                  </>
-                ) : (
-                  <div className="MpTicket-qrFail">
-                    <i className="fas fa-exclamation-triangle" />
-                    <span>{this.t('qr_fail') || 'Não foi possível gerar o QR'}</span>
+              <div className="MpTicket-qrCol">
+                {/* Aviso de TTL ACIMA do QR — economiza espaço vertical
+                    e deixa o countdown mais visível antes do scan. */}
+                {t.asset.expires_at && (
+                  <div className={'MpTicket-expiry ' + (this.secondsLeft <= 60 ? 'is-soon' : '')}>
+                    <i className="fas fa-clock" />
+                    <div>
+                      <strong>
+                        {this.secondsLeft > 0
+                          ? (this.t('expires_in', { time: this.formatCountdown() }) as any || `Link válido por ${this.formatCountdown()}`)
+                          : (this.t('expired') as any || 'Link expirado — regenerando…')}
+                      </strong>
+                      <small>{this.t('expiry_hint') || 'Por segurança, o link é regenerado periodicamente — sempre que você abrir esta página, gera um QR novo.'}</small>
+                    </div>
+                    <button
+                      type="button"
+                      className="MpTicket-refreshBtn"
+                      title={this.t('refresh') as string || 'Gerar novo link'}
+                      onclick={() => this.load()}
+                    >
+                      <i className="fas fa-sync-alt" />
+                    </button>
                   </div>
                 )}
+
+                <div className="MpTicket-qrWrap">
+                  {this.qrLoading ? (
+                    <div className="MpTicket-qrLoading"><LoadingIndicator /></div>
+                  ) : this.qrDataUrl ? (
+                    <>
+                      <img src={this.qrDataUrl} alt="QR code" className="MpTicket-qrImg" />
+                      <small className="MpTicket-qrHint">
+                        <i className="fas fa-qrcode" />
+                        {this.t('qr_hint') || 'Escaneie pra abrir o documento'}
+                      </small>
+                    </>
+                  ) : (
+                    <div className="MpTicket-qrFail">
+                      <i className="fas fa-exclamation-triangle" />
+                      <span>{this.t('qr_fail') || 'Não foi possível gerar o QR'}</span>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="MpTicket-info">

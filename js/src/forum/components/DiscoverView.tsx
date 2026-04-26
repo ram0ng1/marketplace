@@ -337,7 +337,9 @@ export default class DiscoverView {
     // Backend (ListProductsController) já devolve already_owned por produto
     // — uma flag booleana que cobre tanto subscriptions ativas quanto OrderItems
     // pagos do usuário logado. Físicos sempre re-compráveis (não considerados).
-    const owned = !!p.already_owned && p.type !== 'physical';
+    // Pool unique_per_buyer também é re-comprável por design (cada compra
+    // entrega um arquivo novo do pool), então NUNCA mostramos badge owned.
+    const owned = !!p.already_owned && p.type !== 'physical' && !p.unique_per_buyer;
     const priceLabel = isFree
       ? (this.t('free') || 'Grátis')
       : formatMoney(p.price);

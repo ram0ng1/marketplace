@@ -24,12 +24,22 @@ class ShowBundleController implements RequestHandlerInterface
 
         if (! $bundle) throw new RouteNotFoundException();
 
-        // Se a venda de físicos está desativada e o bundle tem item físico,
-        // tratamos como inexistente para o cliente final (404). Admin pode
-        // ainda gerenciar o bundle no painel — só some da loja pública.
+        // 404 quando o bundle contém item de tipo desabilitado — mesma
+        // regra do listing. Admin pode editar o bundle no painel; só
+        // some da loja pública.
         $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
-        if (! $physicalEnabled && $bundle->products->contains(fn ($p) => $p->type === 'physical')) {
-            throw new RouteNotFoundException();
+        $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
+        $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
+
+        foreach ($bundle->products as $p) {
+            if ($p->type === 'physical' && ! $physicalEnabled) {
+                throw new RouteNotFoundException();
+            }
+            if ($p->type === 'digital') {
+                $isPool = (bool) $p->unique_per_buyer;
+                if ($isPool && ! $poolEnabled) throw new RouteNotFoundException();
+                if (! $isPool && ! $digitalEnabled) throw new RouteNotFoundException();
+            }
         }
 
         return new JsonResponse(['data' => [

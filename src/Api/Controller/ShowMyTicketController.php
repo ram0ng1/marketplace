@@ -13,6 +13,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\DigitalAsset;
 use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\Service\TicketLinkSigner;
 
 /**
  * Endpoint autenticado que devolve os dados da "ticket" (asset claimed)
@@ -24,7 +25,10 @@ use Ramon\Marketplace\OrderItem;
  */
 class ShowMyTicketController implements RequestHandlerInterface
 {
-    public function __construct(protected Config $config) {}
+    public function __construct(
+        protected Config $config,
+        protected TicketLinkSigner $signer,
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
@@ -46,15 +50,28 @@ class ShowMyTicketController implements RequestHandlerInterface
         }
 
         $asset = DigitalAsset::where('claimed_by_order_item_id', $item->id)->first();
-        if (! $asset || ! $asset->download_token) {
+
+        // Asset deve ter sido reservado pelo OrderObserver no momento em
+        // que o pedido virou paid. Se chegou aqui SEM asset, é caso
+        // exceção (pool zerou entre purchase e webhook, observer falhou).
+        // Não fazemos lazy-claim aqui pra evitar "estoque fantasma":
+        // o claim DEVE acontecer na compra, não na visualização.
+        if (! $asset) {
             return new JsonResponse([
-                'error' => 'asset_not_ready',
-                'message' => 'O ingresso ainda não foi reservado. Aguarde alguns segundos e recarregue.',
+                'error'   => 'asset_not_ready',
+                'message' => 'O ingresso ainda não foi reservado. Se o problema persistir, contate o vendedor.',
             ], 404);
         }
 
+        // Asset existente mas sem token (claim feito antes da migration de
+        // download_token). Gera agora — esse caso é benigno (não muda estoque).
+        if (! $asset->download_token) {
+            $asset->download_token = bin2hex(random_bytes(32));
+            $asset->save();
+        }
+
         $base = rtrim((string) $this->config->url(), '/');
-        $downloadUrl = $base . '/api/marketplace/asset?token=' . $asset->download_token;
+        $signed = $this->signer->sign($asset->download_token, $base);
 
         return new JsonResponse(['data' => [
             'order_item_id' => $item->id,
@@ -68,7 +85,9 @@ class ShowMyTicketController implements RequestHandlerInterface
                 'file_size'    => $asset->file_size,
                 'mime_type'    => $asset->mime_type,
                 'claimed_at'   => $asset->claimed_at?->toIso8601String(),
-                'download_url' => $downloadUrl, // URL absoluta (pra QR + share)
+                'download_url' => $signed['url'],            // URL absoluta assinada
+                'expires_at'   => $signed['expires_at'],     // unix timestamp
+                'ttl_seconds'  => $this->signer->ttlSeconds(),
             ],
         ]]);
     }

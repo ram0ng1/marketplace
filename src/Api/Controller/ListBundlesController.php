@@ -20,19 +20,28 @@ class ListBundlesController implements RequestHandlerInterface
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
+        $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
+        $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
 
         $rows = Bundle::with('products')
             ->where('active', true)
             ->orderBy('sort_order')
             ->orderByDesc('id')
             ->get()
-            // Se a venda de produtos físicos está desativada e o bundle
-            // contém pelo menos um produto físico, ele some da loja —
-            // evita oferecer um pacote que o cliente não consegue
-            // efetivamente comprar (item físico bloqueia o checkout).
-            ->reject(function (Bundle $b) use ($physicalEnabled) {
-                if ($physicalEnabled) return false;
-                return $b->products->contains(fn ($p) => $p->type === 'physical');
+            // Bundle some da loja se contém QUALQUER produto de tipo
+            // desabilitado — não faz sentido oferecer pacote que o
+            // cliente não consegue comprar (1 item bloqueia o checkout
+            // inteiro). Avalia físico, digital regular E pool separadamente.
+            ->reject(function (Bundle $b) use ($physicalEnabled, $digitalEnabled, $poolEnabled) {
+                foreach ($b->products as $p) {
+                    if ($p->type === 'physical' && ! $physicalEnabled) return true;
+                    if ($p->type === 'digital') {
+                        $isPool = (bool) $p->unique_per_buyer;
+                        if ($isPool && ! $poolEnabled) return true;
+                        if (! $isPool && ! $digitalEnabled) return true;
+                    }
+                }
+                return false;
             })
             ->map(fn (Bundle $b) => [
                 'id'           => $b->id,

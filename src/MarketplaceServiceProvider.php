@@ -3,6 +3,9 @@
 namespace Ramon\Marketplace;
 
 use Flarum\Foundation\AbstractServiceProvider;
+use Ramon\Marketplace\Observer\OrderObserver;
+use Ramon\Marketplace\Order;
+use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\CurrencyFormatter;
 use Ramon\Marketplace\Service\LicenseNotifier;
@@ -10,6 +13,7 @@ use Ramon\Marketplace\Service\LicenseObfuscator;
 use Ramon\Marketplace\Service\LicenseSigner;
 use Ramon\Marketplace\Service\PackageRegistry;
 use Ramon\Marketplace\Service\StripeCheckout;
+use Ramon\Marketplace\Service\TicketLinkSigner;
 use Ramon\Marketplace\Service\ZipPostProcessor;
 
 class MarketplaceServiceProvider extends AbstractServiceProvider
@@ -24,5 +28,16 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
         $this->container->singleton(LicenseNotifier::class);
         $this->container->singleton(LicenseObfuscator::class);
         $this->container->singleton(LicenseSigner::class);
+        $this->container->singleton(AssetClaimer::class);
+        $this->container->singleton(TicketLinkSigner::class);
+    }
+
+    public function boot(): void
+    {
+        // Observer no Order: dispara claim de assets quando payment_status
+        // vira 'paid', em qualquer caminho (webhook, free, admin manual…).
+        // Sem isso, "estoque fantasma" — assets ficam disponíveis mesmo
+        // após pedido pago se o caminho não chamar claim explicitamente.
+        Order::observe($this->container->make(OrderObserver::class));
     }
 }

@@ -75,14 +75,13 @@ class DownloadDigitalController implements RequestHandlerInterface
         $mime = null;
 
         if ($isUnique) {
+            // Asset reservado pelo OrderObserver na compra. Se ausente,
+            // é exceção (não fazemos lazy-claim aqui — evita estoque fantasma).
             $asset = DigitalAsset::where('claimed_by_order_item_id', $item->id)->first();
             if (! $asset) {
-                $asset = $this->assets->claimForOrderItem($item);
-            }
-            if (! $asset) {
                 return new JsonResponse([
-                    'error'   => 'pool_empty',
-                    'message' => 'Estoque de arquivos esgotado. Contate o vendedor.',
+                    'error'   => 'asset_not_ready',
+                    'message' => 'Ingresso ainda não foi reservado. Contate o vendedor.',
                 ], 503);
             }
             $storageDir = $this->paths->storage . '/marketplace/digital-assets';

@@ -63,13 +63,15 @@ export default class OrderDetailView {
   view() {
     if (this.loading || !this.order) return <LoadingIndicator />;
     const o = this.order;
-    const base = app.route('extension', { id: 'ramon-marketplace' });
+    const base    = app.route('extension', { id: 'ramon-marketplace' });
+    const baseAbs = app.forum.attribute('baseUrl') + '/admin' + base;
     return (
       <div className="MarketplaceAdmin-orderDetail">
         <p>
           <a
-            href={base + '?tab=orders'}
+            href={baseAbs + '?tab=orders'}
             onclick={(e: MouseEvent) => {
+              if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
               e.preventDefault();
               m.route.set(base + '?tab=orders');
             }}

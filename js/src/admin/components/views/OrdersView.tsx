@@ -29,7 +29,11 @@ export default class OrdersView {
   }
 
   view() {
-    const base = app.route('extension', { id: 'ramon-marketplace' });
+    // base = path relativo (usado em m.route.set, dentro do SPA)
+    // baseAbs = URL absoluta com /admin/ (usada em href, pra middle-click
+    // / copy-link funcionar corretamente)
+    const base    = app.route('extension', { id: 'ramon-marketplace' });
+    const baseAbs = app.forum.attribute('baseUrl') + '/admin' + base;
     return (
       <>
         <div className="MarketplaceAdmin-header">
@@ -117,8 +121,9 @@ export default class OrdersView {
                   <td>
                     <a
                       className="Button Button--text"
-                      href={base + '?tab=orders&order=' + o.id}
+                      href={baseAbs + '?tab=orders&order=' + o.id}
                       onclick={(e: MouseEvent) => {
+                        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
                         e.preventDefault();
                         m.route.set(base + '?tab=orders&order=' + o.id);
                       }}

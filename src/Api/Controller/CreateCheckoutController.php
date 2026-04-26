@@ -40,6 +40,38 @@ class CreateCheckoutController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'cart_empty'], 422);
         }
 
+        // ── Tipos desabilitados: bloqueia checkout se o carrinho contém
+        // produto de tipo que admin desligou DEPOIS do add. Sem isso,
+        // cliente que adicionou item antes da troca consegue burlar.
+        $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
+        $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
+        $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
+
+        $disabledNames = [];
+        $checkProduct = function ($p) use (&$disabledNames, $physicalEnabled, $digitalEnabled, $poolEnabled) {
+            if (! $p) return;
+            if ($p->type === 'physical' && ! $physicalEnabled) {
+                $disabledNames[] = $p->name;
+            } elseif ($p->type === 'digital') {
+                $isPool = (bool) $p->unique_per_buyer;
+                if ($isPool && ! $poolEnabled)        $disabledNames[] = $p->name;
+                if (! $isPool && ! $digitalEnabled)   $disabledNames[] = $p->name;
+            }
+        };
+        foreach ($items as $it) {
+            $checkProduct($it->product);
+            if ($it->bundle) {
+                $it->bundle->loadMissing('products');
+                foreach ($it->bundle->products as $bp) $checkProduct($bp);
+            }
+        }
+        if (! empty($disabledNames)) {
+            return new JsonResponse([
+                'error'    => 'type_disabled',
+                'products' => array_values(array_unique($disabledNames)),
+            ], 422);
+        }
+
         // ── Defesa final anti-duplicação ─────────────────────────────────
         // O carrinho já valida no add(), mas itens podem ter ficado de
         // sessões antigas (antes do user logar, antes da compra anterior,

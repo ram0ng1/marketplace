@@ -329,14 +329,13 @@ html.avocado-theme {
     &:hover { background: #15803d; color: #fff; }
     &:disabled { opacity: 1; cursor: default; }
   }
-  // Info: azul — usado pra ações secundárias informativas como "Baixar",
-  // "Abrir ingresso", "Ver detalhes". Diferencia visualmente do --primary
-  // (CTA principal) porque download não é o objetivo da página, é um
-  // sub-passo ("já comprei, agora baixo").
+  // Info: usa a cor primária do Flarum/tema — pra que botões de
+  // download/ticket/visualizar combinem com o resto do fórum em vez de
+  // azul fixo que destoa de temas com palette própria.
   &--info {
-    background: #3b82f6;
+    background: var(--primary-color);
     color: #fff;
-    &:hover { background: #2563eb; color: #fff; }
+    &:hover { background: var(--primary-color); color: #fff; opacity: 0.88; }
     > i { color: #fff; }
   }
   // Bloco: ocupa 100% da linha. Usado em listas de ações empilhadas

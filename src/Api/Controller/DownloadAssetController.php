@@ -13,6 +13,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\DigitalAsset;
 use Ramon\Marketplace\DownloadLog;
+use Ramon\Marketplace\Service\TicketLinkSigner;
 
 /**
  * Download de asset via magic-link (token único). Usado pra ingressos /
@@ -28,15 +29,29 @@ use Ramon\Marketplace\DownloadLog;
  */
 class DownloadAssetController implements RequestHandlerInterface
 {
-    public function __construct(protected Paths $paths) {}
+    public function __construct(
+        protected Paths $paths,
+        protected TicketLinkSigner $signer,
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $token = (string) ($request->getQueryParams()['token'] ?? '');
-        // Validação básica de formato (64 hex chars). Evita queries com
-        // payloads estranhos / SQL fishing.
-        if (! preg_match('/^[a-f0-9]{32,128}$/', $token)) {
+        $params  = $request->getQueryParams();
+        $token   = (string) ($params['token']   ?? '');
+        $expires = (int)    ($params['expires'] ?? 0);
+        $sig     = (string) ($params['sig']     ?? '');
+
+        // Formato + TTL + assinatura HMAC. Qualquer um que falhar = 404
+        // (não vaza informação sobre se o token existe ou expirou).
+        if (! preg_match('/^[a-f0-9]{32,128}$/', $token) || $expires <= 0 || $sig === '') {
             throw new RouteNotFoundException();
+        }
+        if (! $this->signer->verify($token, $expires, $sig)) {
+            // Expirado ou sig inválida — link velho ou forjado.
+            return new JsonResponse([
+                'error'   => 'link_expired',
+                'message' => 'Esse link expirou ou é inválido. Volte ao seu ingresso pra gerar um novo.',
+            ], 410);
         }
 
         $asset = DigitalAsset::where('download_token', $token)

@@ -264,7 +264,17 @@ export default class PoolDetailView {
                   </td>
                   <td>
                     {a.order_id
-                      ? <a href={app.route('extension', { id: 'ramon-marketplace' }) + '?tab=orders&order=' + a.order_id}><code>#{a.order_id}</code></a>
+                      ? <a
+                          href={app.forum.attribute('baseUrl') + '/admin' + app.route('extension', { id: 'ramon-marketplace' }) + '?tab=orders&order=' + a.order_id}
+                          onclick={(e: MouseEvent) => {
+                            // Click normal: navega no SPA (sem reload). Middle-click
+                            // / Ctrl+click: browser usa o href absoluto e abre numa
+                            // nova aba do admin corretamente.
+                            if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+                            e.preventDefault();
+                            m.route.set(app.route('extension', { id: 'ramon-marketplace' }) + '?tab=orders&order=' + a.order_id);
+                          }}
+                        ><code>#{a.order_id}</code></a>
                       : <small style={{ color: 'var(--mp-muted)' }}>—</small>}
                   </td>
                   <td style={{ textAlign: 'right' }}>

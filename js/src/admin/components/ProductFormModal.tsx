@@ -59,17 +59,6 @@ export default class ProductFormModal extends Modal<Attrs> {
     } else if (this.attrs.categories.length) {
       this.form.category_id = this.attrs.categories[0].id;
     }
-    // Força digital quando físicos estão globalmente desabilitados
-    if (!this.physicalEnabled() && this.form.type === 'physical') {
-      this.form.type = 'digital';
-    }
-  }
-
-  physicalEnabled(): boolean {
-    // Em admin, settings ficam em app.data.settings — e o valor vem como string
-    // ('1' | '0') porque settings são persistidas como string no banco.
-    const v = (app as any).data?.settings?.['marketplace.physical_enabled'];
-    return v !== '0' && v !== 0 && v !== false;
   }
 
   className() {
@@ -173,15 +162,14 @@ export default class ProductFormModal extends Modal<Attrs> {
         <p className="helpText">{this.t('section_basic_hint')}</p>
 
         <div className="MarketplaceTypeChooser">
-          {this.physicalEnabled() && this.renderTypeOption('physical', 'fa-box', this.t('type_physical_title'), this.t('type_physical_hint'))}
+          {/* Admin sempre vê todos os tipos. Os toggles em Settings só
+              controlam o que o cliente VÊ na loja — não o que o admin
+              pode criar. Ex: ticket-only store ainda precisa criar
+              produto digital + ligar pool. */}
+          {this.renderTypeOption('physical', 'fa-box', this.t('type_physical_title'), this.t('type_physical_hint'))}
           {this.renderTypeOption('digital', 'fa-cloud-download-alt', this.t('type_digital_title'), this.t('type_digital_hint'))}
           {this.renderTypeOption('service', 'fa-concierge-bell', this.t('type_service_title'), this.t('type_service_hint'))}
         </div>
-        {!this.physicalEnabled() && (
-          <div className="MarketplaceAdmin-physicalDisabledHint">
-            <i className="fas fa-info-circle" /> {this.t('physical_disabled_hint')}
-          </div>
-        )}
 
         <div className="Form-group">
           <label>{this.t('name')}</label>

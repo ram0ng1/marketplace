@@ -359,6 +359,10 @@ ramon-marketplace:
       copied: "Link copiado"
       warning_title: "Mantenha o link em segredo"
       warning_hint: "Qualquer um com esse link consegue abrir o documento. Não compartilhe publicamente."
+      expires_in: "Link válido por {time}"
+      expired: "Link expirado — regenerando…"
+      expiry_hint: "Por segurança, o link expira em poucos minutos. Sempre que abrir esta página, um QR novo é gerado automaticamente."
+      refresh: "Gerar novo link"
 
     packages:
       title: "Meus pacotes Composer"
