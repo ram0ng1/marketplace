@@ -72,12 +72,12 @@
   -webkit-appearance: none;
   height: 42px;
   border: 1px solid var(--mp-border);
-  background: #fff;
+  background: var(--mp-surface-raised);
   padding: 0 36px 0 16px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 700;
-  color: #3a3b44;
+  color: var(--mp-text-soft);
   cursor: pointer;
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%238f9097' d='M6 8L0 2l1.4-1.4L6 5.2 10.6.6 12 2z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -109,7 +109,7 @@
   border: 1px solid var(--mp-border);
   border-radius: 21px;
   padding: 18px;
-  background: #fff;
+  background: var(--mp-surface-raised);
   display: flex;
   flex-direction: column;
   text-decoration: none;
@@ -184,9 +184,9 @@
   height: 34px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid #e5e5ec;
-  background: #fff;
-  color: #40424b;
+  border: 1px solid var(--mp-border);
+  background: var(--mp-surface-raised);
+  color: var(--mp-text);
   font-weight: 700;
   font-size: 14px;
   display: inline-flex;
@@ -249,7 +249,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35), 0 0 0 2px #fff;
+  // Ring usa --mp-surface-raised pra acompanhar o card (branco em light,
+  // dark em dark) — sem ring branco gritante no dark mode.
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35), 0 0 0 2px var(--mp-surface-raised);
   z-index: 3;
   cursor: help;
 
@@ -364,7 +366,7 @@
   border: 1px solid var(--mp-border);
   border-radius: 21px;
   padding: 18px;
-  background: #fff;
+  background: var(--mp-surface-raised);
   display: flex;
   flex-direction: column;
   min-height: 240px;
@@ -416,7 +418,7 @@
   flex-direction: column;
   border: 1px solid var(--mp-border);
   border-radius: 18px;
-  background: #fff;
+  background: var(--mp-surface-raised);
   overflow: hidden;
   transition: transform 0.18s, box-shadow 0.18s;
 
@@ -543,7 +545,7 @@
 
 // Chip "−X%" para bundles (sinaliza economia) ─────────────────────
 .MpChip--save {
-  background: color-mix(in srgb, #16a34a 14%, #fff);
+  background: color-mix(in srgb, #16a34a 14%, var(--mp-surface-raised));
   color: #15803d;
   font-weight: 800;
 

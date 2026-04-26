@@ -4,6 +4,16 @@
 // (porque dependem dos tokens --avocado-* e --home-* que ele define).
 // ==========================================================================
 
+// Wrapper externo (App-content / IndexPage) herda body-bg em rotas
+// marketplace. Sem isso, o tema deixa o container `.App-content` branco
+// em light E em dark, criando um "cartão branco" visível atrás dos
+// nossos cards. Mesma estratégia do Avocado pra App--avocadoSearch.
+body.MarketplacePage,
+body.MarketplacePage .App-content,
+body.MarketplacePage .IndexPage {
+  background: var(--body-bg);
+}
+
 // O Avocado injeta AvocadoExtensionPage-header em páginas de extensão.
 // Como o marketplace renderiza seu próprio header maior, omitimos o do Avocado
 // nas rotas do marketplace para não duplicar títulos.

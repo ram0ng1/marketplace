@@ -29,7 +29,7 @@
   border: 1px solid var(--mp-border);
   border-radius: 21px;
   padding: 24px;
-  background: #fff;
+  background: var(--mp-surface-raised);
   box-shadow: var(--mp-shadow);
   display: flex;
   gap: 22px;
@@ -104,7 +104,7 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #d8dae2;
+  background: var(--mp-border-strong);
 }
 
 .MpProduct-heroBadges {
@@ -234,7 +234,7 @@
     &:hover:not(.is-active) { color: var(--mp-text); }
 
     &.is-active {
-      background: #fff;
+      background: var(--mp-surface-raised);
       color: var(--mp-text);
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 
@@ -298,7 +298,7 @@
   border: 1px solid var(--mp-border);
   border-radius: 999px;
   overflow: hidden;
-  background: #fff;
+  background: var(--mp-surface-raised);
 
   > button {
     border: 0; background: transparent;
@@ -359,7 +359,7 @@
   // (--primary-color e tokens), em vez de violetas hardcoded. Combina
   // com qualquer tema/cor primária que o admin escolheu.
   > .MpBtn--ghost {
-    background: #fff;
+    background: var(--mp-surface-raised);
     color: var(--mp-text);
     border: 1px solid var(--mp-border);
     padding: 6px 6px 6px 14px;
@@ -406,7 +406,7 @@
 
     &:hover {
       border-color: var(--primary-color);
-      background: #fff;
+      background: var(--mp-surface-raised);
       color: var(--mp-text);
       box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-color) 18%, transparent);
 
@@ -515,7 +515,7 @@
 }
 
 .MpProduct-screensEmpty {
-  border: 1px dashed #d8dae2;
+  border: 1px dashed var(--mp-border-strong);
   border-radius: 16px;
   min-height: 180px;
   display: flex;
@@ -523,12 +523,12 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: #f9f9fb;
+  background: var(--mp-surface-alt);
   color: var(--mp-muted);
   font-weight: 700;
   font-size: 14px;
 
-  > i { font-size: 28px; color: #c4c5d0; }
+  > i { font-size: 28px; color: var(--mp-muted); opacity: 0.5; }
 }
 
 // ── Galeria de screenshots ────────────────────────────────────────
@@ -663,7 +663,7 @@
   border: 1px solid var(--mp-border);
   border-radius: 16px;
   padding: 18px;
-  background: #fff;
+  background: var(--mp-surface-raised);
 
   > h3 {
     font-size: 16px;
@@ -717,7 +717,7 @@
   display: block;
   font-size: 14px;
   font-weight: 600;
-  color: #1a1b21;
+  color: var(--mp-text);
   word-break: break-word;
 
   code {
@@ -770,7 +770,7 @@
   padding: 16px;
   border: 1px solid var(--mp-border);
   border-radius: 16px;
-  background: #fff;
+  background: var(--mp-surface-raised);
 }
 
 .MpProduct-reviewAvatar {
@@ -833,7 +833,7 @@
     font-size: 14px;
     resize: vertical;
     outline: 0;
-    background: #fff;
+    background: var(--mp-surface-raised);
 
     &:focus { border-color: var(--primary-color); }
   }

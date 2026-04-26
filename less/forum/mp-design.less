@@ -2,34 +2,25 @@
 // Replica o design da avocado-v2 para as telas de clientes do marketplace.
 // Tokens, cards, botões e chips que podem ser reaproveitados entre as
 // páginas /my/packages e /my/downloads.
-
-:root {
-  --mp-max-width:   1320px;
-  --mp-border:      #eaeaf0;
-  --mp-border-2:    #dfdfe6;
-  --mp-muted:       #8f8f95;
-  --mp-muted-2:     #b0b1bb;
-  --mp-title:       #202126;
-  --mp-body:        #43454e;
-  --mp-surface:     #fff;
-  --mp-surface-2:   #f4f4f7;
-  --mp-surface-3:   #f0f0f4;
-  --mp-shadow:      0 10px 24px rgba(22, 22, 33, 0.05);
-  --mp-shadow-hvr:  0 10px 20px rgba(26, 26, 36, 0.06);
-  --mp-dark:        #0d0d10;
-  --mp-dark-hvr:    #23252b;
-  --mp-danger:      #e84393;
-  --mp-warn:        #f59e0b;
-  --mp-success:     #22c55e;
-}
+//
+// NOTA: tokens centrais (--mp-*) vivem em common/tokens.less com overrides
+// pra [data-theme^=dark]. NÃO redefinir aqui (sobrescreve dark mode).
 
 @keyframes mp-shimmer {
   0%   { background-position: -400px 0; }
   100% { background-position:  400px 0; }
 }
 
+// Shimmer: alpha-cinza sobre o fundo do card pra adaptar light/dark.
+// Light: ~5% e ~10% black sobre cards quase brancos = cinza claro.
+// Dark: 5% e 10% white sobre control-bg dark = highlight sutil.
 .shimmer {
-  background: linear-gradient(90deg, #f0f0f4 25%, #e6e6eb 50%, #f0f0f4 75%);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--mp-text) 6%, transparent) 25%,
+    color-mix(in srgb, var(--mp-text) 12%, transparent) 50%,
+    color-mix(in srgb, var(--mp-text) 6%, transparent) 75%
+  );
   background-size: 800px 100%;
   animation: mp-shimmer 1.4s infinite;
 }
@@ -119,7 +110,7 @@ html.avocado-theme {
     transform-origin: top center;
     opacity: 0;
     min-width: 240px;
-    background: #fff;
+    background: var(--mp-surface-raised);
     border: 1px solid var(--mp-border, #eaeaf0);
     border-radius: 14px;
     box-shadow: 0 12px 32px rgba(22, 22, 33, 0.12), 0 4px 10px rgba(22, 22, 33, 0.06);
@@ -313,13 +304,13 @@ html.avocado-theme {
   }
   &--ghost {
     background: #f3f3f6;
-    color: #40424b;
+    color: var(--mp-text-soft);
     font-weight: 800;
     &:hover { background: #eaeaee; color: var(--primary-color); }
   }
   &--outline {
-    background: #fff;
-    color: #3a3b44;
+    background: var(--mp-surface-raised);
+    color: var(--mp-text-soft);
     border: 1px solid var(--mp-border);
     &:hover { border-color: #c4c5d0; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
   }
@@ -426,7 +417,7 @@ html.avocado-theme {
     position: absolute;
     left: 14px; top: 50%;
     transform: translateY(-50%);
-    color: #afafb8;
+    color: var(--mp-muted);
     font-size: 14px;
   }
 
@@ -435,14 +426,16 @@ html.avocado-theme {
     border: 0; outline: 0;
     height: 42px;
     border-radius: 999px;
-    background: var(--mp-surface-2);
+    background: var(--mp-surface);
     padding: 0 18px 0 38px;
-    color: #2a2b30;
+    color: var(--mp-text);
     font-size: 14px;
     font-weight: 500;
 
-    &::placeholder { color: var(--mp-muted-2); font-weight: 500; }
-    &:focus { box-shadow: 0 0 0 2px #ececf1; }
+    &::placeholder { color: var(--mp-muted); font-weight: 500; }
+    &:focus {
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 20%, transparent);
+    }
   }
 }
 
@@ -452,8 +445,11 @@ html.avocado-theme {
   margin: 0 auto;
   padding: 28px 24px 60px;
   font-family: inherit;
-  color: var(--mp-title);
-  background: var(--mp-surface);
+  color: var(--mp-text);
+  // Sem background fixo — herda do body. Em light o body é branco/claro
+  // e em dark é escuro, então o "card" da página se integra na atmosfera
+  // do tema (igual o Avocado faz com .AvocadoHome / .AvocadoExtensionPage).
+  background: transparent;
 }
 
 .MpHeader() {
@@ -489,7 +485,7 @@ html.avocado-theme {
     font-size: 37px;
     font-weight: 900;
     letter-spacing: -0.8px;
-    color: #1f2025;
+    color: var(--mp-text);
     margin: 0;
   }
 }
@@ -505,7 +501,7 @@ html.avocado-theme {
   border: 1px solid var(--mp-border);
   border-radius: 21px;
   padding: 18px;
-  background: #fff;
+  background: var(--mp-surface-raised);
   display: flex;
   flex-direction: column;
 }
