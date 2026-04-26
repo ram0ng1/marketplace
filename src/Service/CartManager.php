@@ -110,6 +110,15 @@ class CartManager
         if ($product->isPhysical() && ! (bool) $this->settings->get('marketplace.physical_enabled', '1')) {
             throw new \RuntimeException('Venda de produtos físicos desabilitada');
         }
+        if ($product->isDigital()) {
+            $isPool = (bool) $product->isUniquePerBuyer();
+            if ($isPool && ! (bool) $this->settings->get('marketplace.pool_enabled', '1')) {
+                throw new \RuntimeException('Venda de tickets do pool desabilitada');
+            }
+            if (! $isPool && ! (bool) $this->settings->get('marketplace.digital_enabled', '1')) {
+                throw new \RuntimeException('Venda de produtos digitais desabilitada');
+            }
+        }
         if ($product->isPhysical() && $product->stock < $qty) {
             throw new \RuntimeException('Estoque insuficiente');
         }
@@ -177,7 +186,21 @@ class CartManager
     public function update(ServerRequestInterface $request, int $itemId, int $qty): CartItem
     {
         $item = $this->findOwnedItem($request, $itemId);
-        $item->quantity = max(1, $qty);
+        $qty  = max(1, $qty);
+
+        // Caps aplicáveis: estoque físico e pool unique_per_buyer.
+        if ($item->product) {
+            if ($item->product->isPhysical()) {
+                $qty = min($qty, max(1, (int) $item->product->stock));
+            } elseif ($item->product->isUniquePerBuyer()) {
+                $available = $item->product->availableAssetsCount();
+                if ($qty > $available) {
+                    throw new \RuntimeException('out_of_stock');
+                }
+            }
+        }
+
+        $item->quantity = $qty;
         $item->save();
         return $item;
     }

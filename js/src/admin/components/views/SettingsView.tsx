@@ -75,21 +75,31 @@ export default class SettingsView {
             </p>
           </div>
 
-          <div className="Form-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.physical_enabled')() === '1'}
-                onchange={(e: Event) =>
-                  this.setting('marketplace.physical_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')
-                }
-              />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.physical_enabled')}
-            </label>
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.physical_enabled_hint')}
-            </p>
-          </div>
+          <h4 style={{ margin: '20px 0 8px', fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--mp-muted)' }}>
+            {app.translator.trans('ramon-marketplace.admin.settings.shop_types_title') || 'Tipos de produto disponíveis'}
+          </h4>
+          <p className="helpText" style={{ marginTop: 0, marginBottom: 12 }}>
+            {app.translator.trans('ramon-marketplace.admin.settings.shop_types_hint') || 'Desligue os tipos que você não vende. Produtos do tipo desabilitado somem da loja, do checkout e da página de detalhe.'}
+          </p>
+
+          {(['physical', 'digital', 'pool'] as const).map((kind) => (
+            <div key={kind} className="Form-group" style={{ marginBottom: 8 }}>
+              <label className="MarketplaceToggle">
+                <input
+                  type="checkbox"
+                  checked={this.setting('marketplace.' + kind + '_enabled')() === '1'}
+                  onchange={(e: Event) =>
+                    this.setting('marketplace.' + kind + '_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')
+                  }
+                />
+                <span className="MarketplaceToggle-track" />
+                <span className="MarketplaceToggle-label">
+                  {app.translator.trans('ramon-marketplace.admin.settings.' + kind + '_enabled')}
+                  <small>{app.translator.trans('ramon-marketplace.admin.settings.' + kind + '_enabled_hint')}</small>
+                </span>
+              </label>
+            </div>
+          ))}
         </section>
 
         <section className="MarketplaceSettings-section">

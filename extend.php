@@ -50,6 +50,7 @@ return [
         ->route('/my/orders', 'marketplace.orders')
         ->route('/my/orders/{id:[0-9]+}', 'marketplace.order.detail')
         ->route('/my/downloads', 'marketplace.downloads')
+        ->route('/my/ticket/{id:[0-9]+}', 'marketplace.ticket')
         ->route('/my/packages', 'marketplace.packages')
         ->route('/my/subscriptions', 'marketplace.subscriptions')
         ->route('/my/marketplace', 'marketplace.account')
@@ -115,6 +116,9 @@ return [
         // Digital downloads
         ->get('/marketplace/my/downloads', 'marketplace.my.downloads', C\ListDownloadsController::class)
         ->get('/marketplace/download/{orderItem:[0-9]+}', 'marketplace.download', C\DownloadDigitalController::class)
+        // Pool: ticket page (autenticada) + magic-link público pro asset
+        ->get('/marketplace/my/tickets/{orderItem:[0-9]+}', 'marketplace.my.ticket', C\ShowMyTicketController::class)
+        ->get('/marketplace/asset', 'marketplace.asset.download', C\DownloadAssetController::class)
 
         // Composer packages (HTTP Basic auth via token)
         ->get('/marketplace/composer/packages.json', 'marketplace.composer.packages', C\ComposerPackagesController::class)
@@ -239,6 +243,8 @@ return [
         ->default('marketplace.allow_reviews',             '1')
         ->default('marketplace.require_purchase_to_review','1')
         ->default('marketplace.physical_enabled',          '1')
+        ->default('marketplace.digital_enabled',           '1')
+        ->default('marketplace.pool_enabled',              '1')
         ->default('marketplace.shop_path',                 '/shop')
         // Taxa de câmbio BRL → USD pra exibição em locales en/*. Loja segue
         // armazenando preço em BRL; o front converte na hora de exibir.
@@ -247,6 +253,8 @@ return [
         ->serializeToForum('marketplace_store_name',             'marketplace.store_name')
         ->serializeToForum('marketplace_shop_path',              'marketplace.shop_path')
         ->serializeToForum('marketplace_physical_enabled',       'marketplace.physical_enabled', fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_digital_enabled',        'marketplace.digital_enabled',  fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_pool_enabled',           'marketplace.pool_enabled',     fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_currency',               'marketplace.currency')
         ->serializeToForum('marketplace_currency_symbol',        'marketplace.currency_symbol')
         ->serializeToForum('marketplace_currency_position',      'marketplace.currency_position')

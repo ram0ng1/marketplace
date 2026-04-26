@@ -56,6 +56,7 @@ class ShowOrderController implements RequestHandlerInterface
                 $packageName = $it->product?->package_name;
                 $isComposer  = ! empty($packageName);
                 $isService   = $currentType === 'service';
+                $isPool      = (bool) $it->product?->isUniquePerBuyer();
                 return [
                     'id'               => $it->id,
                     'product_id'       => $it->product_id,
@@ -66,16 +67,19 @@ class ShowOrderController implements RequestHandlerInterface
                     'slug'             => $it->product?->slug,
                     'is_composer'      => $isComposer,
                     'is_service'       => $isService,
+                    'is_pool'          => $isPool,
                     'quantity'         => $it->quantity,
                     'price'            => (float) $it->price,
                     'download_count'   => $it->download_count,
-                    'download_limit'   => $it->download_limit,
-                    // Download direto só pra digital puro (sem composer nem service)
+                    'download_limit'   => $isPool ? 0 : $it->download_limit,
+                    // Pool: ignora canDownload (não tem limit). Item revogado
+                    // (refund) é bloqueado pelo flag de revoked no order_item.
                     'can_download'     => $currentType === 'digital'
                         && ! $isComposer
                         && ! $isService
                         && $order->payment_status === 'paid'
-                        && $it->canDownload(),
+                        && ! $it->license_revoked_at
+                        && ($isPool || $it->canDownload()),
                 ];
             }),
         ]]);

@@ -36,7 +36,7 @@ export default class ShopPage extends Page {
   loading = true;
   search = '';
   selectedCategory: number | null = null;
-  selectedType: 'all' | 'physical' | 'digital' = 'all';
+  selectedType: 'all' | 'physical' | 'digital' | 'pool' | 'service' = 'all';
   sort: 'newest' | 'price_asc' | 'price_desc' | 'name' = 'newest';
   searchTimer: any = null;
 
@@ -69,7 +69,18 @@ export default class ShopPage extends Page {
     const params = new URLSearchParams();
     if (this.search) params.set('search', this.search);
     if (this.selectedCategory) params.set('category', String(this.selectedCategory));
-    if (this.selectedType !== 'all') params.set('type', this.selectedType);
+    // Pool é sub-filtro de digital (digital + unique_per_buyer=true).
+    // Backend aceita ?pool=1 pra restringir; type=digital sozinho mistura
+    // digital regular + pool — não queremos isso aqui.
+    if (this.selectedType === 'pool') {
+      params.set('type', 'digital');
+      params.set('pool', '1');
+    } else if (this.selectedType === 'digital') {
+      params.set('type', 'digital');
+      params.set('pool', '0'); // só digital regular (não-pool)
+    } else if (this.selectedType !== 'all') {
+      params.set('type', this.selectedType);
+    }
     params.set('sort', this.sort);
     const r = await api('GET', '/marketplace/products?' + params.toString());
     this.products = r.data ?? [];
@@ -149,7 +160,12 @@ export default class ShopPage extends Page {
             ...(app.forum.attribute('marketplace_physical_enabled') !== false
               ? [{ k: 'physical', label: t('physical'), icon: 'fa-box' }]
               : []),
-            { k: 'digital', label: t('digital'), icon: 'fa-cloud-download-alt' },
+            ...(app.forum.attribute('marketplace_digital_enabled') !== false
+              ? [{ k: 'digital', label: t('digital'), icon: 'fa-cloud-download-alt' }]
+              : []),
+            ...(app.forum.attribute('marketplace_pool_enabled') !== false
+              ? [{ k: 'pool', label: t('pool') as any || 'Tickets', icon: 'fa-ticket-alt' }]
+              : []),
             { k: 'service', label: t('service'), icon: 'fa-concierge-bell' },
           ].map((t) => (
             <button

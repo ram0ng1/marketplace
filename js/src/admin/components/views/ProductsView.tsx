@@ -210,12 +210,22 @@ export default class ProductsView {
                     </button>
                   </td>
                   <td>
-                    {p.type === 'digital' && (
+                    {p.type === 'digital' && p.package_name && !p.unique_per_buyer && (
                       <Button
                         className="Button Button--icon"
                         icon="fas fa-folder-open"
                         title={app.translator.trans('ramon-marketplace.admin.products.manage_files') as string}
                         onclick={() => { this.viewingFilesOf = p.id; }}
+                      />
+                    )}
+                    {p.type === 'digital' && p.unique_per_buyer && (
+                      <Button
+                        className="Button Button--icon"
+                        icon="fas fa-ticket-alt"
+                        title={app.translator.trans('ramon-marketplace.admin.products.manage_pool') as string || 'Gerenciar pool'}
+                        onclick={() => {
+                          m.route.set(app.route('extension', { id: 'ramon-marketplace' }) + '?tab=pool');
+                        }}
                       />
                     )}
                     <Button className="Button Button--icon" icon="fas fa-edit" onclick={() => this.openForm(p)} />

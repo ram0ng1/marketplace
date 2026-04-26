@@ -329,6 +329,22 @@ html.avocado-theme {
     &:hover { background: #15803d; color: #fff; }
     &:disabled { opacity: 1; cursor: default; }
   }
+  // Info: azul — usado pra ações secundárias informativas como "Baixar",
+  // "Abrir ingresso", "Ver detalhes". Diferencia visualmente do --primary
+  // (CTA principal) porque download não é o objetivo da página, é um
+  // sub-passo ("já comprei, agora baixo").
+  &--info {
+    background: #3b82f6;
+    color: #fff;
+    &:hover { background: #2563eb; color: #fff; }
+    > i { color: #fff; }
+  }
+  // Bloco: ocupa 100% da linha. Usado em listas de ações empilhadas
+  // (ex: TicketPage com botões de download + copiar link).
+  &--block {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 // ── Pulse "Adicionado ao carrinho" ──────────────────────────────

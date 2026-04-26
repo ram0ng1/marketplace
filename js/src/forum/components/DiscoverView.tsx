@@ -428,9 +428,12 @@ export default class DiscoverView {
     // poluir cards com pool grande.
     if (p.unique_per_buyer) {
       const left = Number(p.pool_available ?? 0);
+      // Strings vivem em forum.shop.* (compartilhadas com ProductPage),
+      // por isso path completo aqui — o t() da DiscoverView prefixa com
+      // forum.discover.* e devolveria a key bruta.
       const label = left > 0
-        ? ((this.t('pool_left', { count: left }) as any) || `${left} restantes`)
-        : ((this.t('pool_sold_out') as any) || 'Esgotado');
+        ? (app.translator.trans('ramon-marketplace.forum.shop.pool_left', { count: left }) as any || `${left} restantes`)
+        : (app.translator.trans('ramon-marketplace.forum.shop.pool_sold_out') as any || 'Esgotado');
       chips.push({ icon: 'fas fa-ticket-alt', label, cls: 'MpChip--pool' });
     }
     if (p.rating > 0)                   chips.push({ icon: 'fas fa-star',     label: Number(p.rating).toFixed(1) });

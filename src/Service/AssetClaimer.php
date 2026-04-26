@@ -37,6 +37,10 @@ class AssetClaimer
 
         try {
             return $this->db->transaction(function () use ($item, $now, $driver) {
+                // Token magic-link único pra esse claim. 32 bytes random hex
+                // = 64 chars. Inadivinhável + URL-safe (só [a-f0-9]).
+                $token = bin2hex(random_bytes(32));
+
                 if ($driver === 'mysql' || $driver === 'mariadb' || $driver === 'sqlite') {
                     // Atômico: o UPDATE só aceita 1 linha (LIMIT 1) cujo
                     // claim ainda é NULL. Race entre dois processos: cada
@@ -46,12 +50,12 @@ class AssetClaimer
                     // explode com QueryException duplicate key.
                     $affected = $this->db->update(
                         'UPDATE marketplace_digital_assets
-                            SET claimed_by_order_item_id = ?, claimed_at = ?, updated_at = ?
+                            SET claimed_by_order_item_id = ?, claimed_at = ?, download_token = ?, updated_at = ?
                           WHERE product_id = ?
                             AND claimed_by_order_item_id IS NULL
                           ORDER BY id ASC
                           LIMIT 1',
-                        [$item->id, $now, $now, $item->product_id]
+                        [$item->id, $now, $token, $now, $item->product_id]
                     );
                 } else {
                     // Postgres / outros — pega 1 com FOR UPDATE SKIP LOCKED
@@ -66,9 +70,9 @@ class AssetClaimer
                     if (! $row) return null;
                     $affected = $this->db->update(
                         'UPDATE marketplace_digital_assets
-                            SET claimed_by_order_item_id = ?, claimed_at = ?, updated_at = ?
+                            SET claimed_by_order_item_id = ?, claimed_at = ?, download_token = ?, updated_at = ?
                           WHERE id = ? AND claimed_by_order_item_id IS NULL',
-                        [$item->id, $now, $now, $row->id]
+                        [$item->id, $now, $token, $now, $row->id]
                     );
                 }
 
@@ -136,6 +140,9 @@ class AssetClaimer
         if (! $asset) return false;
         $asset->claimed_by_order_item_id = null;
         $asset->claimed_at = null;
+        // Invalida o magic-link antigo — quem ainda tiver salvo o QR não
+        // consegue mais baixar (post-refund o ingresso foi revogado).
+        $asset->download_token = null;
         $asset->save();
         $this->logger->info('[marketplace] digital asset released', [
             'asset_id'      => $asset->id,

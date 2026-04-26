@@ -16,6 +16,7 @@ import MyOrdersPage from './components/MyOrdersPage';
 import BundlePage from './components/BundlePage';
 import OrderDetailPage from './components/OrderDetailPage';
 import DownloadsPage from './components/DownloadsPage';
+import TicketPage from './components/TicketPage';
 import PackagesPage from './components/PackagesPage';
 import MySubscriptionsPage from './components/MySubscriptionsPage';
 import MyMarketplacePage from './components/MyMarketplacePage';
@@ -53,6 +54,7 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.orders'] = { path: '/my/orders', component: MyOrdersPage };
   app.routes['marketplace.order.detail'] = { path: '/my/orders/:id', component: OrderDetailPage };
   app.routes['marketplace.downloads'] = { path: '/my/downloads', component: DownloadsPage };
+  app.routes['marketplace.ticket']    = { path: '/my/ticket/:id', component: TicketPage };
   app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
   app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
   app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };

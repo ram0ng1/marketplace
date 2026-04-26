@@ -24,7 +24,7 @@ class DigitalAsset extends AbstractModel
 
     protected $fillable = [
         'product_id', 'filename', 'path', 'file_size', 'mime_type',
-        'claimed_by_order_item_id', 'claimed_at',
+        'claimed_by_order_item_id', 'claimed_at', 'download_token',
     ];
 
     protected $casts = [

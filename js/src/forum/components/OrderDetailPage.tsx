@@ -256,25 +256,45 @@ export default class OrderDetailPage extends Page {
     }
 
     if (it.can_download) {
+      const isPool = !!it.is_pool;
       return (
         <div className="MpOrderDetail-item-note MpOrderDetail-item-note--download">
           <div className="MpOrderDetail-item-note-text">
-            <i className="fas fa-cloud-download-alt" />
+            <i className={isPool ? 'fas fa-ticket-alt' : 'fas fa-cloud-download-alt'} />
             <div>
-              <strong>{this.t('order.note_download_title') || 'Download disponível'}</strong>
+              <strong>
+                {isPool
+                  ? (this.t('order.note_ticket_title') || 'Ingresso disponível')
+                  : (this.t('order.note_download_title') || 'Download disponível')}
+              </strong>
               <small>
-                {(it.download_count ?? 0) + '/' + (it.download_limit === 0 ? '∞' : (it.download_limit ?? 0))} {this.t('order.downloads_used') || 'downloads usados'}
+                {isPool
+                  ? (this.t('order.ticket_unlimited') || 'Acesso ilimitado via QR + link único')
+                  : ((it.download_count ?? 0) + '/' + (it.download_limit === 0 ? '∞' : (it.download_limit ?? 0)) + ' ' + (this.t('order.downloads_used') || 'downloads usados'))}
               </small>
             </div>
           </div>
-          <a
-            className="MpBtn MpBtn--primary MpBtn--small"
-            href={app.forum.attribute('apiUrl') + '/marketplace/download/' + it.id}
-            target="_blank"
-            rel="noopener"
-          >
-            <i className="fas fa-download" /> {this.t('order.download') || 'Baixar'}
-          </a>
+          {isPool ? (
+            <a
+              className="MpBtn MpBtn--info MpBtn--small"
+              href={app.forum.attribute('baseUrl') + '/my/ticket/' + it.id}
+              onclick={(e: MouseEvent) => {
+                e.preventDefault();
+                m.route.set('/my/ticket/' + it.id);
+              }}
+            >
+              <i className="fas fa-ticket-alt" /> {this.t('order.view_ticket') || 'Abrir ingresso'}
+            </a>
+          ) : (
+            <a
+              className="MpBtn MpBtn--info MpBtn--small"
+              href={app.forum.attribute('apiUrl') + '/marketplace/download/' + it.id}
+              target="_blank"
+              rel="noopener"
+            >
+              <i className="fas fa-download" /> {this.t('order.download') || 'Baixar'}
+            </a>
+          )}
         </div>
       );
     }

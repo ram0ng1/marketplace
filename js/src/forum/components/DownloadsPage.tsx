@@ -19,6 +19,7 @@ type DownloadItem = {
   download_count: number;
   download_limit: number;
   can_download: boolean;
+  is_pool?: boolean;
 };
 
 export default class DownloadsPage extends Page {
@@ -155,15 +156,30 @@ export default class DownloadsPage extends Page {
             </div>
           </div>
           {it.can_download ? (
-            <a
-              className="MpBtn MpBtn--primary MpBtn--small"
-              href={app.forum.attribute('apiUrl') + '/marketplace/download/' + it.id}
-              target="_blank"
-              rel="noopener"
-              title={this.t('download') as string}
-            >
-              <i className="fas fa-download" /> {this.t('download') || 'Baixar'}
-            </a>
+            it.is_pool ? (
+              // Pool: vai pra TicketPage (com QR code), não download direto
+              <a
+                className="MpBtn MpBtn--info MpBtn--small"
+                href={app.forum.attribute('baseUrl') + '/my/ticket/' + it.id}
+                onclick={(e: MouseEvent) => {
+                  e.preventDefault();
+                  m.route.set('/my/ticket/' + it.id);
+                }}
+                title={this.t('view_ticket') as string || 'Abrir ingresso'}
+              >
+                <i className="fas fa-ticket-alt" /> {this.t('view_ticket') || 'Abrir ingresso'}
+              </a>
+            ) : (
+              <a
+                className="MpBtn MpBtn--info MpBtn--small"
+                href={app.forum.attribute('apiUrl') + '/marketplace/download/' + it.id}
+                target="_blank"
+                rel="noopener"
+                title={this.t('download') as string}
+              >
+                <i className="fas fa-download" /> {this.t('download') || 'Baixar'}
+              </a>
+            )
           ) : (
             <span className="MpBadge MpBadge--disabled">
               <i className="fas fa-ban" /> {this.t('exhausted') || 'Limite atingido'}

@@ -86,36 +86,68 @@ export default class ProductFormModal extends Modal<Attrs> {
     return app.translator.trans('ramon-marketplace.admin.products.' + k, vars);
   }
 
+  /**
+   * Visibilidade dinâmica das abas, baseada nas características do produto:
+   *  - Básico/Mídia/Faturamento: sempre visíveis
+   *  - Entrega: digital (sem ser SÓ pool) ou serviço — entrega tradicional
+   *    (arquivo único, composer). Se o produto é APENAS pool, não há
+   *    "entrega tradicional", então some.
+   *  - Pool: só digital com toggle unique_per_buyer ligado (ou prestes a ligar)
+   *  - Versões: só faz sentido pra pacotes Composer (que têm histórico de
+   *    versões). Digital sem package_name não usa esse fluxo.
+   */
+  tabVisibility() {
+    const isDigital   = this.form.type === 'digital';
+    const isService   = this.form.type === 'service';
+    const isPool      = isDigital && !!this.form.unique_per_buyer;
+    const isComposer  = isDigital && !!this.form.package_name;
+    return {
+      isDigital,
+      isService,
+      isPool,
+      isComposer,
+      // Entrega: digital regular (não-pool) ou serviço. Pool puro não usa.
+      showDelivery: (isDigital && !isPool) || isService,
+      // Pool: só pra produto digital
+      showPool:     isDigital,
+      // Versões: só pra pacote Composer (versionamento só faz sentido aí)
+      showVersions: isComposer && !isPool,
+    };
+  }
+
   content() {
-    const isDigital = this.form.type === 'digital';
-    const hasContent = isDigital || this.form.type === 'service';
+    const v = this.tabVisibility();
     return [
       this.renderTabs(),
       <div key="panel">
         {this.activeTab === 'basic'    && this.renderBasic()}
         {this.activeTab === 'media'    && this.renderMedia()}
-        {this.activeTab === 'delivery' && hasContent && this.renderDelivery()}
-        {this.activeTab === 'pool'     && isDigital  && this.renderPool()}
+        {this.activeTab === 'delivery' && v.showDelivery && this.renderDelivery()}
+        {this.activeTab === 'pool'     && v.showPool     && this.renderPool()}
         {this.activeTab === 'billing'  && this.renderBilling()}
-        {this.activeTab === 'versions' && isDigital  && this.renderVersion()}
+        {this.activeTab === 'versions' && v.showVersions && this.renderVersion()}
       </div>,
       this.renderFooter(),
     ];
   }
 
   renderTabs() {
-    const isDigital = this.form.type === 'digital';
-    const hasDelivery = isDigital || this.form.type === 'service';
+    const v = this.tabVisibility();
 
     type TabDef = { k: TabKey; icon: string; label: string; show: boolean };
     const tabs: TabDef[] = ([
       { k: 'basic'    as TabKey, icon: 'fa-info-circle',        label: this.t('tab_basic')    as string || 'Básico',      show: true },
       { k: 'media'    as TabKey, icon: 'fa-image',              label: this.t('tab_media')    as string || 'Mídia',       show: true },
-      { k: 'delivery' as TabKey, icon: 'fa-cloud-download-alt', label: this.t('tab_delivery') as string || 'Entrega',     show: hasDelivery },
-      { k: 'pool'     as TabKey, icon: 'fa-layer-group',        label: this.t('tab_pool')     as string || 'Pool',        show: isDigital },
+      { k: 'delivery' as TabKey, icon: 'fa-cloud-download-alt', label: this.t('tab_delivery') as string || 'Entrega',     show: v.showDelivery },
+      { k: 'pool'     as TabKey, icon: 'fa-layer-group',        label: this.t('tab_pool')     as string || 'Pool',        show: v.showPool },
       { k: 'billing'  as TabKey, icon: 'fa-credit-card',        label: this.t('tab_billing')  as string || 'Faturamento', show: true },
-      { k: 'versions' as TabKey, icon: 'fa-code-branch',        label: this.t('tab_versions') as string || 'Versões',     show: isDigital },
+      { k: 'versions' as TabKey, icon: 'fa-code-branch',        label: this.t('tab_versions') as string || 'Versões',     show: v.showVersions },
     ] as TabDef[]).filter(t => t.show);
+
+    // Se a aba ativa virou invisível (admin trocou tipo/flag), fallback pra basic
+    if (!tabs.find((t) => t.k === this.activeTab)) {
+      this.activeTab = 'basic';
+    }
 
     return (
       <div className="MarketplaceProductModal-tabs" key="tabs">

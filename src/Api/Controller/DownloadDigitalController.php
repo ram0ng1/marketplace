@@ -60,14 +60,15 @@ class DownloadDigitalController implements RequestHandlerInterface
                 'message' => 'Este pacote é distribuído apenas via Composer. Use /my/packages para configurar.',
             ], 403);
         }
-        if (! $item->canDownload()) {
-            return new JsonResponse(['error' => 'download_limit_reached'], 429);
-        }
-
         // Modo unique_per_buyer: serve o asset reservado pra esse order_item.
         // Se ainda não tem asset claimed (race entre webhook e download, ou
         // pool reabastecido depois da compra), tenta reclaim agora.
+        // Pool NÃO tem download_limit — checamos só pra produtos digitais
+        // regulares (pool é "posse do link" estilo ingresso).
         $isUnique = (bool) $item->product?->isUniquePerBuyer();
+        if (! $isUnique && ! $item->canDownload()) {
+            return new JsonResponse(['error' => 'download_limit_reached'], 429);
+        }
         $asset = null;
         $filePath = null;
         $filename = null;

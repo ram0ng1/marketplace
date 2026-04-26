@@ -195,7 +195,12 @@ export default class CartPage extends Page {
 
     const p = it.product;
     if (!p) return null;
-    const max = p.type === 'physical' ? (p.stock ?? 1) : 999;
+    // Cap por tipo: físico = stock, pool = assets disponíveis, demais = 999
+    const max = p.type === 'physical'
+      ? (p.stock ?? 1)
+      : ((p as any).unique_per_buyer
+          ? Math.max(1, Number((p as any).pool_available ?? 0))
+          : 999);
     const color = this.colorFor(p.name || 'x');
     const isService  = p.type === 'service';
     const isComposer = !!p.package_name;

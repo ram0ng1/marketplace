@@ -40,10 +40,19 @@ class ShowProductController implements RequestHandlerInterface
             throw new RouteNotFoundException();
         }
 
-        // Físicos escondidos da loja pública quando a feature está off
-        if ($product->type === 'physical'
-            && ! (bool) $this->settings->get('marketplace.physical_enabled', '1')) {
+        // Toggles de feature: admin pode esconder cada tipo da loja pública.
+        // Pool = subtipo de digital (unique_per_buyer=true), tem toggle próprio.
+        $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
+        $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
+        $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
+
+        if ($product->type === 'physical' && ! $physicalEnabled) {
             throw new RouteNotFoundException();
+        }
+        if ($product->type === 'digital') {
+            $isPool = (bool) $product->unique_per_buyer;
+            if ($isPool && ! $poolEnabled) throw new RouteNotFoundException();
+            if (! $isPool && ! $digitalEnabled) throw new RouteNotFoundException();
         }
 
         $product->increment('views');

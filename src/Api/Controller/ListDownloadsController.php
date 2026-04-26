@@ -20,7 +20,8 @@ class ListDownloadsController implements RequestHandlerInterface
         // Pacotes Composer e serviços NÃO aparecem aqui —
         //   - Composer: entregue via `composer require` em /my/packages
         //   - Service: não tem arquivo, só acesso
-        // Só produtos digitais "normais" (sem package_name, tipo digital) são baixáveis.
+        // Pool unique_per_buyer aparece (cada item é um ingresso baixável,
+        // mas o link aponta pra /my/ticket/{id} em vez de /marketplace/download/).
         $items = OrderItem::with('order', 'product.digital')
             ->whereHas('order', fn($q) => $q
                 ->where('user_id', $actor->id)
@@ -31,23 +32,33 @@ class ListDownloadsController implements RequestHandlerInterface
                 ->where('type', 'digital'))
             ->orderByDesc('id')
             ->get()
-            ->map(fn($it) => [
-                'id'             => $it->id,
-                'product_id'     => $it->product_id,
-                'product_name'   => $it->product?->name ?? $it->product_name,
-                'product_type'   => $it->product_type,
-                'product_image'  => $it->product?->image,
-                'download_count' => $it->download_count,
-                'download_limit' => $it->download_limit,
-                'can_download'   => $it->product_type === 'digital' && $it->canDownload(),
-                'order_id'       => $it->order_id,
-                'order_reference'=> $it->order?->reference,
-                // Fallback: usa data do pedido se o item não tiver created_at próprio
-                'purchased_at'   => $it->created_at?->toIso8601String() ?? $it->order?->created_at?->toIso8601String(),
-                'created_at'     => $it->created_at?->toIso8601String(),
-                'version'        => $it->product?->digital?->version,
-                'version_updated_at' => $it->product?->digital?->version_updated_at?->toIso8601String(),
-            ]);
+            ->map(function ($it) {
+                $isPool = (bool) $it->product?->isUniquePerBuyer();
+                return [
+                    'id'             => $it->id,
+                    'product_id'     => $it->product_id,
+                    'product_name'   => $it->product?->name ?? $it->product_name,
+                    'product_type'   => $it->product_type,
+                    'product_image'  => $it->product?->image,
+                    'download_count' => $it->download_count,
+                    // Pool: limit irrelevante — sempre pode baixar (auth + token).
+                    'download_limit' => $isPool ? 0 : $it->download_limit,
+                    // Pool não aplica `canDownload()` (sem limite). Item revogado
+                    // (refund) zera download_limit e seta license_revoked_at, então
+                    // ainda checamos isso pra travar.
+                    'can_download'   => $it->product_type === 'digital'
+                                        && ! $it->license_revoked_at
+                                        && ($isPool || $it->canDownload()),
+                    'is_pool'        => $isPool,
+                    'order_id'       => $it->order_id,
+                    'order_reference'=> $it->order?->reference,
+                    // Fallback: usa data do pedido se o item não tiver created_at próprio
+                    'purchased_at'   => $it->created_at?->toIso8601String() ?? $it->order?->created_at?->toIso8601String(),
+                    'created_at'     => $it->created_at?->toIso8601String(),
+                    'version'        => $it->product?->digital?->version,
+                    'version_updated_at' => $it->product?->digital?->version_updated_at?->toIso8601String(),
+                ];
+            });
 
         return new JsonResponse(['data' => $items]);
     }

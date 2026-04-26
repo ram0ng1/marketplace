@@ -237,7 +237,10 @@ export default class ProductPage extends Page {
     const color = this.colorFor(p.name);
     const isFree = !!p.is_open_source;
     const isRecurring = p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly';
-    const outOfStock = p.type === 'physical' && p.stock <= 0;
+    const isPool = !!p.unique_per_buyer;
+    const poolAvail = Number(p.pool_available ?? 0);
+    const outOfStock = (p.type === 'physical' && p.stock <= 0)
+                    || (isPool && poolAvail <= 0);
     const isComposer = !!p.package_name;
 
     return (
@@ -354,35 +357,38 @@ export default class ProductPage extends Page {
                 </button>
               </div>
             )}
-            {p.type === 'physical' && !outOfStock && (
-              <div className="MpProduct-qty">
-                <button
-                  type="button"
-                  disabled={this.qty <= 1}
-                  onclick={() => { this.qty = Math.max(1, this.qty - 1); m.redraw(); }}
-                >
-                  <i className="fas fa-minus" />
-                </button>
-                <input
-                  type="number"
-                  min="1"
-                  max={p.stock}
-                  value={this.qty}
-                  oninput={(e: InputEvent) => {
-                    const v = Number((e.target as HTMLInputElement).value) || 1;
-                    this.qty = Math.max(1, Math.min(p.stock, v));
-                    m.redraw();
-                  }}
-                />
-                <button
-                  type="button"
-                  disabled={this.qty >= p.stock}
-                  onclick={() => { this.qty = Math.min(p.stock, this.qty + 1); m.redraw(); }}
-                >
-                  <i className="fas fa-plus" />
-                </button>
-              </div>
-            )}
+            {(p.type === 'physical' || isPool) && !outOfStock && (() => {
+              const cap = isPool ? poolAvail : p.stock;
+              return (
+                <div className="MpProduct-qty">
+                  <button
+                    type="button"
+                    disabled={this.qty <= 1}
+                    onclick={() => { this.qty = Math.max(1, this.qty - 1); m.redraw(); }}
+                  >
+                    <i className="fas fa-minus" />
+                  </button>
+                  <input
+                    type="number"
+                    min="1"
+                    max={cap}
+                    value={this.qty}
+                    oninput={(e: InputEvent) => {
+                      const v = Number((e.target as HTMLInputElement).value) || 1;
+                      this.qty = Math.max(1, Math.min(cap, v));
+                      m.redraw();
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={this.qty >= cap}
+                    onclick={() => { this.qty = Math.min(cap, this.qty + 1); m.redraw(); }}
+                  >
+                    <i className="fas fa-plus" />
+                  </button>
+                </div>
+              );
+            })()}
             {this.renderBuyButton(p, isRecurring, outOfStock)}
           </div>
         </section>
@@ -487,7 +493,10 @@ export default class ProductPage extends Page {
     // "Já possui" só faz sentido para produtos NÃO-físicos: digital/service
     // são entregues uma vez e ponto. Físico é re-comprável (pode pedir
     // unidades adicionais), então sempre mostra o botão normal de compra.
-    if (p.already_owned && p.type !== 'physical') {
+    // Pool unique_per_buyer também é re-comprável por design — cada
+    // compra entrega um arquivo NOVO do pool, então mostramos sempre o
+    // botão padrão "Adicionar" mesmo se o user já tem ingresso(s).
+    if (p.already_owned && p.type !== 'physical' && !p.unique_per_buyer) {
       // Service one-time (sem subscription) também mostra "Serviço ativo"
       // — é um acesso único concedido e o cliente já tem.
       const ownedLabel = p.type === 'service'
