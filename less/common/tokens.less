@@ -14,6 +14,10 @@
   --mp-border:          var(--home-border, var(--avocado-border-subtle, #eaeaf0));
   --mp-border-soft:     var(--avocado-border-soft, #efeff4);
   --mp-border-strong:   var(--avocado-border-chip, #e7e7ed);
+  // Borda pra inputs/selects/textarea — precisa mais contraste contra
+  // fundo branco do que bordas de cards. ~AA contrast vs #fff.
+  --mp-input-border:    #c9c9d2;
+  --mp-input-border-hover: #a3a3ae;
 
   // ── Sombras (Avocado-style) ─────────────────────────────────────────────
   --mp-shadow-sm:       0 1px 3px rgba(26, 26, 36, 0.04);
@@ -68,6 +72,8 @@
   --mp-shadow-hover:    0 14px 40px rgba(0, 0, 0, 0.5);
   --mp-text-soft:       rgba(255, 255, 255, 0.78);
   --mp-muted-strong:    rgba(255, 255, 255, 0.56);
+  --mp-input-border:    rgba(255, 255, 255, 0.18);
+  --mp-input-border-hover: rgba(255, 255, 255, 0.32);
 }
 
 // ==========================================================================

@@ -15,10 +15,18 @@ class ListProductsAdminController extends AbstractAdminController
         $query = Product::with('category', 'digital');
 
         if (!empty($q['search'])) {
-            $query->where('name', 'like', '%' . $q['search'] . '%');
+            $s = '%' . $q['search'] . '%';
+            $query->where(fn($w) => $w
+                ->where('name', 'like', $s)
+                ->orWhere('slug', 'like', $s)
+                ->orWhere('package_name', 'like', $s));
         }
         if (isset($q['type']) && in_array($q['type'], ['physical', 'digital', 'service'], true)) {
             $query->where('type', $q['type']);
+        }
+        // Filtro pool: só produtos unique_per_buyer (página de controle de estoque).
+        if (!empty($q['pool'])) {
+            $query->where('unique_per_buyer', true);
         }
 
         $rows = $query->orderByDesc('created_at')->limit(500)->get()->map(fn(Product $p) => [
@@ -37,6 +45,9 @@ class ListProductsAdminController extends AbstractAdminController
             'category_name'  => $p->category?->name,
             'is_open_source'  => (bool) $p->is_open_source,
             'is_saas'         => (bool) $p->is_saas,
+            'unique_per_buyer'=> (bool) $p->unique_per_buyer,
+            'pool_available'  => (bool) $p->unique_per_buyer ? $p->availableAssetsCount() : null,
+            'pool_total'      => (bool) $p->unique_per_buyer ? $p->digitalAssets()->count() : null,
             // Galeria de screenshots — sem isso, abrir o modal de edição
             // mostrava lista vazia e admin não conseguia editar/apagar.
             'screenshots'     => is_array($p->screenshots) ? $p->screenshots : [],

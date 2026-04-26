@@ -291,6 +291,14 @@ export default class ProductPage extends Page {
                       <i className="fab fa-php" /> Composer
                     </span>
                   )}
+                  {p.unique_per_buyer && (
+                    <span className="MpChip MpChip--pool" data-tooltip={this.t('shop.pool_hint') as any || 'Cada compra entrega 1 arquivo único do pool'}>
+                      <i className="fas fa-ticket-alt" />
+                      {(p.pool_available ?? 0) > 0
+                        ? ((this.t('shop.pool_left', { count: p.pool_available }) as any) || `${p.pool_available} restantes`)
+                        : (this.t('shop.pool_sold_out') as any || 'Esgotado')}
+                    </span>
+                  )}
                   {p.rating > 0 && (
                     <span className="MpProduct-rating">
                       {this.renderStars(p.rating)}
@@ -569,6 +577,10 @@ export default class ProductPage extends Page {
 
   renderScreenshots(p: any) {
     const shots: string[] = Array.isArray(p.screenshots) ? p.screenshots : [];
+    // Pool unique_per_buyer (ingressos, códigos): screenshots não fazem
+    // sentido — o "produto" é um arquivo único entregue após a compra.
+    // Só mostra a seção se houver screenshots de fato uploadadas.
+    if (p.unique_per_buyer && shots.length === 0) return null;
     const MAX_THUMBS = 6;
     const visible = shots.slice(0, MAX_THUMBS);
     const hidden  = Math.max(0, shots.length - MAX_THUMBS);

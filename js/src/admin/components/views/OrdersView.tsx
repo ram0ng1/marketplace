@@ -9,6 +9,7 @@ export default class OrdersView {
   search = '';
   status = '';
   paymentStatus = '';
+  private searchTimer: any = null;
 
   oninit() {
     this.load();
@@ -38,8 +39,14 @@ export default class OrdersView {
               className="FormControl"
               placeholder={app.translator.trans('ramon-marketplace.admin.orders.search') as string}
               value={this.search}
-              oninput={(e: InputEvent) => (this.search = (e.target as HTMLInputElement).value)}
-              onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && this.load()}
+              oninput={(e: InputEvent) => {
+                this.search = (e.target as HTMLInputElement).value;
+                clearTimeout(this.searchTimer);
+                this.searchTimer = setTimeout(() => this.load(), 250);
+              }}
+              onkeydown={(e: KeyboardEvent) => {
+                if (e.key === 'Enter') { clearTimeout(this.searchTimer); this.load(); }
+              }}
             />
             <select
               className="FormControl"

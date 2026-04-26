@@ -14,6 +14,7 @@ export default class SubscriptionsView {
   status = '';
   showForm = false;
   saving = false;
+  private searchTimer: any = null;
   // Pickers data
   productOpts: Array<{ id: number; name: string; billing_cycle: string }> = [];
   userOpts: Array<{ id: number; username: string; email: string }> = [];
@@ -460,8 +461,14 @@ export default class SubscriptionsView {
               className="FormControl"
               placeholder={this.t('search') as string}
               value={this.search}
-              oninput={(e: InputEvent) => (this.search = (e.target as HTMLInputElement).value)}
-              onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && this.load()}
+              oninput={(e: InputEvent) => {
+                this.search = (e.target as HTMLInputElement).value;
+                clearTimeout(this.searchTimer);
+                this.searchTimer = setTimeout(() => this.load(), 250);
+              }}
+              onkeydown={(e: KeyboardEvent) => {
+                if (e.key === 'Enter') { clearTimeout(this.searchTimer); this.load(); }
+              }}
             />
           </div>
         </div>

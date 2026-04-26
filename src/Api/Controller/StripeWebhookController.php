@@ -11,6 +11,7 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CouponService;
 use Ramon\Marketplace\Service\MarketplaceMailer;
 use Ramon\Marketplace\Service\StripeCheckout;
@@ -23,6 +24,7 @@ class StripeWebhookController implements RequestHandlerInterface
         protected LoggerInterface $logger,
         protected CouponService $coupons,
         protected MarketplaceMailer $mailer,
+        protected AssetClaimer $assets,
     ) {}
 
     protected function recordCouponIfAny(Order $order): void
@@ -129,6 +131,8 @@ class StripeWebhookController implements RequestHandlerInterface
             $order->last_webhook_event_id = $event->id;
             $order->save();
             $this->recordCouponIfAny($order);
+            $claimResult = $this->assets->claimForOrder($order);
+            $this->handleClaimFailures($order, $claimResult['failures']);
             $this->notifyWelcome($order);
             return;
         }
@@ -141,7 +145,73 @@ class StripeWebhookController implements RequestHandlerInterface
         $order->last_webhook_event_id = $event->id;
         $order->save();
         $this->recordCouponIfAny($order);
+        $claimResult = $this->assets->claimForOrder($order);
+        $this->handleClaimFailures($order, $claimResult['failures']);
         $this->notifyWelcome($order);
+    }
+
+    /**
+     * Pool zerou entre o pagamento e a entrega de pelo menos 1 item.
+     * Tenta refund automático (parcial ou total) via Stripe PaymentIntent
+     * e notifica o cliente. Marca os order_items como `delivery_status='out_of_stock'`
+     * e o pedido (se TUDO falhou) como `Refunded`.
+     */
+    protected function handleClaimFailures(\Ramon\Marketplace\Order $order, array $failedItems): void
+    {
+        if (empty($failedItems)) return;
+
+        $totalToRefund = 0.0;
+        foreach ($failedItems as $item) {
+            $totalToRefund += (float) $item->price * (int) $item->quantity;
+        }
+        $allFailed = count($failedItems) === $order->items()->count();
+
+        $refunded = false;
+        $refundId = null;
+        if ($order->stripe_payment_intent && $totalToRefund > 0) {
+            try {
+                $refundId = $this->stripe->refundPaymentIntent(
+                    $order->stripe_payment_intent,
+                    $allFailed ? null : $totalToRefund,
+                    'requested_by_customer'
+                );
+                $refunded = (bool) $refundId;
+            } catch (\Throwable $e) {
+                $this->logger->error('[marketplace] auto-refund for pool_exhausted failed: '.$e->getMessage(), [
+                    'order_id'      => $order->id,
+                    'amount'        => $totalToRefund,
+                    'payment_intent'=> $order->stripe_payment_intent,
+                ]);
+            }
+        }
+
+        // Marca os items afetados — usa download_limit=0 e license_revoked_at
+        // pra bloquear download caso o cliente tente.
+        foreach ($failedItems as $item) {
+            $item->download_limit = 0;
+            $item->license_revoked_at = Carbon::now();
+            $item->save();
+        }
+
+        if ($allFailed && $refunded) {
+            $order->status = 'Refunded';
+            $order->payment_status = 'refunded';
+            $order->save();
+        }
+
+        try {
+            $this->mailer->sendPoolExhausted($order, $failedItems, $refunded);
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] sendPoolExhausted failed: '.$e->getMessage());
+        }
+
+        $this->logger->warning('[marketplace] pool exhausted on payment delivery', [
+            'order_id'  => $order->id,
+            'reference' => $order->reference,
+            'items'     => array_map(fn ($i) => ['id' => $i->id, 'product' => $i->product_name], $failedItems),
+            'refund_id' => $refundId,
+            'refunded'  => $refunded,
+        ]);
     }
 
     protected function handleSessionFailed($event): void

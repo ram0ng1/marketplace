@@ -234,6 +234,45 @@ class StripeCheckout
     }
 
     /**
+     * Refund parcial ou total via PaymentIntent. Usado quando o pool
+     * unique_per_buyer zera entre o pagamento e a entrega — não temos
+     * arquivo pra entregar, então devolvemos o dinheiro automaticamente.
+     *
+     * $amount: em unidade monetária (ex: 9.90). Convertido pro cent na hora.
+     * Retorna o ID do refund no Stripe, ou null em caso de erro.
+     */
+    public function refundPaymentIntent(string $paymentIntentId, ?float $amount = null, string $reason = 'requested_by_customer'): ?string
+    {
+        $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
+        if ($secret === '') return null;
+        $client = new \Stripe\StripeClient($secret);
+
+        $params = [
+            'payment_intent' => $paymentIntentId,
+            'reason'         => $reason,
+        ];
+        if ($amount !== null) {
+            $params['amount'] = $this->currency->toStripeAmount($amount);
+        }
+
+        try {
+            $refund = $client->refunds->create($params);
+            return $refund->id ?? null;
+        } catch (\Throwable $e) {
+            // Tenta com a alt key (caso intent seja do modo anterior)
+            $alt = $this->alternateSecretKey();
+            if ($alt !== '' && $alt !== $secret) {
+                try {
+                    $altClient = new \Stripe\StripeClient($alt);
+                    $refund = $altClient->refunds->create($params);
+                    return $refund->id ?? null;
+                } catch (\Throwable) {}
+            }
+            throw $e;
+        }
+    }
+
+    /**
      * Reverte um cancelamento agendado — só funciona enquanto a sub
      * ainda está vigente (status active/trialing/past_due e dentro do
      * current_period_end). Stripe troca cancel_at_period_end pra false

@@ -14,12 +14,17 @@ use Laminas\Diactoros\Stream;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Ramon\Marketplace\DigitalAsset;
 use Ramon\Marketplace\DownloadLog;
 use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\Service\AssetClaimer;
 
 class DownloadDigitalController implements RequestHandlerInterface
 {
-    public function __construct(protected Paths $paths) {}
+    public function __construct(
+        protected Paths $paths,
+        protected AssetClaimer $assets,
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
@@ -36,7 +41,7 @@ class DownloadDigitalController implements RequestHandlerInterface
         if ($item->order->payment_status !== 'paid') {
             return new JsonResponse(['error' => 'payment_required'], 402);
         }
-        if ($item->product_type !== 'digital' || ! $item->product?->digital) {
+        if ($item->product_type !== 'digital') {
             return new JsonResponse(['error' => 'not_a_digital_product'], 422);
         }
         // Serviço (SaaS, API, consultoria…) não libera arquivo.
@@ -59,8 +64,40 @@ class DownloadDigitalController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'download_limit_reached'], 429);
         }
 
-        $storageDir = $this->paths->storage . '/marketplace/digital';
-        $filePath = $storageDir . '/' . basename($item->product->digital->file_path);
+        // Modo unique_per_buyer: serve o asset reservado pra esse order_item.
+        // Se ainda não tem asset claimed (race entre webhook e download, ou
+        // pool reabastecido depois da compra), tenta reclaim agora.
+        $isUnique = (bool) $item->product?->isUniquePerBuyer();
+        $asset = null;
+        $filePath = null;
+        $filename = null;
+        $mime = null;
+
+        if ($isUnique) {
+            $asset = DigitalAsset::where('claimed_by_order_item_id', $item->id)->first();
+            if (! $asset) {
+                $asset = $this->assets->claimForOrderItem($item);
+            }
+            if (! $asset) {
+                return new JsonResponse([
+                    'error'   => 'pool_empty',
+                    'message' => 'Estoque de arquivos esgotado. Contate o vendedor.',
+                ], 503);
+            }
+            $storageDir = $this->paths->storage . '/marketplace/digital-assets';
+            $filePath = $storageDir . '/' . basename($asset->path);
+            $filename = $asset->filename;
+            $mime = $asset->mime_type ?: 'application/octet-stream';
+        } else {
+            if (! $item->product?->digital) {
+                return new JsonResponse(['error' => 'not_a_digital_product'], 422);
+            }
+            $storageDir = $this->paths->storage . '/marketplace/digital';
+            $filePath = $storageDir . '/' . basename($item->product->digital->file_path);
+            $filename = $item->product->digital->original_filename ?: basename($filePath);
+            $mime = $item->product->digital->mime_type ?: 'application/octet-stream';
+        }
+
         if (! is_file($filePath)) {
             return new JsonResponse(['error' => 'file_missing'], 500);
         }
@@ -72,9 +109,6 @@ class DownloadDigitalController implements RequestHandlerInterface
             'ip'            => $request->getServerParams()['REMOTE_ADDR'] ?? null,
             'downloaded_at' => Carbon::now(),
         ]);
-
-        $filename = $item->product->digital->original_filename ?: basename($filePath);
-        $mime = $item->product->digital->mime_type ?: 'application/octet-stream';
 
         // Sanitização do filename — remove CR/LF (header injection) e
         // aspas (quebram o atributo quoted). Caracteres não-ASCII são

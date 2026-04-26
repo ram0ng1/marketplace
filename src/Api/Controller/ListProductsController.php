@@ -119,6 +119,8 @@ class ListProductsController implements RequestHandlerInterface
             'billing_cycle'  => $p->billing_cycle ?? 'one_time',
             'price_yearly'   => $p->hasDualBilling() ? (float) $p->price_yearly : null,
             'already_owned'  => isset($ownedProductIds[$p->id]),
+            'unique_per_buyer' => (bool) $p->unique_per_buyer,
+            'pool_available'   => $p->isUniquePerBuyer() ? $p->availableAssetsCount() : null,
         ]);
 
         return new JsonResponse([

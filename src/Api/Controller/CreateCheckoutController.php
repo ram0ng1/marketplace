@@ -13,6 +13,7 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\CouponService;
 use Ramon\Marketplace\Service\CurrencyFormatter;
@@ -29,6 +30,7 @@ class CreateCheckoutController implements RequestHandlerInterface
         protected CouponService $coupons,
         protected MarketplaceMailer $mailer,
         protected LoggerInterface $logger,
+        protected AssetClaimer $assets,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -65,6 +67,37 @@ class CreateCheckoutController implements RequestHandlerInterface
                 'error'      => 'already_owned',
                 'duplicates' => $duplicates,
             ], 422);
+        }
+
+        // ── Pool unique_per_buyer: revalida estoque agrupando quantidades.
+        // Janela: cliente adicionou 3 ingressos quando havia 3, outro
+        // comprador esvaziou o pool antes dele finalizar — bloqueamos antes
+        // de criar Order/Stripe Session em vez de cobrar e refundar depois.
+        $needPerProduct = [];
+        foreach ($items as $it) {
+            if ($it->product && $it->product->isUniquePerBuyer()) {
+                $needPerProduct[$it->product->id] =
+                    ($needPerProduct[$it->product->id] ?? 0) + (int) $it->quantity;
+            }
+        }
+        $oversold = [];
+        foreach ($needPerProduct as $pid => $need) {
+            $product = $items->firstWhere('product.id', $pid)?->product;
+            if (! $product) continue;
+            $available = $product->availableAssetsCount();
+            if ($available < $need) {
+                $oversold[] = [
+                    'product'   => $product->name,
+                    'requested' => $need,
+                    'available' => $available,
+                ];
+            }
+        }
+        if (! empty($oversold)) {
+            return new JsonResponse([
+                'error'    => 'pool_insufficient',
+                'oversold' => $oversold,
+            ], 409);
         }
 
         $body = (array) $request->getParsedBody();
@@ -220,24 +253,36 @@ class CreateCheckoutController implements RequestHandlerInterface
             }
 
             if (! $it->product) continue;
-            OrderItem::create([
-                'order_id'       => $order->id,
-                'product_id'     => $it->product->id,
-                'product_name'   => $it->product->name,
-                'product_type'   => $it->product->type,
-                'quantity'       => $it->quantity,
-                'price'          => $it->product->priceFor($it->selected_cycle),
-                'selected_cycle' => $it->selected_cycle,
-                'download_count' => 0,
-                'download_limit' => $it->product->isDigital()
-                    ? (int) ($it->product->digital?->download_limit ?? 5)
-                    : 0,
-                // Todo item digital com package_name ganha license_key automática
-                // (one-time; assinaturas pegam key via Subscription na sync)
-                'license_key'    => ($it->product->isDigital() && $it->product->package_name && ! $it->product->isSubscription())
-                    ? OrderItem::generateLicenseKey()
-                    : null,
-            ]);
+
+            // Produtos unique_per_buyer: a relação 1 asset ↔ 1 order_item é
+            // unívoca (UNIQUE INDEX no claimed_by_order_item_id). Se o
+            // cliente comprou quantity=N, criamos N OrderItems separados —
+            // cada um vai receber UM asset distinto do pool.
+            $isUnique = (bool) $it->product->isUniquePerBuyer();
+            $rows = $isUnique ? max(1, (int) $it->quantity) : 1;
+            $perRowQty = $isUnique ? 1 : (int) $it->quantity;
+
+            for ($i = 0; $i < $rows; $i++) {
+                OrderItem::create([
+                    'order_id'       => $order->id,
+                    'product_id'     => $it->product->id,
+                    'product_name'   => $it->product->name,
+                    'product_type'   => $it->product->type,
+                    'quantity'       => $perRowQty,
+                    'price'          => $it->product->priceFor($it->selected_cycle),
+                    'selected_cycle' => $it->selected_cycle,
+                    'download_count' => 0,
+                    'download_limit' => $it->product->isDigital()
+                        ? (int) ($it->product->digital?->download_limit ?? 5)
+                        : 0,
+                    // Todo item digital com package_name ganha license_key automática
+                    // (one-time; assinaturas pegam key via Subscription na sync)
+                    'license_key'    => ($it->product->isDigital() && $it->product->package_name && ! $it->product->isSubscription())
+                        ? OrderItem::generateLicenseKey()
+                        : null,
+                ]);
+            }
+
             if ($it->product->isPhysical()) {
                 $it->product->decrement('stock', $it->quantity);
             }
@@ -253,6 +298,7 @@ class CreateCheckoutController implements RequestHandlerInterface
             // Registra redemption do cupom também em pedidos grátis (quando
             // foi o cupom que zerou o total).
             if ($coupon) $this->coupons->recordRedemption($coupon, $order);
+            $this->assets->claimForOrder($order);
             // Welcome email para pedidos grátis também
             $this->mailer->sendWelcome($order);
             $this->cart->clear($request);

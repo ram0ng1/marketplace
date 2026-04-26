@@ -423,6 +423,16 @@ export default class DiscoverView {
     if (p.type === 'service')           chips.push({ icon: 'fas fa-concierge-bell', label: this.t('service') as any || 'Serviço', cls: 'MpChip--ot' });
     if (p.package_name)                 chips.push({ icon: 'fab fa-php',      label: 'Composer',                                cls: 'MpChip--ot' });
     if (p.is_open_source)               chips.push({ icon: 'fas fa-code',     label: this.t('oss') as any || 'Open source',     cls: 'MpChip--sub' });
+    // Pool unique_per_buyer: mostra "X restantes" quando o pool está
+    // limitado/baixo. Inspira urgência (efeito "últimas unidades") sem
+    // poluir cards com pool grande.
+    if (p.unique_per_buyer) {
+      const left = Number(p.pool_available ?? 0);
+      const label = left > 0
+        ? ((this.t('pool_left', { count: left }) as any) || `${left} restantes`)
+        : ((this.t('pool_sold_out') as any) || 'Esgotado');
+      chips.push({ icon: 'fas fa-ticket-alt', label, cls: 'MpChip--pool' });
+    }
     if (p.rating > 0)                   chips.push({ icon: 'fas fa-star',     label: Number(p.rating).toFixed(1) });
 
     if (chips.length === 0) return null;

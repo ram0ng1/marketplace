@@ -127,6 +127,8 @@ class ShowProductController implements RequestHandlerInterface
             'billing_cycle'  => $product->billing_cycle ?? 'one_time',
             'price_yearly'   => $product->hasDualBilling() ? (float) $product->price_yearly : null,
             'has_dual_billing' => $product->hasDualBilling(),
+            'unique_per_buyer' => (bool) $product->unique_per_buyer,
+            'pool_available'   => $product->isUniquePerBuyer() ? $product->availableAssetsCount() : null,
             'has_download'   => (bool) $product->digital,
             'download_limit' => $product->digital?->download_limit ?? 0,
             'version'        => $product->digital?->version,

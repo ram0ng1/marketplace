@@ -113,6 +113,14 @@ class CartManager
         if ($product->isPhysical() && $product->stock < $qty) {
             throw new \RuntimeException('Estoque insuficiente');
         }
+        // Pool unique_per_buyer — leva em conta o que já tem no carrinho
+        // do cliente pra esse mesmo produto, pra não passar do disponível.
+        if ($product->isUniquePerBuyer()) {
+            $alreadyInCart = (int) $this->cartQuantity($request, $product->id);
+            if ($product->availableAssetsCount() < ($alreadyInCart + $qty)) {
+                throw new \RuntimeException('out_of_stock');
+            }
+        }
 
         // ── Anti-duplicação ──────────────────────────────────────────────
         // Cliente logado já tem esse produto? Bloqueia desde aqui (não deixa
@@ -203,6 +211,11 @@ class CartManager
         $actor = RequestUtil::getActor($request);
         if ($actor->isGuest()) return false;
         if ($product->isPhysical()) return false;
+        // Pool unique_per_buyer (ingressos, códigos serial) — re-comprável
+        // por design: cada compra entrega um arquivo NOVO do pool. Bloquear
+        // recompra aqui transformaria o produto em "1 por cliente" — o que
+        // contradiz o caso de uso (cliente quer comprar 5 ingressos).
+        if ($product->isUniquePerBuyer()) return false;
 
         if ($product->isSubscription()) {
             return Subscription::query()
@@ -224,6 +237,22 @@ class CartManager
                 ->where('user_id', $actor->id)
                 ->where('payment_status', 'paid'))
             ->exists();
+    }
+
+    /**
+     * Quantidade total já no carrinho pra um produto específico (somando
+     * todas as linhas — vários ciclos contam como linhas separadas).
+     */
+    protected function cartQuantity(ServerRequestInterface $request, int $productId): int
+    {
+        $s = $this->scope($request);
+        $q = CartItem::where('product_id', $productId);
+        if ($s['user_id']) {
+            $q->where('user_id', $s['user_id']);
+        } else {
+            $q->where('session_key', $s['session_key']);
+        }
+        return (int) $q->sum('quantity');
     }
 
     protected function findOwnedItem(ServerRequestInterface $request, int $itemId): CartItem

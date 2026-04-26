@@ -8,10 +8,13 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Order;
+use Ramon\Marketplace\Service\AssetClaimer;
 
 class UpdateOrderStatusController extends AbstractAdminController
 {
     protected const STATUSES = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Refunded'];
+
+    public function __construct(protected AssetClaimer $assets) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
@@ -20,6 +23,9 @@ class UpdateOrderStatusController extends AbstractAdminController
         if (! $o) throw new RouteNotFoundException();
 
         $b = (array) $request->getParsedBody();
+        $previousStatus = $o->status;
+        $previousPayment = $o->payment_status;
+
         if (isset($b['status']) && in_array($b['status'], self::STATUSES, true)) {
             $o->status = $b['status'];
             if ($b['status'] === 'Shipped' && ! $o->shipped_at)   $o->shipped_at = Carbon::now();
@@ -31,6 +37,17 @@ class UpdateOrderStatusController extends AbstractAdminController
             if ($b['payment_status'] === 'paid' && ! $o->paid_at) $o->paid_at = Carbon::now();
         }
         $o->save();
+
+        // Cancelado/refunded → libera assets reservados de volta pro pool.
+        // Só dispara na TRANSIÇÃO (não em re-saves do mesmo status).
+        $isNowTerminal = in_array($o->status, ['Cancelled', 'Refunded'], true)
+                      || $o->payment_status === 'refunded';
+        $wasTerminal = in_array($previousStatus, ['Cancelled', 'Refunded'], true)
+                    || $previousPayment === 'refunded';
+        if ($isNowTerminal && ! $wasTerminal) {
+            $this->assets->releaseForOrder($o);
+        }
+
         return new JsonResponse(['data' => ['id' => $o->id, 'status' => $o->status, 'payment_status' => $o->payment_status]]);
     }
 }

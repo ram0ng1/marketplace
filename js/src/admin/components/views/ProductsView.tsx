@@ -12,6 +12,7 @@ export default class ProductsView {
   loading = true;
   search = '';
   viewingFilesOf: number | null = null;
+  private searchTimer: any = null;
 
   oninit() {
     this.load();
@@ -90,6 +91,32 @@ export default class ProductsView {
     return <span className="MarketplaceAdmin-priceCell">{formatMoney(p.price)}</span>;
   }
 
+  /**
+   * Coluna "Estoque": físico mostra número, digital regular mostra ∞,
+   * pool unique_per_buyer mostra "disponível / total" com cor de alerta
+   * quando o pool está crítico (< 10% restante).
+   */
+  renderStockCell(p: any) {
+    if (p.type === 'physical') return <span>{p.stock}</span>;
+    if (p.unique_per_buyer && p.pool_total !== null && p.pool_total !== undefined) {
+      const total = Number(p.pool_total) || 0;
+      const avail = Number(p.pool_available) || 0;
+      const ratio = total > 0 ? avail / total : 0;
+      const critical = total > 0 && ratio < 0.1;
+      const empty    = total === 0;
+      return (
+        <span className="MarketplaceAdmin-poolStockCell" style={{
+          color: empty ? 'var(--mp-danger)' : critical ? 'var(--mp-warning)' : 'var(--mp-text)',
+          fontWeight: empty || critical ? 700 : 600,
+        }}>
+          <strong>{avail}</strong>
+          <small style={{ color: 'var(--mp-muted)', marginLeft: 4 }}>/ {total}</small>
+        </span>
+      );
+    }
+    return <span style={{ color: 'var(--mp-muted)' }}>∞</span>;
+  }
+
   view() {
     if (this.viewingFilesOf !== null) {
       return (
@@ -109,8 +136,14 @@ export default class ProductsView {
               className="FormControl"
               placeholder={app.translator.trans('ramon-marketplace.admin.products.search') as string}
               value={this.search}
-              oninput={(e: InputEvent) => (this.search = (e.target as HTMLInputElement).value)}
-              onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && this.load()}
+              oninput={(e: InputEvent) => {
+                this.search = (e.target as HTMLInputElement).value;
+                clearTimeout(this.searchTimer);
+                this.searchTimer = setTimeout(() => this.load(), 250);
+              }}
+              onkeydown={(e: KeyboardEvent) => {
+                if (e.key === 'Enter') { clearTimeout(this.searchTimer); this.load(); }
+              }}
             />
             <Button className="Button Button--primary" icon="fas fa-plus" onclick={() => this.openForm(null)}>
               {app.translator.trans('ramon-marketplace.admin.products.new')}
@@ -142,7 +175,7 @@ export default class ProductsView {
                   <td>{p.name}</td>
                   <td>{p.category_name}</td>
                   <td>{this.renderPriceCell(p)}</td>
-                  <td>{p.type === 'physical' ? p.stock : '∞'}</td>
+                  <td>{this.renderStockCell(p)}</td>
                   <td>
                     <span className={'MarketplaceAdmin-typeTag MarketplaceAdmin-typeTag--' + p.type}>
                       <i className={
@@ -152,6 +185,16 @@ export default class ProductsView {
                       } />
                       {app.translator.trans('ramon-marketplace.admin.types.' + p.type)}
                     </span>
+                    {p.unique_per_buyer && (
+                      <span
+                        className="MarketplaceBadge MarketplaceBadge--pool"
+                        style={{ marginLeft: 6 }}
+                        title={app.translator.trans('ramon-marketplace.admin.products.pool_hint') as string || 'Cada compra entrega 1 arquivo único do pool'}
+                      >
+                        <i className="fas fa-ticket-alt" />
+                        {app.translator.trans('ramon-marketplace.admin.products.pool_badge') || 'Pool'}
+                      </span>
+                    )}
                   </td>
                   <td>
                     <button

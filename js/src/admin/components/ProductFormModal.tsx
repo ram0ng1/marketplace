@@ -9,7 +9,7 @@ interface Attrs {
   onSaved: () => void;
 }
 
-type TabKey = 'basic' | 'media' | 'digital' | 'version';
+type TabKey = 'basic' | 'media' | 'delivery' | 'pool' | 'billing' | 'versions';
 
 export default class ProductFormModal extends Modal<Attrs> {
   form: any = {
@@ -24,6 +24,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     active: true,
     is_open_source: false,
     is_saas: false,
+    unique_per_buyer: false,
     version: '',
     changelog: '',
     package_name: '',
@@ -45,6 +46,10 @@ export default class ProductFormModal extends Modal<Attrs> {
   downloadLimit = 5;
   activeTab: TabKey = 'basic';
   dragOver: 'image' | 'digital' | null = null;
+  assetsPool: { available: number; claimed: number; total: number; assets: any[] } | null = null;
+  assetsLoading = false;
+  poolUploading = false;
+  poolFiles: File[] = [];
 
   oninit(vnode: any) {
     super.oninit(vnode);
@@ -82,26 +87,36 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   content() {
+    const isDigital = this.form.type === 'digital';
+    const hasContent = isDigital || this.form.type === 'service';
     return [
       this.renderTabs(),
       <div key="panel">
-        {this.activeTab === 'basic' && (
-          <>
-            {this.renderBasic()}
-            {this.renderDigital()}
-          </>
-        )}
-        {this.activeTab === 'media' && this.renderMedia()}
+        {this.activeTab === 'basic'    && this.renderBasic()}
+        {this.activeTab === 'media'    && this.renderMedia()}
+        {this.activeTab === 'delivery' && hasContent && this.renderDelivery()}
+        {this.activeTab === 'pool'     && isDigital  && this.renderPool()}
+        {this.activeTab === 'billing'  && this.renderBilling()}
+        {this.activeTab === 'versions' && isDigital  && this.renderVersion()}
       </div>,
       this.renderFooter(),
     ];
   }
 
   renderTabs() {
-    const tabs: { k: TabKey; icon: string; label: string }[] = [
-      { k: 'basic', icon: 'fa-info-circle', label: this.t('tab_basic') as string || 'Básico' },
-      { k: 'media', icon: 'fa-image',       label: this.t('tab_media') as string || 'Mídia' },
-    ];
+    const isDigital = this.form.type === 'digital';
+    const hasDelivery = isDigital || this.form.type === 'service';
+
+    type TabDef = { k: TabKey; icon: string; label: string; show: boolean };
+    const tabs: TabDef[] = ([
+      { k: 'basic'    as TabKey, icon: 'fa-info-circle',        label: this.t('tab_basic')    as string || 'Básico',      show: true },
+      { k: 'media'    as TabKey, icon: 'fa-image',              label: this.t('tab_media')    as string || 'Mídia',       show: true },
+      { k: 'delivery' as TabKey, icon: 'fa-cloud-download-alt', label: this.t('tab_delivery') as string || 'Entrega',     show: hasDelivery },
+      { k: 'pool'     as TabKey, icon: 'fa-layer-group',        label: this.t('tab_pool')     as string || 'Pool',        show: isDigital },
+      { k: 'billing'  as TabKey, icon: 'fa-credit-card',        label: this.t('tab_billing')  as string || 'Faturamento', show: true },
+      { k: 'versions' as TabKey, icon: 'fa-code-branch',        label: this.t('tab_versions') as string || 'Versões',     show: isDigital },
+    ] as TabDef[]).filter(t => t.show);
+
     return (
       <div className="MarketplaceProductModal-tabs" key="tabs">
         {tabs.map((tab) => (
@@ -109,7 +124,6 @@ export default class ProductFormModal extends Modal<Attrs> {
             key={tab.k}
             type="button"
             className={this.activeTab === tab.k ? 'active' : ''}
-            disabled={tab.k === 'digital' && this.form.type !== 'digital' && this.form.type !== 'service'}
             onclick={() => (this.activeTab = tab.k)}
           >
             <i className={`fas ${tab.icon}`} />
@@ -489,10 +503,8 @@ export default class ProductFormModal extends Modal<Attrs> {
     return String(s || '').toLowerCase().replace(/[^a-z0-9\-_.]/g, '');
   }
 
-  renderDigital() {
-    if (this.form.type !== 'digital' && this.form.type !== 'service') return null;
+  renderDelivery() {
     const isService = this.form.type === 'service';
-
     return (
       <div className="MarketplaceProductModal-panel">
         <h4>{isService ? this.t('section_service_title') : this.t('section_digital_title')}</h4>
@@ -616,6 +628,49 @@ export default class ProductFormModal extends Modal<Attrs> {
             </div>
           </>
         )}
+      </div>
+    );
+  }
+
+  renderPool() {
+    return (
+      <div className="MarketplaceProductModal-panel">
+        <h4>{this.t('tab_pool') || 'Pool de arquivos únicos'}</h4>
+        <p className="helpText">{this.t('unique_per_buyer_hint') || 'Cada compra consome 1 arquivo do pool. Ideal para ingressos digitais, códigos serial, chaves únicas.'}</p>
+
+        <div className="Form-group">
+          <label className="MarketplaceToggle">
+            <input
+              type="checkbox"
+              checked={this.form.unique_per_buyer}
+              onchange={(e: Event) => {
+                this.form.unique_per_buyer = (e.target as HTMLInputElement).checked;
+                if (this.form.unique_per_buyer && (this as any).attrs.product?.id && !this.assetsPool) this.loadAssets();
+              }}
+            />
+            <span className="MarketplaceToggle-track" />
+            <span className="MarketplaceToggle-label">
+              {this.t('unique_per_buyer') || '1 arquivo por comprador'}
+              <small>{this.t('unique_per_buyer_hint') || 'Cada compra entrega um arquivo distinto do pool.'}</small>
+            </span>
+          </label>
+        </div>
+
+        {this.form.unique_per_buyer && this.renderAssetsPool()}
+      </div>
+    );
+  }
+
+  renderBilling() {
+    const hasYearlyValue = this.form.price_yearly !== null
+                       && this.form.price_yearly !== undefined
+                       && this.form.price_yearly !== '';
+    const isRecurring = this.form.billing_cycle && this.form.billing_cycle !== 'one_time';
+
+    return (
+      <div className="MarketplaceProductModal-panel">
+        <h4>{this.t('tab_billing') || 'Faturamento'}</h4>
+        <p className="helpText">{this.t('section_billing_hint') || 'Como o cliente paga: compra única, mensal ou anual. Stripe Prices são criados automaticamente ao salvar.'}</p>
 
         <div className="Form-group">
           <label>{this.t('billing_cycle')}</label>
@@ -631,7 +686,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           <small className="helpText">{this.t('billing_cycle_hint')}</small>
         </div>
 
-        {this.form.billing_cycle && this.form.billing_cycle !== 'one_time' && (
+        {isRecurring && (
           <div className="MarketplaceAdmin-stripeSync">
             {this.form.stripe_price_id ? (
               <div className="MarketplaceAdmin-stripeSync-current">
@@ -667,17 +722,14 @@ export default class ProductFormModal extends Modal<Attrs> {
           </div>
         )}
 
-        {/* ── Ciclo dual (cliente escolhe mensal × anual) ─────────────── */}
-        {this.form.billing_cycle && this.form.billing_cycle !== 'one_time' && (
+        {isRecurring && (
           <div className="Form-group" style={{ marginTop: 14 }}>
             <label className="MarketplaceToggle">
               <input
                 type="checkbox"
-                checked={this.form.price_yearly !== null && this.form.price_yearly !== undefined && this.form.price_yearly !== ''}
+                checked={hasYearlyValue}
                 onchange={(e: Event) => {
                   const checked = (e.target as HTMLInputElement).checked;
-                  // Liga: pre-popula um placeholder mínimo > 0 pra o admin editar.
-                  // Desliga: zera ambos campos extras.
                   if (checked) {
                     this.form.price_yearly = this.form.price_yearly || Number(this.form.price || 0) * 10;
                   } else {
@@ -695,8 +747,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           </div>
         )}
 
-        {this.form.billing_cycle && this.form.billing_cycle !== 'one_time'
-          && this.form.price_yearly !== null && this.form.price_yearly !== undefined && this.form.price_yearly !== '' && (
+        {isRecurring && hasYearlyValue && (
           <div className="MarketplaceAdmin-row2">
             <div className="Form-group">
               <label>{this.t('price_monthly') || 'Preço mensal'}</label>
@@ -725,12 +776,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           </div>
         )}
 
-        {/* Stripe Price ID anual: auto-criado ao salvar quando dual estiver
-            ligado. Mostramos o ID atual (read-only) ou a "promessa" de
-            criação automática. Avançado mantém o input pra casos raros de
-            colar um Price ID já existente no Stripe. */}
-        {this.form.billing_cycle && this.form.billing_cycle !== 'one_time'
-          && this.form.price_yearly !== null && this.form.price_yearly !== undefined && this.form.price_yearly !== '' && (
+        {isRecurring && hasYearlyValue && (
           <div className="MarketplaceAdmin-stripeSync">
             {this.form.stripe_price_id_yearly ? (
               <div className="MarketplaceAdmin-stripeSync-current">
@@ -842,7 +888,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                       <td>
                         <code>{v.version}</code>
                         {v.is_current && (
-                          <span className="MarketplaceBadge MarketplaceBadge--paid" style={{ marginLeft: 6, fontSize: 9 }}>
+                          <span className="MarketplaceBadge MarketplaceBadge--paid" style={{ marginLeft: 6 }}>
                             {this.t('current')}
                           </span>
                         )}
@@ -1095,5 +1141,160 @@ export default class ProductFormModal extends Modal<Attrs> {
       this.saving = false;
       m.redraw();
     }
+  }
+
+  async loadAssets() {
+    const productId = (this as any).attrs.product?.id;
+    if (!productId) return;
+    this.assetsLoading = true;
+    try {
+      const r = await api('GET', `/marketplace/admin/products/${productId}/assets`);
+      this.assetsPool = r.data;
+    } catch (e) {
+      this.assetsPool = { available: 0, claimed: 0, total: 0, assets: [] };
+    } finally {
+      this.assetsLoading = false;
+      m.redraw();
+    }
+  }
+
+  async uploadAssets() {
+    const productId = (this as any).attrs.product?.id;
+    if (!productId || this.poolFiles.length === 0 || this.poolUploading) return;
+    this.poolUploading = true;
+    try {
+      const fd = new FormData();
+      for (const f of this.poolFiles) fd.append('files[]', f);
+      const res = await fetch(app.forum.attribute('apiUrl') + `/marketplace/admin/products/${productId}/assets`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-CSRF-Token': app.session.csrfToken },
+        body: fd,
+      });
+      if (!res.ok) throw new Error('upload_failed');
+      this.poolFiles = [];
+      await this.loadAssets();
+      app.alerts.show({ type: 'success' }, this.t('assets_uploaded') || 'Arquivos enviados');
+    } catch (e) {
+      app.alerts.show({ type: 'error' }, this.t('assets_upload_error') || 'Falha no upload');
+    } finally {
+      this.poolUploading = false;
+      m.redraw();
+    }
+  }
+
+  async deleteAsset(assetId: number) {
+    const productId = (this as any).attrs.product?.id;
+    if (!productId) return;
+    if (!confirm((this.t('asset_delete_confirm') as string) || 'Remover este arquivo do pool?')) return;
+    try {
+      await api('DELETE', `/marketplace/admin/products/${productId}/assets/${assetId}`);
+      await this.loadAssets();
+    } catch (e: any) {
+      app.alerts.show({ type: 'error' }, e?.response?.error ?? 'error');
+    }
+  }
+
+  renderAssetsPool() {
+    const productId = (this as any).attrs.product?.id;
+    if (!productId) {
+      return (
+        <div className="MpAdmin-poolHint helpText" style={{ marginTop: 12 }}>
+          <i className="fas fa-info-circle" /> {this.t('pool_save_first') || 'Salve o produto primeiro pra começar a subir arquivos do pool.'}
+        </div>
+      );
+    }
+    if (this.assetsPool === null && !this.assetsLoading) {
+      this.loadAssets();
+    }
+    const pool = this.assetsPool;
+    return (
+      <div className="MpAdmin-pool" style={{ marginTop: 16 }}>
+        <div className="MpAdmin-poolStats">
+          <span><strong>{pool?.available ?? '–'}</strong> {this.t('pool_available') || 'disponíveis'}</span>
+          <span><strong>{pool?.claimed ?? '–'}</strong> {this.t('pool_claimed') || 'entregues'}</span>
+          <span><strong>{pool?.total ?? '–'}</strong> {this.t('pool_total') || 'total'}</span>
+        </div>
+
+        <div className="MarketplaceDropzone" style={{ marginTop: 12 }}>
+          <input
+            type="file"
+            multiple
+            onchange={(e: Event) => {
+              const fl = (e.target as HTMLInputElement).files;
+              this.poolFiles = fl ? Array.from(fl) : [];
+            }}
+          />
+          <i className="fas fa-layer-group MarketplaceDropzone-icon" />
+          <div className="MarketplaceDropzone-title">
+            {this.t('pool_drop_or_click') || 'Selecione 1 ou mais arquivos pro pool'}
+          </div>
+          <div className="MarketplaceDropzone-hint">
+            {this.t('pool_dropzone_hint') || 'Cada arquivo será entregue uma única vez. Ex: 100 PDFs, cada um com QR único.'}
+          </div>
+        </div>
+
+        {this.poolFiles.length > 0 && (
+          <div className="MpAdmin-poolPending" style={{ marginTop: 8 }}>
+            <span>{this.poolFiles.length} {this.t('files_selected') || 'arquivo(s) selecionado(s)'}</span>
+            <Button
+              className="Button Button--primary"
+              loading={this.poolUploading}
+              onclick={() => this.uploadAssets()}
+            >
+              <i className="fas fa-upload" /> {this.t('upload_pool') || 'Enviar pro pool'}
+            </Button>
+          </div>
+        )}
+
+        {this.assetsLoading ? (
+          <div className="MpAdmin-poolLoading helpText" style={{ marginTop: 10 }}>
+            <i className="fas fa-circle-notch fa-spin" /> {this.t('loading') || 'Carregando…'}
+          </div>
+        ) : pool && pool.assets.length > 0 ? (
+          <table className="MpAdmin-poolTable" style={{ marginTop: 10, width: '100%' }}>
+            <thead>
+              <tr>
+                <th>{this.t('filename') || 'Arquivo'}</th>
+                <th>{this.t('size') || 'Tamanho'}</th>
+                <th>{this.t('status') || 'Status'}</th>
+                <th>{this.t('claimed_at') || 'Entregue em'}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {pool.assets.map((a) => (
+                <tr key={a.id}>
+                  <td>{a.filename}</td>
+                  <td>{this.formatSize(a.file_size)}</td>
+                  <td>
+                    {a.claimed
+                      ? <span className="MpAdmin-pill MpAdmin-pill--claimed">{this.t('claimed') || 'Entregue'}{a.order_id ? ` #${a.order_id}` : ''}</span>
+                      : <span className="MpAdmin-pill MpAdmin-pill--available">{this.t('available') || 'Disponível'}</span>}
+                  </td>
+                  <td>{a.claimed_at ? new Date(a.claimed_at).toLocaleString() : '—'}</td>
+                  <td>
+                    {!a.claimed && (
+                      <button
+                        type="button"
+                        className="Button Button--icon Button--danger"
+                        title={this.t('asset_delete') as string}
+                        onclick={() => this.deleteAsset(a.id)}
+                      >
+                        <i className="fas fa-trash" />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <div className="MpAdmin-empty helpText" style={{ marginTop: 10 }}>
+            {this.t('pool_empty') || 'Pool vazio — envie arquivos acima.'}
+          </div>
+        )}
+      </div>
+    );
   }
 }

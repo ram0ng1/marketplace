@@ -460,7 +460,7 @@ export default class ProductFilesView {
                   <td>
                     <code>{v.version}</code>
                     {v.is_current && (
-                      <span className="MarketplaceBadge MarketplaceBadge--paid" style={{ marginLeft: 6, fontSize: 9 }}>
+                      <span className="MarketplaceBadge MarketplaceBadge--paid" style={{ marginLeft: 6 }}>
                         {this.t('current')}
                       </span>
                     )}

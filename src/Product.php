@@ -29,20 +29,21 @@ class Product extends AbstractModel
     protected $fillable = [
         'category_id', 'name', 'slug', 'price', 'price_yearly', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active',
-        'is_open_source', 'is_saas',
+        'is_open_source', 'is_saas', 'unique_per_buyer',
         'package_name', 'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
     ];
 
     protected $casts = [
-        'price'          => 'decimal:2',
-        'price_yearly'   => 'decimal:2',
-        'shipping_cost'  => 'decimal:2',
-        'stock'          => 'int',
-        'active'         => 'bool',
-        'is_open_source' => 'bool',
-        'is_saas'        => 'bool',
-        'views'          => 'int',
-        'screenshots'    => 'array',
+        'price'            => 'decimal:2',
+        'price_yearly'     => 'decimal:2',
+        'shipping_cost'    => 'decimal:2',
+        'stock'            => 'int',
+        'active'           => 'bool',
+        'is_open_source'   => 'bool',
+        'is_saas'          => 'bool',
+        'unique_per_buyer' => 'bool',
+        'views'            => 'int',
+        'screenshots'      => 'array',
     ];
 
     /**
@@ -112,6 +113,23 @@ class Product extends AbstractModel
     public function digital(): HasOne
     {
         return $this->hasOne(DigitalProduct::class, 'product_id');
+    }
+
+    public function digitalAssets(): HasMany
+    {
+        return $this->hasMany(DigitalAsset::class, 'product_id');
+    }
+
+    /** Quantidade de assets disponíveis no pool (não-claimed). */
+    public function availableAssetsCount(): int
+    {
+        return (int) $this->digitalAssets()->whereNull('claimed_by_order_item_id')->count();
+    }
+
+    /** É um produto digital com pool de arquivos únicos por comprador? */
+    public function isUniquePerBuyer(): bool
+    {
+        return $this->isDigital() && (bool) $this->unique_per_buyer;
     }
 
     public function reviews(): HasMany

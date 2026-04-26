@@ -13,6 +13,7 @@ export default class PackagesView {
   search = '';
   billingCycle = '';
   showing: any | null = null; // package currently expanded in access view
+  private searchTimer: any = null;
 
   oninit() { this.load(); }
 
@@ -73,8 +74,14 @@ export default class PackagesView {
               className="FormControl"
               placeholder={this.t('search') as string}
               value={this.search}
-              oninput={(e: InputEvent) => (this.search = (e.target as HTMLInputElement).value)}
-              onkeydown={(e: KeyboardEvent) => e.key === 'Enter' && this.load()}
+              oninput={(e: InputEvent) => {
+                this.search = (e.target as HTMLInputElement).value;
+                clearTimeout(this.searchTimer);
+                this.searchTimer = setTimeout(() => this.load(), 250);
+              }}
+              onkeydown={(e: KeyboardEvent) => {
+                if (e.key === 'Enter') { clearTimeout(this.searchTimer); this.load(); }
+              }}
             />
           </div>
         </div>

@@ -4,6 +4,7 @@ import ExtensionPage from 'flarum/admin/components/ExtensionPage';
 import AdminNav from './AdminNav';
 import DashboardView from './views/DashboardView';
 import ProductsView from './views/ProductsView';
+import PoolView from './views/PoolView';
 import CategoriesView from './views/CategoriesView';
 import OrdersView from './views/OrdersView';
 import OrderDetailView from './views/OrderDetailView';
@@ -23,6 +24,9 @@ export default class MarketplaceAdminPage extends ExtensionPage {
     switch (tab) {
       case 'products':
         child = <ProductsView page={this} />;
+        break;
+      case 'pool':
+        child = <PoolView page={this} />;
         break;
       case 'packages':
         child = <PackagesView page={this} />;

@@ -31,38 +31,62 @@
       letter-spacing: -0.01em;
     }
 
-    > .helpText {
+    > .helpText,
+    > small.helpText,
+    > small {
       display: block;
       margin-top: 6px;
-      font-size: 12px;
-      color: var(--mp-muted);
+      font-size: 12.5px;
+      // Muted-strong (não muted) — legibilidade vem antes da hierarquia
+      // visual. Se o texto explica algo importante, não pode ser invisível.
+      color: var(--mp-muted-strong);
       line-height: 1.5;
     }
   }
 
-  // Inputs/selects/textarea — borda sutil, focus suave (sem sombra colorida).
+  // Inputs/selects/textarea — borda nítida (vê-se no fundo branco), focus
+  // com halo da cor primária. Aplicado tanto em form-groups quanto em
+  // inputs soltos no admin (filtros, search, etc).
   .FormControl {
-    border: 1px solid var(--mp-border);
+    border: 1px solid var(--mp-input-border);
     border-radius: 8px;
     padding: 8px 12px;
     font-size: 14px;
     background: #fff;
     color: var(--mp-text);
-    transition: border-color 0.15s, background 0.15s;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    line-height: 1.4;
+
+    &::placeholder { color: var(--mp-muted); opacity: 1; }
 
     &:hover:not(:focus):not(:disabled) {
-      border-color: #c4c5d0;
+      border-color: var(--mp-input-border-hover);
     }
     &:focus {
       border-color: var(--primary-color);
       outline: 0;
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 14%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 18%, transparent);
     }
     &:disabled {
       background: var(--mp-surface-alt);
       color: var(--mp-muted);
       cursor: not-allowed;
+      border-color: var(--mp-border);
     }
+  }
+
+  // Select: precisa de seta custom porque a nativa varia por SO/tema e
+  // muitas vezes some quando você customiza o background.
+  select.FormControl {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='none' stroke='%23737380' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M3 4.5L6 7.5L9 4.5'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px 12px;
+    cursor: pointer;
   }
 
   textarea.FormControl {
@@ -70,6 +94,36 @@
     line-height: 1.5;
     font-family: inherit;
   }
+}
+
+// ── FormControl FORA dos scopes acima ─────────────────────────────────
+// O bloco anterior só aplica dentro de .ExtensionPage-body etc. Mas o
+// admin do Flarum também renderiza FormControls em modais avulsos, dropdowns
+// de header, etc. Aplicamos os mesmos padrões globais quando o input
+// tem .MarketplaceAdmin-* na hierarquia ou está dentro de qualquer modal
+// nosso.
+.MarketplaceAdmin-actions .FormControl,
+.MarketplaceAdmin-modal .FormControl,
+.MarketplaceProductModal-panel .FormControl {
+  border-color: var(--mp-input-border);
+
+  &:hover:not(:focus):not(:disabled) {
+    border-color: var(--mp-input-border-hover);
+  }
+}
+
+.MarketplaceAdmin-actions select.FormControl,
+.MarketplaceAdmin-modal select.FormControl,
+.MarketplaceProductModal-panel select.FormControl {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='none' stroke='%23737380' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M3 4.5L6 7.5L9 4.5'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px 12px;
+  cursor: pointer;
 }
 
 // ── Rows (lado-a-lado) sempre com gap consistente ─────────────────────
@@ -392,50 +446,60 @@
   }
 }
 
-// ── Empty state genérico (.MpAdmin-empty) ─────────────────────────────
-// Usado em BundlesView, CouponsView, CustomersView etc — ícone grande
-// CENTRALIZADO acima do título, depois texto descritivo + CTA.
-.MpAdmin-empty {
+// ── Empty state UNIFICADO ─────────────────────────────────────────────
+// Um único estilo serve pra todos os casos: BundlesView, CouponsView,
+// CustomersView, LicensesView, PackagesView, ProductFilesView. Os 3
+// nomes legados (.MpAdmin-empty / .MarketplaceAdmin-empty /
+// .MarketplaceAdmin-emptyHint) compartilham essa regra — não criamos
+// mais variantes visuais. Hierarquia tipográfica:
+//   ícone (grande, fade) → título (forte) → descrição (muted) → CTA
+.MpAdmin-empty,
+.MarketplaceAdmin-empty,
+.MarketplaceAdmin-emptyHint {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   padding: @mp-admin-gap-xl @mp-admin-gap-lg;
-  gap: 12px;
+  gap: 10px;
   border: 1px dashed var(--mp-border);
   border-radius: 12px;
   background: var(--mp-surface-alt);
-  min-height: 220px;
+  min-height: 200px;
 
   > i {
-    font-size: 36px;
+    font-size: 32px;
     color: var(--mp-muted);
     opacity: 0.55;
     line-height: 1;
-    margin: 0 0 4px;
+    margin: 0 0 2px;
   }
 
-  > h3 {
+  > h3,
+  > p:first-of-type:not(.helpText) {
     margin: 0;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     color: var(--mp-title);
   }
 
-  > p {
+  > p,
+  > .helpText,
+  > small {
     margin: 0;
     max-width: 420px;
     font-size: 13px;
     color: var(--mp-muted);
     line-height: 1.5;
+    font-weight: 400;
   }
 
   > .Button,
   > button.Button,
   > a.Button,
   > .MpBtn {
-    margin-top: 6px;
+    margin-top: 8px;
   }
 
   // Variant inline — empty mais compacto dentro de cards
@@ -445,40 +509,7 @@
     border-style: solid;
     background: transparent;
 
-    > i { font-size: 28px; }
-  }
-}
-
-// ── Empty states minimalistas ─────────────────────────────────────────
-.MarketplaceAdmin-emptyHint {
-  padding: @mp-admin-gap-xl @mp-admin-gap-lg;
-  text-align: center;
-  color: var(--mp-muted);
-  border: 1px dashed var(--mp-border);
-  border-radius: 12px;
-  background: var(--mp-surface-alt);
-
-  > i {
-    display: block;
-    font-size: 28px;
-    margin-bottom: 12px;
-    color: var(--mp-muted);
-    opacity: 0.6;
-  }
-
-  > p {
-    margin: 0 0 6px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--mp-text);
-  }
-
-  > .helpText,
-  > small {
-    display: block;
-    font-size: 12.5px;
-    color: var(--mp-muted);
-    line-height: 1.5;
+    > i { font-size: 24px; }
   }
 }
 
@@ -576,13 +607,13 @@
   align-items: center;
   gap: @mp-admin-gap-sm;
   padding: @mp-admin-gap-sm @mp-admin-gap;
-  border: 1.5px solid var(--mp-border);
+  border: 1.5px solid var(--mp-input-border);
   border-radius: 10px;
   background: #fff;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 
-  &:hover { border-color: #c4c5d0; }
+  &:hover { border-color: var(--mp-input-border-hover); }
 
   > input[type="radio"] {
     position: absolute;
@@ -662,6 +693,338 @@ hr,
   border: 0;
   border-top: 1px solid var(--mp-border-soft, var(--mp-border));
   margin: @mp-admin-gap-lg 0;
+}
+
+// ── Pool de assets (unique_per_buyer) ─────────────────────────────────
+// Stats no topo (3 números grandes), depois dropzone, depois tabela.
+// Hierarquia: o NÚMERO é o que importa — labels viram suporte (uppercase
+// + letterspacing) seguindo o princípio "labels secundárias" do design.
+.MpAdmin-pool {
+  margin-top: @mp-admin-gap;
+  padding: @mp-admin-gap;
+  border: 1px solid var(--mp-border-soft, var(--mp-border));
+  border-radius: 12px;
+  background: var(--mp-surface-alt);
+}
+
+.MpAdmin-poolStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: @mp-admin-gap;
+  padding: @mp-admin-gap-sm @mp-admin-gap;
+  margin-bottom: @mp-admin-gap;
+  border-radius: 10px;
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border-soft, var(--mp-border));
+
+  > span {
+    display: flex;
+    flex-direction: column-reverse; // label em cima, número embaixo
+    align-items: flex-start;
+    gap: 2px;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--mp-muted);
+
+    > strong {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--mp-title);
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+  }
+
+  // 1ª coluna (disponíveis) verde, última (total) neutra, meio (entregues) accent
+  > span:first-child > strong { color: var(--mp-success, #22c55e); }
+}
+
+.MpAdmin-poolPending {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: @mp-admin-gap;
+  padding: @mp-admin-gap-sm @mp-admin-gap;
+  margin-top: @mp-admin-gap-sm;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary-color) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary-color) 18%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mp-text);
+}
+
+.MpAdmin-poolLoading {
+  text-align: center;
+  padding: @mp-admin-gap-lg;
+  color: var(--mp-muted);
+  font-size: 13px;
+}
+
+.MpAdmin-poolHint {
+  padding: @mp-admin-gap;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mp-info, #3f88f6) 6%, var(--mp-surface-alt));
+  border: 1px solid color-mix(in srgb, var(--mp-info, #3f88f6) 18%, transparent);
+  color: var(--mp-text);
+  font-size: 13px;
+
+  > i { color: var(--mp-info, #3f88f6); margin-right: 6px; }
+}
+
+.MpAdmin-poolTable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin-top: @mp-admin-gap-sm;
+  font-size: 13px;
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border-soft, var(--mp-border));
+  border-radius: 10px;
+  overflow: hidden;
+
+  thead th {
+    padding: @mp-admin-gap-xs @mp-admin-gap-sm;
+    background: var(--mp-surface-alt);
+    border-bottom: 1px solid var(--mp-border-soft, var(--mp-border));
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--mp-muted);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: @mp-admin-gap-xs @mp-admin-gap-sm;
+    border-bottom: 1px solid var(--mp-border-soft, var(--mp-border));
+    vertical-align: middle;
+  }
+
+  tbody tr:nth-child(even) { background: var(--mp-surface-alt); }
+  tbody tr:last-child td { border-bottom: 0; }
+
+  // Coluna ações: alinhada à direita, botão compacto
+  td:last-child { text-align: right; }
+  .Button--icon { padding: 4px 8px; }
+  .Button--danger {
+    background: transparent;
+    color: var(--mp-danger);
+    border: 1px solid transparent;
+
+    &:hover {
+      background: var(--mp-danger-soft);
+      border-color: color-mix(in srgb, var(--mp-danger) 25%, transparent);
+    }
+  }
+}
+
+// Pills de status (claimed / available)
+.MpAdmin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--mp-radius-full);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  line-height: 1.6;
+
+  &::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.8;
+  }
+
+  &--available {
+    background: color-mix(in srgb, var(--mp-success, #22c55e) 12%, transparent);
+    color: color-mix(in srgb, var(--mp-success, #22c55e) 65%, #1a1b21);
+  }
+  &--claimed {
+    background: color-mix(in srgb, var(--mp-info, #3f88f6) 10%, transparent);
+    color: color-mix(in srgb, var(--mp-info, #3f88f6) 70%, #1a1b21);
+  }
+}
+
+// ── Página dedicada de controle de Pool ───────────────────────────────
+.MpAdmin-poolOverview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: @mp-admin-gap-sm;
+  margin-bottom: @mp-admin-gap-lg;
+}
+
+.MpAdmin-poolOverviewCard {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 4px;
+  padding: @mp-admin-gap @mp-admin-gap;
+  border-radius: 12px;
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border-soft, var(--mp-border));
+  transition: border-color 0.15s;
+
+  > .label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--mp-muted);
+  }
+  > strong {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--mp-title);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  &.is-warning { border-color: color-mix(in srgb, var(--mp-warning) 35%, transparent); }
+  &.is-danger  { border-color: color-mix(in srgb, var(--mp-danger) 35%, transparent); }
+}
+
+.MpAdmin-poolListTable {
+  .MpAdmin-poolRow {
+    &.is-empty { background: color-mix(in srgb, var(--mp-danger) 4%, transparent); }
+    &.is-low   { background: color-mix(in srgb, var(--mp-warning) 4%, transparent); }
+  }
+}
+
+.MpAdmin-poolRowProduct {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  > img,
+  > .MpAdmin-poolRowProduct-placeholder {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--mp-surface-alt);
+    flex-shrink: 0;
+  }
+  > .MpAdmin-poolRowProduct-placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--mp-muted);
+    font-size: 16px;
+  }
+  > div {
+    min-width: 0;
+    > strong { display: block; font-weight: 700; color: var(--mp-title); }
+    > small  {
+      display: block;
+      font-size: 11.5px;
+      color: var(--mp-muted);
+      margin-top: 2px;
+      > code { font-size: 11px; }
+    }
+  }
+}
+
+.MpAdmin-poolStockNum {
+  > strong {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--mp-title);
+  }
+  > small {
+    font-size: 12px;
+    color: var(--mp-muted);
+  }
+}
+
+.MpAdmin-poolProgress {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--mp-surface-alt);
+  overflow: hidden;
+  margin-bottom: 4px;
+
+  > .bar {
+    height: 100%;
+    background: var(--mp-success, #22c55e);
+    transition: width 0.3s ease;
+    border-radius: 999px;
+
+    &.is-warn { background: var(--mp-warning, #f59e0b); }
+    &.is-full { background: var(--mp-danger, #ef4444); }
+  }
+}
+
+// ── Detail view: gerenciar assets de um pool ─────────────────────────
+.MpAdmin-poolBackBtn {
+  padding: 4px 8px !important;
+  font-size: 12px;
+  color: var(--mp-muted) !important;
+
+  &:hover { color: var(--mp-title) !important; }
+}
+
+.MpAdmin-poolFilters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: @mp-admin-gap;
+  margin: @mp-admin-gap 0 @mp-admin-gap-sm;
+  flex-wrap: wrap;
+}
+
+.MpAdmin-poolFilterTabs {
+  display: inline-flex;
+  border-radius: 10px;
+  background: var(--mp-surface-alt);
+  padding: 3px;
+  gap: 2px;
+}
+
+.MpAdmin-poolFilterTab {
+  border: 0;
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--mp-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  &:hover { color: var(--mp-title); }
+  &.active {
+    background: var(--mp-surface-raised);
+    color: var(--mp-title);
+    box-shadow: var(--mp-shadow-sm);
+  }
+}
+
+.MpAdmin-poolFilterCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 0 6px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  font-size: 11px;
+  font-weight: 800;
+  color: inherit;
+}
+
+.MpAdmin-poolSearch {
+  max-width: 260px;
 }
 
 // ── Composer field (vendor / name) ────────────────────────────────────

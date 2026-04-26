@@ -267,4 +267,52 @@ TXT;
             'welcome', $order->user_id, 'order', $order->id
         );
     }
+
+    /**
+     * Notifica o cliente que o pool de arquivos zerou entre o pagamento
+     * e o envio — não foi possível entregar o(s) item(s) e um refund foi
+     * disparado (ou está sendo processado manualmente, se Stripe estava
+     * indisponível).
+     *
+     * $items: lista de OrderItem que ficaram sem asset.
+     * $refunded: true se o refund automático foi feito; false = aviso ao admin.
+     */
+    public function sendPoolExhausted(Order $order, array $items, bool $refunded): bool
+    {
+        if (! $order->email) return false;
+
+        $forum = $this->forumTitle();
+        $name  = $order->full_name ?? 'Cliente';
+        $myUrl = $this->url->to('forum')->base() . '/my/orders/' . $order->id;
+
+        $itemList = '';
+        foreach ($items as $i) {
+            $itemList .= "  • {$i->product_name}\n";
+        }
+        $itemList = rtrim($itemList) ?: '  • (item)';
+
+        $subject = $refunded
+            ? "[$forum] Estoque esgotado — reembolso processado"
+            : "[$forum] Estoque esgotado — verificando o pedido {$order->reference}";
+
+        $body = $refunded
+            ? "infelizmente o(s) item(s) abaixo esgotaram entre o seu pagamento e a entrega:\n\n$itemList\n\nUm reembolso automático foi disparado pela Stripe e voltará para o seu meio de pagamento original em até 5 a 10 dias úteis."
+            : "infelizmente o(s) item(s) abaixo esgotaram entre o seu pagamento e a entrega:\n\n$itemList\n\nNossa equipe vai processar o reembolso manualmente e te avisar em breve. Pedimos desculpas pelo transtorno.";
+
+        $text = <<<TXT
+Olá, $name!
+
+$body
+
+Você pode acompanhar o pedido em:
+$myUrl
+
+— Equipe $forum
+TXT;
+
+        return $this->send(
+            $order->email, $subject, $text,
+            'pool_exhausted', $order->user_id, 'order', $order->id
+        );
+    }
 }

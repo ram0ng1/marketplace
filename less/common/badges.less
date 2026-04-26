@@ -8,36 +8,71 @@
   gap: 5px;
   padding: 3px 10px;
   border-radius: var(--mp-radius-full);
+  // Mínimo legível — força que tags inline com `style={{fontSize:9}}`
+  // (legados em ProductFormModal e ProductFilesView) não fiquem invisíveis.
   font-size: 11px;
+  min-height: 20px;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
+  // Default neutro: cinza com borda (fallback pra qualquer variant
+  // não estilizada — nunca fica "invisível").
   background: var(--mp-surface);
-  color: var(--mp-muted-strong);
-  border: none;
+  color: #4a4b55;
+  border: 1px solid var(--mp-border);
   line-height: 1.4;
   white-space: nowrap;
 
   i { font-size: 10px; }
 }
 
+// Status do pedido / pagamento
 .MarketplaceBadge--pending,
-.MarketplaceBadge--processing { background: rgba(245, 158, 11, 0.12);  color: #b57a0a; }
+.MarketplaceBadge--processing { background: rgba(245, 158, 11, 0.14);  color: #92580a; border-color: transparent; }
 .MarketplaceBadge--paid,
-.MarketplaceBadge--delivered  { background: rgba(34, 197, 94, 0.12);   color: #15803d; }
-.MarketplaceBadge--shipped    { background: rgba(63, 136, 246, 0.12);  color: #1d4ed8; }
+.MarketplaceBadge--delivered,
+.MarketplaceBadge--active,
+.MarketplaceBadge--trialing   { background: rgba(34, 197, 94, 0.14);   color: #166534; border-color: transparent; }
+.MarketplaceBadge--shipped    { background: rgba(63, 136, 246, 0.14);  color: #1d4ed8; border-color: transparent; }
 .MarketplaceBadge--cancelled,
 .MarketplaceBadge--refunded,
-.MarketplaceBadge--failed     { background: rgba(239, 68, 68, 0.12);   color: #b91c1c; }
-.MarketplaceBadge--disabled   { background: var(--mp-surface);         color: var(--mp-muted); }
+.MarketplaceBadge--failed,
+.MarketplaceBadge--revoked    { background: rgba(239, 68, 68, 0.14);   color: #991b1b; border-color: transparent; }
+.MarketplaceBadge--past_due,
+.MarketplaceBadge--unpaid,
+.MarketplaceBadge--not_paid   { background: rgba(245, 158, 11, 0.14);  color: #92580a; border-color: transparent; }
+.MarketplaceBadge--incomplete,
+.MarketplaceBadge--incomplete_expired { background: rgba(107, 114, 128, 0.14); color: #374151; border-color: transparent; }
+.MarketplaceBadge--disabled   { background: var(--mp-surface);         color: var(--mp-muted); border-color: var(--mp-border); }
 
-.MarketplaceBadge--digital {
+// Tipo de produto / ciclo
+.MarketplaceBadge--digital,
+.MarketplaceBadge--monthly,
+.MarketplaceBadge--yearly {
   background: rgba(110, 65, 226, 0.12);
-  color: #6e41e2;
+  color: #5b32d1;
+  border-color: transparent;
 }
-.MarketplaceBadge--physical {
-  background: rgba(217, 115, 64, 0.12);
-  color: #d97340;
+.MarketplaceBadge--physical,
+.MarketplaceBadge--one_time {
+  background: rgba(217, 115, 64, 0.14);
+  color: #b45a25;
+  border-color: transparent;
+}
+.MarketplaceBadge--service {
+  background: rgba(63, 136, 246, 0.12);
+  color: #1d4ed8;
+  border-color: transparent;
+}
+
+// Pool unique_per_buyer (ingressos, códigos serial) — laranja "estoque
+// limitado" pra criar paralelo visual com .MpChip--pool do forum.
+.MarketplaceBadge--pool {
+  background: color-mix(in srgb, #f59e0b 14%, transparent);
+  color: #b45a09;
+  border-color: transparent;
+
+  i { color: #d97706; }
 }
 
 [data-theme^=dark] {
