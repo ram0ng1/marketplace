@@ -81,6 +81,13 @@ class ZipPostProcessor
 
         $marketplaceUrl = $this->resolveMarketplaceUrl();
 
+        // Detecta o root real da extensão dentro do tmpDir UMA VEZ. ZIPs
+        // gerados via "git archive" / GitHub costumam ter wrapper extra
+        // (vendor-pkg-sha/extend.php) — sem detectar, qualquer cleanup
+        // baseado em "tmpDir/js/src" não acha o caminho real
+        // "tmpDir/vendor-pkg-sha/js/src" e o stripping vira no-op.
+        $extensionRoot = $this->detectExtensionRoot($tmpDir);
+
         // ── Injeção automática do validador de licença ───────────────
         // Coloca o stub em <root>/.marketplace/license.php (com URL e
         // package_name substituídos) E adiciona um require_once no topo
@@ -90,11 +97,18 @@ class ZipPostProcessor
         // ── Cleanup pré-empacotamento ────────────────────────────────
         // Remove artefatos que dão pista de implementação ou contradizem
         // a natureza proprietária da extensão entregue:
-        //   - source maps (*.map): expõem o source TS/LESS original do
-        //     bundle webpack. Cliente nunca precisa.
-        //   - LICENSE/COPYING permissivos (MIT/Apache/etc): manter no
-        //     ZIP entregue como pacote proprietário é contradição legal.
-        $this->stripUnwantedFiles($tmpDir);
+        //   - js/src (TypeScript original): anula a ofuscação do bundle.
+        //   - node_modules, .git, tooling: vazam stack/segredos.
+        //   - source maps (*.map): reconstroem TS/LESS via DevTools.
+        //   - LICENSE/COPYING permissivos (MIT/Apache/etc): contradição
+        //     legal num pacote proprietário.
+        // Roda no extensionRoot detectado (pega o ZIP com OU sem wrapper).
+        $this->stripUnwantedFiles($extensionRoot);
+        // Defesa em profundidade: roda também no tmpDir caso o detect
+        // tenha caído no fallback (ZIP sem extend.php/composer.json).
+        if ($extensionRoot !== $tmpDir) {
+            $this->stripUnwantedFiles($tmpDir);
+        }
 
         $obfuscated = 0;
         $injected   = 0;
