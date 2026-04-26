@@ -239,22 +239,35 @@ TXT;
 
     /**
      * E-mail de boas-vindas após primeiro pedido pago.
+     *
+     * $resetUrl: quando não-nulo, uma conta Flarum foi criada automaticamente
+     * para o comprador. Inclui o link para definir a senha no corpo do e-mail.
      */
-    public function sendWelcome(Order $order): bool
+    public function sendWelcome(Order $order, ?string $resetUrl = null): bool
     {
         if (! $this->isEnabled('welcome')) return false;
         if (! $order->email) return false;
 
-        $forum   = $this->forumTitle();
-        $name    = $order->full_name ?? 'Cliente';
-        $myUrl   = $this->url->to('forum')->base() . '/my/marketplace';
+        $forum = $this->forumTitle();
+        $name  = $order->full_name ?? 'Cliente';
+        $myUrl = $this->url->to('forum')->base() . '/my/marketplace';
 
         $subject = "[$forum] Obrigado pela sua compra!";
+
+        $accountBlock = $resetUrl
+            ? <<<ACCT
+
+Uma conta foi criada automaticamente para você no $forum. Para definir sua senha e acessar seus downloads, clique no link:
+$resetUrl
+
+(O link expira em 24 horas. Após isso, use "Esqueci a senha".)
+ACCT
+            : '';
 
         $text = <<<TXT
 Olá, $name!
 
-Obrigado pela sua compra. Pedido: {$order->reference}.
+Obrigado pela sua compra. Pedido: {$order->reference}.{$accountBlock}
 
 Acesse sua área para downloads, pacotes Composer e detalhes do pedido:
 $myUrl

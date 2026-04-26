@@ -5,6 +5,7 @@ import { MpNavHelper } from './MpNavHelper';
 import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
+import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
 
@@ -46,11 +47,13 @@ export default class PackagesPage extends Page {
   search = '';
   showSetup = false;
 
+  private _loadStarted = false;
+
   oninit(vnode: any) {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpComposer-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.packages.title')));
-    if (!app.session.user) { m.route.set('/'); return; }
+    if (!loginGuard()) return;
     this.load();
   }
 
@@ -151,6 +154,8 @@ export default class PackagesPage extends Page {
   }
 
   view() {
+    if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
+    if (!this._loadStarted) { this._loadStarted = true; this.load(); }
     const list = this.filteredPackages();
     const activeToken = this.tokens.find((t) => !t.revoked_at);
     return (

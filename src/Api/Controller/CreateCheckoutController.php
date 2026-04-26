@@ -13,11 +13,9 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderItem;
-use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\CouponService;
 use Ramon\Marketplace\Service\CurrencyFormatter;
-use Ramon\Marketplace\Service\MarketplaceMailer;
 use Ramon\Marketplace\Service\StripeCheckout;
 
 class CreateCheckoutController implements RequestHandlerInterface
@@ -28,9 +26,7 @@ class CreateCheckoutController implements RequestHandlerInterface
         protected CurrencyFormatter $currency,
         protected SettingsRepositoryInterface $settings,
         protected CouponService $coupons,
-        protected MarketplaceMailer $mailer,
         protected LoggerInterface $logger,
-        protected AssetClaimer $assets,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -192,8 +188,12 @@ class CreateCheckoutController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'mixed_cart'], 422);
         }
         if ($hasSubscription) {
-            // Só aceitamos logado para assinatura (precisa user_id para vincular)
-            if (! $actor || $actor->isGuest()) {
+            // Assinatura sem usuário logado só é permitida quando auto_create_user
+            // está ligado — o provisioner cria a conta após o pagamento.
+            // Sem isso, a Subscription local fica com user_id=null e nunca
+            // aparece em /my/subscriptions.
+            $autoCreate = (bool) $this->settings->get('marketplace.auto_create_user', '0');
+            if ((! $actor || $actor->isGuest()) && ! $autoCreate) {
                 return new JsonResponse(['error' => 'login_required_for_subscription'], 422);
             }
             // Todos os produtos precisam ter stripe_price_id no ciclo correto
@@ -326,13 +326,10 @@ class CreateCheckoutController implements RequestHandlerInterface
             $order->payment_status = 'paid';
             $order->status = $hasPhysical ? 'Processing' : 'Delivered';
             $order->paid_at = Carbon::now();
-            $order->save();
+            $order->save(); // observer: claim assets + provision user + welcome email
             // Registra redemption do cupom também em pedidos grátis (quando
             // foi o cupom que zerou o total).
             if ($coupon) $this->coupons->recordRedemption($coupon, $order);
-            $this->assets->claimForOrder($order);
-            // Welcome email para pedidos grátis também
-            $this->mailer->sendWelcome($order);
             $this->cart->clear($request);
             return new JsonResponse([
                 'data' => [

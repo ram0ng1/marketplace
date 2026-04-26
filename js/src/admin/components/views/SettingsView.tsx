@@ -248,6 +248,29 @@ export default class SettingsView {
         </section>
 
         <section className="MarketplaceSettings-section">
+          <h3>{app.translator.trans('ramon-marketplace.admin.settings.accounts') || 'Contas de usuário'}</h3>
+          <div className="Form-group">
+            <label className="MarketplaceToggle">
+              <input
+                type="checkbox"
+                checked={this.setting('marketplace.auto_create_user')() === '1'}
+                onchange={(e: Event) =>
+                  this.setting('marketplace.auto_create_user')((e.target as HTMLInputElement).checked ? '1' : '0')
+                }
+              />
+              <span className="MarketplaceToggle-track" />
+              <span className="MarketplaceToggle-label">
+                {app.translator.trans('ramon-marketplace.admin.settings.auto_create_user') || 'Criar conta automaticamente ao comprar'}
+                <small>
+                  {app.translator.trans('ramon-marketplace.admin.settings.auto_create_user_hint')
+                    || 'Se o comprador não tiver conta no fórum, cria uma automaticamente com o e-mail do checkout. O link para definir a senha é incluído no e-mail de boas-vindas.'}
+                </small>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section className="MarketplaceSettings-section">
           <h3>{app.translator.trans('ramon-marketplace.admin.settings.reviews')}</h3>
           <div className="Form-group">
             <label>

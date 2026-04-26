@@ -3,6 +3,7 @@ import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { api } from '../../common/utils/api';
 import { MpNavHelper } from './MpNavHelper';
+import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
 
@@ -26,12 +27,13 @@ export default class DownloadsPage extends Page {
   items: DownloadItem[] = [];
   loading = true;
   search = '';
+  private _loadStarted = false;
 
   oninit(vnode: any) {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpDownloads-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.downloads.title')));
-    if (!app.session.user) { m.route.set('/'); return; }
+    if (!loginGuard()) return;
     this.load();
   }
 
@@ -77,6 +79,11 @@ export default class DownloadsPage extends Page {
   }
 
   view() {
+    if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
+    if (!this._loadStarted) {
+      this._loadStarted = true;
+      this.load();
+    }
     const list = this.filtered();
     return (
       <div className="MpDownloads">

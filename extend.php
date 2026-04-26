@@ -249,6 +249,7 @@ return [
         // do QR é regenerada toda vez que o buyer abre /my/ticket — link
         // antigo expira pra não vazar (e.g. screenshot compartilhado).
         ->default('marketplace.ticket_link_ttl',           '360')
+        ->default('marketplace.auto_create_user',          '0')
         ->default('marketplace.shop_path',                 '/shop')
         // Taxa de câmbio BRL → USD pra exibição em locales en/*. Loja segue
         // armazenando preço em BRL; o front converte na hora de exibir.

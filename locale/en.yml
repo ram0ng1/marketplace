@@ -43,6 +43,12 @@ ramon-marketplace:
       go_shop: "Go to shop"
       go_cart: "Cart"
 
+    login_required:
+      title: "Log in to continue"
+      desc: "You need to be logged in to access this area."
+      btn: "Log in"
+      go_shop: "Browse the store"
+
     discover:
       title: "Marketplace"
       section_title: "Featured Products"
@@ -1233,6 +1239,9 @@ ramon-marketplace:
       email_expired_hint: "Notifies the customer when the subscription is cancelled or expires."
       email_welcome_enabled: "Welcome email"
       email_welcome_hint: "Sends a welcome email after the first paid order."
+      accounts: "User accounts"
+      auto_create_user: "Auto-create account on purchase"
+      auto_create_user_hint: "If the buyer does not have a forum account, one is created automatically using the checkout email. A link to set their password is included in the welcome email."
       fx_section: "Currency conversion"
       fx_section_hint: "Customers viewing the forum in English see prices in USD. The store still charges in the configured currency (BRL by default)."
       fx_usd: "BRL → USD rate"

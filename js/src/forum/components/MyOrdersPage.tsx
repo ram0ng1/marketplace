@@ -5,6 +5,7 @@ import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
+import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
 
@@ -37,12 +38,13 @@ export default class MyOrdersPage extends Page {
   loading = true;
   search = '';
   filter: 'all' | 'paid' | 'pending' | 'cancelled' = 'all';
+  private _loadStarted = false;
 
   oninit(vnode: any) {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpOrders-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.orders.title')));
-    if (!app.session.user) { m.route.set('/'); return; }
+    if (!loginGuard()) return;
     this.load();
   }
 
@@ -101,6 +103,8 @@ export default class MyOrdersPage extends Page {
   }
 
   view() {
+    if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
+    if (!this._loadStarted) { this._loadStarted = true; this.load(); }
     const list = this.filtered();
     return (
       <div className="MpOrders">

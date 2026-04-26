@@ -30,6 +30,12 @@ ramon-marketplace:
       go_shop: "Ir à loja"
       go_cart: "Carrinho"
 
+    login_required:
+      title: "Faça login para continuar"
+      desc: "Você precisa estar logado para acessar esta área."
+      btn: "Entrar"
+      go_shop: "Ver a loja"
+
     discover:
       title: "Marketplace"
       section_title: "Produtos em destaque"
@@ -1208,6 +1214,9 @@ ramon-marketplace:
       email_expired_hint: "Avisa o cliente quando a assinatura é cancelada ou expira."
       email_welcome_enabled: "E-mail de boas-vindas"
       email_welcome_hint: "Manda e-mail de boas-vindas após o primeiro pedido pago."
+      accounts: "Contas de usuário"
+      auto_create_user: "Criar conta automaticamente ao comprar"
+      auto_create_user_hint: "Se o comprador não tiver conta no fórum, cria uma automaticamente com o e-mail do checkout. O link para definir a senha é incluído no e-mail de boas-vindas."
       reviews: "Avaliações"
       allow_reviews: "Permitir avaliações"
       require_purchase: "Exigir compra para avaliar"

@@ -659,3 +659,36 @@ html.avocado-theme {
   .MpShop-sectionHead > h2,
   .MpProduct-section > h2 { font-size: 26px !important; }
 }
+
+
+// ── Login Required placeholder ──────────────────────────────────────────────
+.MpLoginRequired {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  padding: 48px 24px;
+  text-align: center;
+  gap: 12px;
+
+  &-icon {
+    font-size: 48px;
+    color: var(--mp-accent, var(--primary));
+    margin-bottom: 8px;
+  }
+
+  &-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--mp-text, var(--body-color));
+    margin: 0;
+  }
+
+  &-desc {
+    font-size: 15px;
+    color: var(--mp-muted, var(--muted-more));
+    margin: 0 0 8px;
+    max-width: 400px;
+  }
+}

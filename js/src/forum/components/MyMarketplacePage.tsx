@@ -4,6 +4,7 @@ import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
+import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
 
@@ -33,12 +34,13 @@ export default class MyMarketplacePage extends Page {
     subscriptions_active: 0,
   };
   loading = true;
+  private _loadStarted = false;
 
   oninit(vnode: any) {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpAccount-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.account.title')));
-    if (!app.session.user) { m.route.set('/'); return; }
+    if (!loginGuard()) return;
     this.load();
   }
 
@@ -89,6 +91,12 @@ export default class MyMarketplacePage extends Page {
   }
 
   view() {
+    if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
+    // Dispara load() quando usuário loga via modal sem reload de página
+    if (!this._loadStarted) {
+      this._loadStarted = true;
+      this.load();
+    }
     return (
       <div className="MpAccount">
         {MpNavHelper()}

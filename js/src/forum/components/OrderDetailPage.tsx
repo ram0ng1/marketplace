@@ -6,6 +6,7 @@ import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
+import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
 
@@ -30,14 +31,14 @@ export default class OrderDetailPage extends Page {
   order: any = null;
   loading = true;
 
+  private _loadStarted = false;
+
   oninit(vnode: any) {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpOrderDetail-body';
-    // Guest: redireciona pra home — pedido detalhado é estritamente
-    // pessoal, exibe license_key, dados de billing, downloads, etc.
-    if (!app.session.user) { m.route.set('/'); return; }
+    if (!loginGuard()) return;
+    this._loadStarted = true;
     const id = m.route.param('id');
-    // Título inicial genérico — vira "Pedido MP-XXXX" após carregar.
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.orders.title')));
     api('GET', `/marketplace/my/orders/${id}`).then((r) => {
       this.order = r.data;
@@ -49,7 +50,7 @@ export default class OrderDetailPage extends Page {
       }
       this.loading = false;
       m.redraw();
-    });
+    }).catch(() => { this.loading = false; m.redraw(); });
   }
 
   t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.' + k, vars); }
@@ -70,6 +71,20 @@ export default class OrderDetailPage extends Page {
   }
 
   view() {
+    if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
+    if (!this._loadStarted && m.route.param('id')) {
+      this._loadStarted = true;
+      const id = m.route.param('id');
+      app.setTitle(app.translator.trans('ramon-marketplace.forum.orders.title') as string);
+      api('GET', `/marketplace/my/orders/${id}`).then((r) => {
+        this.order = r.data;
+        if (this.order?.reference) {
+          app.setTitle(`Pedido ${this.order.reference}`);
+        }
+        this.loading = false;
+        m.redraw();
+      }).catch(() => { this.loading = false; m.redraw(); });
+    }
     if (this.loading) return <div className="MpOrderDetail">{MpNavHelper()}<LoadingIndicator /></div>;
     if (!this.order) {
       return (

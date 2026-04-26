@@ -4,6 +4,7 @@ import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import Button from 'flarum/common/components/Button';
 import QRCode from 'qrcode';
 import { api } from '../../common/utils/api';
+import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
 
@@ -32,11 +33,8 @@ export default class TicketPage extends Page {
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    if (app.session.user) {
-      this.load();
-    } else {
-      this.loading = false;
-    }
+    if (!loginGuard()) { this.loading = false; return; }
+    this.load();
   }
 
   onremove() {
@@ -135,19 +133,7 @@ export default class TicketPage extends Page {
   }
 
   view() {
-    if (!app.session.user) {
-      return (
-        <div className="MarketplacePage">
-          <div className="container">
-            <div className="MpTicket-emptyAuth">
-              <i className="fas fa-lock" />
-              <h2>{this.t('login_required_title') || 'Faça login pra ver seu ingresso'}</h2>
-              <p>{this.t('login_required_hint') || 'Esta página é privada — só você tem acesso ao seu ingresso.'}</p>
-            </div>
-          </div>
-        </div>
-      );
-    }
+    if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
 
     if (this.loading) {
       return (

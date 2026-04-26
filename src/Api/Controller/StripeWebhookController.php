@@ -15,6 +15,7 @@ use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CouponService;
 use Ramon\Marketplace\Service\MarketplaceMailer;
 use Ramon\Marketplace\Service\StripeCheckout;
+use Ramon\Marketplace\Service\UserProvisioner;
 use Ramon\Marketplace\Subscription;
 
 class StripeWebhookController implements RequestHandlerInterface
@@ -25,6 +26,7 @@ class StripeWebhookController implements RequestHandlerInterface
         protected CouponService $coupons,
         protected MarketplaceMailer $mailer,
         protected AssetClaimer $assets,
+        protected UserProvisioner $provisioner,
     ) {}
 
     protected function recordCouponIfAny(Order $order): void
@@ -34,7 +36,7 @@ class StripeWebhookController implements RequestHandlerInterface
         if ($coupon) $this->coupons->recordRedemption($coupon, $order);
     }
 
-    protected function notifyWelcome(Order $order): void
+    protected function notifyWelcome(Order $order, ?array $provision = null): void
     {
         // Idempotência: o webhook do Stripe pode entregar tanto
         // `checkout.session.completed` quanto `async_payment_succeeded`
@@ -47,7 +49,8 @@ class StripeWebhookController implements RequestHandlerInterface
             ->where('status', 'sent')
             ->exists();
         if ($alreadySent) return;
-        try { $this->mailer->sendWelcome($order); } catch (\Throwable) {}
+        $resetUrl = $provision['reset_url'] ?? null;
+        try { $this->mailer->sendWelcome($order, $resetUrl); } catch (\Throwable) {}
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -117,23 +120,25 @@ class StripeWebhookController implements RequestHandlerInterface
 
         $mode = $session->mode ?? 'payment';
         if ($mode === 'subscription') {
-            // Pagamento da 1ª parcela já foi feito. Cria/atualiza o registro
-            // de Subscription local e marca o pedido como pago.
+            // Pagamento da 1ª parcela já foi feito.
+            // Salva primeiro: o OrderObserver dispara, provisiona o usuário
+            // (se guest) e define $order->user_id em memória. Só então
+            // chamamos upsertSubscription para que o user_id esteja disponível.
             $stripeSubId = $session->subscription ?? null;
-            $customerId  = $session->customer ?? null;
-            if ($stripeSubId) {
-                $this->upsertSubscriptionFromStripe($stripeSubId, $order);
-            }
             $order->payment_method = 'stripe_subscription';
             $order->payment_status = 'paid';
             $order->status = 'Delivered';
             $order->paid_at = Carbon::now();
             $order->last_webhook_event_id = $event->id;
-            $order->save();
+            $order->save(); // → observer: provision user, claim assets, welcome email
+            if ($stripeSubId) {
+                $this->upsertSubscriptionFromStripe($stripeSubId, $order);
+            }
             $this->recordCouponIfAny($order);
             $claimResult = $this->assets->claimForOrder($order);
             $this->handleClaimFailures($order, $claimResult['failures']);
-            $this->notifyWelcome($order);
+            $provision = $this->provisioner->provisionFromOrder($order);
+            $this->notifyWelcome($order, $provision);
             return;
         }
 
@@ -147,7 +152,8 @@ class StripeWebhookController implements RequestHandlerInterface
         $this->recordCouponIfAny($order);
         $claimResult = $this->assets->claimForOrder($order);
         $this->handleClaimFailures($order, $claimResult['failures']);
-        $this->notifyWelcome($order);
+        $provision = $this->provisioner->provisionFromOrder($order);
+        $this->notifyWelcome($order, $provision);
     }
 
     /**

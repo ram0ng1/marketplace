@@ -4,6 +4,7 @@ import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
+import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
 
@@ -33,12 +34,13 @@ export default class MySubscriptionsPage extends Page {
   filter: 'all' | 'active' | 'cancelled' = 'all';
   // ID da sub que está sendo reativada (pra mostrar spinner no botão).
   reactivating: number | null = null;
+  private _loadStarted = false;
 
   oninit(vnode: any) {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpSubs-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.subscriptions.title')));
-    if (!app.session.user) { m.route.set('/'); return; }
+    if (!loginGuard()) return;
     this.load();
   }
 
@@ -144,6 +146,8 @@ export default class MySubscriptionsPage extends Page {
   }
 
   view() {
+    if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
+    if (!this._loadStarted) { this._loadStarted = true; this.load(); }
     const list = this.filtered();
     const activeCount = this.subs.filter((s) => ['active', 'trialing', 'past_due'].includes(s.status)).length;
 

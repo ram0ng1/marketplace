@@ -14,6 +14,8 @@ use Ramon\Marketplace\Service\LicenseSigner;
 use Ramon\Marketplace\Service\PackageRegistry;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Service\TicketLinkSigner;
+use Ramon\Marketplace\Service\MarketplaceMailer;
+use Ramon\Marketplace\Service\UserProvisioner;
 use Ramon\Marketplace\Service\ZipPostProcessor;
 
 class MarketplaceServiceProvider extends AbstractServiceProvider
@@ -30,6 +32,8 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
         $this->container->singleton(LicenseSigner::class);
         $this->container->singleton(AssetClaimer::class);
         $this->container->singleton(TicketLinkSigner::class);
+        $this->container->singleton(UserProvisioner::class);
+        $this->container->singleton(MarketplaceMailer::class);
     }
 
     public function boot(): void
