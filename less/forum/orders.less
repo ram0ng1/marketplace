@@ -673,6 +673,105 @@
   }
 }
 
+/* ── Item note: variante "ativado" — visual paralelo ao --manual,
+   trocando a paleta amarela por verde (sucesso). Mesma forma
+   (borda lateral + gradient sutil) pra reforçar consistência entre
+   "pendente" e "concluído".                                       */
+.MpOrderDetail-item-note--activated {
+  border-left: 4px solid #22c55e;
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.07), transparent 60%);
+
+  .MpOrderDetail-item-note-text {
+    > i {
+      /* Sobrescreve regra genérica primary — força verde. */
+      color: #16a34a !important;
+    }
+
+    strong { color: var(--mp-title); }
+    small  { color: var(--mp-muted); }
+  }
+
+  /* Bloco de observação dentro do card ativado: suaviza o card
+     branco-genérico pra combinar com o tom verde do header. */
+  .MpOrderDetail-activation-value {
+    background: rgba(34, 197, 94, 0.06);
+    border-color: rgba(34, 197, 94, 0.18);
+
+    &-label { color: #16a34a; }
+  }
+
+  /* Bloco .MpActNote (Observação) — paleta verde do card ativado. */
+  .MpActNote {
+    background: rgba(34, 197, 94, 0.06);
+    border-color: rgba(34, 197, 94, 0.22);
+
+    &-head {
+      color: #16a34a;
+
+      i { color: #16a34a; }
+    }
+  }
+}
+
+/* ── Bloco "Observação" (admin_notes) — design dedicado, responsivo,
+   reaproveitável fora do card --activated.                           */
+.MpActNote {
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--mp-surface-2);
+  border: 1px solid var(--mp-border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  &-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--mp-muted);
+    line-height: 1;
+
+    i {
+      font-size: 13px;
+      color: var(--primary-color);
+    }
+
+    span {
+      /* Quebra cedo em mobile pra não estourar o card. */
+      word-break: break-word;
+    }
+  }
+
+  &-body {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--mp-title);
+    white-space: pre-wrap;
+    word-break: break-word;
+    /* Garante respiro mesmo em texto longo. */
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 480px) {
+  .MpActNote {
+    padding: 12px 14px;
+
+    &-head {
+      font-size: 11px;
+    }
+
+    &-body {
+      font-size: 13.5px;
+    }
+  }
+}
+
 /* ── Activation values + manual visual ────────────────────── */
 .MpOrderDetail-activation-values {
   display: flex;

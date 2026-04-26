@@ -374,7 +374,7 @@ ramon-marketplace:
       activation_manual_pending_hint: "This service is activated manually by our team. You'll receive an email with the access details as soon as it's ready."
       activation_activated_title: "Service activated"
       activation_activated_hint: "Your service has been activated. Access details were sent by email."
-      activation_admin_note_label: "Note:"
+      activation_admin_note_label: "Note"
       activation_manual_label: "Visual manual"
       activation_manual_hint: "Click to enlarge the instruction manual"
       note_download_title: "Download available"

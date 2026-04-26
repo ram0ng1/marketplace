@@ -361,7 +361,7 @@ ramon-marketplace:
       activation_manual_pending_hint: "Este serviço é ativado manualmente pela nossa equipe. Você receberá um e-mail com os dados de acesso assim que estiver pronto."
       activation_activated_title: "Serviço ativado"
       activation_activated_hint: "Seu serviço foi ativado. Os dados de acesso foram enviados por e-mail."
-      activation_admin_note_label: "Observação:"
+      activation_admin_note_label: "Observação"
       activation_manual_label: "Manual visual"
       activation_manual_hint: "Clique para ampliar o manual de instrução"
       note_download_title: "Download disponível"

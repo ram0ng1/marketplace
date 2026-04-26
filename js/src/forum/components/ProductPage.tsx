@@ -78,19 +78,11 @@ export default class ProductPage extends Page {
       // o backend usa billing_cycle do produto como default.
       const cycle = this.product?.has_dual_billing ? this.selectedCycle : undefined;
       await cartStore.add(productId, this.qty, cycle);
-
-      // Assinaturas: vão direto pro checkout (intenção clara do botão
-      // "Assinar agora" — comprar agora, não acumular no carrinho). Sem
-      // o feedback verde de 700ms, que só faz sentido em "Adicionar".
-      const p: any = this.product;
-      const isRecurring = p?.billing_cycle && p.billing_cycle !== 'one_time';
-      if (isRecurring) {
-        m.route.set(app.route('marketplace.checkout'));
-        return;
-      }
-
       this.justAddedToCart = true;
       m.redraw();
+      // 700ms: tempo suficiente pro cliente perceber a confirmação visual
+      // antes do botão voltar ao estado normal. Aplica-se a todos os tipos
+      // (one-time, assinaturas, serviços) — feedback consistente.
       this.justAddedTimer = setTimeout(() => {
         this.justAddedToCart = false;
         this.justAddedTimer = null;

@@ -270,22 +270,19 @@ export default class OrderDetailPage extends Page {
         return (
           <div className="MpOrderDetail-item-note MpOrderDetail-item-note--service MpOrderDetail-item-note--activated">
             <div className="MpOrderDetail-item-note-text">
-              <i className="fas fa-check-circle" style={{ color: 'var(--mp-success, #22c55e)' }} />
+              <i className="fas fa-check-circle" />
               <div>
                 <strong>{this.t('order.activation_activated_title')}</strong>
                 <small>{this.t('order.activation_activated_hint')}</small>
               </div>
             </div>
             {notes && String(notes).trim() && (
-              <div className="MpOrderDetail-activation-values">
-                <div className="MpOrderDetail-activation-value">
-                  <span className="MpOrderDetail-activation-value-label">
-                    {this.t('order.activation_admin_note_label') || 'Observação:'}
-                  </span>
-                  <span className="MpOrderDetail-activation-value-text" style={{ whiteSpace: 'pre-wrap' }}>
-                    {notes}
-                  </span>
+              <div className="MpActNote">
+                <div className="MpActNote-head">
+                  <i className="fas fa-sticky-note" />
+                  <span>{this.t('order.activation_admin_note_label') || 'Observação'}</span>
                 </div>
+                <div className="MpActNote-body">{notes}</div>
               </div>
             )}
           </div>
@@ -301,22 +298,19 @@ export default class OrderDetailPage extends Page {
         return (
           <div className="MpOrderDetail-item-note MpOrderDetail-item-note--service MpOrderDetail-item-note--activated">
             <div className="MpOrderDetail-item-note-text">
-              <i className="fas fa-check-circle" style={{ color: 'var(--mp-success, #22c55e)' }} />
+              <i className="fas fa-check-circle" />
               <div>
                 <strong>{this.t('order.activation_activated_title')}</strong>
                 <small>{this.t('order.activation_activated_hint')}</small>
               </div>
             </div>
             {notes && String(notes).trim() && (
-              <div className="MpOrderDetail-activation-values">
-                <div className="MpOrderDetail-activation-value">
-                  <span className="MpOrderDetail-activation-value-label">
-                    {this.t('order.activation_admin_note_label') || 'Observação:'}
-                  </span>
-                  <span className="MpOrderDetail-activation-value-text" style={{ whiteSpace: 'pre-wrap' }}>
-                    {notes}
-                  </span>
+              <div className="MpActNote">
+                <div className="MpActNote-head">
+                  <i className="fas fa-sticky-note" />
+                  <span>{this.t('order.activation_admin_note_label') || 'Observação'}</span>
                 </div>
+                <div className="MpActNote-body">{notes}</div>
               </div>
             )}
           </div>
