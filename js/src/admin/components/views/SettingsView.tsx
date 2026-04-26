@@ -300,6 +300,80 @@ export default class SettingsView {
           </div>
         </section>
 
+        <section className="MarketplaceSettings-section">
+          <h3>
+            <i className="fas fa-shield-alt" style={{ marginRight: 8, color: 'var(--primary-color)' }} />
+            {app.translator.trans('ramon-marketplace.admin.settings.license_protection') || 'Proteção de licenças'}
+          </h3>
+          <p className="helpText" style={{ marginTop: 0 }}>
+            {app.translator.trans('ramon-marketplace.admin.settings.license_protection_hint')
+              || 'Configurações da Camada 5 (multi-domínio + telemetria) e Camada 1 (payload server-side).'}
+          </p>
+
+          <div className="Form-group">
+            <label>{app.translator.trans('ramon-marketplace.admin.settings.license_max_domains')
+              || 'Domínios autorizados por licença'}</label>
+            <input
+              className="FormControl"
+              type="number"
+              min="1"
+              max="50"
+              step="1"
+              value={this.setting('marketplace.license_max_domains')() || '3'}
+              oninput={(e: Event) => {
+                const v = Math.max(1, Math.min(50, parseInt((e.target as HTMLInputElement).value || '3', 10) || 3));
+                this.setting('marketplace.license_max_domains')(String(v));
+              }}
+            />
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.license_max_domains_hint')
+                || 'Quantos domínios diferentes a mesma chave pode autorizar (default 3 = cobre dev + staging + prod). Acima disso, /license/check rejeita e o admin é alertado.'}
+            </p>
+          </div>
+
+          <div className="Form-group">
+            <label>{app.translator.trans('ramon-marketplace.admin.settings.license_suspicious_window_h')
+              || 'Janela de detecção de vazamento (horas)'}</label>
+            <input
+              className="FormControl"
+              type="number"
+              min="1"
+              max="720"
+              step="1"
+              value={this.setting('marketplace.license_suspicious_window_h')() || '24'}
+              oninput={(e: Event) => {
+                const v = Math.max(1, Math.min(720, parseInt((e.target as HTMLInputElement).value || '24', 10) || 24));
+                this.setting('marketplace.license_suspicious_window_h')(String(v));
+              }}
+            />
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.license_suspicious_window_h_hint')
+                || 'Se mais domínios novos surgirem que o limite acima nessa janela, a licença é marcada como "suspeita" no painel.'}
+            </p>
+          </div>
+
+          <div className="Form-group">
+            <label>{app.translator.trans('ramon-marketplace.admin.settings.license_payload_ttl')
+              || 'TTL do payload server-side (segundos)'}</label>
+            <input
+              className="FormControl"
+              type="number"
+              min="300"
+              max="86400"
+              step="60"
+              value={this.setting('marketplace.license_payload_ttl')() || '3600'}
+              oninput={(e: Event) => {
+                const v = Math.max(300, Math.min(86400, parseInt((e.target as HTMLInputElement).value || '3600', 10) || 3600));
+                this.setting('marketplace.license_payload_ttl')(String(v));
+              }}
+            />
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.license_payload_ttl_hint')
+                || 'Por quanto tempo o payload assinado é válido. Mínimo 5 min, máximo 24 h. Menor = revoga mais rápido; maior = menos chamadas ao servidor.'}
+            </p>
+          </div>
+        </section>
+
         <div className="Form-group">{this.attrs.page.submitButton()}</div>
       </>
     );

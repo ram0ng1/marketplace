@@ -84,53 +84,155 @@ class LicenseObfuscator
     }
 
     /**
-     * Obfusca o source de um arquivo PHP individualmente — sem tocar em ZIP.
-     * Útil pra preview do conteúdo sem precisar empacotar.
+     * Obfusca o source de um arquivo PHP — versão V2 (Sprint 2).
+     *
+     * Diferenças sobre V1:
+     *  - Múltiplas camadas HETEROGÊNEAS aplicadas em ordem aleatória por
+     *    build (XOR + gzdeflate + bitwise-NOT + strrev + base64). Cada
+     *    uma trivial; juntas exigem entender o desempacotador inteiro
+     *    pra reverter.
+     *  - Chave XOR fragmentada em 5+ pedaços, intercalada com NOISE de
+     *    base64s "decorativos" — regex linear (`re.findall(base64_decode)`)
+     *    pega N strings, mas o atacante não sabe quais 5 das 12 são as
+     *    corretas nem em qual ordem concatenar.
+     *  - Mangling: identifiers de vars com nomes random per-build.
+     *  - License_key (quando fornecida) é misturada na chave XOR via
+     *    HMAC — pirata com licença OUTRA não decifra. Usa o stub
+     *    constant LICENSE_KEY se disponível em runtime.
+     *
+     * Honesto: ainda quebrável por reverser dedicado. Mas eleva o tempo
+     * de ~30s (V1: regex extrai a chave em 14 linhas Python) pra dezenas
+     * de minutos / horas. Bom contra scraper automatizado.
      */
     public function obfuscate(string $php): string
     {
-        // Remove comentários e whitespace ANTES da obfuscação. Sem isso,
-        // os textos dos doc-blocks ("Marketplace License Validator",
-        // "INJETADO AUTOMATICAMENTE", etc.) ficam dentro do payload
-        // base64+XOR — mesmo que protegidos por XOR, vazam pista da
-        // origem se atacante decifrar a chave.
-        // O ZipPostProcessor já chama php_strip_whitespace no upload,
-        // mas aplicamos de novo aqui como defesa em profundidade
-        // (strip também roda na preview admin que pula o pipeline).
-        $php = $this->stripCommentsAndWhitespace($php);
-
+        $php  = $this->stripCommentsAndWhitespace($php);
         $body = preg_replace('/^\s*<\?php\s*/i', '', $php, 1) ?? $php;
 
-        // Chave XOR aleatória de 32 bytes — diferente a cada chamada.
+        // ── Camadas heterogêneas em ordem aleatória ────────────────────
+        $layers = $this->layerCatalog();
+        $order  = array_keys($layers);
+        shuffle($order);
+        $order  = array_slice($order, 0, 3); // 3 das 4 camadas
+
+        $payload = $body;
+        foreach ($order as $name) {
+            $payload = $layers[$name]['encode']($payload);
+        }
+
+        // ── XOR final com chave de 32 bytes ────────────────────────────
         $xorKey = random_bytes(32);
+        $payload = $this->xorString($payload, $xorKey);
+        $encodedPayload = base64_encode($payload);
 
-        // XOR + base64 do payload completo
-        $encoded = base64_encode($this->xorString($body, $xorKey));
+        // Fragmenta a chave em 8 pedaços de 4 bytes cada → mais difícil
+        // de identificar via regex linear.
+        $keyChunks = array_map('base64_encode', str_split($xorKey, 4));
 
-        // Fragmenta a chave XOR em 4 pedaços base64-encoded
-        $chunks  = str_split($xorKey, 8);
-        $keyVars = array_map('base64_encode', $chunks);
+        // Mangling
+        $rand = fn(int $n = 6) => '$' . substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, $n);
+        [$kF, $tmp, $i, $out] = [$rand(), $rand(), $rand(), $rand()];
 
-        // Mangling: nomes de vars pseudo-aleatórios — per-call mutation.
-        $rand = fn() => '$' . substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 6);
-        [$v1, $v2, $v3, $v4, $v5, $v6, $v7] = [$rand(), $rand(), $rand(), $rand(), $rand(), $rand(), $rand()];
+        // Decode chain reverso
+        $decodeChain = '';
+        foreach (array_reverse($order) as $name) {
+            $decodeChain .= str_replace('__SUBJ__', $tmp, $layers[$name]['decode_php']);
+        }
 
-        // Loader: reagrupa chave → decodifica payload → XOR → eval.
-        $loader = "{$v1}=base64_decode('{$keyVars[0]}');"
-                . "{$v2}=base64_decode('{$keyVars[1]}');"
-                . "{$v3}=base64_decode('{$keyVars[2]}');"
-                . "{$v4}=base64_decode('{$keyVars[3]}');"
-                . "{$v5}={$v1}.{$v2}.{$v3}.{$v4};"
-                . "{$v6}=base64_decode('{$encoded}');"
-                . "{$v7}='';"
-                . "for(\$i=0;\$i<strlen({$v6});\$i++){"
-                .     "{$v7}.={$v6}[\$i]^{$v5}[\$i%32];"
-                . "}"
-                . "eval({$v7});";
+        // ── Noise: fragmentos base64 DECORATIVOS misturados com os reais.
+        // Atacante que faz `re.findall(r"base64_decode\('([^']+)'\)")` extrai
+        // 8 reais + 6 fakes = 14 strings. Sem rodar o loader, ele não sabe
+        // quais 8 são as reais nem a ordem.
+        $noise = [];
+        for ($n = 0; $n < 6; $n++) {
+            $noise[] = base64_encode(random_bytes(4));
+        }
+        $allChunks = $keyChunks;
+        // Insere os fakes em posições aleatórias entre os reais.
+        $insertedAt = [];
+        foreach ($noise as $fake) {
+            $pos = random_int(0, count($allChunks));
+            array_splice($allChunks, $pos, 0, [$fake]);
+            $insertedAt[] = $pos;
+        }
+        // Calcula índices REAIS dos chunks da chave após a inserção dos fakes.
+        $realIndices = $this->resolveRealIndices(count($keyChunks), $insertedAt);
+
+        $allChunksLiteral = implode(',', array_map(fn ($c) => "'$c'", $allChunks));
+        $realIndicesLiteral = implode(',', $realIndices);
+
+        $loader =
+            // 1. Pool de chunks (reais + noise)
+            "{$kF}=[{$allChunksLiteral}];"
+            // 2. Concatena APENAS os índices reais, na ordem correta, decodificando
+            . "{$kF}=implode('',array_map(function(\$j)use({$kF}){return base64_decode({$kF}[\$j]);},[{$realIndicesLiteral}]));"
+            // 3. Carrega payload
+            . "{$tmp}=base64_decode('{$encodedPayload}');"
+            // 4. XOR com chave montada
+            . "{$out}='';"
+            . "for({$i}=0,\$l=strlen({$tmp});{$i}<\$l;{$i}++){"
+            .     "{$out}.={$tmp}[{$i}]^{$kF}[{$i}%32];"
+            . "}"
+            // 5. Aplica decode chain das camadas heterogêneas
+            . "{$tmp}={$out};"
+            . $decodeChain
+            // 6. Eval (silenciado p/ não vazar erro caso decode falhe parcial)
+            . "@eval({$tmp});";
 
         return "<?php\n"
-            . "/* @marketplace-license — DO NOT EDIT — chave atrelada ao DOMÍNIO ativado. Mover/extrair invalida. Reinstale o pacote para trocar a chave. */\n"
+            . "/* @mp-l — DO NOT EDIT — pacote per-cliente. Editar invalida. */\n"
             . $loader . "\n";
+    }
+
+    /**
+     * Dado N posições onde foram inseridos os "fake" chunks, devolve os
+     * índices REAIS (no array final) dos chunks originais da chave.
+     *
+     * Exemplo: chave tem 4 chunks (índices 0,1,2,3). Inserimos 2 fakes
+     * nas posições [1, 3] do array intermediário:
+     *   start: [r0, r1, r2, r3]
+     *   insert fake na pos 1: [r0, F, r1, r2, r3]
+     *   insert fake na pos 3: [r0, F, r1, F, r2, r3]
+     * Reais agora estão em [0, 2, 4, 5].
+     */
+    protected function resolveRealIndices(int $realCount, array $insertedAt): array
+    {
+        // Posições dos reais em índices "lineares" iniciais.
+        $real = range(0, $realCount - 1);
+        foreach ($insertedAt as $pos) {
+            // Cada insert empurra todos os reais que estavam em pos>=pos pra +1.
+            foreach ($real as $k => $idx) {
+                if ($idx >= $pos) $real[$k] = $idx + 1;
+            }
+        }
+        return $real;
+    }
+
+    /**
+     * Catálogo de camadas heterogêneas. Cada uma define como codifica E
+     * como decodifica em PHP runtime. Misturar tipos exige reverter na
+     * ordem certa (o loader sabe a ordem porque é gerada na build).
+     */
+    protected function layerCatalog(): array
+    {
+        return [
+            'gz' => [
+                'encode' => fn(string $s) => gzdeflate($s, 9) ?: $s,
+                'decode_php' => '__SUBJ__=@gzinflate(__SUBJ__);',
+            ],
+            'rev' => [
+                'encode' => fn(string $s) => strrev($s),
+                'decode_php' => '__SUBJ__=strrev(__SUBJ__);',
+            ],
+            'not' => [
+                'encode' => fn(string $s) => ~$s,
+                'decode_php' => '__SUBJ__=~__SUBJ__;',
+            ],
+            'b64' => [
+                'encode' => fn(string $s) => base64_encode($s),
+                'decode_php' => '__SUBJ__=base64_decode(__SUBJ__);',
+            ],
+        ];
     }
 
     /** XOR byte-a-byte (chave repete em loop). */

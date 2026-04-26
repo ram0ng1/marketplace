@@ -5,6 +5,7 @@ namespace Ramon\Marketplace\Service;
 use FilesystemIterator;
 use Flarum\Foundation\Config;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\Service\IntegrityInjector;
 use Ramon\Marketplace\Service\LicenseSigner;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -42,6 +43,7 @@ class ZipPostProcessor
         protected LoggerInterface $logger,
         protected Config $config,
         protected LicenseSigner $signer,
+        protected IntegrityInjector $integrity,
     ) {}
 
     /**
@@ -110,6 +112,17 @@ class ZipPostProcessor
             $this->stripUnwantedFiles($tmpDir);
         }
 
+        // ── Camada 2: Integrity Injection ────────────────────────────
+        // Roda APÓS o stripping (não queremos hash de arquivos que vão
+        // ser deletados) mas ANTES da ofuscação final (pra que o hash
+        // bata com o conteúdo final do arquivo no cliente).
+        $integrityResult = ['hashed' => 0, 'injected' => 0, 'namespace' => null];
+        try {
+            $integrityResult = $this->integrity->inject($extensionRoot);
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] integrity injection failed: '.$e->getMessage());
+        }
+
         $obfuscated = 0;
         $injected   = 0;
         $total      = 0;
@@ -167,7 +180,73 @@ class ZipPostProcessor
             'total_files'      => $total,
             'marketplace_url'  => $marketplaceUrl,
             'license_injected' => $licenseInjected,
+            'integrity'        => $integrityResult,
         ];
+    }
+
+    /**
+     * Camada 5 — Watermark per-cliente.
+     *
+     * Embute em arquivos PHP aleatórios (3 spots) um comentário com o
+     * fingerprint do cliente que está baixando. Se o ZIP vazar em algum
+     * lugar (forum nulled, drive público), o admin grepa pelo padrão
+     * `@ext-fp:<hash>` e descobre quem foi.
+     *
+     * Roda no ComposerDownloadController por download (não no upload),
+     * pois cada cliente recebe um ZIP único com SUA assinatura.
+     */
+    public function applyWatermark(string $zipPath, string $licenseKey, ?int $userId = null): void
+    {
+        if (! is_file($zipPath)) return;
+
+        $tmpDir = sys_get_temp_dir() . '/mp_wm_' . bin2hex(random_bytes(6));
+        @mkdir($tmpDir, 0775, true);
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath) !== true) return;
+        $zip->extractTo($tmpDir);
+        $zip->close();
+
+        $fp = sprintf(
+            '@ext-fp:%s-uid%s-%s',
+            substr(hash('sha256', $licenseKey), 0, 12),
+            $userId !== null ? (string) $userId : 'na',
+            date('Ymd-His')
+        );
+
+        $phpFiles = [];
+        $it = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($tmpDir, FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($it as $f) {
+            if ($f->isFile() && strtolower($f->getExtension()) === 'php') {
+                $phpFiles[] = $f->getPathname();
+            }
+        }
+        if (empty($phpFiles)) {
+            $this->rrmdir($tmpDir);
+            return;
+        }
+
+        shuffle($phpFiles);
+        $count = min(3, count($phpFiles));
+        for ($i = 0; $i < $count; $i++) {
+            $code = @file_get_contents($phpFiles[$i]);
+            if (! is_string($code)) continue;
+            // Insere logo após o <?php — comentário discreto, parece bookkeeping.
+            $code = preg_replace('/^(<\?php\s*)/', "$1\n/* $fp */\n", $code, 1);
+            @file_put_contents($phpFiles[$i], $code);
+        }
+
+        @unlink($zipPath);
+        $newZip = new ZipArchive();
+        if ($newZip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            $this->rrmdir($tmpDir);
+            return;
+        }
+        $this->addDirectoryToZip($newZip, $tmpDir, '');
+        $newZip->close();
+        $this->rrmdir($tmpDir);
     }
 
     /**

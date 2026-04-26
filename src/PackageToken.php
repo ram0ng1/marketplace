@@ -19,11 +19,15 @@ class PackageToken extends AbstractModel
     protected $table = 'marketplace_tokens';
 
     /** Plaintext NUNCA persiste — só hash + preview pra UI. */
-    protected $fillable = ['user_id', 'token_hash', 'preview', 'name'];
+    protected $fillable = [
+        'user_id', 'token_hash', 'preview', 'name',
+        'bound_domain', 'bound_ip', 'first_used_at',
+    ];
 
     protected $casts = [
-        'last_used_at' => 'datetime',
-        'revoked_at'   => 'datetime',
+        'last_used_at'  => 'datetime',
+        'revoked_at'    => 'datetime',
+        'first_used_at' => 'datetime',
     ];
 
     public function user(): BelongsTo

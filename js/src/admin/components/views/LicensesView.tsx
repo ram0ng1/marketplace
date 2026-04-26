@@ -23,6 +23,34 @@ type License = {
   stripe_status?: string;
   order_ref?: string;
   manual?: boolean;
+  // Camada 5
+  domains_count?: number;
+  domains_blocked?: number;
+  is_suspicious?: boolean;
+};
+
+type LicenseDomain = {
+  id: number;
+  domain: string;
+  source: 'auto' | 'admin';
+  blocked: boolean;
+  first_ip: string | null;
+  last_ip: string | null;
+  first_seen_at: string | null;
+  last_seen_at: string | null;
+  check_count: number;
+};
+
+type TelemetryRow = {
+  id: number;
+  domain: string | null;
+  ip: string | null;
+  user_agent: string | null;
+  php_version: string | null;
+  flarum_version: string | null;
+  package: string | null;
+  result: string | null;
+  recorded_at: string | null;
 };
 
 // Formata data no fuso America/Sao_Paulo (UTC-3)
@@ -34,7 +62,16 @@ export default class LicensesView {
   loading = true;
   search = '';
   status = '';
+  onlySuspicious = false;
+  config: { max_domains: number; suspicious_window: number } = { max_domains: 3, suspicious_window: 24 };
   private searchTimer: any = null;
+
+  // Drilldown (Camada 5)
+  drilldownKey: string | null = null;
+  drilldownLoading = false;
+  drilldownDomains: LicenseDomain[] = [];
+  drilldownTelemetry: TelemetryRow[] = [];
+  newDomainInput = '';
 
   // Criação manual
   creating = false;
@@ -54,10 +91,79 @@ export default class LicensesView {
     const params = new URLSearchParams();
     if (this.search) params.set('search', this.search);
     if (this.status) params.set('status', this.status);
+    if (this.onlySuspicious) params.set('only_suspicious', '1');
     const r = await api('GET', '/marketplace/admin/licenses?' + params.toString());
     this.licenses = r.data ?? [];
+    this.config   = r.config ?? this.config;
     this.loading = false;
     m.redraw();
+  }
+
+  async openDrilldown(key: string) {
+    this.drilldownKey = key;
+    this.drilldownLoading = true;
+    this.drilldownDomains = [];
+    this.drilldownTelemetry = [];
+    m.redraw();
+    try {
+      const r = await api('GET', `/marketplace/admin/licenses/by-key/${encodeURIComponent(key)}`);
+      this.drilldownDomains   = r.data?.domains   ?? [];
+      this.drilldownTelemetry = r.data?.telemetry ?? [];
+    } catch {
+      this.drilldownDomains = [];
+      this.drilldownTelemetry = [];
+    } finally {
+      this.drilldownLoading = false;
+      m.redraw();
+    }
+  }
+
+  closeDrilldown() {
+    this.drilldownKey = null;
+    this.drilldownDomains = [];
+    this.drilldownTelemetry = [];
+    this.newDomainInput = '';
+    m.redraw();
+  }
+
+  async addDomain() {
+    if (!this.drilldownKey || !this.newDomainInput.trim()) return;
+    try {
+      await api('POST', `/marketplace/admin/licenses/by-key/${encodeURIComponent(this.drilldownKey)}/domains`, {
+        domain: this.newDomainInput.trim(),
+      });
+      this.newDomainInput = '';
+      await this.openDrilldown(this.drilldownKey);
+      this.load();
+    } catch (e: any) {
+      app.alerts.show({ type: 'error' }, this.t('domain_add_error') || 'Falha ao adicionar domínio');
+    }
+  }
+
+  async toggleDomain(domain: LicenseDomain) {
+    if (!this.drilldownKey) return;
+    try {
+      await api('PATCH', `/marketplace/admin/licenses/by-key/${encodeURIComponent(this.drilldownKey)}/domains/${domain.id}`, {
+        blocked: !domain.blocked,
+      });
+      domain.blocked = !domain.blocked;
+      m.redraw();
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('domain_toggle_error') || 'Falha ao atualizar');
+    }
+  }
+
+  async removeDomain(domain: LicenseDomain) {
+    if (!this.drilldownKey) return;
+    if (!window.confirm(this.t('confirm_remove_domain', { domain: domain.domain }) as string || `Remover ${domain.domain}?`)) return;
+    try {
+      await api('DELETE', `/marketplace/admin/licenses/by-key/${encodeURIComponent(this.drilldownKey)}/domains/${domain.id}`);
+      this.drilldownDomains = this.drilldownDomains.filter(d => d.id !== domain.id);
+      this.load();
+      m.redraw();
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('domain_remove_error') || 'Falha ao remover');
+    }
   }
 
   t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.admin.licenses.' + k, vars); }
@@ -186,6 +292,18 @@ export default class LicensesView {
               <i className={this.checking ? 'fas fa-circle-notch fa-spin' : 'fas fa-sync-alt'} />{' '}
               {this.t('check_now')}
             </button>
+            <label className="MpLicSuspiciousToggle" title={this.t('only_suspicious_hint') as string}>
+              <input
+                type="checkbox"
+                checked={this.onlySuspicious}
+                onchange={(e: Event) => {
+                  this.onlySuspicious = (e.target as HTMLInputElement).checked;
+                  this.load();
+                }}
+              />
+              <i className="fas fa-exclamation-triangle" />
+              <span>{this.t('only_suspicious') || 'Apenas suspeitas'}</span>
+            </label>
             <select
               className="FormControl"
               value={this.status}
@@ -267,22 +385,30 @@ export default class LicensesView {
                     </code>
                   </td>
                   <td>
-                    {l.license_domain ? (
-                      <div className="MarketplaceAdmin-domainCell">
-                        <i className="fas fa-globe" style={{ color: 'var(--mp-muted)', marginRight: 4 }} />
-                        <span>{l.license_domain}</span>
-                        <button
-                          type="button"
-                          className="Button Button--text"
-                          title={this.t('unlock_domain') as string}
-                          onclick={() => this.unlockDomain(l)}
-                        >
-                          <i className="fas fa-unlock" />
-                        </button>
-                      </div>
-                    ) : (
-                      <small style={{ color: 'var(--mp-muted)' }}>—</small>
-                    )}
+                    <button
+                      type="button"
+                      className="Button Button--text MpLicDomainCell"
+                      onclick={() => this.openDrilldown(l.license_key)}
+                      title={this.t('open_drilldown') as string || 'Ver domínios + telemetria'}
+                    >
+                      <i className="fas fa-globe" />
+                      <span className={
+                        'MpLicDomainCell-count'
+                        + (l.is_suspicious ? ' is-suspicious' : '')
+                        + ((l.domains_count ?? 0) >= this.config.max_domains ? ' is-full' : '')
+                      }>
+                        {l.domains_count ?? 0}/{this.config.max_domains}
+                      </span>
+                      {l.is_suspicious && (
+                        <i className="fas fa-exclamation-triangle" style={{ color: '#ef4444', marginLeft: 4 }}
+                           title={this.t('suspicious_hint') as string || 'Vazamento detectado'} />
+                      )}
+                      {!!l.domains_blocked && (
+                        <small style={{ color: 'var(--mp-muted)', marginLeft: 6 }}>
+                          ({l.domains_blocked} {this.t('blocked') || 'bloqueado'})
+                        </small>
+                      )}
+                    </button>
                   </td>
                   <td>
                     {l.last_checked_at ? (
@@ -319,7 +445,138 @@ export default class LicensesView {
             </tbody>
           </table>
         )}
+
+        {this.drilldownKey && this.renderDrilldown()}
       </>
+    );
+  }
+
+  /** Painel modal lateral: detalhes de uma licença (domínios + telemetria). */
+  renderDrilldown() {
+    return (
+      <div className="MpLicDrilldown" onclick={(e: Event) => {
+        if ((e.target as HTMLElement).classList.contains('MpLicDrilldown')) this.closeDrilldown();
+      }}>
+        <div className="MpLicDrilldown-panel">
+          <header className="MpLicDrilldown-head">
+            <h3>
+              <i className="fas fa-key" /> {this.t('drilldown_title') || 'Licença'}{' '}
+              <code>{this.drilldownKey?.substring(0, 12)}…</code>
+            </h3>
+            <button type="button" className="Button Button--icon" onclick={() => this.closeDrilldown()}>
+              <i className="fas fa-times" />
+            </button>
+          </header>
+
+          {this.drilldownLoading ? (
+            <LoadingIndicator />
+          ) : (
+            <>
+              {/* Domínios autorizados */}
+              <section className="MpLicDrilldown-section">
+                <h4>
+                  <i className="fas fa-globe" /> {this.t('domains') || 'Domínios autorizados'}
+                  {' '}<small>({this.drilldownDomains.filter(d => !d.blocked).length}/{this.config.max_domains})</small>
+                </h4>
+
+                <div className="MpLicDrilldown-add">
+                  <input
+                    type="text"
+                    className="FormControl"
+                    placeholder={this.t('domain_placeholder') as string || 'site.com'}
+                    value={this.newDomainInput}
+                    oninput={(e: InputEvent) => { this.newDomainInput = (e.target as HTMLInputElement).value; }}
+                    onkeydown={(e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); this.addDomain(); } }}
+                  />
+                  <button type="button" className="Button Button--primary" onclick={() => this.addDomain()}>
+                    <i className="fas fa-plus" /> {this.t('add_domain') || 'Adicionar'}
+                  </button>
+                </div>
+
+                {this.drilldownDomains.length === 0 ? (
+                  <p className="helpText">{this.t('no_domains') || 'Nenhum domínio registrado ainda.'}</p>
+                ) : (
+                  <table className="MarketplaceAdmin-table">
+                    <thead>
+                      <tr>
+                        <th>{this.t('domain') || 'Domínio'}</th>
+                        <th>{this.t('source') || 'Origem'}</th>
+                        <th>{this.t('checks') || 'Checks'}</th>
+                        <th>{this.t('last_seen') || 'Último visto'}</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {this.drilldownDomains.map(d => (
+                        <tr key={d.id} style={{ opacity: d.blocked ? 0.5 : 1 }}>
+                          <td>
+                            <strong>{d.domain}</strong>
+                            {d.blocked && <span className="MarketplaceBadge MarketplaceBadge--disabled" style={{ marginLeft: 6 }}>BLOQUEADO</span>}
+                          </td>
+                          <td>
+                            <span className={'MarketplaceBadge MarketplaceBadge--' + (d.source === 'admin' ? 'paid' : 'pending')}>
+                              {d.source}
+                            </span>
+                          </td>
+                          <td>{d.check_count}</td>
+                          <td><small>{d.last_seen_at ? formatSp(d.last_seen_at) : '—'}</small></td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <button type="button" className="Button Button--text" onclick={() => this.toggleDomain(d)}>
+                              <i className={d.blocked ? 'fas fa-unlock' : 'fas fa-ban'} />{' '}
+                              {d.blocked ? (this.t('unblock') || 'Desbloquear') : (this.t('block') || 'Bloquear')}
+                            </button>
+                            <button type="button" className="Button Button--text" style={{ color: 'var(--mp-danger)' }} onclick={() => this.removeDomain(d)}>
+                              <i className="fas fa-trash" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </section>
+
+              {/* Telemetria — últimas 48h */}
+              <section className="MpLicDrilldown-section">
+                <h4>
+                  <i className="fas fa-stream" /> {this.t('telemetry') || 'Telemetria (48h)'}
+                  {' '}<small>({this.drilldownTelemetry.length})</small>
+                </h4>
+                {this.drilldownTelemetry.length === 0 ? (
+                  <p className="helpText">{this.t('no_telemetry') || 'Sem registros recentes.'}</p>
+                ) : (
+                  <table className="MarketplaceAdmin-table MpLicDrilldown-tele">
+                    <thead>
+                      <tr>
+                        <th>{this.t('when') || 'Quando'}</th>
+                        <th>{this.t('domain') || 'Domínio'}</th>
+                        <th>{this.t('ip') || 'IP'}</th>
+                        <th>{this.t('versions') || 'Versões'}</th>
+                        <th>{this.t('result') || 'Resultado'}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {this.drilldownTelemetry.map(t => (
+                        <tr key={t.id}>
+                          <td><small>{t.recorded_at ? formatSp(t.recorded_at) : '—'}</small></td>
+                          <td><small>{t.domain || '—'}</small></td>
+                          <td><small>{t.ip || '—'}</small></td>
+                          <td><small>php {t.php_version || '?'} / flarum {t.flarum_version || '?'}</small></td>
+                          <td>
+                            <span className={'MarketplaceBadge MarketplaceBadge--' + (t.result === 'ok' ? 'paid' : 'pending')}>
+                              {t.result || '—'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </section>
+            </>
+          )}
+        </div>
+      </div>
     );
   }
 

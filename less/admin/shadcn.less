@@ -1464,3 +1464,161 @@ body[class*="App-page--marketplace"],
     max-width: none;
   }
 }
+
+// ═══════════════════════════════════════════════════════════════════
+//  Licenses — célula de domínios + drilldown panel (Camada 5)
+// ═══════════════════════════════════════════════════════════════════
+
+.MpLicDomainCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--sc-radius-sm);
+
+  &-count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--sc-text);
+
+    &.is-full     { color: #b45309; }
+    &.is-suspicious { color: #dc2626; font-weight: 700; }
+  }
+
+  i { color: var(--sc-text-muted); }
+
+  &:hover {
+    background: var(--sc-bg-muted);
+  }
+}
+
+.MpLicSuspiciousToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-sm);
+  background: var(--sc-bg);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sc-text);
+  transition: border-color 0.15s, background 0.15s;
+
+  i { color: #f59e0b; font-size: 12px; }
+
+  input { margin: 0; }
+
+  &:hover { border-color: var(--sc-border-strong); }
+
+  &:has(input:checked) {
+    border-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.08);
+    color: #b45309;
+  }
+}
+
+// ── Drilldown panel (modal lateral) ────────────────────────────────
+.MpLicDrilldown {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: flex-end;
+  animation: mpFadeIn 0.15s ease;
+
+  &-panel {
+    /* ~"..." escape: Less.php interpreta min() como função nativa
+       (que exige tipos compatíveis); precisamos passar a expressão
+       intacta pro CSS do navegador. */
+    width: ~"min(900px, 95vw)";
+    height: 100vh;
+    background: var(--sc-bg);
+    overflow-y: auto;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
+    animation: mpSlideIn 0.2s ease;
+  }
+
+  &-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--sc-border);
+    background: var(--sc-bg);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+
+    h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+
+      i { color: var(--primary-color); }
+      code {
+        font-size: 13px;
+        background: var(--sc-bg-muted);
+        padding: 2px 6px;
+        border-radius: 4px;
+        color: var(--sc-text);
+      }
+    }
+  }
+
+  &-section {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--sc-border);
+
+    &:last-child { border-bottom: none; }
+
+    h4 {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--sc-text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+
+      i { color: var(--primary-color); font-size: 12px; }
+      small {
+        font-weight: 500;
+        text-transform: none;
+        letter-spacing: 0;
+        color: var(--sc-text-muted);
+      }
+    }
+  }
+
+  &-add {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+
+    .FormControl { flex: 1; }
+  }
+
+  &-tele {
+    font-size: 13px;
+    small { font-size: 12px; }
+  }
+}
+
+@keyframes mpSlideIn {
+  from { transform: translateX(20px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+@media (max-width: 720px) {
+  .MpLicDrilldown-panel {
+    width: 100vw;
+  }
+}

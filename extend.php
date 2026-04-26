@@ -224,6 +224,12 @@ return [
         ->post('/marketplace/admin/order-activation',                'marketplace.admin.order-activation.save',    A\SaveOrderActivationController::class)
         ->get('/marketplace/admin/manual-activations',               'marketplace.admin.manual-activations.index', A\ListManualActivationsController::class)
 
+        // ── License protection (Camada 5: controle multi-domínio + telemetria)
+        ->get('/marketplace/admin/licenses/by-key/{key}',                       'marketplace.admin.licenses.show',            A\ShowLicenseController::class)
+        ->post('/marketplace/admin/licenses/by-key/{key}/domains',              'marketplace.admin.licenses.domains.add',     A\AddLicenseDomainController::class)
+        ->delete('/marketplace/admin/licenses/by-key/{key}/domains/{id:[0-9]+}', 'marketplace.admin.licenses.domains.remove', A\RemoveLicenseDomainController::class)
+        ->patch('/marketplace/admin/licenses/by-key/{key}/domains/{id:[0-9]+}', 'marketplace.admin.licenses.domains.toggle',  A\ToggleLicenseDomainController::class)
+
         // Manual activation: upload de imagem (legado — anexava ao value, não usado pela UI atual)
         ->post('/marketplace/admin/activation-image',                'marketplace.admin.activation-image.upload',  A\UploadActivationImageController::class),
 
@@ -254,6 +260,18 @@ return [
         ->default('marketplace.email_welcome_enabled',        '0')
         ->default('marketplace.email_manual_welcome_enabled', '1')
         ->default('marketplace.email_activation_enabled',     '1')
+        // ── Camadas de proteção da extensão (anti-pirataria) ──────────
+        // Quantos domínios distintos uma mesma license_key pode autorizar.
+        // Default 3 = cobre dev + staging + prod do mesmo cliente. Acima
+        // disso, /license/check rejeita e admin é alertado.
+        ->default('marketplace.license_max_domains',          '3')
+        // Janela (horas) pra heurística "vazamento detectado": se mais
+        // domínios surgirem que o limite nessa janela, sinal de share.
+        ->default('marketplace.license_suspicious_window_h',  '24')
+        // TTL do payload server-side (Camada 1) em segundos. Cliente
+        // recebe um payload válido por essa duração; renova no próximo
+        // /license/check após expirar.
+        ->default('marketplace.license_payload_ttl',          '3600')
         ->default('marketplace.email_renewal_days_before',    '3')
         ->default('marketplace.allow_reviews',             '1')
         ->default('marketplace.require_purchase_to_review','1')

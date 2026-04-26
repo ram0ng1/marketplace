@@ -106,6 +106,20 @@ function detectDomain(): string
     return '';
 }
 
+/**
+ * Detecta versão do Flarum (se disponível). Cliente envia pra telemetria
+ * — admin sabe quem está em qual versão e identifica versões piratas
+ * usadas em ambientes incompatíveis.
+ */
+function detectFlarumVersion(): string
+{
+    if (defined('Flarum\\Foundation\\Application::VERSION')) {
+        try { return (string) constant('Flarum\\Foundation\\Application::VERSION'); }
+        catch (\Throwable) {}
+    }
+    return '';
+}
+
 function callRemote(string $key): ?array
 {
     if (! function_exists('curl_init') || $key === '') return null;
@@ -115,9 +129,11 @@ function callRemote(string $key): ?array
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
         CURLOPT_POSTFIELDS     => http_build_query([
-            'key'     => $key,
-            'package' => PACKAGE_NAME,
-            'domain'  => detectDomain(),
+            'key'            => $key,
+            'package'        => PACKAGE_NAME,
+            'domain'         => detectDomain(),
+            'php_version'    => PHP_VERSION,
+            'flarum_version' => detectFlarumVersion(),
         ]),
         CURLOPT_HTTPHEADER     => ['Accept: application/json'],
         CURLOPT_TIMEOUT        => 6,
@@ -179,6 +195,85 @@ function cacheHmac(string $json, string $key): string
     return hash_hmac('sha256', $json, $key . '|' . CACHE_HMAC_SALT);
 }
 
+/**
+ * Camada 4 — anti-debug + canários.
+ *
+ * Detecta ambientes de análise/patching ativo e bypasses óbvios. Se
+ * qualquer um casar, retorna false → isValid() vira false → extensão
+ * não recebe seus extenders. Não mata o processo (evita pegar dev
+ * legítimo de surpresa); só nega validação.
+ */
+function detectsTamperEnv(): bool
+{
+    // Bypass var de ambiente óbvia — atacante "tentando" pelo manual.
+    if (getenv('MARKETPLACE_LICENSE_BYPASS')) return true;
+    if (defined('MARKETPLACE_LICENSE_BYPASS')) return true;
+
+    // runkit/uopz permitem redefinir funções em runtime (incl. nossas).
+    if (function_exists('runkit_function_redefine')
+        || function_exists('runkit7_function_redefine')
+        || function_exists('uopz_set_return')
+        || function_exists('uopz_redefine')) {
+        return true;
+    }
+
+    // Canário: const que NUNCA deveria estar definida em prod.
+    if (defined('MP_LICENSE_FORCE_VALID')) return true;
+
+    return false;
+}
+
+/**
+ * Camada 1 — unpack do payload server-side bundle.
+ *
+ * O servidor entrega `payload_bundle = { payload, signature, expires_at }`
+ * dentro da resposta principal. Só assinatura válida + não-expirado libera
+ * os dados — patchar isValid() não recupera isso.
+ *
+ * Os dados retornados (tier, version, secret, etc.) podem ser consumidos
+ * pelo extend.php via `\\MpLicense_xxx\\payloadData('chave')`.
+ */
+function unpackPayloadBundle($bundle): ?array
+{
+    if (! is_array($bundle)) return null;
+    if (! isset($bundle['payload'], $bundle['signature'], $bundle['expires_at'])) return null;
+
+    $payload = base64_decode((string) $bundle['payload'], true);
+    if (! is_string($payload)) return null;
+
+    if (! verifySignature($payload, (string) $bundle['signature'])) return null;
+
+    $data = json_decode($payload, true);
+    if (! is_array($data)) return null;
+
+    // Anti-replay: payload precisa estar dentro da janela de validade.
+    if (isset($data['expires_at']) && (int) $data['expires_at'] < time()) return null;
+
+    // Bind ao package + domain atual: payload roubado de outro
+    // pacote/domínio não passa.
+    if (isset($data['package']) && $data['package'] !== PACKAGE_NAME) return null;
+    if (isset($data['domain'])) {
+        $cur = strtolower(detectDomain());
+        // Domínios dev passam; reais precisam casar.
+        $isDev = in_array($cur, ['localhost', '127.0.0.1', '::1', ''], true)
+              || preg_match('/\.(test|local|localhost)$/', $cur);
+        if (! $isDev && $data['domain'] !== $cur) return null;
+    }
+
+    return $data['data'] ?? [];
+}
+
+/** Pega um valor do payload server-side em runtime. */
+function payloadData(?string $key = null)
+{
+    static $memo = null;
+    if ($memo === null) {
+        $memo = $GLOBALS['__mp_payload_' . PACKAGE_NAME] ?? [];
+    }
+    if ($key === null) return $memo;
+    return $memo[$key] ?? null;
+}
+
 function readCache(string $cacheFile, string $key): ?array
 {
     if (! is_file($cacheFile)) return null;
@@ -208,12 +303,25 @@ function isValid(): bool
     static $memo = null; // Memo da resposta na MESMA request (evita reler cache)
     if ($memo !== null) return $memo;
 
+    // Camada 4: ambiente comprometido = inválido por padrão.
+    if (detectsTamperEnv()) return $memo = false;
+
+    // Camada 2: canário de integridade. Se ALGUM check espalhado pelo
+    // ZipPostProcessor pegou hash diferente, $GLOBALS aqui está setado.
+    if (! empty($GLOBALS['__mp_integrity_violated'])) return $memo = false;
+
     $key = readLicenseKey();
     if ($key === '' || $key === null) return $memo = false;
 
     $cache = cacheFile();
     $now   = time();
     $data  = readCache($cache, $key);
+
+    // Reidrata payload do cache pra disponibilizar via payloadData() na
+    // mesma request, mesmo sem chamar remoto.
+    if (is_array($data) && isset($data['payload_data']) && is_array($data['payload_data'])) {
+        $GLOBALS['__mp_payload_' . PACKAGE_NAME] = $data['payload_data'];
+    }
 
     // 1) Cache fresco dentro do TTL → retorna sem nem pensar em chamar remoto.
     if (is_array($data) && isset($data['ts'], $data['ok'])
@@ -235,12 +343,23 @@ function isValid(): bool
     $remote = callRemote($key);
     if (is_array($remote) && isset($remote['valid'])) {
         $ok = (bool) $remote['valid'];
+
+        // Camada 1: extrai e valida o payload server-side (se vier).
+        $payloadData = null;
+        if ($ok && isset($remote['payload_bundle'])) {
+            $payloadData = unpackPayloadBundle($remote['payload_bundle']);
+            if ($payloadData !== null) {
+                $GLOBALS['__mp_payload_' . PACKAGE_NAME] = $payloadData;
+            }
+        }
+
         writeCache($cache, [
-            'ts'         => $now,
-            'attempt_at' => $now,
-            'ok'         => $ok,
-            'key'        => $key,
-            'reason'     => $remote['reason'] ?? null,
+            'ts'           => $now,
+            'attempt_at'   => $now,
+            'ok'           => $ok,
+            'key'          => $key,
+            'reason'       => $remote['reason'] ?? null,
+            'payload_data' => $payloadData,
         ], $key);
         return $memo = $ok;
     }

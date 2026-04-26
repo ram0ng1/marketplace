@@ -28,6 +28,7 @@ class ComposerDownloadController implements RequestHandlerInterface
         protected Paths $paths,
         protected LoggerInterface $logger,
         protected LicenseObfuscator $obfuscator,
+        protected \Ramon\Marketplace\Service\ZipPostProcessor $zipProcessor,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -139,6 +140,23 @@ class ComposerDownloadController implements RequestHandlerInterface
             );
             if ($personalized && is_file($personalized)) {
                 $filePath = $personalized;
+
+                // Camada 5/6: watermark per-cliente. Embute @ext-fp em
+                // arquivos PHP aleatórios — se o ZIP vazar, admin grepa
+                // o fingerprint e identifica de onde veio.
+                // Aplica numa cópia (cache personalizado) — não toca o
+                // ZIP-fonte global.
+                try {
+                    $this->zipProcessor->applyWatermark(
+                        $personalized,
+                        $licenseKey,
+                        $token->user_id
+                    );
+                } catch (\Throwable $e) {
+                    $this->logger->warning('[marketplace] watermark failed: '.$e->getMessage(), [
+                        'order_item_id' => $item->id,
+                    ]);
+                }
             }
         }
 
