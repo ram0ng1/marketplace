@@ -296,6 +296,19 @@ class StripeWebhookController implements RequestHandlerInterface
 
         $local = Subscription::where('stripe_subscription_id', $stripeSubId)->first();
 
+        // Adopt: o OrderObserver pode ter criado uma Subscription "placeholder"
+        // (sem stripe_subscription_id) quando o Order virou paid. Antes de
+        // criar uma NOVA aqui, adoptamos a placeholder por (order_id, product_id)
+        // pra evitar duplicar em /my/subscriptions. Sem isso, o webhook chega
+        // depois e cria uma 2ª linha pro mesmo serviço.
+        if (! $local && $order) {
+            $candidateProductId = $order->items->first()?->product_id;
+            $local = Subscription::where('order_id', $order->id)
+                ->whereNull('stripe_subscription_id')
+                ->when($candidateProductId, fn ($q) => $q->where('product_id', $candidateProductId))
+                ->first();
+        }
+
         // Tentar resolver user/product a partir do metadata ou da Order
         $userId = $local->user_id ?? null;
         $productId = $local->product_id ?? null;

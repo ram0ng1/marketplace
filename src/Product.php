@@ -29,7 +29,7 @@ class Product extends AbstractModel
     protected $fillable = [
         'category_id', 'name', 'slug', 'price', 'price_yearly', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active',
-        'is_open_source', 'is_saas', 'unique_per_buyer',
+        'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation',
         'package_name', 'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
     ];
 
@@ -41,7 +41,8 @@ class Product extends AbstractModel
         'active'           => 'bool',
         'is_open_source'   => 'bool',
         'is_saas'          => 'bool',
-        'unique_per_buyer' => 'bool',
+        'unique_per_buyer'   => 'bool',
+        'manual_activation'  => 'bool',
         'views'            => 'int',
         'screenshots'      => 'array',
     ];
@@ -85,6 +86,11 @@ class Product extends AbstractModel
      *   - resposta de /license/check inclui `saas: true` pro extension reagir
      *   - admin pode permitir mudança de servidor mais facilmente
      */
+    public function hasManualActivation(): bool
+    {
+        return $this->type === 'service' && (bool) $this->manual_activation;
+    }
+
     public function isSaas(): bool
     {
         return (bool) $this->is_saas;

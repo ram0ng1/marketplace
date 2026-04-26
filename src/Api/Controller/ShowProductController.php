@@ -100,8 +100,16 @@ class ShowProductController implements RequestHandlerInterface
                     ->where('product_id', $product->id)
                     ->whereHas('order', fn ($q) => $q
                         ->where('user_id', $actor->id)
-                        ->where('payment_status', 'paid'))
+                        ->where('payment_status', 'paid')
+                        ->whereNotIn('status', ['Cancelled', 'Refunded']))
                     ->whereNull('license_revoked_at')
+                    // Exclui items cuja Subscription correspondente foi
+                    // cancelada via /admin → Subscriptions (caminho que não
+                    // toca em Order.status). Sem isso, o badge "já possui"
+                    // continuava aparecendo mesmo com sub cancelled.
+                    ->whereDoesntHave('order.subscriptions', fn ($s) => $s
+                        ->where('product_id', $product->id)
+                        ->where('status', 'cancelled'))
                     ->latest('id')
                     ->first();
                 if ($item) {

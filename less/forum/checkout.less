@@ -375,3 +375,132 @@
 .MpCheckout-empty {
   .MpEmpty();
 }
+
+// ── Activation fields (campos preenchidos pelo cliente) ─────────
+.MpCheckout-section--activation {
+  .MpCheckout-section-hint {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    background: var(--mp-surface-2);
+    border: 1px solid var(--mp-border);
+    border-radius: 8px;
+    color: var(--mp-muted);
+    font-size: 13px;
+    line-height: 1.4;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+
+    i {
+      color: var(--primary-color);
+      margin-top: 2px;
+    }
+  }
+}
+
+.MpCheckout-actGroup {
+  margin-top: 16px;
+  padding: 14px;
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border);
+  border-radius: 12px;
+
+  &:first-of-type { margin-top: 0; }
+
+  &-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--mp-border);
+
+    i {
+      color: var(--primary-color);
+      font-size: 14px;
+    }
+    span {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--mp-title);
+    }
+  }
+}
+
+.MpCheckout-actField-manualBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 6px;
+  padding: 0;
+  border: 1px solid var(--mp-border);
+  border-radius: 50%;
+  background: var(--mp-surface-2);
+  color: var(--mp-muted);
+  font-size: 10px;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: border-color 0.15s, color 0.15s, background 0.15s, transform 0.12s;
+
+  &:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    background: var(--mp-surface-1);
+    transform: scale(1.08);
+  }
+
+  &:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 3px rgba(63, 136, 246, 0.25);
+  }
+}
+
+// ── Tooltip CSS-only (data-tooltip="..."). Aparece acima do alvo. ─
+.MpTooltip {
+  position: relative;
+  display: inline-flex;
+
+  &::before,
+  &::after {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    z-index: 50;
+  }
+
+  &::before {
+    content: attr(data-tooltip);
+    padding: 6px 10px;
+    background: rgba(17, 24, 39, 0.95);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+  }
+
+  &::after {
+    content: "";
+    width: 0;
+    height: 0;
+    bottom: calc(100% + 2px);
+    border: 6px solid transparent;
+    border-top-color: rgba(17, 24, 39, 0.95);
+  }
+
+  &:hover::before,
+  &:hover::after,
+  &:focus-within::before,
+  &:focus-within::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}

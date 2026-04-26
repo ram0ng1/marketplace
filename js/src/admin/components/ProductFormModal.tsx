@@ -25,6 +25,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     is_open_source: false,
     is_saas: false,
     unique_per_buyer: false,
+    manual_activation: false,
     version: '',
     changelog: '',
     package_name: '',
@@ -36,6 +37,9 @@ export default class ProductFormModal extends Modal<Attrs> {
   };
   saving = false;
   deletingFile = false;
+  activationFields: any[] = [];
+  activationFieldsLoaded = false;
+  actFieldsSaving = false;
   versionsLoaded = false;
   versions: any[] = [];
   editingVersion: string | null = null;
@@ -523,6 +527,258 @@ export default class ProductFormModal extends Modal<Attrs> {
     return String(s || '').toLowerCase().replace(/[^a-z0-9\-_.]/g, '');
   }
 
+  async loadActivationFields() {
+    const productId = this.attrs.product?.id;
+    if (!productId) return;
+    this.activationFieldsLoaded = true;
+    try {
+      const r = await api('GET', `/marketplace/admin/activation-fields?product_id=${productId}`);
+      this.activationFields = r.data ?? [];
+    } catch {
+      this.activationFields = [];
+    }
+    m.redraw();
+  }
+
+  async saveActivationFieldsNow(productId?: number) {
+    const pid = productId ?? this.attrs.product?.id;
+    if (!pid) return;
+    this.actFieldsSaving = true;
+    try {
+      const r = await api('POST', `/marketplace/admin/activation-fields?product_id=${pid}`, {
+        fields: this.activationFields.map((f, i) => ({
+          id: f.id ?? undefined,
+          label: f.label,
+          type: f.type || 'text',
+          required: !!f.required,
+          prompt_at_checkout: !!f.prompt_at_checkout,
+          sort_order: i,
+        })),
+      });
+      // Preserva instruction_image_url temporário do client se backend ainda não tem
+      // (caso de upload pendente). Por padrão, usa o que o servidor retornou.
+      this.activationFields = r.data ?? [];
+      app.alerts.show({ type: 'success' }, this.t('activation_fields_saved'));
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('activation_fields_error'));
+    } finally {
+      this.actFieldsSaving = false;
+      m.redraw();
+    }
+  }
+
+  actImageUploadingFieldIdx: number | null = null;
+
+  async uploadActivationFieldImage(fieldIdx: number, file: File) {
+    let field = this.activationFields[fieldIdx];
+    if (!field) return;
+
+    // Se ainda não foi salvo, salva primeiro pra ter ID.
+    if (!field.id) {
+      await this.saveActivationFieldsNow();
+      field = this.activationFields[fieldIdx];
+      if (!field?.id) {
+        app.alerts.show({ type: 'error' }, this.t('activation_fields_error'));
+        return;
+      }
+    }
+
+    this.actImageUploadingFieldIdx = fieldIdx;
+    m.redraw();
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const resp = await fetch(
+        app.forum.attribute('apiUrl') + `/marketplace/admin/activation-field-image?field_id=${field.id}`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'X-CSRF-Token': (app.session as any).csrfToken },
+          body: fd,
+        }
+      );
+      if (!resp.ok) throw new Error('upload_failed');
+      const result = await resp.json();
+      field.instruction_image_path = result.data.instruction_image_path;
+      field.instruction_image_url  = result.data.instruction_image_url;
+      app.alerts.show({ type: 'success' }, this.t('activation_image_uploaded'));
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('activation_image_error'));
+    } finally {
+      this.actImageUploadingFieldIdx = null;
+      m.redraw();
+    }
+  }
+
+  renderActivationFieldsEditor() {
+    const productId = this.attrs.product?.id;
+    if (!productId) {
+      return (
+        <div className="helpText" style={{ marginTop: 8, paddingLeft: 4 }}>
+          <i className="fas fa-info-circle" /> {this.t('activation_save_first')}
+        </div>
+      );
+    }
+    if (!this.activationFieldsLoaded) {
+      this.loadActivationFields();
+      return (
+        <div className="helpText" style={{ marginTop: 8 }}>
+          <i className="fas fa-circle-notch fa-spin" />
+        </div>
+      );
+    }
+    const fields = this.activationFields;
+    return (
+      <div className="MpActFieldsEditor">
+        <div className="MpActFieldsEditor-header">
+          <strong>{this.t('activation_fields_title')}</strong>
+          <p className="helpText">{this.t('activation_fields_hint')}</p>
+        </div>
+
+        {fields.length === 0 && (
+          <div className="MpActFieldsEditor-empty">
+            <i className="fas fa-inbox" />
+            <span>{this.t('activation_fields_empty') || 'Nenhum campo definido ainda.'}</span>
+          </div>
+        )}
+
+        {fields.map((f: any, i: number) => (
+          <div className="MpActField" key={i}>
+            <div className="MpActField-row">
+              <div className="MpActField-grow">
+                <label className="MpActField-mini-label">{this.t('activation_field_label')}</label>
+                <input
+                  className="FormControl"
+                  placeholder={this.t('activation_field_label_placeholder') as string || (this.t('activation_field_label') as string)}
+                  value={f.label || ''}
+                  oninput={(e: InputEvent) => { f.label = (e.target as HTMLInputElement).value; }}
+                />
+              </div>
+              <div className="MpActField-type">
+                <label className="MpActField-mini-label">{this.t('activation_field_type') || 'Tipo'}</label>
+                <select
+                  className="FormControl"
+                  value={f.type || 'text'}
+                  onchange={(e: Event) => { f.type = (e.target as HTMLSelectElement).value; }}
+                >
+                  <option value="text">{this.t('activation_field_text')}</option>
+                  <option value="textarea">{this.t('activation_field_textarea')}</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                className="MpActField-remove"
+                title={this.t('activation_field_remove') as string || 'Remover'}
+                onclick={() => { fields.splice(i, 1); m.redraw(); }}
+              >
+                <i className="fas fa-trash" />
+              </button>
+            </div>
+
+            <div className="MpActField-toggles">
+              <label className="MpActChip">
+                <input
+                  type="checkbox"
+                  checked={!!f.required}
+                  onchange={(e: Event) => { f.required = (e.target as HTMLInputElement).checked; m.redraw(); }}
+                />
+                <span className="MpActChip-icon MpActChip-icon--required"><i className="fas fa-asterisk" /></span>
+                <span className="MpActChip-text">
+                  <strong>{this.t('activation_field_required')}</strong>
+                  <small>{this.t('activation_field_required_hint') || 'Admin precisa preencher antes de ativar'}</small>
+                </span>
+              </label>
+
+              <label className="MpActChip">
+                <input
+                  type="checkbox"
+                  checked={!!f.prompt_at_checkout}
+                  onchange={(e: Event) => { f.prompt_at_checkout = (e.target as HTMLInputElement).checked; m.redraw(); }}
+                />
+                <span className="MpActChip-icon MpActChip-icon--checkout"><i className="fas fa-shopping-cart" /></span>
+                <span className="MpActChip-text">
+                  <strong>{this.t('activation_field_prompt_checkout') || 'Pedir no checkout'}</strong>
+                  <small>{this.t('activation_field_prompt_checkout_hint') || 'Cliente preenche durante a compra (você usa pra ativar)'}</small>
+                </span>
+              </label>
+            </div>
+
+            <div className="MpActField-manual">
+              <div className="MpActField-manual-label">
+                <i className="fas fa-book-open" />
+                <span>
+                  <strong>{this.t('activation_field_manual_title') || 'Manual visual (opcional)'}</strong>
+                  <small>{this.t('activation_field_manual_hint') || 'Anexe PNG/JPG/GIF para instruir o cliente sobre este campo'}</small>
+                </span>
+              </div>
+              {f.instruction_image_url ? (
+                <div className="MpActField-manual-preview">
+                  <a href={f.instruction_image_url} target="_blank" rel="noopener">
+                    <img src={f.instruction_image_url} alt={f.label} />
+                  </a>
+                  <label className="MpActField-manual-replace">
+                    {this.actImageUploadingFieldIdx === i ? (
+                      <><i className="fas fa-circle-notch fa-spin" /> {this.t('activation_uploading')}</>
+                    ) : (
+                      <><i className="fas fa-sync-alt" /> {this.t('activation_replace_image') || 'Trocar manual'}</>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/png,image/gif,image/jpeg,image/webp"
+                      disabled={this.actImageUploadingFieldIdx !== null}
+                      onchange={(e: Event) => {
+                        const file = (e.target as HTMLInputElement).files?.[0];
+                        if (file) this.uploadActivationFieldImage(i, file);
+                      }}
+                    />
+                  </label>
+                </div>
+              ) : (
+                <label className={`MpActField-manual-dropzone ${this.actImageUploadingFieldIdx === i ? 'is-uploading' : ''}`}>
+                  {this.actImageUploadingFieldIdx === i ? (
+                    <><i className="fas fa-circle-notch fa-spin" /> <span>{this.t('activation_uploading')}</span></>
+                  ) : (
+                    <>
+                      <i className="fas fa-cloud-upload-alt" />
+                      <span>{this.t('activation_field_manual_upload') || 'Anexar manual'}</span>
+                      <small>PNG · JPG · GIF · WEBP</small>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/png,image/gif,image/jpeg,image/webp"
+                    disabled={this.actImageUploadingFieldIdx !== null}
+                    onchange={(e: Event) => {
+                      const file = (e.target as HTMLInputElement).files?.[0];
+                      if (file) this.uploadActivationFieldImage(i, file);
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+          </div>
+        ))}
+
+        <div className="MpActFieldsEditor-actions">
+          <button
+            type="button"
+            className="Button Button--text"
+            onclick={() => { fields.push({ label: '', type: 'text', required: false, prompt_at_checkout: false }); m.redraw(); }}
+          >
+            <i className="fas fa-plus" /> {this.t('activation_add_field')}
+          </button>
+          <Button
+            className="Button Button--primary"
+            loading={this.actFieldsSaving}
+            onclick={() => this.saveActivationFieldsNow()}
+          >
+            <i className="fas fa-check" /> {this.t('activation_save_fields')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   renderDelivery() {
     const isService = this.form.type === 'service';
     return (
@@ -563,6 +819,31 @@ export default class ProductFormModal extends Modal<Attrs> {
             </button>
           </div>
         ) : null}
+
+        {isService && (
+          <>
+            <div className="Form-group" style={{ marginTop: 14 }}>
+              <label className="MarketplaceToggle">
+                <input
+                  type="checkbox"
+                  checked={!!this.form.manual_activation}
+                  onchange={(e: Event) => {
+                    this.form.manual_activation = (e.target as HTMLInputElement).checked;
+                    if (this.form.manual_activation && this.attrs.product?.id && !this.activationFieldsLoaded) {
+                      this.loadActivationFields();
+                    }
+                  }}
+                />
+                <span className="MarketplaceToggle-track" />
+                <span className="MarketplaceToggle-label">
+                  {this.t('manual_activation')}
+                  <small>{this.t('manual_activation_hint')}</small>
+                </span>
+              </label>
+            </div>
+            {!!this.form.manual_activation && this.renderActivationFieldsEditor()}
+          </>
+        )}
 
         {!isService && (
           <>

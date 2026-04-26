@@ -51,6 +51,9 @@ class UpdateProductController extends AbstractAdminController
         if (array_key_exists('is_open_source', $body)) $product->is_open_source = (bool) $body['is_open_source'];
         if (array_key_exists('is_saas', $body)) $product->is_saas = (bool) $body['is_saas'];
         if (array_key_exists('unique_per_buyer', $body)) $product->unique_per_buyer = (bool) $body['unique_per_buyer'];
+        if (array_key_exists('manual_activation', $body)) {
+            $product->manual_activation = filter_var($body['manual_activation'], FILTER_VALIDATE_BOOLEAN);
+        }
         if (array_key_exists('package_name', $body)) {
             $product->package_name = !empty($body['package_name']) ? trim((string) $body['package_name']) : null;
         }

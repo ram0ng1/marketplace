@@ -29,14 +29,18 @@ class OrderStatusController implements RequestHandlerInterface
             'created_at'     => $order->created_at?->toIso8601String(),
             'paid_at'        => $order->paid_at?->toIso8601String(),
             'items'          => $order->items->map(fn($it) => [
-                'id'           => $it->id,
-                'product_id'   => $it->product_id,
-                'product_name' => $it->product_name,
-                'product_type' => $it->product_type,
-                'quantity'     => $it->quantity,
-                'price'        => (float) $it->price,
-                'package_name' => $it->product?->package_name,
-                'billing_cycle'=> $it->product?->billing_cycle ?? 'one_time',
+                'id'                => $it->id,
+                'product_id'        => $it->product_id,
+                'product_name'      => $it->product_name,
+                'product_type'      => $it->product_type,
+                'quantity'          => $it->quantity,
+                'price'             => (float) $it->price,
+                'package_name'      => $it->product?->package_name,
+                'billing_cycle'     => $it->product?->billing_cycle ?? 'one_time',
+                // Sinaliza serviços com ativação manual pra UI poder
+                // mostrar mensagem "ativação manual em andamento" em vez
+                // do genérico "acesso ativado".
+                'manual_activation' => (bool) $it->product?->manual_activation,
             ]),
         ]]);
     }

@@ -8,6 +8,7 @@ import PoolView from './views/PoolView';
 import CategoriesView from './views/CategoriesView';
 import OrdersView from './views/OrdersView';
 import OrderDetailView from './views/OrderDetailView';
+import ManualActivationsView from './views/ManualActivationsView';
 import SubscriptionsView from './views/SubscriptionsView';
 import PackagesView from './views/PackagesView';
 import LicensesView from './views/LicensesView';
@@ -41,6 +42,9 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         child = m.route.param('order')
           ? <OrderDetailView page={this} orderId={Number(m.route.param('order'))} />
           : <OrdersView page={this} />;
+        break;
+      case 'manual-activations':
+        child = <ManualActivationsView page={this} />;
         break;
       case 'subscriptions':
         child = <SubscriptionsView page={this} />;

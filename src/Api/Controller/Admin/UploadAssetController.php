@@ -60,8 +60,9 @@ class UploadAssetController extends AbstractAdminController
             try {
                 $file->moveTo($dir . '/' . $stored);
             } catch (\Throwable $e) {
+                // Não vaza paths/permissões pro cliente. Só log.
                 $this->logger->warning('[marketplace] asset upload moveTo failed: ' . $e->getMessage());
-                $errors[] = ['filename' => $original, 'message' => $e->getMessage()];
+                $errors[] = ['filename' => $original, 'error' => 'move_failed'];
                 continue;
             }
             DigitalAsset::create([

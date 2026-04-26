@@ -29,6 +29,12 @@ export default class CheckoutPage extends Page {
   couponApplied: { code: string; discount_amount: number } | null = null;
   couponError = '';
   couponLoading = false;
+  // Activation fields preenchidos pelo cliente no checkout
+  actFieldsByProduct: any[] = [];      // [{ product_id, product_name, fields: [...] }]
+  actFieldsLoaded = false;
+  actFieldsLoadedKey = '';
+  actValueMap: Record<number, string> = {};  // field_id → value
+  actManualOpen: { url: string; label: string } | null = null;
 
   async applyCoupon() {
     const code = this.couponInput.trim();
@@ -67,8 +73,38 @@ export default class CheckoutPage extends Page {
       this.billing.full_name = app.session.user.displayName();
       this.billing.email = app.session.user.email() || '';
     }
-    this.unsub = cartStore.subscribe(() => m.redraw());
-    cartStore.load();
+    this.unsub = cartStore.subscribe(() => {
+      this.maybeLoadActivationFields();
+      m.redraw();
+    });
+    cartStore.load().then(() => this.maybeLoadActivationFields());
+  }
+
+  // Recarrega os fields de ativação se a composição do carrinho mudou
+  // (chave = ids ordenados). Evita refetch redundante a cada redraw.
+  async maybeLoadActivationFields() {
+    const state = cartStore.get();
+    const ids = state.items
+      .filter((i) => i.product?.type === 'service')
+      .map((i) => i.product_id)
+      .sort((a, b) => a - b);
+    const key = ids.join(',');
+    if (key === this.actFieldsLoadedKey) return;
+    this.actFieldsLoadedKey = key;
+    if (!ids.length) {
+      this.actFieldsByProduct = [];
+      this.actFieldsLoaded = true;
+      return;
+    }
+    try {
+      const r = await api('GET', `/marketplace/checkout-activation-fields?product_ids=${ids.join(',')}`);
+      this.actFieldsByProduct = r.data ?? [];
+    } catch {
+      this.actFieldsByProduct = [];
+    } finally {
+      this.actFieldsLoaded = true;
+      m.redraw();
+    }
   }
 
   onremove(vnode: any) {
@@ -166,9 +202,11 @@ export default class CheckoutPage extends Page {
                 </section>
               )}
 
+              {this.actFieldsByProduct.length > 0 && this.renderActivationSection(hasPhysical ? 3 : 2)}
+
               <section className="MpCheckout-section">
                 <header>
-                  <span className="MpCheckout-num">{hasPhysical ? '3' : '2'}</span>
+                  <span className="MpCheckout-num">{this.notesSectionNum(hasPhysical)}</span>
                   <h2>{this.t('checkout.notes')}</h2>
                 </header>
                 <textarea
@@ -376,21 +414,131 @@ export default class CheckoutPage extends Page {
     );
   }
 
+  notesSectionNum(hasPhysical: boolean): number {
+    let n = 2;
+    if (hasPhysical) n++;
+    if (this.actFieldsByProduct.length > 0) n++;
+    return n;
+  }
+
+  renderActivationSection(num: number) {
+    return (
+      <section className="MpCheckout-section MpCheckout-section--activation">
+        <header>
+          <span className="MpCheckout-num">{num}</span>
+          <h2>{this.t('checkout.activation_title') || 'Configuração do serviço'}</h2>
+        </header>
+        <p className="MpCheckout-section-hint">
+          <i className="fas fa-info-circle" />
+          {' '}{this.t('checkout.activation_hint') || 'Estes dados serão usados pelo administrador para ativar seu serviço após o pagamento.'}
+        </p>
+        {this.actFieldsByProduct.map((group: any) => (
+          <div className="MpCheckout-actGroup" key={group.product_id}>
+            <div className="MpCheckout-actGroup-head">
+              <i className="fas fa-concierge-bell" />
+              <span>{group.product_name}</span>
+            </div>
+            {group.fields.map((f: any) => (
+              <div className="MpCheckout-field" key={f.id}>
+                <label>
+                  {f.label}
+                  {f.required && <span className="MpCheckout-req">*</span>}
+                  {f.instruction_image_url && (
+                    <span className="MpTooltip" data-tooltip={this.t('checkout.activation_manual') as string || 'Ver manual'}>
+                      <button
+                        type="button"
+                        className="MpCheckout-actField-manualBtn"
+                        aria-label={this.t('checkout.activation_manual') as string || 'Ver manual'}
+                        onclick={() => { this.actManualOpen = { url: f.instruction_image_url, label: f.label }; m.redraw(); }}
+                      >
+                        <i className="fas fa-book-open" />
+                      </button>
+                    </span>
+                  )}
+                </label>
+                {f.type === 'textarea' ? (
+                  <textarea
+                    className="MpCheckout-textarea"
+                    rows="3"
+                    required={f.required}
+                    value={this.actValueMap[f.id] ?? ''}
+                    oninput={(e: InputEvent) => { this.actValueMap[f.id] = (e.target as HTMLTextAreaElement).value; }}
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    className="MpCheckout-input"
+                    required={f.required}
+                    value={this.actValueMap[f.id] ?? ''}
+                    oninput={(e: InputEvent) => { this.actValueMap[f.id] = (e.target as HTMLInputElement).value; }}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        ))}
+        {this.actManualOpen && this.renderManualModal()}
+      </section>
+    );
+  }
+
+  renderManualModal() {
+    const m2 = this.actManualOpen!;
+    const close = () => { this.actManualOpen = null; m.redraw(); };
+    return (
+      <div
+        className="MpLightbox"
+        onclick={close}
+        onkeydown={(e: KeyboardEvent) => { if (e.key === 'Escape') close(); }}
+        tabindex="0"
+        oncreate={(vnode: any) => vnode.dom.focus()}
+      >
+        <button
+          type="button"
+          className="MpLightbox-close"
+          onclick={(e: Event) => { e.stopPropagation(); close(); }}
+          title={this.t('checkout.activation_manual_close') as string || 'Fechar'}
+        >
+          <i className="fas fa-times" />
+        </button>
+        <img
+          className="MpLightbox-img"
+          src={m2.url}
+          alt={m2.label}
+          onclick={(e: Event) => e.stopPropagation()}
+        />
+        <div className="MpLightbox-counter">
+          <i className="fas fa-book-open" /> {m2.label}
+        </div>
+      </div>
+    );
+  }
+
   async submit() {
     if (this.submitting) return;
     this.submitting = true;
     try {
+      const activation_values = Object.entries(this.actValueMap)
+        .map(([fid, val]) => ({ field_id: Number(fid), value: val }))
+        .filter((v) => v.field_id > 0);
       const r = await api('POST', '/marketplace/checkout', {
         coupon_code: this.couponApplied?.code,
         billing: this.billing,
         notes: this.notes,
+        activation_values,
       });
-      if (r.data?.stripe_url) {
-        window.location.href = r.data.stripe_url;
+      // Defesa contra open-redirect: só aceita Stripe Checkout (HTTPS) e
+      // rotas internas (path-relative). Backend é trusted, mas o cliente faz
+      // a navegação final — vale validar de novo aqui pra reduzir blast
+      // radius caso a resposta seja manipulada (MITM, XSS de extensão, etc.).
+      const stripeUrl = String(r.data?.stripe_url ?? '');
+      if (stripeUrl && /^https:\/\/(checkout|billing)\.stripe\.com\//.test(stripeUrl)) {
+        window.location.href = stripeUrl;
         return;
       }
-      if (r.data?.redirect) {
-        m.route.set(r.data.redirect);
+      const redirect = String(r.data?.redirect ?? '');
+      if (redirect && redirect.startsWith('/') && !redirect.startsWith('//')) {
+        m.route.set(redirect);
       }
     } catch (e: any) {
       const err = e?.response?.error ?? 'error';

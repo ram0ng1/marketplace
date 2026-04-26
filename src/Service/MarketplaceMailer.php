@@ -11,6 +11,7 @@ use Illuminate\Mail\Message;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\NotificationLog;
 use Ramon\Marketplace\Order;
+use Ramon\Marketplace\OrderActivation;
 use Ramon\Marketplace\Subscription;
 
 /**
@@ -278,6 +279,53 @@ TXT;
         return $this->send(
             $order->email, $subject, $text,
             'welcome', $order->user_id, 'order', $order->id
+        );
+    }
+
+    /**
+     * Notifica o cliente que o admin acabou de ativar manualmente o serviço.
+     * Mostra apenas a observação do admin (admin_notes); os dados sensíveis
+     * (values dos fields) ficam disponíveis somente na área logada do cliente,
+     * para evitar vazamento via e-mail (caixa pessoal, encaminhamento, etc.).
+     *
+     * Idempotência: o controller decide quando chamar (apenas na transição
+     * pending → activated). Re-saves após "activated" não disparam de novo.
+     */
+    public function sendActivationDelivered(OrderActivation $activation): bool
+    {
+        if (! $this->isEnabled('activation')) return false;
+
+        $activation->loadMissing('order');
+        $order = $activation->order;
+        if (! $order || ! $order->email) return false;
+
+        $forum  = $this->forumTitle();
+        $name   = $order->full_name ?: 'Cliente';
+        $myUrl  = $this->url->to('forum')->base() . '/my/orders/' . $order->id;
+
+        $notes = trim((string) $activation->admin_notes);
+        $notesBlock = $notes !== ''
+            ? "\nObservação:\n{$notes}\n"
+            : '';
+
+        $subject = "[$forum] Seu serviço foi ativado — pedido {$order->reference}";
+
+        $text = <<<TXT
+Olá, $name!
+
+Boa notícia: seu serviço do pedido {$order->reference} acabou de ser ativado e está pronto para uso.
+{$notesBlock}
+Você pode consultar todos os detalhes de acesso na sua área:
+$myUrl
+
+Qualquer dúvida, é só responder este e-mail.
+
+— Equipe $forum
+TXT;
+
+        return $this->send(
+            $order->email, $subject, $text,
+            'activation_delivered', $order->user_id, 'order', $order->id
         );
     }
 

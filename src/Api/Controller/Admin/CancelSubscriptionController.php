@@ -53,8 +53,7 @@ class CancelSubscriptionController extends AbstractAdminController
                         'stripe_subscription' => $sub->stripe_subscription_id,
                     ]);
                     return new JsonResponse([
-                        'error'   => 'stripe_mode_mismatch',
-                        'message' => $e->getMessage(),
+                        'error' => 'stripe_mode_mismatch',
                     ], 409);
                 }
                 try {
@@ -66,14 +65,11 @@ class CancelSubscriptionController extends AbstractAdminController
                     ]);
                 } catch (\Throwable $e2) {
                     $this->logger->warning('[marketplace] cancel via alt key also failed: '.$e2->getMessage());
-                    return new JsonResponse([
-                        'error'   => 'stripe_failed',
-                        'message' => $e2->getMessage(),
-                    ], 500);
+                    return new JsonResponse(['error' => 'stripe_failed'], 500);
                 }
             } else {
                 $this->logger->warning('[marketplace] admin cancel subscription failed: '.$e->getMessage());
-                return new JsonResponse(['error' => 'stripe_failed', 'message' => $e->getMessage()], 500);
+                return new JsonResponse(['error' => 'stripe_failed'], 500);
             }
         }
 

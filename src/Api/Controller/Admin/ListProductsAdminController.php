@@ -46,6 +46,7 @@ class ListProductsAdminController extends AbstractAdminController
             'is_open_source'  => (bool) $p->is_open_source,
             'is_saas'         => (bool) $p->is_saas,
             'unique_per_buyer'=> (bool) $p->unique_per_buyer,
+            'manual_activation' => (bool) $p->manual_activation,
             'pool_available'  => (bool) $p->unique_per_buyer ? $p->availableAssetsCount() : null,
             'pool_total'      => (bool) $p->unique_per_buyer ? $p->digitalAssets()->count() : null,
             // Galeria de screenshots — sem isso, abrir o modal de edição

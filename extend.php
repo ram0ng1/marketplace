@@ -98,6 +98,7 @@ return [
         // Checkout
         ->post('/marketplace/checkout', 'marketplace.checkout.create', C\CreateCheckoutController::class)
         ->get('/marketplace/checkout/{id:[0-9]+}', 'marketplace.checkout.status', C\OrderStatusController::class)
+        ->get('/marketplace/checkout-activation-fields', 'marketplace.checkout.activation-fields', C\GetCheckoutActivationFieldsController::class)
 
         // Coupons (validação pública via POST no body)
         ->post('/marketplace/coupons/validate', 'marketplace.coupons.validate', C\ValidateCouponController::class)
@@ -211,7 +212,20 @@ return [
         ->post('/marketplace/admin/bundles',                         'marketplace.admin.bundles.create', A\CreateBundleController::class)
         ->patch('/marketplace/admin/bundles/{id:[0-9]+}',            'marketplace.admin.bundles.update', A\UpdateBundleController::class)
         ->delete('/marketplace/admin/bundles/{id:[0-9]+}',           'marketplace.admin.bundles.delete', A\DeleteBundleController::class)
-        ->post('/marketplace/admin/bundles/{id:[0-9]+}/image',       'marketplace.admin.bundles.image',  A\UploadBundleImageController::class),
+        ->post('/marketplace/admin/bundles/{id:[0-9]+}/image',       'marketplace.admin.bundles.image',  A\UploadBundleImageController::class)
+
+        // Manual activation: campos template por produto
+        ->get('/marketplace/admin/activation-fields',                'marketplace.admin.activation-fields.index',  A\GetActivationFieldsController::class)
+        ->post('/marketplace/admin/activation-fields',               'marketplace.admin.activation-fields.save',   A\SaveActivationFieldsController::class)
+        ->post('/marketplace/admin/activation-field-image',          'marketplace.admin.activation-field-image.upload', A\UploadActivationFieldImageController::class)
+
+        // Manual activation: ativação por pedido
+        ->get('/marketplace/admin/order-activation',                 'marketplace.admin.order-activation.show',    A\GetOrderActivationController::class)
+        ->post('/marketplace/admin/order-activation',                'marketplace.admin.order-activation.save',    A\SaveOrderActivationController::class)
+        ->get('/marketplace/admin/manual-activations',               'marketplace.admin.manual-activations.index', A\ListManualActivationsController::class)
+
+        // Manual activation: upload de imagem (legado — anexava ao value, não usado pela UI atual)
+        ->post('/marketplace/admin/activation-image',                'marketplace.admin.activation-image.upload',  A\UploadActivationImageController::class),
 
     (new Extend\Settings())
         ->default('marketplace.store_name',                'Marketplace')
@@ -239,6 +253,7 @@ return [
         ->default('marketplace.email_expired_enabled',        '1')
         ->default('marketplace.email_welcome_enabled',        '0')
         ->default('marketplace.email_manual_welcome_enabled', '1')
+        ->default('marketplace.email_activation_enabled',     '1')
         ->default('marketplace.email_renewal_days_before',    '3')
         ->default('marketplace.allow_reviews',             '1')
         ->default('marketplace.require_purchase_to_review','1')

@@ -641,3 +641,106 @@
 .MpOrderDetail-notFound {
   .MpEmpty();
 }
+
+/* ── Item note: ícone do bloco usa a cor do tema por padrão.
+   Para botões dentro do bloco (MpBtn--primary) o ícone fica branco
+   pra contrastar com o fundo colorido do CTA.                       */
+.MpOrderDetail-item-note-text > i {
+  color: var(--primary-color);
+}
+.MpOrderDetail-item-note .MpBtn--primary i {
+  color: #fff;
+}
+
+/* Variante download: o card inteiro tem fundo colorido (gradient/azul),
+   então TODOS os ícones (texto e botões) precisam ficar brancos pra
+   contrastar com o background.                                        */
+.MpOrderDetail-item-note--download i {
+  color: #fff;
+}
+
+/* ── Item note: variante "ativação manual" pendente ─────────── */
+.MpOrderDetail-item-note--manual {
+  border-left: 4px solid #f59e0b;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.06), transparent 60%);
+
+  .MpOrderDetail-item-note-text {
+    /* Variante manual: força amarelo no ícone, sobrescrevendo a regra
+       genérica acima (mais específica via classe pai).                */
+    > i {
+      color: #b45309;
+    }
+  }
+}
+
+/* ── Activation values + manual visual ────────────────────── */
+.MpOrderDetail-activation-values {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.MpOrderDetail-activation-value {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--mp-surface-2);
+  border: 1px solid var(--mp-border);
+  border-radius: 10px;
+
+  &-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mp-muted);
+  }
+
+  &-text {
+    font-size: 14px;
+    color: var(--mp-title);
+    word-break: break-word;
+  }
+}
+
+.MpOrderDetail-activation-manual {
+  display: block;
+  margin-top: 10px;
+  padding: 8px;
+  background: var(--mp-surface-raised);
+  border: 1px dashed var(--mp-border);
+  border-radius: 8px;
+  text-decoration: none;
+  position: relative;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover {
+    border-color: var(--primary-color);
+    background: var(--mp-surface-1);
+    text-decoration: none;
+  }
+
+  img {
+    display: block;
+    max-width: 320px;
+    max-height: 220px;
+    border-radius: 6px;
+    object-fit: contain;
+  }
+
+  &-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--primary-color);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+
+    i { font-size: 11px; }
+  }
+}

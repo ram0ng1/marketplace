@@ -64,7 +64,7 @@ export default class ProductsView {
    */
   renderPriceCell(p: any) {
     const isFree = !!p.is_open_source;
-    if (isFree) return <span className="MarketplaceAdmin-priceCell">{app.translator.trans('ramon-marketplace.forum.shop.free') || 'Grátis'}</span>;
+    if (isFree) return <span className="MarketplaceAdmin-priceCell">{app.translator.trans('ramon-marketplace.admin.products.free') || 'Grátis'}</span>;
 
     // Dual: mensal + anual em duas linhas, label discreto
     if (p.price_yearly !== null && p.price_yearly !== undefined && Number(p.price_yearly) > 0

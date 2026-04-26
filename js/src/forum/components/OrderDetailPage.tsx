@@ -257,13 +257,139 @@ export default class OrderDetailPage extends Page {
     }
 
     if (it.is_service) {
+      const act = (this.order as any)?.activation;
+      const isActivated = act?.status === 'activated';
+      const hasValues = act?.values?.length > 0;
+
+      // Ativado SEM values (admin marcou como ativado sem preencher fields):
+      // mostra confirmação + a observação do admin (se houver), sem o bloco
+      // de "dados de acesso". Sem isso, caía no fallback genérico ("verifique
+      // seu e-mail") que confundia o cliente após a entrega.
+      if (isActivated && !hasValues) {
+        const notes = (act as any)?.admin_notes;
+        return (
+          <div className="MpOrderDetail-item-note MpOrderDetail-item-note--service MpOrderDetail-item-note--activated">
+            <div className="MpOrderDetail-item-note-text">
+              <i className="fas fa-check-circle" style={{ color: 'var(--mp-success, #22c55e)' }} />
+              <div>
+                <strong>{this.t('order.activation_activated_title')}</strong>
+                <small>{this.t('order.activation_activated_hint')}</small>
+              </div>
+            </div>
+            {notes && String(notes).trim() && (
+              <div className="MpOrderDetail-activation-values">
+                <div className="MpOrderDetail-activation-value">
+                  <span className="MpOrderDetail-activation-value-label">
+                    {this.t('order.activation_admin_note_label') || 'Observação:'}
+                  </span>
+                  <span className="MpOrderDetail-activation-value-text" style={{ whiteSpace: 'pre-wrap' }}>
+                    {notes}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      if (isActivated && hasValues) {
+        // Mostra APENAS a observação do admin no /my/orders/{id} — os
+        // values (credenciais, IPs, etc.) não devem ser exibidos aqui
+        // pra evitar exposição em prints/screen-share. Cliente acessa
+        // os dados completos pelo e-mail de ativação ou área protegida.
+        const notes = (act as any)?.admin_notes;
+        return (
+          <div className="MpOrderDetail-item-note MpOrderDetail-item-note--service MpOrderDetail-item-note--activated">
+            <div className="MpOrderDetail-item-note-text">
+              <i className="fas fa-check-circle" style={{ color: 'var(--mp-success, #22c55e)' }} />
+              <div>
+                <strong>{this.t('order.activation_activated_title')}</strong>
+                <small>{this.t('order.activation_activated_hint')}</small>
+              </div>
+            </div>
+            {notes && String(notes).trim() && (
+              <div className="MpOrderDetail-activation-values">
+                <div className="MpOrderDetail-activation-value">
+                  <span className="MpOrderDetail-activation-value-label">
+                    {this.t('order.activation_admin_note_label') || 'Observação:'}
+                  </span>
+                  <span className="MpOrderDetail-activation-value-text" style={{ whiteSpace: 'pre-wrap' }}>
+                    {notes}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      if (act && !isActivated) {
+        // Se for ativação MANUAL, deixa explícito no card que precisa
+        // de intervenção do admin — sem isso o cliente fica achando
+        // que algo falhou e abre ticket de suporte sem necessidade.
+        if (it.manual_activation) {
+          return (
+            <div className="MpOrderDetail-item-note MpOrderDetail-item-note--service MpOrderDetail-item-note--manual">
+              <div className="MpOrderDetail-item-note-text">
+                <i className="fas fa-bolt" />
+                <div>
+                  <strong>
+                    {this.t('order.activation_manual_pending_title', { name: it.product_name })
+                     || `Ativação manual de "${it.product_name}" em andamento`}
+                  </strong>
+                  <small>
+                    {this.t('order.activation_manual_pending_hint')
+                     || 'Este serviço é ativado manualmente pela nossa equipe. Você receberá um e-mail com os dados de acesso assim que estiver pronto.'}
+                  </small>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div className="MpOrderDetail-item-note MpOrderDetail-item-note--service">
+            <div className="MpOrderDetail-item-note-text">
+              <i className="fas fa-clock" />
+              <div>
+                <strong>{this.t('order.activation_pending_title')}</strong>
+                <small>{this.t('order.activation_pending_hint')}</small>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // Sem activation criada ainda, mas o produto exige ativação manual:
+      // mostra a mesma mensagem (provedor pode estar processando o webhook
+      // ou o cron de criação da activation). Cliente vê o mesmo aviso.
+      if (!act && it.manual_activation) {
+        return (
+          <div className="MpOrderDetail-item-note MpOrderDetail-item-note--service MpOrderDetail-item-note--manual">
+            <div className="MpOrderDetail-item-note-text">
+              <i className="fas fa-bolt" />
+              <div>
+                <strong>
+                  {this.t('order.activation_manual_pending_title', { name: it.product_name })
+                   || `Ativação manual de "${it.product_name}" em andamento`}
+                </strong>
+                <small>
+                  {this.t('order.activation_manual_pending_hint')
+                   || 'Este serviço é ativado manualmente pela nossa equipe. Você receberá um e-mail com os dados de acesso assim que estiver pronto.'}
+                </small>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
       return (
         <div className="MpOrderDetail-item-note MpOrderDetail-item-note--service">
           <div className="MpOrderDetail-item-note-text">
             <i className="fas fa-concierge-bell" />
             <div>
-              <strong>{this.t('order.note_service_title') || 'Serviço contratado'}</strong>
-              <small>{this.t('order.note_service_hint') || 'Este é um serviço — não há arquivo para baixar. Verifique seu e-mail para as instruções de acesso.'}</small>
+              <strong>{this.t('order.note_service_title')}</strong>
+              <small>{this.t('order.note_service_hint')}</small>
             </div>
           </div>
         </div>

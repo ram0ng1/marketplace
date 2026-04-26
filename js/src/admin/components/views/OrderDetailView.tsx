@@ -14,6 +14,14 @@ export default class OrderDetailView {
   loading = true;
   saving = false;
 
+  // Activation panel state
+  actData: any = null;
+  actLoading = false;
+  actSaving = false;
+  actNotes = '';
+  actMarkActivated = false;
+  actValueMap: Record<number, string> = {};
+
   oninit(vnode: { attrs: Attrs }) {
     this.load(vnode.attrs.orderId);
   }
@@ -23,6 +31,60 @@ export default class OrderDetailView {
     this.order = r.data;
     this.loading = false;
     m.redraw();
+    if (this.order?.has_manual_activation) {
+      this.loadActivation(id);
+    }
+  }
+
+  async loadActivation(orderId: number) {
+    this.actLoading = true;
+    try {
+      const r = await api('GET', `/marketplace/admin/order-activation?order_id=${orderId}`);
+      this.actData = r.data;
+      this.actNotes = this.actData?.activation?.admin_notes ?? '';
+      this.actMarkActivated = this.actData?.activation?.status === 'activated';
+      this.actValueMap = {};
+      for (const v of (this.actData?.activation?.values ?? [])) {
+        if (v.field_id != null) this.actValueMap[v.field_id] = v.value;
+      }
+    } catch {
+      // silent
+    } finally {
+      this.actLoading = false;
+      m.redraw();
+    }
+  }
+
+  async saveActivation() {
+    if (!this.order || this.actSaving) return;
+    this.actSaving = true;
+    try {
+      const fields: any[] = this.actData?.fields ?? [];
+      const values = fields.map((f: any, i: number) => ({
+        field_id: f.id,
+        label: f.label,
+        value: this.actValueMap[f.id] ?? '',
+        sort_order: i,
+      }));
+      const r = await api('POST', `/marketplace/admin/order-activation?order_id=${this.order.id}`, {
+        admin_notes: this.actNotes,
+        mark_activated: !!this.actMarkActivated,
+        values,
+      });
+      const updated = r.data;
+      this.actData!.activation = updated;
+      this.actNotes = updated.admin_notes ?? '';
+      this.actMarkActivated = updated.status === 'activated';
+      if (this.order.status !== updated.order_status) {
+        this.order.status = updated.order_status;
+      }
+      app.alerts.show({ type: 'success' }, this.t('orders.activation_saved'));
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('orders.activation_error'));
+    } finally {
+      this.actSaving = false;
+      m.redraw();
+    }
   }
 
   async save() {
@@ -161,8 +223,185 @@ export default class OrderDetailView {
           Subtotal: {formatMoney(o.subtotal)} · Shipping: {formatMoney(o.shipping_cost)} ·
           <strong> Total: {formatMoney(o.total)}</strong>
         </p>
+
+        {o.has_manual_activation && this.renderActivationPanel()}
       </div>
     );
+  }
+
+  renderActivationPanel() {
+    if (this.actLoading || !this.actData) {
+      return (
+        <div className="MpActPanel">
+          <div className="MpActPanel-header">
+            <h3>{this.t('orders.activation_title')}</h3>
+          </div>
+          <LoadingIndicator />
+        </div>
+      );
+    }
+
+    const d = this.actData;
+    const act = d.activation;
+    const isActivated = act?.status === 'activated';
+
+    return (
+      <div className={`MpActPanel ${isActivated ? 'MpActPanel--activated' : 'MpActPanel--pending'}`}>
+        <div className="MpActPanel-header">
+          <h3>
+            <i className={isActivated ? 'fas fa-check-circle' : 'fas fa-bolt'} />
+            {' '}{this.t('orders.activation_title')}
+          </h3>
+          <span className={`MpActPanel-status MpActPanel-status--${isActivated ? 'activated' : 'pending'}`}>
+            <span className="MpActPanel-status-dot" />
+            {isActivated ? this.t('orders.activation_activated') : this.t('orders.activation_pending')}
+          </span>
+        </div>
+
+        <div className="MpActPanel-section">
+          <label className="MpActPanel-label">
+            <i className="fas fa-sticky-note" /> {this.t('orders.activation_notes_label')}
+          </label>
+          <textarea
+            className="FormControl"
+            rows="3"
+            placeholder={this.t('orders.activation_notes_placeholder') as string}
+            value={this.actNotes}
+            disabled={isActivated}
+            oninput={(e: InputEvent) => { this.actNotes = (e.target as HTMLTextAreaElement).value; }}
+          />
+        </div>
+
+        <div className="MpActPanel-section">
+          <label className="MpActPanel-label">
+            <i className="fas fa-list-ul" /> {this.t('orders.activation_values_title') || 'Dados a entregar ao cliente'}
+          </label>
+
+          {d.fields.length === 0 ? (
+            <div className="MpActPanel-empty">
+              <i className="fas fa-info-circle" /> {this.t('orders.activation_no_fields')}
+            </div>
+          ) : (
+            <div className="MpActPanel-fields">
+              {d.fields.map((f: any) => {
+                const fromCustomer = !!f.prompt_at_checkout;
+                return (
+                  <div className={`MpActPanel-field ${fromCustomer ? 'MpActPanel-field--customer' : ''}`} key={f.id}>
+                    <div className="MpActPanel-field-head">
+                      <span className="MpActPanel-field-label">{f.label}</span>
+                      {f.required && (
+                        <span className="MpActPanel-field-required" title={this.t('orders.activation_field_required') as string}>
+                          <i className="fas fa-asterisk" />
+                        </span>
+                      )}
+                      {fromCustomer && (
+                        <span className="MpActPanel-field-source">
+                          <i className="fas fa-user" /> {this.t('orders.activation_field_from_customer') || 'Preenchido pelo cliente'}
+                        </span>
+                      )}
+                    </div>
+                    {f.type === 'textarea' ? (
+                      <textarea
+                        className="FormControl"
+                        rows="3"
+                        value={this.actValueMap[f.id] ?? ''}
+                        readonly={fromCustomer}
+                        disabled={!fromCustomer && isActivated}
+                        placeholder={this.t('orders.activation_field_value_placeholder') as string}
+                        oninput={(e: InputEvent) => { this.actValueMap[f.id] = (e.target as HTMLTextAreaElement).value; }}
+                      />
+                    ) : (
+                      <input
+                        className="FormControl"
+                        value={this.actValueMap[f.id] ?? ''}
+                        readonly={fromCustomer}
+                        disabled={!fromCustomer && isActivated}
+                        placeholder={this.t('orders.activation_field_value_placeholder') as string}
+                        oninput={(e: InputEvent) => { this.actValueMap[f.id] = (e.target as HTMLInputElement).value; }}
+                      />
+                    )}
+                    {f.instruction_image_url && (
+                      <div className="MpActPanel-manual">
+                        <span className="MpActPanel-manual-tag">
+                          <i className="fas fa-book-open" /> {this.t('orders.activation_manual_label') || 'Manual visual (visível ao cliente)'}
+                        </span>
+                        <a href={f.instruction_image_url} target="_blank" rel="noopener">
+                          <img src={f.instruction_image_url} alt={f.label} />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {!isActivated && (
+          <div className="MpActPanel-footer">
+            <label className="MarketplaceToggle">
+              <input
+                type="checkbox"
+                checked={this.actMarkActivated}
+                onchange={(e: Event) => { this.actMarkActivated = (e.target as HTMLInputElement).checked; m.redraw(); }}
+              />
+              <span className="MarketplaceToggle-track" />
+              <span className="MarketplaceToggle-label">
+                {this.t('orders.activation_mark_activated')}
+                <small>{this.t('orders.activation_mark_hint')}</small>
+              </span>
+            </label>
+            <Button
+              className="Button Button--primary"
+              loading={this.actSaving}
+              onclick={() => this.saveActivation()}
+            >
+              <i className="fas fa-check" /> {this.t('orders.activation_save')}
+            </Button>
+          </div>
+        )}
+
+        {/* Cancelar pedido: disponível enquanto NÃO está Cancelled/Refunded.
+            Atalho pra "encerrar tudo deste pedido" sem ter que ir em
+            Subscriptions cancelar manualmente — o backend já cancela as
+            subs vinculadas (locais E Stripe). */}
+        {!['Cancelled', 'Refunded'].includes(this.order.status) && (
+          <div className="MpActPanel-cancel">
+            <Button
+              className="Button MpBtn--danger"
+              loading={this.actCancelling}
+              onclick={() => this.cancelOrder()}
+            >
+              <i className="fas fa-ban" /> {this.t('orders.cancel_order') || 'Cancelar pedido'}
+            </Button>
+            <small>{this.t('orders.cancel_order_hint') || 'Encerra o pedido e cancela todas as assinaturas vinculadas.'}</small>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  actCancelling = false;
+  async cancelOrder() {
+    if (this.actCancelling) return;
+    if (!window.confirm(this.t('orders.cancel_order_confirm') as string || 'Cancelar este pedido? As assinaturas vinculadas também serão canceladas. Esta ação não pode ser desfeita.')) {
+      return;
+    }
+    this.actCancelling = true;
+    m.redraw();
+    try {
+      const r = await api('PATCH', `/marketplace/admin/orders/${this.order.id}`, {
+        status: 'Cancelled',
+      });
+      this.order.status = r.data.status;
+      this.order.payment_status = r.data.payment_status;
+      app.alerts.show({ type: 'success' }, this.t('orders.cancel_order_success') || 'Pedido cancelado.');
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('orders.cancel_order_error') || 'Não foi possível cancelar o pedido.');
+    } finally {
+      this.actCancelling = false;
+      m.redraw();
+    }
   }
 
   renderDownloadControls(it: any) {

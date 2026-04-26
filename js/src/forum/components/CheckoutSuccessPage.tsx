@@ -111,8 +111,20 @@ export default class CheckoutSuccessPage extends Page {
     const items = this.order.items ?? [];
     const hasDigital      = items.some((it: any) => it.product_type === 'digital' && !it.package_name);
     const hasPackage      = items.some((it: any) => it.package_name);
-    const hasService      = items.some((it: any) => it.product_type === 'service');
-    const hasSubscription = items.some((it: any) => it.billing_cycle === 'monthly' || it.billing_cycle === 'yearly');
+    // Serviços com ativação MANUAL — destacados separadamente para deixar
+    // claro ao cliente que NÃO é automático (vai esperar o admin processar).
+    // Filtro só por flag manual_activation (já vem true só pra serviços
+    // configurados como manual no backend); evita falsos negativos por
+    // product_type snapshot defasado.
+    const manualServices  = items.filter((it: any) => Boolean(it.manual_activation));
+    const autoServices    = items.filter((it: any) => it.product_type === 'service' && !it.manual_activation);
+    // Assinaturas: mostra o card "active" só pras que NÃO são manuais.
+    // Para assinatura+manual, o card de manual já cobre o aviso e o card
+    // verde de "active" iria contradizer (ainda não está realmente liberado).
+    const subItems = items.filter((it: any) =>
+      (it.billing_cycle === 'monthly' || it.billing_cycle === 'yearly') && !it.manual_activation
+    );
+    const hasSubscription = subItems.length > 0;
 
     return (
       <div className="MpSuccess">
@@ -121,16 +133,17 @@ export default class CheckoutSuccessPage extends Page {
 
         {paid && (
           <div className="MpSuccess-steps">
-            {hasPackage   && this.renderStepComposer(items)}
-            {hasDigital   && this.renderStepDownloads(items)}
-            {hasService   && this.renderStepService(items)}
-            {hasSubscription && this.renderStepSubscription(items)}
+            {hasPackage           && this.renderStepComposer(items)}
+            {hasDigital           && this.renderStepDownloads(items)}
+            {manualServices.length > 0 && this.renderStepManualService(manualServices)}
+            {autoServices.length   > 0 && this.renderStepService(autoServices)}
+            {hasSubscription      && this.renderStepSubscription(subItems)}
           </div>
         )}
 
         {!paid && this.renderPending()}
 
-        {this.renderActions(paid, hasPackage, hasDigital, hasService)}
+        {this.renderActions(paid, hasPackage, hasDigital, autoServices.length > 0 || manualServices.length > 0)}
       </div>
     );
   }
@@ -238,9 +251,56 @@ export default class CheckoutSuccessPage extends Page {
     );
   }
 
+  // ── Card de próximo passo: Serviço com ATIVAÇÃO MANUAL
+  // Diferente do Service automático: destaca claramente que precisa de
+  // intervenção do admin, lista cada serviço por nome e informa o canal
+  // (e-mail + área do pedido).
+  renderStepManualService(items: any[]) {
+    return (
+      <section className="MpSuccess-step MpSuccess-step--manual">
+        <div className="MpSuccess-step-icon"><i className="fas fa-bolt" /></div>
+        <div className="MpSuccess-step-body">
+          <h3>{this.t('success.step_manual_title') || 'Aguardando ativação manual'}</h3>
+          <p>
+            {items.length === 1
+              ? (this.t('success.step_manual_hint_one', { name: items[0].product_name })
+                 || `A ativação de "${items[0].product_name}" é manual e será processada pela nossa equipe em breve.`)
+              : (this.t('success.step_manual_hint_many')
+                 || 'Os serviços abaixo precisam de ativação manual e serão processados pela nossa equipe em breve.')}
+          </p>
+          <ul className="MpSuccess-step-list">
+            {items.map((it: any) => (
+              <li key={it.id}>
+                <i className="fas fa-clock" /> <strong>{it.product_name}</strong>
+                <span className="MpChip MpChip--manual" style={{ marginLeft: 8 }}>
+                  <i className="fas fa-bolt" /> {this.t('success.manual_chip') || 'Ativação manual'}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="MpSuccess-step-note">
+            <i className="fas fa-envelope" />
+            <span>
+              {this.t('success.step_manual_contact')
+               || 'Você receberá um e-mail assim que a ativação for concluída, com todos os dados de acesso. Também pode acompanhar pela área do pedido.'}
+            </span>
+          </div>
+          <a
+            href={app.route('marketplace.order.detail', { id: this.order.id })}
+            config={m.route.link}
+            className="MpBtn MpBtn--outline"
+            onclick={() => this.cancelRedirect()}
+          >
+            <i className="fas fa-receipt" /> {this.t('success.go_order') || 'Ver pedido'}
+          </a>
+        </div>
+      </section>
+    );
+  }
+
   // ── Card de próximo passo: Service (SaaS) — SEM download nem Composer
   renderStepService(items: any[]) {
-    const sItems = items.filter((it: any) => it.product_type === 'service');
+    const sItems = items;
     return (
       <section className="MpSuccess-step MpSuccess-step--service">
         <div className="MpSuccess-step-icon"><i className="fas fa-concierge-bell" /></div>
@@ -270,8 +330,10 @@ export default class CheckoutSuccessPage extends Page {
 
   // ── Card de próximo passo: Subscription
   renderStepSubscription(items: any[]) {
+    // Já recebe lista filtrada (sem manuais) em paid path; defesa em
+    // profundidade caso algum caller passe a lista completa.
     const subItems = items.filter((it: any) =>
-      it.billing_cycle === 'monthly' || it.billing_cycle === 'yearly'
+      (it.billing_cycle === 'monthly' || it.billing_cycle === 'yearly') && !it.manual_activation
     );
     return (
       <section className="MpSuccess-step MpSuccess-step--sub">

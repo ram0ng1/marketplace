@@ -310,6 +310,57 @@
   }
 }
 
+// ── Variante "ativação manual" — destaca para o cliente entender que
+//    NÃO é automático e vai esperar a equipe processar.
+.MpSuccess-step--manual {
+  border-left: 4px solid #f59e0b;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.06), transparent 60%);
+
+  .MpSuccess-step-icon {
+    background: rgba(245, 158, 11, 0.12);
+    color: #b45309;
+  }
+
+  .MpSuccess-step-list li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    i { color: #f59e0b; }
+  }
+
+  .MpSuccess-step-note {
+    background: var(--mp-surface-2);
+    border-color: var(--mp-border);
+    /* Margem inferior pra separar visualmente do CTA "Ver pedido"
+       que vem logo depois (sem isso ficavam colados). */
+    margin-bottom: 14px;
+
+    i { color: #b45309; }
+  }
+
+  .MpSuccess-step-body > .MpBtn {
+    margin-top: 4px;
+  }
+}
+
+.MpChip--manual {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+
+  i { font-size: 10px; }
+}
+
 // ── Responsivo ────────────────────────────────────────────────────
 @media (max-width: 640px) {
   .MpSuccess-hero { padding: 32px 20px 24px; }

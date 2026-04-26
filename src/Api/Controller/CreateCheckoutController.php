@@ -10,8 +10,11 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\ActivationField;
+use Ramon\Marketplace\ActivationValue;
 use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\Order;
+use Ramon\Marketplace\OrderActivation;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\CouponService;
@@ -131,6 +134,46 @@ class CreateCheckoutController implements RequestHandlerInterface
         $body = (array) $request->getParsedBody();
         $billing = (array) ($body['billing'] ?? []);
         $notes = (string) ($body['notes'] ?? '');
+
+        // ── Activation values (campos preenchidos pelo cliente no checkout) ──
+        // Formato: [{ field_id, value }, ...]
+        // Hard limits anti-abuse:
+        //  - max 50 fields no payload (mais que isso é abuso, nenhum produto
+        //    real precisa de 50 inputs)
+        //  - max 5000 chars por value (text column ~64KB; cortamos cedo
+        //    pra evitar DoS via payload gigante e poluir o DB)
+        $rawActValues = array_slice((array) ($body['activation_values'] ?? []), 0, 50);
+        $activationValuesByField = [];
+        foreach ($rawActValues as $av) {
+            $fid = (int) ($av['field_id'] ?? 0);
+            if ($fid > 0) {
+                $activationValuesByField[$fid] = mb_substr((string) ($av['value'] ?? ''), 0, 5000);
+            }
+        }
+
+        // Validação: para todo serviço com manual_activation no carrinho,
+        // exige os fields prompt_at_checkout obrigatórios.
+        $serviceProductIds = $items
+            ->filter(fn ($it) => $it->product?->type === 'service' && $it->product?->manual_activation)
+            ->pluck('product.id')
+            ->unique()
+            ->values();
+
+        $checkoutFields = $serviceProductIds->isNotEmpty()
+            ? ActivationField::whereIn('product_id', $serviceProductIds)
+                ->where('prompt_at_checkout', true)
+                ->get()
+            : collect();
+
+        foreach ($checkoutFields as $f) {
+            $val = trim((string) ($activationValuesByField[$f->id] ?? ''));
+            if ($f->required && $val === '') {
+                return new JsonResponse([
+                    'error' => 'missing_activation_field',
+                    'field' => $f->label,
+                ], 422);
+            }
+        }
 
         $required = ['full_name', 'email', 'address1', 'city', 'postcode', 'country'];
         $hasPhysical = $items->contains(fn($i) => $i->product && $i->product->isPhysical());
@@ -317,6 +360,26 @@ class CreateCheckoutController implements RequestHandlerInterface
 
             if ($it->product->isPhysical()) {
                 $it->product->decrement('stock', $it->quantity);
+            }
+        }
+
+        // ── Persiste activation values do checkout ───────────────────────
+        // Cria uma OrderActivation pending e grava os valores que o cliente
+        // preencheu no checkout (label denormalizado p/ histórico).
+        if ($checkoutFields->isNotEmpty()) {
+            $activation = OrderActivation::create([
+                'order_id'    => $order->id,
+                'status'      => 'pending',
+                'admin_notes' => null,
+            ]);
+            foreach ($checkoutFields as $i => $f) {
+                ActivationValue::create([
+                    'activation_id' => $activation->id,
+                    'field_id'      => $f->id,
+                    'label'         => $f->label,
+                    'value'         => trim((string) ($activationValuesByField[$f->id] ?? '')),
+                    'sort_order'    => $i,
+                ]);
             }
         }
 

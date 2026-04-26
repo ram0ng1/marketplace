@@ -25,6 +25,8 @@ type Sub = {
   license_key: string | null;
   license_revoked_at: string | null;
   can_regenerate: boolean;
+  is_one_time?: boolean;
+  order_id?: number | null;
 };
 
 export default class MySubscriptionsPage extends Page {
@@ -247,6 +249,11 @@ export default class MySubscriptionsPage extends Page {
                   <i className="fas fa-sync-alt" /> {this.t('per_year_chip') || 'Anual'}
                 </span>
               )}
+              {s.is_one_time && (
+                <span className="MpChip MpChip--ot">
+                  <i className="fas fa-infinity" /> {this.t('lifetime') || 'Acesso vitalício'}
+                </span>
+              )}
               {s.package_name && (
                 <span className="MpChip MpChip--ot">
                   <i className="fab fa-php" /> Composer
@@ -261,7 +268,9 @@ export default class MySubscriptionsPage extends Page {
           </div>
           <div className="MpSubs-cardPrice">
             {formatMoney(s.price)}
-            <small>/{s.billing_cycle === 'yearly' ? this.t('per_year') : this.t('per_month')}</small>
+            {!s.is_one_time && (
+              <small>/{s.billing_cycle === 'yearly' ? this.t('per_year') : this.t('per_month')}</small>
+            )}
           </div>
         </div>
 
@@ -283,17 +292,30 @@ export default class MySubscriptionsPage extends Page {
 
         <div className="MpSubs-cardFoot">
           <div className="MpSubs-cardFoot-info">
-            {s.cancel_at_period_end && endDate && (
-              <span><i className="fas fa-clock" /> {this.t('ends_on', { date: endDate })}</span>
-            )}
-            {!s.cancel_at_period_end && active && endDate && (
-              <span><i className="fas fa-sync-alt" /> {this.t('renews_on', { date: endDate })}</span>
-            )}
-            {!active && endDate && (
-              <span><i className="fas fa-ban" /> {this.t('ended_on', { date: endDate }) || endDate}</span>
+            {s.is_one_time ? (
+              // One-time encerrado (cancelled/refunded/revoked): mostra a
+              // data de encerramento igual às assinaturas recurring.
+              !active && this.formatDate(s.ended_at) ? (
+                <span><i className="fas fa-ban" /> {this.t('ended_on', { date: this.formatDate(s.ended_at) }) || this.formatDate(s.ended_at)}</span>
+              ) : (
+                <span><i className="fas fa-infinity" /> {this.t('lifetime_hint') || 'Acesso vitalício — sem renovação'}</span>
+              )
+            ) : (
+              <>
+                {s.cancel_at_period_end && endDate && (
+                  <span><i className="fas fa-clock" /> {this.t('ends_on', { date: endDate })}</span>
+                )}
+                {!s.cancel_at_period_end && active && endDate && (
+                  <span><i className="fas fa-sync-alt" /> {this.t('renews_on', { date: endDate })}</span>
+                )}
+                {!active && endDate && (
+                  <span><i className="fas fa-ban" /> {this.t('ended_on', { date: endDate }) || endDate}</span>
+                )}
+              </>
             )}
           </div>
-          {active && !s.cancel_at_period_end && (
+          {/* Botões de cancelar/reativar não fazem sentido em one-time. */}
+          {!s.is_one_time && active && !s.cancel_at_period_end && (
             <button
               type="button"
               className="MpBtn MpBtn--ghost MpBtn--small"
@@ -302,7 +324,7 @@ export default class MySubscriptionsPage extends Page {
               <i className="fas fa-times" /> {this.t('cancel_at_period_end')}
             </button>
           )}
-          {active && s.cancel_at_period_end && (
+          {!s.is_one_time && active && s.cancel_at_period_end && (
             <button
               type="button"
               className="MpBtn MpBtn--primary MpBtn--small"
@@ -312,6 +334,16 @@ export default class MySubscriptionsPage extends Page {
               <i className={this.reactivating === s.id ? 'fas fa-circle-notch fa-spin' : 'fas fa-redo'} />{' '}
               {this.t('reactivate') || 'Reativar'}
             </button>
+          )}
+          {/* One-time: link pra página do pedido onde o cliente vê o status detalhado */}
+          {s.is_one_time && s.order_id && (
+            <a
+              href={app.route('marketplace.order.detail', { id: s.order_id })}
+              config={m.route.link}
+              className="MpBtn MpBtn--ghost MpBtn--small"
+            >
+              <i className="fas fa-receipt" /> {this.t('view_order') || 'Ver pedido'}
+            </a>
           )}
         </div>
       </div>

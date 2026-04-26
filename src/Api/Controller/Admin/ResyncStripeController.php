@@ -66,11 +66,13 @@ class ResyncStripeController extends AbstractAdminController
                     $skipped++;
                 }
             } catch (\Throwable $e) {
+                // Mensagem completa fica só no log — Stripe SDK pode incluir
+                // request_id e hint de secret no exception text.
                 $this->logger->warning('[marketplace] resync stripe failed', [
                     'product_id' => $product->id,
                     'error'      => $e->getMessage(),
                 ]);
-                $failed[] = ['id' => $product->id, 'name' => $product->name, 'error' => $e->getMessage()];
+                $failed[] = ['id' => $product->id, 'name' => $product->name, 'error' => 'stripe_sync_failed'];
             }
         }
 

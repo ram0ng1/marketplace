@@ -100,17 +100,36 @@ class ListProductsController implements RequestHandlerInterface
                 ->pluck('product_id')
                 ->all();
 
-            // Restringe one-time a digital/service — produtos físicos são
-            // re-compráveis (estoque, unidades adicionais), não fazem sentido
-            // como "já possui". Sem esse filtro o badge aparecia em produto
-            // físico que o usuário comprou uma vez, mas pode comprar de novo.
-            $itemIds = OrderItem::query()
+            // OrderItems do user pra produtos da página atual. Filtramos pelo
+            // TYPE ATUAL do produto (via whereHas product) em vez de
+            // product_type snapshot do order_item.
+            // Físicos ficam de fora: re-compráveis, badge "já possui" não
+            // faz sentido (estoque/unidades adicionais).
+            // Pedidos Cancelled/Refunded também ficam de fora.
+            $itemRows = OrderItem::query()
                 ->whereIn('product_id', $pageIds)
-                ->whereIn('product_type', ['digital', 'service'])
                 ->whereNull('license_revoked_at')
+                ->whereHas('product', fn ($q) => $q->whereIn('type', ['digital', 'service']))
                 ->whereHas('order', fn ($q) => $q
                     ->where('user_id', $actor->id)
-                    ->where('payment_status', 'paid'))
+                    ->where('payment_status', 'paid')
+                    ->whereNotIn('status', ['Cancelled', 'Refunded']))
+                ->get(['product_id', 'order_id']);
+
+            // Exclui items cuja Subscription correspondente foi cancelada
+            // via /admin → Subscriptions (esse caminho NÃO muda Order.status,
+            // então o filtro acima sozinho não pegava). Usa par (order_id,
+            // product_id) que é único por OrderItem→Subscription.
+            $cancelledPairs = Subscription::query()
+                ->where('user_id', $actor->id)
+                ->whereIn('product_id', $pageIds)
+                ->where('status', 'cancelled')
+                ->get(['order_id', 'product_id'])
+                ->mapWithKeys(fn ($s) => [$s->order_id . ':' . $s->product_id => true])
+                ->all();
+
+            $itemIds = $itemRows
+                ->reject(fn ($r) => isset($cancelledPairs[$r->order_id . ':' . $r->product_id]))
                 ->pluck('product_id')
                 ->all();
 
