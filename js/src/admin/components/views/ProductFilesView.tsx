@@ -288,38 +288,40 @@ export default class ProductFilesView {
     if (this.loading) return <LoadingIndicator />;
     if (!this.product) {
       return (
-        <div className="MarketplaceAdmin-emptyHint">
+        <div className="MpEmpty">
           <i className="fas fa-exclamation-triangle" />
-          <p>{this.t('product_not_found')}</p>
+          <h3>{this.t('product_not_found')}</h3>
         </div>
       );
     }
 
     return (
-      <div className="MarketplaceAdmin-productFiles">
-        <div className="MarketplaceAdmin-header">
-          <h2>
-            {this.attrs.onBack && (
-              <button
-                type="button"
-                className="Button Button--text"
-                style={{ marginRight: 8, color: 'var(--mp-muted)' }}
-                onclick={() => this.attrs.onBack?.()}
-              >
-                <i className="fas fa-arrow-left" />
-              </button>
-            )}
-            {this.t('title')}
-            <small style={{ color: 'var(--mp-muted)', fontSize: 14, fontWeight: 400, marginLeft: 10 }}>
+      <div className="MpFiles">
+        {/* Breadcrumb compacto Stripe-style: "← Produtos · Nome do produto" */}
+        {this.attrs.onBack && (
+          <button
+            type="button"
+            className="MpFiles-back"
+            onclick={() => this.attrs.onBack?.()}
+          >
+            <i className="fas fa-arrow-left" /> {this.t('back') || 'Voltar'}
+          </button>
+        )}
+
+        <div className="MpFiles-head">
+          <div>
+            <h2>{this.t('title')}</h2>
+            <p className="MpFiles-subtitle">
               {this.product.name}
-              {this.product.package_name && <> · <code>{this.product.package_name}</code></>}
-            </small>
-          </h2>
+              {this.product.package_name && (
+                <> <span className="MpFiles-sep">·</span> <code>{this.product.package_name}</code></>
+              )}
+            </p>
+          </div>
           {this.versions.length > 0 && (
             <button
               type="button"
-              className="Button Button--text"
-              style={{ color: 'var(--mp-danger)' }}
+              className="MpFiles-dangerLink"
               onclick={() => this.deleteAllFiles()}
             >
               <i className="fas fa-trash" /> {this.t('delete_all')}
@@ -335,149 +337,165 @@ export default class ProductFilesView {
 
   renderUploadForm() {
     return (
-      <section className="MarketplaceAdmin-uploadBox">
-        <h3><i className="fas fa-cloud-upload-alt" /> {this.t('upload_new_version')}</h3>
-        <p className="helpText">{this.t('upload_hint')}</p>
+      <section className="MpCard MpFiles-uploadCard">
+        <header className="MpCard-head">
+          <h3>{this.t('upload_new_version')}</h3>
+          <p>{this.t('upload_hint')}</p>
+        </header>
 
-        <div className="MarketplaceAdmin-uploadGrid">
-          <div className="Form-group">
-            <label>{this.t('version')} *</label>
-            <input
-              className="FormControl"
-              placeholder="1.0.0"
-              value={this.newVersion}
-              oninput={(e: InputEvent) => (this.newVersion = (e.target as HTMLInputElement).value)}
-            />
-            <small className="helpText">{this.t('version_hint')}</small>
-          </div>
-          <div className="Form-group">
-            <label>{this.t('download_limit')}</label>
-            <input
-              className="FormControl"
-              type="number"
-              min="0"
-              value={this.newDownloadLimit}
-              oninput={(e: InputEvent) => (this.newDownloadLimit = Number((e.target as HTMLInputElement).value))}
-            />
-            <small className="helpText">{this.t('download_limit_hint')}</small>
-          </div>
-        </div>
-
-        <div className="Form-group">
-          <label>{this.t('changelog')}</label>
-          <textarea
-            className="FormControl"
-            rows="3"
-            placeholder={this.t('changelog_placeholder') as string}
-            value={this.newChangelog}
-            oninput={(e: InputEvent) => (this.newChangelog = (e.target as HTMLTextAreaElement).value)}
-          />
-        </div>
-
-        <div
-          className={`MarketplaceDropzone ${this.dragOver ? 'dragover' : ''}`}
-          ondragover={(e: DragEvent) => { e.preventDefault(); this.dragOver = true; }}
-          ondragleave={() => (this.dragOver = false)}
-          ondrop={(e: DragEvent) => {
-            e.preventDefault();
-            this.dragOver = false;
-            const f = e.dataTransfer?.files?.[0];
-            if (f) this.newFile = f;
-          }}
-        >
-          <input
-            type="file"
-            onchange={(e: Event) => (this.newFile = (e.target as HTMLInputElement).files?.[0] ?? null)}
-          />
-          {this.newFile ? (
-            <div className="MarketplaceDropzone-file-info">
-              <i className="fas fa-file-archive MarketplaceDropzone-icon" />
-              <div className="MarketplaceDropzone-title">
-                <strong>{this.newFile.name}</strong>
-              </div>
-              <div className="MarketplaceDropzone-hint">{this.formatSize(this.newFile.size)}</div>
+        <div className="MpCard-body">
+          <div className="MpFiles-formGrid">
+            <div className="Form-group">
+              <label>{this.t('version')} <span className="MpFiles-req">*</span></label>
+              <input
+                className="FormControl"
+                placeholder="1.0.0"
+                value={this.newVersion}
+                oninput={(e: InputEvent) => (this.newVersion = (e.target as HTMLInputElement).value)}
+              />
+              <small className="helpText">{this.t('version_hint')}</small>
             </div>
-          ) : (
-            <>
-              <i className="fas fa-file-upload MarketplaceDropzone-icon" />
-              <div className="MarketplaceDropzone-title">
-                {this.t('drop_or_click')} <strong>{this.t('choose_file')}</strong>
+            <div className="Form-group">
+              <label>{this.t('download_limit')}</label>
+              <input
+                className="FormControl"
+                type="number"
+                min="0"
+                value={this.newDownloadLimit}
+                oninput={(e: InputEvent) => (this.newDownloadLimit = Number((e.target as HTMLInputElement).value))}
+              />
+              <small className="helpText">{this.t('download_limit_hint')}</small>
+            </div>
+          </div>
+
+          <div className="Form-group">
+            <label>{this.t('changelog')}</label>
+            <textarea
+              className="FormControl MpFiles-changelog"
+              rows="3"
+              placeholder={this.t('changelog_placeholder') as string}
+              value={this.newChangelog}
+              oninput={(e: InputEvent) => (this.newChangelog = (e.target as HTMLTextAreaElement).value)}
+            />
+          </div>
+
+          <div
+            className={'MpFiles-drop ' + (this.dragOver ? 'is-dragover ' : '') + (this.newFile ? 'has-file' : '')}
+            ondragover={(e: DragEvent) => { e.preventDefault(); this.dragOver = true; }}
+            ondragleave={() => (this.dragOver = false)}
+            ondrop={(e: DragEvent) => {
+              e.preventDefault();
+              this.dragOver = false;
+              const f = e.dataTransfer?.files?.[0];
+              if (f) this.newFile = f;
+            }}
+          >
+            <input
+              type="file"
+              accept=".zip,application/zip"
+              onchange={(e: Event) => (this.newFile = (e.target as HTMLInputElement).files?.[0] ?? null)}
+            />
+            {this.newFile ? (
+              <div className="MpFiles-drop-file">
+                <div className="MpFiles-drop-icon"><i className="fas fa-file-archive" /></div>
+                <div className="MpFiles-drop-meta">
+                  <strong>{this.newFile.name}</strong>
+                  <small>{this.formatSize(this.newFile.size)}</small>
+                </div>
+                <button
+                  type="button"
+                  className="MpFiles-drop-remove"
+                  title={this.t('clear') as string}
+                  onclick={(e: Event) => { e.stopPropagation(); this.newFile = null; m.redraw(); }}
+                >
+                  <i className="fas fa-times" />
+                </button>
               </div>
-              <div className="MarketplaceDropzone-hint">{this.t('file_hint')}</div>
-            </>
-          )}
+            ) : (
+              <div className="MpFiles-drop-empty">
+                <div className="MpFiles-drop-icon"><i className="fas fa-cloud-upload-alt" /></div>
+                <div className="MpFiles-drop-text">
+                  <strong>{this.t('drop_or_click') || 'Arraste um ZIP ou'} <u>{this.t('choose_file') || 'escolha um arquivo'}</u></strong>
+                  <small>{this.t('file_hint') || 'ZIP contendo composer.json na raiz'}</small>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {this.uploading && this.renderProgress()}
         </div>
 
-        <div style={{ marginTop: 14, display: 'flex', gap: 8 }}>
+        <footer className="MpCard-foot">
           <Button
             className="Button Button--primary"
             loading={this.uploading}
             disabled={!this.newFile || !this.newVersion.trim()}
             onclick={() => this.uploadNew()}
           >
-            <i className="fas fa-upload" /> {this.t('upload_button')}
+            <i className="fas fa-upload" /> {this.t('upload_button') || 'Publicar versão'}
           </Button>
-          {this.newFile && !this.uploading && (
-            <button
-              type="button"
-              className="Button Button--text"
-              onclick={() => { this.newFile = null; m.redraw(); }}
-            >
-              {this.t('clear')}
-            </button>
-          )}
-        </div>
-
-        {this.uploading && this.renderProgress()}
+        </footer>
       </section>
     );
   }
 
   renderVersionsTable() {
     return (
-      <section className="MarketplaceAdmin-versionsSection">
-        <h3><i className="fas fa-code-branch" /> {this.t('all_versions')} ({this.versions.length})</h3>
+      <section className="MpCard MpFiles-versionsCard">
+        <header className="MpCard-head">
+          <h3>
+            {this.t('all_versions') || 'Versões publicadas'}
+            <span className="MpFiles-count">{this.versions.length}</span>
+          </h3>
+        </header>
+
         {this.versions.length === 0 ? (
-          <div className="MarketplaceAdmin-emptyHint">
+          <div className="MpEmpty" style={{ margin: 0, border: 'none' }}>
             <i className="fas fa-code-branch" />
-            <p>{this.t('no_versions')}</p>
-            <small className="helpText">{this.t('no_versions_hint')}</small>
+            <h3>{this.t('no_versions') || 'Nenhuma versão publicada'}</h3>
+            <p>{this.t('no_versions_hint') || 'Faça upload do primeiro ZIP acima para começar.'}</p>
           </div>
         ) : (
-          <table className="MarketplaceAdmin-table MarketplaceAdmin-versionsTable">
+          <table className="MarketplaceAdmin-table MpFiles-table">
             <thead>
               <tr>
-                <th>{this.t('version')}</th>
-                <th>{this.t('released')}</th>
-                <th>{this.t('file')}</th>
-                <th>{this.t('changelog')}</th>
-                <th></th>
+                <th>{this.t('version') || 'Versão'}</th>
+                <th>{this.t('released') || 'Lançamento'}</th>
+                <th>{this.t('file') || 'Arquivo'}</th>
+                <th class="is-wrap">{this.t('changelog') || 'Changelog'}</th>
+                <th class="MpFiles-actionsCol"></th>
               </tr>
             </thead>
             <tbody>
               {this.versions.map((v) => (
                 <tr key={v.id} className={v.is_current ? 'is-current' : ''}>
                   <td>
-                    <code>{v.version}</code>
-                    {v.is_current && (
-                      <span className="MarketplaceBadge MarketplaceBadge--paid" style={{ marginLeft: 6 }}>
-                        {this.t('current')}
-                      </span>
-                    )}
+                    <span className="MpFiles-version">
+                      <code>{v.version}</code>
+                      {v.is_current && (
+                        <span className="MarketplaceBadge MarketplaceBadge--active">
+                          {this.t('current') || 'atual'}
+                        </span>
+                      )}
+                    </span>
                   </td>
                   <td>
-                    <small>{v.released_at ? new Date(v.released_at).toLocaleDateString() : '—'}</small>
+                    {v.released_at ? new Date(v.released_at).toLocaleDateString('pt-BR', {
+                      day: '2-digit', month: 'short', year: 'numeric',
+                    }) : '—'}
                   </td>
                   <td>
                     {v.file_path ? (
-                      <small style={{ color: 'var(--mp-muted)' }} title={v.original_filename || ''}>
+                      <span className="MpFiles-fileSize" title={v.original_filename || ''}>
                         <i className="fas fa-file-archive" /> {this.formatSize(v.file_size)}
-                      </small>
+                      </span>
                     ) : (
-                      <small style={{ color: 'var(--mp-warning)' }}>{this.t('no_file')}</small>
+                      <span className="MarketplaceBadge MarketplaceBadge--warning">
+                        {this.t('no_file') || 'sem arquivo'}
+                      </span>
                     )}
                   </td>
-                  <td style={{ maxWidth: 300 }}>
+                  <td class="is-wrap">
                     {this.editingVersion === v.version ? (
                       <textarea
                         className="FormControl"
@@ -485,59 +503,61 @@ export default class ProductFilesView {
                         value={this.editingChangelog}
                         oninput={(e: InputEvent) => (this.editingChangelog = (e.target as HTMLTextAreaElement).value)}
                       />
+                    ) : v.changelog ? (
+                      <span className="MpFiles-changelog-cell" title={v.changelog}>
+                        {v.changelog.length > 90 ? v.changelog.substring(0, 90) + '…' : v.changelog}
+                      </span>
                     ) : (
-                      <small title={v.changelog || ''}>
-                        {v.changelog
-                          ? (v.changelog.length > 80 ? v.changelog.substring(0, 80) + '…' : v.changelog)
-                          : <em style={{ color: 'var(--mp-muted)' }}>—</em>}
-                      </small>
+                      <span className="MpFiles-empty-cell">—</span>
                     )}
                   </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    {this.editingVersion === v.version ? (
-                      <>
-                        <button type="button" className="Button Button--text" onclick={() => this.saveEdit(v)}>
-                          <i className="fas fa-check" /> {this.t('save')}
-                        </button>
-                        <button type="button" className="Button Button--text" onclick={() => { this.editingVersion = null; }}>
-                          <i className="fas fa-times" />
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        {v.file_path && (
-                          <>
-                            <button
-                              type="button"
-                              className="Button Button--text"
-                              title={this.t('download') as string || 'Baixar ZIP original'}
-                              onclick={() => this.downloadVersion(v, false)}
-                            >
-                              <i className="fas fa-download" />
-                            </button>
-                            <button
-                              type="button"
-                              className="Button Button--text"
-                              title={this.t('download_obfuscated') as string || 'Baixar ZIP ofuscado (preview do que o cliente recebe)'}
-                              onclick={() => this.downloadVersion(v, true)}
-                            >
-                              <i className="fas fa-shield-alt" />
-                            </button>
-                          </>
-                        )}
-                        {!v.is_current && v.file_path && (
-                          <button type="button" className="Button Button--text" title={this.t('make_current') as string} onclick={() => this.makeCurrent(v)}>
-                            <i className="fas fa-star" />
+                  <td class="MpFiles-actionsCol">
+                    <div className="MpFiles-actions">
+                      {this.editingVersion === v.version ? (
+                        <>
+                          <button type="button" className="MpIconBtn MpIconBtn--success" title={this.t('save') as string || 'Salvar'} onclick={() => this.saveEdit(v)}>
+                            <i className="fas fa-check" />
                           </button>
-                        )}
-                        <button type="button" className="Button Button--text" title={this.t('edit') as string} onclick={() => this.startEdit(v)}>
-                          <i className="fas fa-pen" />
-                        </button>
-                        <button type="button" className="Button Button--text" style={{ color: 'var(--mp-danger)' }} title={this.t('delete') as string} onclick={() => this.deleteVersion(v)}>
-                          <i className="fas fa-trash" />
-                        </button>
-                      </>
-                    )}
+                          <button type="button" className="MpIconBtn" title={this.t('cancel') as string || 'Cancelar'} onclick={() => { this.editingVersion = null; }}>
+                            <i className="fas fa-times" />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {v.file_path && (
+                            <>
+                              <button
+                                type="button"
+                                className="MpIconBtn"
+                                title={this.t('download') as string || 'Baixar ZIP original'}
+                                onclick={() => this.downloadVersion(v, false)}
+                              >
+                                <i className="fas fa-download" />
+                              </button>
+                              <button
+                                type="button"
+                                className="MpIconBtn"
+                                title={this.t('download_obfuscated') as string || 'Baixar versão ofuscada (preview do cliente)'}
+                                onclick={() => this.downloadVersion(v, true)}
+                              >
+                                <i className="fas fa-shield-alt" />
+                              </button>
+                            </>
+                          )}
+                          {!v.is_current && v.file_path && (
+                            <button type="button" className="MpIconBtn" title={this.t('make_current') as string || 'Tornar versão atual'} onclick={() => this.makeCurrent(v)}>
+                              <i className="fas fa-star" />
+                            </button>
+                          )}
+                          <button type="button" className="MpIconBtn" title={this.t('edit') as string || 'Editar changelog'} onclick={() => this.startEdit(v)}>
+                            <i className="fas fa-pen" />
+                          </button>
+                          <button type="button" className="MpIconBtn MpIconBtn--danger" title={this.t('delete') as string || 'Excluir versão'} onclick={() => this.deleteVersion(v)}>
+                            <i className="fas fa-trash" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

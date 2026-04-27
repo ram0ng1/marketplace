@@ -4,6 +4,7 @@ namespace Ramon\Marketplace\Service;
 
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\LicenseDomain;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Subscription;
 
@@ -46,7 +47,10 @@ class LicenseNotifier
      */
     public function notifyRevoked($record, string $reason = 'revoked'): bool
     {
-        $domain      = (string) ($record->license_domain ?? '');
+        // Camada 5: usa o pool de domínios autorizados em
+        // marketplace_license_domains. Fallback ao campo legacy
+        // license_domain (single) se ainda houver dados antigos.
+        $domain = $this->resolvePushDomain($record);
         $licenseKey  = (string) ($record->license_key    ?? '');
         $packageName = (string) ($record->product?->package_name ?? '');
 
@@ -137,5 +141,182 @@ class LicenseNotifier
     {
         $scheme = str_contains($domain, '://') ? '' : 'https://';
         return rtrim($scheme . $domain, '/') . '/api/' . $shortPackage . '/license/revoke';
+    }
+
+    protected function buildRecheckUrl(string $domain, string $shortPackage): string
+    {
+        $scheme = str_contains($domain, '://') ? '' : 'https://';
+        return rtrim($scheme . $domain, '/') . '/api/' . $shortPackage . '/license/recheck';
+    }
+
+    /**
+     * Resolve UM domínio pra push:
+     *  - Se há domínios em marketplace_license_domains (Camada 5), pega
+     *    o mais recentemente visto (last_seen_at) que NÃO esteja blocked.
+     *  - Fallback ao campo legacy `license_domain` (compat com dados
+     *    pré-Camada 5).
+     */
+    protected function resolvePushDomain($record): string
+    {
+        $key = (string) ($record->license_key ?? '');
+        if ($key !== '') {
+            $domain = LicenseDomain::where('license_key', $key)
+                ->where('blocked', false)
+                ->orderByDesc('last_seen_at')
+                ->value('domain');
+            if ($domain) return (string) $domain;
+        }
+        return (string) ($record->license_domain ?? '');
+    }
+
+    /**
+     * Push de RECHECK pra todos os domínios autorizados — força o cliente
+     * a apagar cache local + fazer callRemote() imediato. Resultado: a
+     * telemetria do servidor é atualizada AGORA, sem esperar o TTL natural
+     * de 24h (cliente bem comportado faz só 1 chamada/dia).
+     *
+     * Mesmo HMAC do revoke. Cliente recebe → apaga cache → chama remoto →
+     * registra telemetria fresca.
+     *
+     * @param Subscription|OrderItem $record
+     * @return int número de pushes bem-sucedidos
+     */
+    public function notifyRecheckAll($record, string $reason = 'recheck'): int
+    {
+        $key = (string) ($record->license_key ?? '');
+        if ($key === '') return 0;
+
+        $packageName = (string) ($record->product?->package_name ?? '');
+        if ($packageName === '') return 0;
+
+        $domains = LicenseDomain::where('license_key', $key)
+            ->where('blocked', false)
+            ->pluck('domain')
+            ->all();
+        if (empty($domains) && ! empty($record->license_domain)) {
+            $domains = [(string) $record->license_domain];
+        }
+
+        $okCount = 0;
+        $shortPackage = basename($packageName);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $packageName . '|' . $timestamp . '|' . $reason, $key);
+        $payload = json_encode([
+            'package'   => $packageName,
+            'timestamp' => $timestamp,
+            'reason'    => $reason,
+            'signature' => $signature,
+        ], JSON_UNESCAPED_SLASHES);
+
+        foreach (array_unique($domains) as $domain) {
+            $url = $this->buildRecheckUrl((string) $domain, $shortPackage);
+            try {
+                $ch = curl_init($url);
+                curl_setopt_array($ch, [
+                    CURLOPT_POST           => true,
+                    CURLOPT_POSTFIELDS     => $payload,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
+                    // Recheck dispara callRemote SÍNCRONO no cliente — pode
+                    // demorar mais que revoke. Aumentamos o timeout.
+                    CURLOPT_TIMEOUT        => self::TIMEOUT + 5,
+                    CURLOPT_SSL_VERIFYPEER => true,
+                    CURLOPT_HTTPHEADER     => [
+                        'Content-Type: application/json',
+                        'Accept: application/json',
+                    ],
+                    CURLOPT_USERAGENT      => 'ramon-marketplace/1.0 license-recheck',
+                ]);
+                $body = curl_exec($ch);
+                $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+                $ok = is_string($body) && $code >= 200 && $code < 300;
+                if ($ok) {
+                    $okCount++;
+                    $this->lastResult = ['ok' => true, 'url' => $url, 'http' => $code, 'domain' => $domain, 'package' => $packageName];
+                } else {
+                    $this->lastResult = ['ok' => false, 'url' => $url, 'http' => $code, 'domain' => $domain, 'package' => $packageName, 'error' => 'http_' . $code];
+                }
+            } catch (\Throwable $e) {
+                $this->lastResult = ['ok' => false, 'url' => $url, 'domain' => $domain, 'package' => $packageName, 'error' => $e->getMessage()];
+            }
+        }
+        return $okCount;
+    }
+
+    /**
+     * Camada 5 — push pra TODOS os domínios autorizados.
+     * Cada cliente que ativou em multiple servers (até `license_max_domains`)
+     * recebe o aviso. Retorna número de pushes bem-sucedidos.
+     *
+     * @param Subscription|OrderItem $record
+     */
+    public function notifyRevokedAll($record, string $reason = 'revoked'): int
+    {
+        $key = (string) ($record->license_key ?? '');
+        if ($key === '') return 0;
+
+        $packageName = (string) ($record->product?->package_name ?? '');
+        if ($packageName === '') return 0;
+
+        $licenseKey = $key;
+        $domains = LicenseDomain::where('license_key', $key)
+            ->where('blocked', false)
+            ->pluck('domain')
+            ->all();
+
+        // Fallback: se tabela nova ainda vazia (dados legados), usa o
+        // campo single license_domain.
+        if (empty($domains) && ! empty($record->license_domain)) {
+            $domains = [(string) $record->license_domain];
+        }
+
+        $okCount = 0;
+        foreach (array_unique($domains) as $domain) {
+            // Reusa a lógica única do notifyRevoked passando um "shadow record"
+            // com o domínio sobrescrito. Mais simples: chama curl direto aqui
+            // pra evitar reescrever o método inteiro.
+            $shortPackage = basename($packageName);
+            $url          = $this->buildUrl((string) $domain, $shortPackage);
+            $timestamp    = time();
+            $signature    = hash_hmac('sha256', $packageName . '|' . $timestamp . '|' . $reason, $licenseKey);
+
+            $payload = json_encode([
+                'package'   => $packageName,
+                'timestamp' => $timestamp,
+                'reason'    => $reason,
+                'signature' => $signature,
+            ], JSON_UNESCAPED_SLASHES);
+
+            try {
+                $ch = curl_init($url);
+                curl_setopt_array($ch, [
+                    CURLOPT_POST           => true,
+                    CURLOPT_POSTFIELDS     => $payload,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
+                    CURLOPT_TIMEOUT        => self::TIMEOUT,
+                    CURLOPT_SSL_VERIFYPEER => true,
+                    CURLOPT_HTTPHEADER     => [
+                        'Content-Type: application/json',
+                        'Accept: application/json',
+                    ],
+                    CURLOPT_USERAGENT      => 'ramon-marketplace/1.0 license-notifier',
+                ]);
+                $body = curl_exec($ch);
+                $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+                $ok = is_string($body) && $code >= 200 && $code < 300;
+                if ($ok) {
+                    $okCount++;
+                    $this->lastResult = ['ok' => true, 'url' => $url, 'http' => $code, 'domain' => $domain, 'package' => $packageName];
+                } else {
+                    $this->lastResult = ['ok' => false, 'url' => $url, 'http' => $code, 'domain' => $domain, 'package' => $packageName, 'error' => 'http_' . $code];
+                }
+            } catch (\Throwable $e) {
+                $this->lastResult = ['ok' => false, 'url' => $url, 'domain' => $domain, 'package' => $packageName, 'error' => $e->getMessage()];
+            }
+        }
+        return $okCount;
     }
 }

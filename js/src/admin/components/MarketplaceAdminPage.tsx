@@ -27,16 +27,21 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         child = <ProductsView page={this} />;
         break;
       case 'pool':
-        child = <PoolView page={this} />;
+        // Compat: URL antiga; agora "Pool" é sub-tab dentro de Produtos.
+        child = <ProductsView page={this} />;
         break;
       case 'packages':
         child = <PackagesView page={this} />;
         break;
       case 'licenses':
-        child = <LicensesView page={this} />;
+        // Compat: URL antiga; agora "Licenças" é sub-tab dentro de Packages.
+        // Renderiza o PackagesView que via querystring sub=licenses ativa
+        // a aba correta. Não usa redirect HTTP — apenas swap interno.
+        child = <PackagesView page={this} />;
         break;
       case 'categories':
-        child = <CategoriesView page={this} />;
+        // Compat: URL antiga; agora "Categorias" é sub-tab dentro de Produtos.
+        child = <ProductsView page={this} />;
         break;
       case 'orders':
         child = m.route.param('order')

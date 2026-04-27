@@ -5,17 +5,34 @@ import { api } from '../../../common/utils/api';
 import { formatMoney } from '../../../common/utils/currency';
 import ProductFormModal from '../ProductFormModal';
 import ProductFilesView from './ProductFilesView';
+import PoolView from './PoolView';
+import CategoriesView from './CategoriesView';
+
+interface Attrs { page: any }
 
 export default class ProductsView {
+  attrs!: Attrs;
   products: any[] = [];
   categories: any[] = [];
   loading = true;
   search = '';
   viewingFilesOf: number | null = null;
+  // Sub-tabs dentro de "Produtos": agrupa Produtos + Pool + Categorias
+  // (todos são metadados/extensões de produto — natural ficar junto).
+  subTab: 'products' | 'pool' | 'categories' = 'products';
   private searchTimer: any = null;
 
-  oninit() {
-    this.load();
+  oninit(vnode: any) {
+    this.attrs = vnode.attrs;
+    // Aceita 3 caminhos de URL:
+    //   - ?tab=products&sub=pool|categories (forma canônica)
+    //   - ?tab=pool                          (forma legada — bookmarks antigos)
+    //   - ?tab=categories                    (idem)
+    const sub = m.route.param('sub');
+    const tab = m.route.param('tab');
+    if (sub === 'pool' || tab === 'pool') this.subTab = 'pool';
+    else if (sub === 'categories' || tab === 'categories') this.subTab = 'categories';
+    if (this.subTab === 'products') this.load();
   }
 
   async load() {
@@ -117,6 +134,45 @@ export default class ProductsView {
     return <span style={{ color: 'var(--mp-muted)' }}>∞</span>;
   }
 
+  switchSubTab(sub: 'products' | 'pool' | 'categories') {
+    if (this.subTab === sub) return;
+    this.subTab = sub;
+    const base = app.route('extension', { id: 'ramon-marketplace' });
+    const url = base + '?tab=products' + (sub !== 'products' ? '&sub=' + sub : '');
+    m.route.set(url, null, { replace: true });
+    if (sub === 'products') this.load();
+    m.redraw();
+  }
+
+  renderSubNav() {
+    const t = (k: string) => app.translator.trans('ramon-marketplace.admin.products.' + k);
+    return (
+      <div className="MpSubNav">
+        <button
+          type="button"
+          class={'MpSubNav-tab ' + (this.subTab === 'products' ? 'is-active' : '')}
+          onclick={() => this.switchSubTab('products')}
+        >
+          <i class="fas fa-box" /> {t('subnav_products') || 'Produtos'}
+        </button>
+        <button
+          type="button"
+          class={'MpSubNav-tab ' + (this.subTab === 'pool' ? 'is-active' : '')}
+          onclick={() => this.switchSubTab('pool')}
+        >
+          <i class="fas fa-ticket-alt" /> {t('subnav_pool') || 'Pool'}
+        </button>
+        <button
+          type="button"
+          class={'MpSubNav-tab ' + (this.subTab === 'categories' ? 'is-active' : '')}
+          onclick={() => this.switchSubTab('categories')}
+        >
+          <i class="fas fa-tags" /> {t('subnav_categories') || 'Categorias'}
+        </button>
+      </div>
+    );
+  }
+
   view() {
     if (this.viewingFilesOf !== null) {
       return (
@@ -127,8 +183,26 @@ export default class ProductsView {
       );
     }
 
+    if (this.subTab === 'pool') {
+      return (
+        <>
+          {this.renderSubNav()}
+          <PoolView page={this.attrs.page} />
+        </>
+      );
+    }
+    if (this.subTab === 'categories') {
+      return (
+        <>
+          {this.renderSubNav()}
+          <CategoriesView page={this.attrs.page} />
+        </>
+      );
+    }
+
     return (
       <>
+        {this.renderSubNav()}
         <div className="MarketplaceAdmin-header">
           <h2>{app.translator.trans('ramon-marketplace.admin.products.title')}</h2>
           <div className="MarketplaceAdmin-actions">

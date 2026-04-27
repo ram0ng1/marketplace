@@ -4,10 +4,7 @@ export default function AdminNav(current: string) {
   const links: Array<[string, string, string]> = [
     ['dashboard',  'fas fa-chart-line',    'dashboard'],
     ['products',   'fas fa-box',           'products'],
-    ['pool',       'fas fa-ticket-alt',    'pool'],
     ['packages',   'fab fa-php',           'packages'],
-    ['licenses',   'fas fa-key',           'licenses'],
-    ['categories', 'fas fa-tags',          'categories'],
     ['orders',     'fas fa-shopping-bag',  'orders'],
     ['manual-activations', 'fas fa-bolt',  'manual_activations'],
     ['subscriptions', 'fas fa-sync-alt',   'subscriptions'],

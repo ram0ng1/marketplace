@@ -1622,3 +1622,920 @@ body[class*="App-page--marketplace"],
     width: 100vw;
   }
 }
+
+// ── Sub-nav (tabs internas dentro de uma aba do admin) ───────────
+// Usado em "Pacotes Composer" pra agrupar Pacotes + Licenças.
+.MpSubNav {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 4px;
+  background: var(--sc-bg-muted);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  width: fit-content;
+
+  &-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: transparent;
+    border: none;
+    border-radius: var(--sc-radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sc-text-muted);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+
+    i { font-size: 12px; }
+
+    &:hover {
+      color: var(--sc-text);
+    }
+
+    &.is-active {
+      background: var(--sc-bg);
+      color: var(--primary-color);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  FINAL POLISH — Stripe-like
+//
+//  Aplicado por último; refina densidade, tipografia, badges, nav e
+//  spacing pra deixar o admin com aparência limpa e profissional.
+//  Foca em "remover excessos" (sombrões, pesos altos demais, contrast
+//  exagerado) e impor sistema visual único.
+// ═══════════════════════════════════════════════════════════════════
+
+// ── AdminNav: pills minimalistas, sem sombra fluorescente ──────────
+.MarketplaceAdminNav {
+  padding: 12px 24px;
+  background: var(--sc-bg);
+  border-bottom: 1px solid var(--sc-border);
+  gap: 2px;
+
+  &-link {
+    padding: 7px 14px;
+    border-radius: var(--sc-radius-sm);
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--sc-text-muted);
+    transition: background 0.12s, color 0.12s;
+
+    i { font-size: 12px; opacity: 0.85; }
+
+    &:hover {
+      background: var(--sc-bg-muted);
+      color: var(--sc-text);
+    }
+
+    // Active: fundo SUAVE da cor primária, sem sombra/glow.
+    &.active,
+    &.active:hover {
+      background: rgba(63, 136, 246, 0.10);
+      color: var(--primary-color);
+      box-shadow: none;
+      font-weight: 600;
+      i { opacity: 1; color: var(--primary-color); }
+    }
+  }
+}
+
+// ── Header das views: tipografia mais leve e escala uniforme ───────
+.MarketplaceAdmin-header {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--sc-border);
+  align-items: flex-end;
+
+  > h2 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--sc-text);
+    line-height: 1.2;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+
+    i { font-size: 16px; color: var(--sc-text-muted); }
+  }
+
+  > p,
+  > .helpText {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--sc-text-muted);
+  }
+}
+
+.MarketplaceAdmin-actions {
+  gap: 8px;
+
+  .FormControl {
+    height: 36px;
+    border-radius: var(--sc-radius-sm);
+    border-color: var(--sc-border);
+    box-shadow: var(--sc-shadow-sm);
+  }
+}
+
+// ── Stats cards na home: bordas + sombras suaves ───────────────────
+.MarketplaceStats-card,
+.MarketplaceStat,
+.MpStat-card {
+  background: var(--sc-bg);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  box-shadow: var(--sc-shadow-sm);
+  padding: 18px 20px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:hover {
+    border-color: var(--sc-border-strong);
+    box-shadow: var(--sc-shadow);
+  }
+
+  // Tipografia: número grande mas leve, label discreto.
+  .label, &-label, > small {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--sc-text-muted);
+  }
+
+  .value, &-value, > strong {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--sc-text);
+    line-height: 1.2;
+  }
+}
+
+// ── Tabelas: respiro maior + zebra sutil + truncate ────────────────
+.MarketplaceAdmin-table {
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-bg);
+  overflow: hidden;
+
+  thead th {
+    padding: 11px 14px;
+    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--sc-text-muted);
+    border-bottom: 1px solid var(--sc-border);
+    background: var(--sc-bg-muted);
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--sc-border);
+    color: var(--sc-text);
+    vertical-align: middle;
+    font-size: 13px;
+
+    // Truncate por padrão — evita célula explodir layout
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    // Excessões: células multi-linha (preview, etc.) precisam unset
+    &.is-wrap,
+    &[colspan] {
+      white-space: normal;
+      max-width: none;
+    }
+
+    code {
+      font-size: 12px;
+      padding: 2px 6px;
+      background: var(--sc-bg-muted);
+      border-radius: 4px;
+      color: var(--sc-text);
+    }
+
+    small { color: var(--sc-text-muted); font-size: 12px; }
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+
+  tbody tr {
+    transition: background 0.1s;
+    &:hover { background: var(--sc-bg-muted); }
+  }
+
+  // Action cell — botões compactos sem sombra
+  .Button--text {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--sc-text-muted);
+    box-shadow: none;
+    border-color: transparent;
+    background: transparent;
+
+    &:hover {
+      background: var(--sc-bg-hover);
+      color: var(--sc-text);
+      border-color: transparent;
+    }
+  }
+}
+
+// ── Badges (pill style consistente — paleta única) ─────────────────
+.MarketplaceBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--sc-radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  line-height: 1.5;
+  white-space: nowrap;
+
+  // Paleta semântica suave (background tinted + texto saturado)
+  &--paid,
+  &--active,
+  &--success,
+  &--Delivered,
+  &--delivered  {
+    background: rgba(34, 197, 94, 0.10);
+    color: #15803d;
+    border-color: rgba(34, 197, 94, 0.20);
+  }
+  &--pending,
+  &--Pending,
+  &--Processing,
+  &--processing,
+  &--past_due,
+  &--trialing,
+  &--warning {
+    background: rgba(245, 158, 11, 0.10);
+    color: #b45309;
+    border-color: rgba(245, 158, 11, 0.20);
+  }
+  &--Cancelled,
+  &--cancelled,
+  &--Refunded,
+  &--refunded,
+  &--failed,
+  &--revoked,
+  &--danger {
+    background: rgba(239, 68, 68, 0.08);
+    color: #b91c1c;
+    border-color: rgba(239, 68, 68, 0.18);
+  }
+  &--disabled,
+  &--Shipped,
+  &--shipped {
+    background: var(--sc-bg-muted);
+    color: var(--sc-text-muted);
+    border-color: var(--sc-border);
+  }
+}
+
+// ── Form-group: spacing consistente fora do modal também ───────────
+.MarketplaceSettings-section {
+  background: var(--sc-bg);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  box-shadow: var(--sc-shadow-sm);
+  padding: 20px 22px;
+  margin-bottom: 18px;
+
+  > h3 {
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--sc-text);
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--sc-border);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    i { font-size: 13px; color: var(--primary-color); }
+  }
+
+  .Form-group {
+    margin-bottom: 16px;
+
+    &:last-child { margin-bottom: 0; }
+
+    > label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--sc-text);
+    }
+
+    > .helpText,
+    > p.helpText {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--sc-text-muted);
+      line-height: 1.45;
+    }
+  }
+}
+
+// ── Sub-nav (tabs internas): mais sutil, alinhado com Stripe ───────
+.MpSubNav {
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-bottom: 1px solid var(--sc-border);
+  border-radius: 0;
+  margin-bottom: 24px;
+  width: auto;
+  gap: 0;
+
+  &-tab {
+    border-radius: 0;
+    padding: 10px 16px;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--sc-text-muted);
+    font-weight: 500;
+
+    &:hover {
+      background: transparent;
+      color: var(--sc-text);
+    }
+
+    &.is-active {
+      background: transparent;
+      box-shadow: none;
+      color: var(--primary-color);
+      border-bottom-color: var(--primary-color);
+      font-weight: 600;
+    }
+  }
+}
+
+// ── Body do admin: respiro lateral + max-width pra leitura ─────────
+.MarketplaceAdmin-body {
+  padding: 24px 28px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+// ── Empty state padrão ─────────────────────────────────────────────
+.MpEmpty,
+.MarketplaceAdmin-empty {
+  text-align: center;
+  padding: 56px 24px;
+  border: 1px dashed var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-bg);
+
+  > i {
+    font-size: 32px;
+    color: var(--sc-text-subtle);
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  > p, > h3 {
+    color: var(--sc-text-muted);
+    margin: 6px 0;
+  }
+
+  > h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sc-text);
+  }
+}
+
+// ── Type chooser (form do produto) — radios tipo card mais flat ────
+.MarketplaceTypeChooser {
+  &-opt {
+    background: var(--sc-bg);
+    border-width: 1px;
+    box-shadow: var(--sc-shadow-sm);
+
+    &.active {
+      box-shadow: var(--sc-shadow-sm), 0 0 0 2px var(--primary-color);
+    }
+  }
+}
+
+// ── Toggle switch — tipografia mais leve ───────────────────────────
+.MarketplaceToggle {
+  &-label {
+    font-weight: 500;
+    font-size: 13.5px;
+
+    small {
+      font-weight: 400;
+      color: var(--sc-text-muted);
+      line-height: 1.4;
+      margin-top: 3px;
+    }
+  }
+}
+
+// ── Códigos inline (tokens, package_name, etc.) ────────────────────
+.MarketplaceAdmin-body code,
+.MpSubNav code,
+.MpLicDrilldown code {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  background: var(--sc-bg-muted);
+  border: 1px solid var(--sc-border);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--sc-text);
+}
+
+// ── Focus rings uniformes em todos os controles ────────────────────
+.MarketplaceAdmin-body {
+  *:focus-visible {
+    outline: 0;
+  }
+
+  .Button:focus-visible,
+  .FormControl:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  .MpSubNav-tab:focus-visible,
+  .MarketplaceAdminNav-link:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 var(--sc-ring-size) var(--sc-ring);
+    border-radius: var(--sc-radius-sm);
+  }
+}
+
+// ── Compactar botões de ação na header (search + dropdowns alinhados) ─
+.MarketplaceAdmin-header {
+  .MarketplaceAdmin-actions .FormControl {
+    min-width: 200px;
+
+    @media (max-width: 720px) {
+      min-width: 0;
+      width: 100%;
+    }
+  }
+}
+
+// ── Override dos tabs internos antigos (MarketplaceProductModal) ───
+.MarketplaceProductModal-tabs {
+  border-bottom: 1px solid var(--sc-border);
+  gap: 0;
+
+  button {
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sc-text-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: transparent;
+
+    &:hover {
+      color: var(--sc-text);
+      background: transparent;
+    }
+
+    &.active {
+      color: var(--primary-color) !important;
+      border-bottom-color: var(--primary-color) !important;
+      font-weight: 600;
+      background: transparent !important;
+    }
+  }
+}
+
+// ── Tooltip escuro pro padrão Stripe ───────────────────────────────
+[data-tooltip] {
+  position: relative;
+}
+
+// ── Helpers gerais ─────────────────────────────────────────────────
+.MarketplaceAdmin-body {
+  hr {
+    border: 0;
+    border-top: 1px solid var(--sc-border);
+    margin: 20px 0;
+  }
+
+  .helpText {
+    color: var(--sc-text-muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  MpCard — container padrão Stripe-like (header, body, footer)
+//  Reaproveitável em qualquer view do admin que precise agrupar
+//  conteúdo. Substitui MarketplaceAdmin-uploadBox/versionsSection
+//  com semântica clara.
+// ═══════════════════════════════════════════════════════════════════
+
+.MpCard {
+  background: var(--sc-bg);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  box-shadow: var(--sc-shadow-sm);
+  margin-bottom: 18px;
+  overflow: hidden;
+
+  &-head {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--sc-border);
+    background: var(--sc-bg);
+
+    h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+      color: var(--sc-text);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--sc-text-muted);
+      line-height: 1.5;
+    }
+  }
+
+  &-body {
+    padding: 20px 22px;
+  }
+
+  &-foot {
+    padding: 14px 22px;
+    border-top: 1px solid var(--sc-border);
+    background: var(--sc-bg-muted);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  MpIconBtn — botão de ação compacto pra cells de tabela
+//  Substitui Button--text inflado nas colunas de "ações".
+// ═══════════════════════════════════════════════════════════════════
+
+.MpIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--sc-radius-sm);
+  color: var(--sc-text-muted);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+
+  i { font-size: 12px; }
+
+  &:hover {
+    background: var(--sc-bg-muted);
+    color: var(--sc-text);
+    border-color: var(--sc-border);
+  }
+
+  &:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 var(--sc-ring-size) var(--sc-ring);
+  }
+
+  &--success:hover { color: var(--sc-success); border-color: rgba(34,197,94,0.3); }
+  &--danger:hover  { color: var(--sc-danger);  border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.06); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  ProductFilesView — Arquivos e versões (refactor Stripe-style)
+// ═══════════════════════════════════════════════════════════════════
+
+.MpFiles {
+  // ── Voltar (breadcrumb leve) ────────────────────────────────────
+  &-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 16px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--sc-text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.12s;
+
+    i { font-size: 11px; }
+
+    &:hover { color: var(--sc-text); }
+  }
+
+  // ── Header da view ──────────────────────────────────────────────
+  &-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--sc-border);
+
+    h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--sc-text);
+      line-height: 1.2;
+    }
+  }
+
+  &-subtitle {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--sc-text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 7px;
+      background: var(--sc-bg-muted);
+      border: 1px solid var(--sc-border);
+      border-radius: 4px;
+      color: var(--sc-text);
+    }
+  }
+
+  &-sep { color: var(--sc-text-subtle); }
+
+  &-dangerLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--sc-radius-sm);
+    color: var(--sc-danger);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.12s, border-color 0.12s;
+
+    i { font-size: 12px; }
+
+    &:hover {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: rgba(239, 68, 68, 0.2);
+    }
+  }
+
+  // ── Form grid (Versão | Limit) ──────────────────────────────────
+  &-formGrid {
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    gap: 16px;
+    margin-bottom: 16px;
+
+    @media (max-width: 720px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &-req { color: var(--sc-danger); margin-left: 2px; }
+
+  &-changelog {
+    font-family: inherit;
+    line-height: 1.5;
+  }
+
+  // ── Dropzone refinada ───────────────────────────────────────────
+  &-drop {
+    position: relative;
+    margin-top: 16px;
+    border: 2px dashed var(--sc-border-strong);
+    border-radius: var(--sc-radius);
+    background: var(--sc-bg-muted);
+    transition: border-color 0.15s, background 0.15s;
+    cursor: pointer;
+
+    input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 1;
+    }
+
+    &:hover,
+    &.is-dragover {
+      border-color: var(--primary-color);
+      background: rgba(63, 136, 246, 0.04);
+    }
+
+    &.has-file {
+      border-style: solid;
+      background: var(--sc-bg);
+    }
+
+    &-empty {
+      padding: 36px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    &-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(63, 136, 246, 0.10);
+      color: var(--primary-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    &-text {
+      strong {
+        display: block;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--sc-text);
+        margin-bottom: 4px;
+
+        u { text-decoration: none; color: var(--primary-color); font-weight: 600; }
+      }
+      small {
+        font-size: 12px;
+        color: var(--sc-text-muted);
+      }
+    }
+
+    &-file {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    &-meta {
+      flex: 1;
+      min-width: 0;
+
+      strong {
+        display: block;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--sc-text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      small {
+        font-size: 12px;
+        color: var(--sc-text-muted);
+      }
+    }
+
+    &-remove {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--sc-radius-sm);
+      border: 1px solid var(--sc-border);
+      background: var(--sc-bg);
+      color: var(--sc-text-muted);
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+      flex-shrink: 0;
+
+      &:hover {
+        background: rgba(239, 68, 68, 0.08);
+        color: var(--sc-danger);
+      }
+    }
+  }
+
+  // ── Histórico ───────────────────────────────────────────────────
+  &-count {
+    margin-left: 6px;
+    padding: 1px 8px;
+    background: var(--sc-bg-muted);
+    border-radius: var(--sc-radius-pill);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--sc-text-muted);
+    line-height: 1.5;
+  }
+
+  &-versionsCard {
+    .MarketplaceAdmin-table {
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      margin: 0;
+    }
+  }
+
+  &-table {
+    tr.is-current {
+      background: rgba(34, 197, 94, 0.03);
+    }
+  }
+
+  &-version {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 8px;
+      background: var(--sc-bg-muted);
+      border: 1px solid var(--sc-border);
+      border-radius: 4px;
+      color: var(--sc-text);
+      font-weight: 600;
+    }
+  }
+
+  &-fileSize {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--sc-text-muted);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+
+    i { font-size: 12px; opacity: 0.7; }
+  }
+
+  &-changelog-cell {
+    color: var(--sc-text);
+    font-size: 12.5px;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &-empty-cell {
+    color: var(--sc-text-subtle);
+  }
+
+  // ── Coluna de ações: largura fixa, sem truncate ─────────────────
+  &-actionsCol {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  &-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+}

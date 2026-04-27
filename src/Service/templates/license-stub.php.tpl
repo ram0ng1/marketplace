@@ -470,6 +470,82 @@ function revokeRouteName(): string
 }
 
 /**
+ * Endpoint POST /api/<short>/license/recheck — força re-checagem imediata
+ * IGNORANDO o cache local. Usado pelo botão "Verificar agora" do admin
+ * pra obter telemetria fresca sem esperar o TTL (24h normal / 6h SaaS).
+ *
+ * Mesmo HMAC do revoke. Quando recebido:
+ *  1. Apaga o cache local (próxima request da extensão SEMPRE chama remoto)
+ *  2. Dispara um callRemote() AGORA pra registrar telemetria atualizada
+ *     no servidor sem esperar a próxima request natural do cliente
+ */
+class RecheckHandler implements \Psr\Http\Server\RequestHandlerInterface
+{
+    public function handle(\Psr\Http\Message\ServerRequestInterface $request): \Psr\Http\Message\ResponseInterface
+    {
+        $raw  = (string) $request->getBody();
+        $body = json_decode($raw, true);
+        if (! is_array($body)) {
+            return new \Laminas\Diactoros\Response\JsonResponse(['error' => 'bad_payload'], 400);
+        }
+
+        $key = readLicenseKey();
+        if (! $key) {
+            return new \Laminas\Diactoros\Response\JsonResponse(['error' => 'no_key'], 400);
+        }
+
+        $package   = (string) ($body['package']   ?? '');
+        $timestamp = (int)    ($body['timestamp'] ?? 0);
+        $reason    = (string) ($body['reason']    ?? 'recheck');
+        $sig       = (string) ($body['signature'] ?? '');
+
+        if ($package !== PACKAGE_NAME) {
+            return new \Laminas\Diactoros\Response\JsonResponse(['error' => 'wrong_package'], 400);
+        }
+        if ($timestamp <= 0 || abs(time() - $timestamp) > 300) {
+            return new \Laminas\Diactoros\Response\JsonResponse(['error' => 'stale'], 400);
+        }
+        $expected = hash_hmac('sha256', $package . '|' . $timestamp . '|' . $reason, $key);
+        if (! hash_equals($expected, $sig)) {
+            return new \Laminas\Diactoros\Response\JsonResponse(['error' => 'invalid_signature'], 403);
+        }
+
+        // 1. Apaga cache local — qualquer request futura faz callRemote.
+        $cache = cacheFile();
+        @unlink($cache);
+
+        // 2. Dispara callRemote() AGORA pra registrar telemetria fresca
+        //    com o IP/php/flarum atuais. Síncrono (timeout curto no curl).
+        $result = callRemote($key);
+        $valid  = is_array($result) && (bool) ($result['valid'] ?? false);
+
+        return new \Laminas\Diactoros\Response\JsonResponse([
+            'ok'     => true,
+            'valid'  => $valid,
+            'reason' => $result['reason'] ?? null,
+        ]);
+    }
+}
+
+function buildRecheckRoute()
+{
+    $short = basename(PACKAGE_NAME);
+    $name  = recheckRouteName();
+    return (new \Flarum\Extend\Routes('api'))
+        ->post('/' . $short . '/license/recheck', $name, RecheckHandler::class);
+}
+
+function buildRecheckCsrfExempt()
+{
+    return (new \Flarum\Extend\Csrf())->exemptRoute(recheckRouteName());
+}
+
+function recheckRouteName(): string
+{
+    return 'mp.license.recheck.' . substr('{{NAMESPACE_HASH}}', 0, 8);
+}
+
+/**
  * Hook chamado pelo extend.php do pacote. Se inválido, retorna array
  * com APENAS a rota de revoke (mantém o canal de comunicação aberto pra
  * reativação) — sem os extenders do plugin, ele fica "morto".
@@ -482,25 +558,32 @@ function revokeRouteName(): string
  */
 function gate(array $extenders): array
 {
-    // Sempre adiciona a rota de revoke + isenção de CSRF, em qualquer
-    // estado (válido, inválido, self-call). Garante que o canal de
-    // push do marketplace fica disponível.
-    $revoke      = buildRevokeRoute();
-    $revokeCsrf  = buildRevokeCsrfExempt();
+    // Sempre adiciona as rotas de canal admin (revoke + recheck) + CSRF,
+    // em qualquer estado (válido, inválido, self-call). Garante que os
+    // canais de push do marketplace ficam disponíveis pra revogação
+    // imediata e pra "verificar agora".
+    $revoke       = buildRevokeRoute();
+    $revokeCsrf   = buildRevokeCsrfExempt();
+    $recheck      = buildRecheckRoute();
+    $recheckCsrf  = buildRecheckCsrfExempt();
 
     $uri = $_SERVER['REQUEST_URI'] ?? '';
     if (is_string($uri) && strpos($uri, '/marketplace/license/check') !== false) {
         $extenders[] = $revoke;
         $extenders[] = $revokeCsrf;
+        $extenders[] = $recheck;
+        $extenders[] = $recheckCsrf;
         return $extenders;
     }
 
     if (isValid()) {
         $extenders[] = $revoke;
         $extenders[] = $revokeCsrf;
+        $extenders[] = $recheck;
+        $extenders[] = $recheckCsrf;
         return $extenders;
     }
 
-    // Inválido: só o endpoint de revoke (pra receber re-ativação no futuro)
-    return [$revoke, $revokeCsrf];
+    // Inválido: só os endpoints admin (pra receber reativação/recheck no futuro)
+    return [$revoke, $revokeCsrf, $recheck, $recheckCsrf];
 }

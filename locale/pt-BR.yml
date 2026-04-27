@@ -816,6 +816,8 @@ ramon-marketplace:
 
     packages:
       title: "Pacotes Composer"
+      subnav_packages: "Pacotes"
+      subnav_licenses: "Licenças"
       endpoint: "Endpoint do repositório"
       search: "Buscar por pacote ou produto..."
       all_cycles: "Todos os ciclos"
@@ -853,6 +855,7 @@ ramon-marketplace:
 
     files:
       title: "Arquivos e versões"
+      back: "Voltar"
       product_not_found: "Produto não encontrado"
       upload_new_version: "Enviar nova versão"
       upload_hint: "Cada ZIP uploadado cria uma entrada no histórico. Composer enxerga todas as versões — cliente em ^1.0 continua recebendo atualizações 1.x."
@@ -991,6 +994,9 @@ ramon-marketplace:
 
     products:
       title: "Produtos"
+      subnav_products: "Produtos"
+      subnav_pool: "Pool"
+      subnav_categories: "Categorias"
       search: "Buscar..."
       free: "Grátis"
       new: "Novo produto"

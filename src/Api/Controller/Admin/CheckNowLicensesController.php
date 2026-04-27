@@ -7,6 +7,7 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\LicenseDomain;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Service\StripeCheckout;
@@ -39,6 +40,7 @@ class CheckNowLicensesController extends AbstractAdminController
     {
         $startedAt = Tz::now();
         $synced = $revoked = $expired = $pushed = $repushed = $failed = 0;
+        $rechecked = 0; // pushes de force-recheck pra refrescar telemetria
         $errors = [];
 
         // 1) Subscriptions com Stripe — sincroniza status remoto
@@ -63,7 +65,7 @@ class CheckNowLicensesController extends AbstractAdminController
                     $sub->ended_at = $sub->ended_at ?: Carbon::now();
                     $sub->save();
                     $revoked++;
-                    if ($this->notifier->notifyRevoked($sub, $status)) $pushed++;
+                    $pushed += $this->notifier->notifyRevokedAll($sub, $status);
                     continue;
                 }
 
@@ -90,48 +92,96 @@ class CheckNowLicensesController extends AbstractAdminController
             $sub->ended_at = $sub->ended_at ?: Carbon::now();
             $sub->save();
             $expired++;
-            if ($this->notifier->notifyRevoked($sub, 'expired')) $pushed++;
+            $pushed += $this->notifier->notifyRevokedAll($sub, 'expired');
         }
 
         // 3) REPUSH — reenvia o aviso pra TODAS as licenças revogadas que
-        //    têm domínio conhecido. Idempotente: se o cliente já desabilitou,
-        //    o endpoint remoto só responde 200 de novo. Registra detalhe
-        //    dos pushes que falharam pra admin diagnosticar.
+        //    têm pelo menos um domínio autorizado registrado.
+        // Camada 5: usa marketplace_license_domains (multi-domain) em vez
+        // do campo legacy `license_domain`. Faz push pra TODOS os domínios
+        // autorizados de cada licença (o cliente pode ter ativado em até N
+        // servidores — cada um precisa do aviso).
         $pushFailures = [];
 
+        // Coleta as license_keys que têm domínios registrados (qualquer um).
+        $keysWithDomains = LicenseDomain::where('blocked', false)
+            ->distinct()
+            ->pluck('license_key')
+            ->all();
+
+        // Subs revogadas
         $revokedSubs = Subscription::query()
             ->with('product')
             ->whereNotNull('license_revoked_at')
-            ->whereNotNull('license_domain')
+            ->whereNotNull('license_key')
+            ->whereIn('license_key', $keysWithDomains)
             ->get();
         foreach ($revokedSubs as $sub) {
-            if ($this->notifier->notifyRevoked($sub, 'revoked')) {
-                $repushed++;
+            $okCount = $this->notifier->notifyRevokedAll($sub, 'revoked');
+            if ($okCount > 0) {
+                $repushed += $okCount;
             } else {
                 $r = $this->notifier->lastResult();
                 if ($r) $pushFailures[] = array_merge(['scope' => 'sub', 'id' => $sub->id], $r);
             }
         }
 
+        // OrderItems revogados
         $revokedItems = OrderItem::query()
             ->with('product', 'order')
             ->whereNotNull('license_revoked_at')
-            ->whereNotNull('license_domain')
+            ->whereNotNull('license_key')
+            ->whereIn('license_key', $keysWithDomains)
             ->get();
         foreach ($revokedItems as $it) {
-            if ($this->notifier->notifyRevoked($it, 'revoked')) {
-                $repushed++;
+            $okCount = $this->notifier->notifyRevokedAll($it, 'revoked');
+            if ($okCount > 0) {
+                $repushed += $okCount;
             } else {
                 $r = $this->notifier->lastResult();
                 if ($r) $pushFailures[] = array_merge(['scope' => 'item', 'id' => $it->id], $r);
             }
         }
 
-        // Licenças revogadas sem domain registrado (não dá pra pushar).
+        // Licenças revogadas SEM nenhum domínio registrado (não dá pra pushar).
+        // Conta as keys revogadas que NÃO estão em $keysWithDomains.
         $revokedNoDomain = Subscription::whereNotNull('license_revoked_at')
-                ->whereNull('license_domain')->count()
+                ->whereNotNull('license_key')
+                ->whereNotIn('license_key', $keysWithDomains)
+                ->count()
             + OrderItem::whereNotNull('license_revoked_at')
-                ->whereNull('license_domain')->count();
+                ->whereNotNull('license_key')
+                ->whereNotIn('license_key', $keysWithDomains)
+                ->count();
+
+        // 4) FORCE-RECHECK das licenças ATIVAS — força clientes a apagar
+        //    cache local + chamar /license/check imediato. Resultado: a
+        //    telemetria do servidor é refrescada AGORA, sem esperar TTL
+        //    natural (24h normal / 6h SaaS). Push é síncrono no cliente
+        //    (ele faz o callRemote dentro do handler), então a próxima
+        //    request deste endpoint vai ver telemetria atualizada.
+        $activeSubs = Subscription::query()
+            ->with('product')
+            ->whereNull('license_revoked_at')
+            ->whereNotNull('license_key')
+            ->whereIn('license_key', $keysWithDomains)
+            ->whereIn('status', ['active', 'trialing', 'past_due'])
+            ->get();
+        foreach ($activeSubs as $sub) {
+            $rechecked += $this->notifier->notifyRecheckAll($sub, 'admin_check_now');
+        }
+        $activeItems = OrderItem::query()
+            ->with('product', 'order')
+            ->whereNull('license_revoked_at')
+            ->whereNotNull('license_key')
+            ->whereIn('license_key', $keysWithDomains)
+            ->whereHas('order', fn ($q) => $q
+                ->where('payment_status', 'paid')
+                ->whereNotIn('status', ['Cancelled', 'Refunded']))
+            ->get();
+        foreach ($activeItems as $it) {
+            $rechecked += $this->notifier->notifyRecheckAll($it, 'admin_check_now');
+        }
 
         return new JsonResponse(['data' => [
             'started_at'        => Tz::iso($startedAt),
@@ -141,6 +191,7 @@ class CheckNowLicensesController extends AbstractAdminController
             'expired'           => $expired,
             'pushed'            => $pushed,
             'repushed'          => $repushed,
+            'rechecked'         => $rechecked,
             'failed'            => $failed,
             'revoked_no_domain' => $revokedNoDomain,
             'errors'            => array_slice($errors, 0, 10),

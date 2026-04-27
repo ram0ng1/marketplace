@@ -4,18 +4,32 @@ import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
 import { formatMoney } from '../../../common/utils/currency';
 import PackageAccessView from './PackageAccessView';
+import LicensesView from './LicensesView';
 
 interface Attrs { page: any }
 
 export default class PackagesView {
+  attrs!: Attrs;
   packages: any[] = [];
   loading = true;
   search = '';
   billingCycle = '';
   showing: any | null = null; // package currently expanded in access view
+  // Sub-tab dentro de Pacotes Composer: agrupa "Pacotes" + "Licenças"
+  // (licenças são metadados dos pacotes — fica natural junto).
+  subTab: 'packages' | 'licenses' = 'packages';
   private searchTimer: any = null;
 
-  oninit() { this.load(); }
+  oninit(vnode: any) {
+    this.attrs = vnode.attrs;
+    // Aceita 2 caminhos de URL pra abrir na aba Licenças:
+    //   - ?tab=packages&sub=licenses (forma nova/canônica)
+    //   - ?tab=licenses              (forma legada — bookmarks antigos)
+    const sub = m.route.param('sub');
+    const tab = m.route.param('tab');
+    if (sub === 'licenses' || tab === 'licenses') this.subTab = 'licenses';
+    if (this.subTab === 'packages') this.load();
+  }
 
   async load() {
     this.loading = true;
@@ -40,6 +54,38 @@ export default class PackagesView {
     app.alerts.show({ type: 'success' }, this.t('copied') || 'Copiado');
   }
 
+  switchSubTab(sub: 'packages' | 'licenses') {
+    if (this.subTab === sub) return;
+    this.subTab = sub;
+    // Atualiza URL pra permitir bookmark/refresh manter a tab ativa.
+    const base = app.route('extension', { id: 'ramon-marketplace' });
+    const url = base + '?tab=packages' + (sub === 'licenses' ? '&sub=licenses' : '');
+    m.route.set(url, null, { replace: true });
+    if (sub === 'packages') this.load();
+    m.redraw();
+  }
+
+  renderSubNav() {
+    return (
+      <div className="MpSubNav">
+        <button
+          type="button"
+          class={'MpSubNav-tab ' + (this.subTab === 'packages' ? 'is-active' : '')}
+          onclick={() => this.switchSubTab('packages')}
+        >
+          <i class="fab fa-php" /> {this.t('subnav_packages') || 'Pacotes'}
+        </button>
+        <button
+          type="button"
+          class={'MpSubNav-tab ' + (this.subTab === 'licenses' ? 'is-active' : '')}
+          onclick={() => this.switchSubTab('licenses')}
+        >
+          <i class="fas fa-key" /> {this.t('subnav_licenses') || 'Licenças'}
+        </button>
+      </div>
+    );
+  }
+
   view() {
     if (this.showing) {
       return (
@@ -52,8 +98,19 @@ export default class PackagesView {
       );
     }
 
+    // Sub-tab: Licenças → delega pro componente original
+    if (this.subTab === 'licenses') {
+      return (
+        <>
+          {this.renderSubNav()}
+          <LicensesView page={this.attrs.page} />
+        </>
+      );
+    }
+
     return (
       <>
+        {this.renderSubNav()}
         <div className="MarketplaceAdmin-header">
           <h2>{this.t('title')}</h2>
           <div className="MarketplaceAdmin-actions">
