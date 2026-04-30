@@ -65,6 +65,22 @@ class ComposerDownloadController implements RequestHandlerInterface
             ]);
             return new TextResponse('Payment required', 402);
         }
+        // Defesa em runtime: ordem cancelada/refundada perde acesso mesmo
+        // que o cliente tenha a URL de download cacheada localmente.
+        if (in_array($item->order->status, ['Cancelled', 'Refunded'], true)) {
+            $this->logger->info('[marketplace] composer download: order cancelled/refunded', [
+                'order_item_id' => $id,
+                'order_status'  => $item->order->status,
+            ]);
+            return new TextResponse('Order cancelled', 410);
+        }
+        // Item revogado individualmente também perde acesso.
+        if ($item->license_revoked_at) {
+            $this->logger->info('[marketplace] composer download: item license revoked', [
+                'order_item_id' => $id,
+            ]);
+            return new TextResponse('License revoked', 410);
+        }
         if ($item->product_type !== 'digital' || ! $item->product?->digital || ! $item->product->package_name) {
             $this->logger->info('[marketplace] composer download: not a composer package', [
                 'order_item_id' => $id,

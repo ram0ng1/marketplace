@@ -28,11 +28,15 @@ class PackageRegistry
      */
     public function itemsForUser(User $user)
     {
-        // 1) Pedidos one-time pagos — acesso perpétuo
+        // 1) Pedidos one-time pagos — acesso perpétuo (enquanto não cancelado)
+        // Ordens Cancelled/Refunded somem do packages.json — composer update
+        // do cliente para de listar o pacote e a próxima sync falha.
         $oneTime = OrderItem::with('order', 'product.digital')
             ->whereHas('order', fn ($q) => $q
                 ->where('user_id', $user->id)
-                ->where('payment_status', 'paid'))
+                ->where('payment_status', 'paid')
+                ->whereNotIn('status', ['Cancelled', 'Refunded']))
+            ->whereNull('license_revoked_at')
             ->where('product_type', 'digital')
             ->whereHas('product', fn ($q) => $q
                 ->whereNotNull('package_name')
