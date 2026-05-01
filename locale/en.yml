@@ -25,6 +25,35 @@ ramon-marketplace:
       invalid_code: "Invalid code"
       rate_limited: "Too many attempts. Please wait a minute before trying again."
 
+    embed:
+      types:
+        composer: "Composer"
+        pool: "Pool"
+        service: "Service"
+        physical: "Physical"
+        digital: "Digital"
+      free: "Free"
+      oss: "OSS"
+      per_month: "/month"
+      per_year: "/year"
+      modal:
+        description: "Description"
+        no_description: "No description provided."
+        details: "Details"
+        category: "Category"
+        type: "Type"
+        package: "Composer package"
+        rating: "Rating"
+        reviews_count: "{count, plural, one {# review} other {# reviews}}"
+        no_reviews: "No reviews yet"
+        billing: "Billing"
+        billing_dual: "Customer chooses monthly or yearly"
+        billing_monthly: "Monthly subscription"
+        billing_yearly: "Yearly subscription"
+        billing_one_time: "One-time payment"
+        open: "Open product page"
+        close: "Close"
+
     account:
       title: "My marketplace account"
       orders_title: "My orders"
@@ -1353,6 +1382,9 @@ ramon-marketplace:
       reviews: "Reviews"
       allow_reviews: "Allow reviews"
       require_purchase: "Require purchase to review"
+      embed: "Embed in posts"
+      embed_enabled: "Enable product embed in posts"
+      embed_hint: "When someone pastes a product URL from the shop into a post, it becomes a visual card with image, price and description (same as Discord does with YouTube)."
 
       # License protection (Layers 1 & 5)
       license_protection: "License protection"

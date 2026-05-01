@@ -12,6 +12,35 @@ ramon-marketplace:
       my_packages: "Pacotes"
       my_subscriptions: "Assinaturas"
 
+    embed:
+      types:
+        composer: "Composer"
+        pool: "Pool"
+        service: "Serviço"
+        physical: "Físico"
+        digital: "Digital"
+      free: "Grátis"
+      oss: "OSS"
+      per_month: "/mês"
+      per_year: "/ano"
+      modal:
+        description: "Descrição"
+        no_description: "Sem descrição."
+        details: "Detalhes"
+        category: "Categoria"
+        type: "Tipo"
+        package: "Pacote Composer"
+        rating: "Avaliação"
+        reviews_count: "{count, plural, one {# avaliação} other {# avaliações}}"
+        no_reviews: "Sem avaliações ainda"
+        billing: "Cobrança"
+        billing_dual: "Cliente escolhe mensal ou anual"
+        billing_monthly: "Assinatura mensal"
+        billing_yearly: "Assinatura anual"
+        billing_one_time: "Pagamento único"
+        open: "Abrir página do produto"
+        close: "Fechar"
+
     account:
       title: "Conta Marketplace"
       orders_title: "Meus pedidos"
@@ -1350,6 +1379,9 @@ ramon-marketplace:
       reviews: "Avaliações"
       allow_reviews: "Permitir avaliações"
       require_purchase: "Exigir compra para avaliar"
+      embed: "Embed em posts"
+      embed_enabled: "Ativar embed de produtos em posts"
+      embed_hint: "Quando alguém cola um link de produto da loja num post, vira um card visual com imagem, preço e descrição (igual Discord faz com YouTube)."
 
       # Proteção de licenças (Camadas 1 e 5)
       license_protection: "Proteção de licenças"

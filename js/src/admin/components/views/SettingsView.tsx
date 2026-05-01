@@ -302,6 +302,29 @@ export default class SettingsView {
 
         <section className="MarketplaceSettings-section">
           <h3>
+            <i className="fas fa-link" style={{ marginRight: 8, color: 'var(--primary-color)' }} />
+            {app.translator.trans('ramon-marketplace.admin.settings.embed') || 'Embed em posts'}
+          </h3>
+          <p className="helpText" style={{ marginTop: 0 }}>
+            {app.translator.trans('ramon-marketplace.admin.settings.embed_hint')
+              || 'Quando alguém cola um link de produto da loja num post, vira um card visual com imagem, preço e descrição (igual Discord faz com YouTube).'}
+          </p>
+          <div className="Form-group">
+            <label>
+              <input
+                type="checkbox"
+                checked={this.setting('marketplace.embed_enabled')() === '1'}
+                onchange={(e: Event) =>
+                  this.setting('marketplace.embed_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')
+                }
+              />{' '}
+              {app.translator.trans('ramon-marketplace.admin.settings.embed_enabled') || 'Ativar embed de produtos em posts'}
+            </label>
+          </div>
+        </section>
+
+        <section className="MarketplaceSettings-section">
+          <h3>
             <i className="fas fa-shield-alt" style={{ marginRight: 8, color: 'var(--primary-color)' }} />
             {app.translator.trans('ramon-marketplace.admin.settings.license_protection') || 'Proteção de licenças'}
           </h3>

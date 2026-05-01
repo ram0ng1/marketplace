@@ -1,0 +1,607 @@
+// ─── Media embed (link de produto vira card no post) ───────────────
+//
+// Design minimalista: card compacto (~440px), thumb 72px, faixa lateral
+// colorida por tipo de produto pra leitura rápida do tipo (composer,
+// pool, serviço, físico, digital).
+
+.MpEmbed-wrap {
+  margin: 8px 0;
+  max-width: 460px;
+}
+
+// Cores por tipo (faixa lateral + ícone do badge)
+@mp-embed-c-composer: #6181b6;  // PHP indigo
+@mp-embed-c-pool:     #f59e0b;  // âmbar (ticket)
+@mp-embed-c-service:  #8b5cf6;  // roxo (concierge)
+@mp-embed-c-physical: #475569;  // slate (caixa)
+@mp-embed-c-digital:  #3f88f6;  // azul padrão
+
+.MpEmbed {
+  display: flex;
+  align-items: stretch;
+  background: var(--mp-surface-raised, #fff);
+  border: 1px solid var(--mp-border, #e5e7eb);
+  border-radius: 10px;
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--mp-text, #0f172a);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  position: relative;
+
+  // Faixa lateral acentuada (cor do tipo)
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 3px;
+    background: @mp-embed-c-digital;
+  }
+
+  &--composer::before { background: @mp-embed-c-composer; }
+  &--pool::before     { background: @mp-embed-c-pool; }
+  &--service::before  { background: @mp-embed-c-service; }
+  &--physical::before { background: @mp-embed-c-physical; }
+
+  &:hover {
+    border-color: var(--mp-border-strong, #cbd5e1);
+    box-shadow: 0 4px 12px rgba(16, 24, 40, 0.06);
+    text-decoration: none;
+    color: var(--mp-text, #0f172a);
+  }
+
+  // ─── Thumb ───
+  &-thumb {
+    flex: 0 0 72px;
+    width: 72px;
+    height: 72px;
+    margin: 10px 0 10px 12px;
+    border-radius: 8px;
+    background: var(--mp-surface-2, #f7f7fa);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    > i {
+      font-size: 24px;
+      color: var(--mp-muted, #94a3b8);
+    }
+  }
+
+  // Badge com ícone do tipo no canto da thumb (visível tanto com imagem
+  // quanto sem — reforça o tipo independente da arte do produto)
+  &-typeBadge {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--mp-surface-raised, #fff);
+    border: 2px solid var(--mp-surface-raised, #fff);
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    i {
+      font-size: 10px;
+      color: @mp-embed-c-digital;
+    }
+  }
+
+  &--composer &-typeBadge i { color: @mp-embed-c-composer; }
+  &--pool &-typeBadge i     { color: @mp-embed-c-pool; }
+  &--service &-typeBadge i  { color: @mp-embed-c-service; }
+  &--physical &-typeBadge i { color: @mp-embed-c-physical; }
+
+  // ─── Body ───
+  &-body {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 14px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  &-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  &-type {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: @mp-embed-c-digital;
+  }
+
+  &--composer &-type { color: @mp-embed-c-composer; }
+  &--pool &-type     { color: @mp-embed-c-pool; }
+  &--service &-type  { color: @mp-embed-c-service; }
+  &--physical &-type { color: @mp-embed-c-physical; }
+
+  &-dot {
+    color: var(--mp-muted, #cbd5e1);
+  }
+
+  &-cat {
+    color: var(--mp-muted, #64748b);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  &-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-left: 2px;
+
+    &--free {
+      background: rgba(34, 197, 94, 0.12);
+      color: #15803d;
+    }
+
+    i { font-size: 8px; }
+  }
+
+  &-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mp-title, #0f172a);
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-top: 1px;
+  }
+
+  &-desc {
+    margin: 0;
+    font-size: 12px;
+    color: var(--mp-muted, #64748b);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+  }
+
+  &-price {
+    font-size: 13px;
+    color: var(--mp-text, #0f172a);
+    display: inline-flex;
+    align-items: baseline;
+    gap: 1px;
+
+    strong {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    small {
+      font-size: 11px;
+      color: var(--mp-muted, #64748b);
+      margin-left: 1px;
+      font-weight: 500;
+    }
+
+    // Separador entre mensal/anual no modo dual_billing
+    .MpEmbed-dot {
+      margin: 0 4px;
+    }
+  }
+
+  &-free {
+    font-weight: 700;
+    color: #15803d;
+    font-size: 13px;
+  }
+
+  &-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--mp-muted, #64748b);
+
+    i {
+      color: #f59e0b;
+      font-size: 10px;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .MpEmbed {
+    &-thumb {
+      flex-basis: 56px;
+      width: 56px;
+      height: 56px;
+    }
+
+    &-name { font-size: 13.5px; }
+    &-desc { display: none; }
+  }
+}
+
+// ─── Modal de detalhes (clique no card) ────────────────────────────
+//
+// Sistema de design:
+//   Spacing scale  : 4 / 8 / 12 / 16 / 20 / 24
+//   Type scale     : 11 (caps) / 13 / 14 / 15 / 22 (price)
+//   Cores          : herda da paleta de tipo (.MpEmbed--*)
+//   Densidade      : container 24px padding, 20px entre seções
+//
+// Hierarquia visual (top → bottom):
+//   1. Top accent (3px, cor do tipo) — espelha o card
+//   2. Hero: thumb 84px + chip de tipo + preço (focal point)
+//   3. Descrição
+//   4. Detalhes (key/value)
+//   5. Ações (rodapé com divisor)
+
+.MpEmbedModal {
+  // Ajustes no container do Modal Flarum
+  .Modal-content { border-radius: 12px; overflow: hidden; }
+
+  &-body {
+    padding: 0 !important;
+    position: relative;
+  }
+
+  // Top accent — faixa fina colorida que conecta com o card
+  &-accent {
+    height: 3px;
+    background: @mp-embed-c-digital;
+  }
+
+  // ─── Hero: thumb + meta + preço ───
+  &-hero {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 24px 24px 20px;
+  }
+
+  &-thumb {
+    flex: 0 0 84px;
+    width: 84px;
+    height: 84px;
+    border-radius: 10px;
+    background: var(--mp-surface-2, #f1f5f9);
+    border: 1px solid var(--mp-border, #e5e7eb);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    > i {
+      font-size: 32px;
+      color: var(--mp-muted, #94a3b8);
+    }
+  }
+
+  &-heroInfo {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  &-typeChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    line-height: 1.4;
+    background: rgba(63, 136, 246, 0.1);
+    color: @mp-embed-c-digital;
+
+    i { font-size: 10px; }
+
+    &--composer { background: rgba(97, 129, 182, 0.12); color: @mp-embed-c-composer; }
+    &--pool     { background: rgba(245, 158, 11, 0.12); color: @mp-embed-c-pool; }
+    &--service  { background: rgba(139, 92, 246, 0.12); color: @mp-embed-c-service; }
+    &--physical { background: rgba(71, 85, 105, 0.12);  color: @mp-embed-c-physical; }
+  }
+
+  &-cat {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mp-muted, #64748b);
+  }
+
+  &-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+
+    &--free {
+      background: rgba(34, 197, 94, 0.12);
+      color: #15803d;
+    }
+
+    i { font-size: 9px; }
+  }
+
+  &-priceRow {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  &-price {
+    display: inline-flex;
+    align-items: baseline;
+    color: var(--mp-text, #0f172a);
+    line-height: 1;
+
+    strong {
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: -0.01em;
+    }
+
+    small {
+      font-size: 12px;
+      color: var(--mp-muted, #64748b);
+      margin-left: 3px;
+      font-weight: 500;
+    }
+  }
+
+  &-priceFree {
+    font-weight: 700;
+    color: #15803d;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+
+  &-sep {
+    margin: 0 8px;
+    color: var(--mp-muted, #cbd5e1);
+    font-weight: 400;
+    align-self: center;
+  }
+
+  &-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mp-text, #0f172a);
+    line-height: 1;
+
+    i {
+      color: #f59e0b;
+      font-size: 12px;
+    }
+
+    small {
+      color: var(--mp-muted, #64748b);
+      font-weight: 400;
+      font-size: 12px;
+      margin-left: 2px;
+    }
+
+    &--empty {
+      color: var(--mp-muted, #94a3b8);
+      font-weight: 500;
+
+      i { color: var(--mp-muted, #cbd5e1); }
+    }
+  }
+
+  // ─── Seções (descrição, detalhes) ───
+  &-section {
+    padding: 20px 24px 0;
+
+    & + & { padding-top: 20px; }
+  }
+
+  &-sectionTitle {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--mp-muted, #64748b);
+    margin: 0 0 10px;
+  }
+
+  &-desc {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--mp-text, #334155);
+    white-space: pre-wrap;
+    word-wrap: break-word;
+
+    &--empty {
+      color: var(--mp-muted, #94a3b8);
+      font-style: italic;
+      font-size: 13px;
+    }
+  }
+
+  // Detalhes em linhas (não grid) pra acomodar values longos
+  &-details {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border: 1px solid var(--mp-border, #e5e7eb);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  &-detailRow {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 14px;
+    background: var(--mp-surface-raised, #fff);
+
+    & + & {
+      border-top: 1px solid var(--mp-border, #e5e7eb);
+    }
+
+    dt {
+      flex: 0 0 130px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--mp-muted, #64748b);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 0;
+    }
+
+    dd {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--mp-text, #0f172a);
+      overflow-wrap: break-word;
+    }
+
+    code {
+      font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: var(--mp-surface-2, #f1f5f9);
+      padding: 2px 7px;
+      border-radius: 4px;
+      color: var(--mp-text, #0f172a);
+    }
+  }
+
+  // ─── Ações ───
+  &-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    padding: 20px 24px;
+    margin-top: 24px;
+    border-top: 1px solid var(--mp-border, #e5e7eb);
+    background: var(--mp-surface-2, #fafafa);
+  }
+
+  &-close, &-open {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &-open {
+    text-decoration: none !important;
+
+    i {
+      font-size: 11px;
+      transition: transform 0.15s;
+    }
+
+    &:hover i {
+      transform: translateX(2px);
+    }
+  }
+
+  // ─── Variações por tipo (top accent) ───
+  &--composer &-accent { background: @mp-embed-c-composer; }
+  &--pool &-accent     { background: @mp-embed-c-pool; }
+  &--service &-accent  { background: @mp-embed-c-service; }
+  &--physical &-accent { background: @mp-embed-c-physical; }
+}
+
+// Mobile: empilha hero verticalmente
+@media (max-width: 540px) {
+  .MpEmbedModal {
+    &-hero {
+      flex-direction: column;
+      gap: 12px;
+      padding: 20px 20px 16px;
+    }
+
+    &-thumb {
+      flex-basis: auto;
+      width: 64px;
+      height: 64px;
+    }
+
+    &-section { padding: 16px 20px 0; }
+
+    &-actions { padding: 16px 20px; }
+
+    &-detailRow {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+
+      dt { flex-basis: auto; }
+    }
+  }
+}

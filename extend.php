@@ -103,6 +103,9 @@ return [
         // Coupons (validação pública via POST no body)
         ->post('/marketplace/coupons/validate', 'marketplace.coupons.validate', C\ValidateCouponController::class)
 
+        // Oembed: metadados de URL de produto pra renderizar card em posts
+        ->get('/marketplace/oembed', 'marketplace.oembed', C\OembedController::class)
+
         // Bundles (catálogo público)
         ->get('/marketplace/bundles', 'marketplace.bundles.index', C\ListBundlesController::class)
         ->get('/marketplace/bundles/{slug}', 'marketplace.bundles.show', C\ShowBundleController::class)
@@ -260,6 +263,8 @@ return [
         ->default('marketplace.email_welcome_enabled',        '0')
         ->default('marketplace.email_manual_welcome_enabled', '1')
         ->default('marketplace.email_activation_enabled',     '1')
+        // Embed: links de produto colados em posts viram card visual.
+        ->default('marketplace.embed_enabled',                '1')
         // ── Camadas de proteção da extensão (anti-pirataria) ──────────
         // Quantos domínios distintos uma mesma license_key pode autorizar.
         // Default 3 = cobre dev + staging + prod do mesmo cliente. Acima
@@ -293,6 +298,7 @@ return [
         ->serializeToForum('marketplace_physical_enabled',       'marketplace.physical_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_digital_enabled',        'marketplace.digital_enabled',  fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_pool_enabled',           'marketplace.pool_enabled',     fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_embed_enabled',          'marketplace.embed_enabled',    fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_currency',               'marketplace.currency')
         ->serializeToForum('marketplace_currency_symbol',        'marketplace.currency_symbol')
         ->serializeToForum('marketplace_currency_position',      'marketplace.currency_position')

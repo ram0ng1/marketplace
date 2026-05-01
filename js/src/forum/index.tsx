@@ -3,9 +3,11 @@ import { extend } from 'flarum/common/extend';
 import HeaderSecondary from 'flarum/forum/components/HeaderSecondary';
 import SessionDropdown from 'flarum/forum/components/SessionDropdown';
 import IndexSidebar from 'flarum/forum/components/IndexSidebar';
+import CommentPost from 'flarum/forum/components/CommentPost';
 import LinkButton from 'flarum/common/components/LinkButton';
 import MpHoverNavItem from './components/MpHoverNavItem';
 import CartDropdown from './components/CartDropdown';
+import { scanAndEmbed } from './embedScanner';
 
 import ShopPage from './components/ShopPage';
 import ProductPage from './components/ProductPage';
@@ -139,6 +141,17 @@ app.initializers.add('ramon-marketplace', () => {
   // HeaderSecondary: carrinho ao lado das notificações (icon-only, badge).
   extend(HeaderSecondary.prototype, 'items', function (items) {
     items.add('marketplace-cart', <CartDropdown />, 15);
+  });
+
+  // Media embed: escaneia o body de cada post e injeta cards de produto
+  // pra qualquer URL do shop colada (igual Discord/Slack faz com YouTube).
+  // Hookamos `oncreate` (primeira render) e `onupdate` (após edits/redraws).
+  // Idempotente: scanAndEmbed marca <a data-mp-embedded> e não repete.
+  extend(CommentPost.prototype, 'oncreate', function (this: any, _vnode: any) {
+    if (this.element) scanAndEmbed(this.element).catch(() => void 0);
+  });
+  extend(CommentPost.prototype, 'onupdate', function (this: any, _vnode: any) {
+    if (this.element) scanAndEmbed(this.element).catch(() => void 0);
   });
 
   cartStore.load().catch(() => void 0);
