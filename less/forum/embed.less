@@ -19,13 +19,14 @@
 .MpEmbed {
   display: flex;
   align-items: stretch;
-  background: var(--mp-surface-raised, #fff);
-  border: 1px solid var(--mp-border, #e5e7eb);
-  border-radius: 10px;
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-sm, 10px);
   overflow: hidden;
   text-decoration: none;
-  color: var(--mp-text, #0f172a);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  color: var(--mp-text);
+  transition: border-color var(--mp-t-fast, 0.15s ease),
+              box-shadow var(--mp-t-fast, 0.15s ease);
   position: relative;
 
   // Faixa lateral acentuada (cor do tipo)
@@ -256,49 +257,77 @@
 
 // ─── Modal de detalhes (clique no card) ────────────────────────────
 //
-// Sistema de design:
-//   Spacing scale  : 4 / 8 / 12 / 16 / 20 / 24
-//   Type scale     : 11 (caps) / 13 / 14 / 15 / 22 (price)
-//   Cores          : herda da paleta de tipo (.MpEmbed--*)
-//   Densidade      : container 24px padding, 20px entre seções
+// Estilo Avocado:
+//   - Container : --mp-radius (14px), --mp-shadow
+//   - Cards     : --mp-radius-sm (10px) com --mp-border
+//   - Botões    : usa .MpBtn (pill 999px, height 40px)
+//   - Cores     : --mp-text, --mp-muted, --mp-surface-*, --mp-border
+//   - Tipografia: herda DM Sans do Avocado via .MarketplacePage
 //
-// Hierarquia visual (top → bottom):
-//   1. Top accent (3px, cor do tipo) — espelha o card
-//   2. Hero: thumb 84px + chip de tipo + preço (focal point)
-//   3. Descrição
-//   4. Detalhes (key/value)
-//   5. Ações (rodapé com divisor)
+// Spacing scale: 4 / 8 / 12 / 16 / 20 / 24
+// Type scale  : 11 (caps) / 13 / 14 / 15 / 24 (price)
 
 .MpEmbedModal {
-  // Ajustes no container do Modal Flarum
-  .Modal-content { border-radius: 12px; overflow: hidden; }
+  // Container do Flarum Modal — radius e shadow do Avocado
+  .Modal-content {
+    border-radius: var(--mp-radius, 14px);
+    overflow: hidden;
+    box-shadow: var(--mp-shadow, 0 10px 24px rgba(22, 22, 33, 0.12));
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-raised);
+  }
 
+  // Header: título central, sem borda inferior; X mais discreto
+  .Modal-header {
+    padding: 22px 24px 4px;
+    border-bottom: 0;
+    background: var(--mp-surface-raised);
+
+    .Modal-title {
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--mp-text);
+      line-height: 1.3;
+    }
+
+    .Modal-close .Button,
+    .Modal-close button {
+      color: var(--mp-muted) !important;
+      opacity: 0.7;
+      transition: opacity var(--mp-t-fast, 0.15s ease), color var(--mp-t-fast, 0.15s ease);
+
+      &:hover {
+        color: var(--mp-text) !important;
+        opacity: 1;
+      }
+    }
+  }
+
+  // Body inteiro em canvas branco — sem cinza pesado por trás
   &-body {
     padding: 0 !important;
     position: relative;
+    background: var(--mp-surface-raised);
   }
 
-  // Top accent — faixa fina colorida que conecta com o card
-  &-accent {
-    height: 3px;
-    background: @mp-embed-c-digital;
-  }
-
-  // ─── Hero: thumb + meta + preço ───
+  // ─── Hero: thumb + meta + preço (sem fundo, integra ao canvas) ───
   &-hero {
     display: flex;
     align-items: flex-start;
     gap: 16px;
-    padding: 24px 24px 20px;
+    padding: 12px 24px 20px;
+    background: var(--mp-surface-raised);
   }
 
   &-thumb {
     flex: 0 0 84px;
     width: 84px;
     height: 84px;
-    border-radius: 10px;
-    background: var(--mp-surface-2, #f1f5f9);
-    border: 1px solid var(--mp-border, #e5e7eb);
+    border-radius: var(--mp-radius-sm, 10px);
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-border);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -313,7 +342,7 @@
 
     > i {
       font-size: 32px;
-      color: var(--mp-muted, #94a3b8);
+      color: var(--mp-muted);
     }
   }
 
@@ -323,6 +352,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    padding-top: 2px;
   }
 
   &-meta {
@@ -336,47 +366,47 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 3px 10px;
-    border-radius: 999px;
+    padding: 4px 11px;
+    border-radius: var(--mp-radius-full, 999px);
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     line-height: 1.4;
-    background: rgba(63, 136, 246, 0.1);
+    background: rgba(63, 136, 246, 0.12);
     color: @mp-embed-c-digital;
 
     i { font-size: 10px; }
 
-    &--composer { background: rgba(97, 129, 182, 0.12); color: @mp-embed-c-composer; }
-    &--pool     { background: rgba(245, 158, 11, 0.12); color: @mp-embed-c-pool; }
-    &--service  { background: rgba(139, 92, 246, 0.12); color: @mp-embed-c-service; }
-    &--physical { background: rgba(71, 85, 105, 0.12);  color: @mp-embed-c-physical; }
+    &--composer { background: rgba(97, 129, 182, 0.14); color: @mp-embed-c-composer; }
+    &--pool     { background: rgba(245, 158, 11, 0.14); color: @mp-embed-c-pool; }
+    &--service  { background: rgba(139, 92, 246, 0.14); color: @mp-embed-c-service; }
+    &--physical { background: rgba(71, 85, 105, 0.14);  color: @mp-embed-c-physical; }
   }
 
   &-cat {
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--mp-muted, #64748b);
+    letter-spacing: 0.05em;
+    color: var(--mp-muted);
   }
 
   &-tag {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 2px 8px;
-    border-radius: 999px;
+    padding: 3px 9px;
+    border-radius: var(--mp-radius-full, 999px);
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     line-height: 1.4;
 
     &--free {
-      background: rgba(34, 197, 94, 0.12);
-      color: #15803d;
+      background: var(--mp-success-soft, rgba(34, 197, 94, 0.14));
+      color: var(--mp-success, #15803d);
     }
 
     i { font-size: 9px; }
@@ -385,135 +415,138 @@
   &-priceRow {
     display: flex;
     align-items: baseline;
-    gap: 14px;
+    gap: 16px;
     flex-wrap: wrap;
   }
 
   &-price {
     display: inline-flex;
     align-items: baseline;
-    color: var(--mp-text, #0f172a);
+    color: var(--mp-text);
     line-height: 1;
 
     strong {
-      font-weight: 700;
-      font-size: 22px;
-      letter-spacing: -0.01em;
+      font-weight: 800;
+      font-size: 24px;
+      letter-spacing: -0.02em;
     }
 
     small {
-      font-size: 12px;
-      color: var(--mp-muted, #64748b);
+      font-size: 13px;
+      color: var(--mp-muted);
       margin-left: 3px;
-      font-weight: 500;
+      font-weight: 600;
     }
   }
 
   &-priceFree {
-    font-weight: 700;
-    color: #15803d;
-    font-size: 22px;
-    letter-spacing: -0.01em;
+    font-weight: 800;
+    color: var(--mp-success, #15803d);
+    font-size: 24px;
+    letter-spacing: -0.02em;
     line-height: 1;
   }
 
   &-sep {
-    margin: 0 8px;
-    color: var(--mp-muted, #cbd5e1);
-    font-weight: 400;
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--mp-border-strong);
+    margin: 0 12px;
     align-self: center;
+    transform: translateY(-3px);
   }
 
   &-rating {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     font-size: 13px;
-    font-weight: 600;
-    color: var(--mp-text, #0f172a);
+    font-weight: 700;
+    color: var(--mp-text);
     line-height: 1;
 
     i {
-      color: #f59e0b;
+      color: var(--mp-warning, #f59e0b);
       font-size: 12px;
     }
 
     small {
-      color: var(--mp-muted, #64748b);
-      font-weight: 400;
+      color: var(--mp-muted);
+      font-weight: 500;
       font-size: 12px;
       margin-left: 2px;
     }
 
     &--empty {
-      color: var(--mp-muted, #94a3b8);
+      color: var(--mp-muted);
       font-weight: 500;
 
-      i { color: var(--mp-muted, #cbd5e1); }
+      i { color: var(--mp-border-strong); }
     }
   }
 
   // ─── Seções (descrição, detalhes) ───
+  // Cada seção tem um divisor superior sutil — separa sem pesar
   &-section {
-    padding: 20px 24px 0;
+    padding: 18px 24px;
+    border-top: 1px solid var(--mp-border-soft, var(--mp-border));
 
-    & + & { padding-top: 20px; }
+    &:first-of-type { padding-top: 8px; border-top: 0; }
   }
 
   &-sectionTitle {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--mp-muted, #64748b);
+    letter-spacing: 0.09em;
+    color: var(--mp-muted);
     margin: 0 0 10px;
+    opacity: 0.85;
   }
 
   &-desc {
     margin: 0;
     font-size: 14px;
-    line-height: 1.6;
-    color: var(--mp-text, #334155);
+    line-height: 1.65;
+    color: var(--mp-text-soft);
     white-space: pre-wrap;
     word-wrap: break-word;
 
     &--empty {
-      color: var(--mp-muted, #94a3b8);
+      color: var(--mp-muted);
       font-style: italic;
-      font-size: 13px;
+      font-size: 13.5px;
     }
   }
 
-  // Detalhes em linhas (não grid) pra acomodar values longos
+  // Detalhes flush no canvas — sem moldura/card aninhado pesado
   &-details {
     margin: 0;
     display: flex;
     flex-direction: column;
     gap: 0;
-    border: 1px solid var(--mp-border, #e5e7eb);
-    border-radius: 8px;
-    overflow: hidden;
   }
 
   &-detailRow {
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 10px 14px;
-    background: var(--mp-surface-raised, #fff);
+    padding: 10px 0;
 
     & + & {
-      border-top: 1px solid var(--mp-border, #e5e7eb);
+      border-top: 1px dashed var(--mp-border-soft, var(--mp-border));
     }
 
     dt {
-      flex: 0 0 130px;
+      flex: 0 0 140px;
       font-size: 12px;
       font-weight: 600;
-      color: var(--mp-muted, #64748b);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      color: var(--mp-muted);
       margin: 0;
+      text-transform: none;
+      letter-spacing: 0;
     }
 
     dd {
@@ -521,85 +554,82 @@
       min-width: 0;
       margin: 0;
       font-size: 13.5px;
-      color: var(--mp-text, #0f172a);
+      font-weight: 500;
+      color: var(--mp-text);
       overflow-wrap: break-word;
     }
 
     code {
       font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
       font-size: 12.5px;
-      background: var(--mp-surface-2, #f1f5f9);
-      padding: 2px 7px;
-      border-radius: 4px;
-      color: var(--mp-text, #0f172a);
+      font-weight: 500;
+      background: var(--mp-surface);
+      border: 1px solid var(--mp-border);
+      padding: 3px 8px;
+      border-radius: var(--mp-radius-xs, 6px);
+      color: var(--mp-text);
     }
   }
 
-  // ─── Ações ───
+  // ─── Ações (rodapé sem background diferente — apenas um divisor) ───
   &-actions {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     justify-content: flex-end;
-    padding: 20px 24px;
-    margin-top: 24px;
-    border-top: 1px solid var(--mp-border, #e5e7eb);
-    background: var(--mp-surface-2, #fafafa);
+    align-items: center;
+    padding: 16px 24px 20px;
+    background: var(--mp-surface-raised);
+    border-top: 1px solid var(--mp-border-soft, var(--mp-border));
   }
 
+  // Aplica os tokens Avocado mas mantém o tamanho consistente com modal
   &-close, &-open {
-    height: 36px;
-    padding: 0 14px;
-    font-size: 13px;
-    font-weight: 600;
-    border-radius: 6px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    height: 40px;
   }
 
   &-open {
-    text-decoration: none !important;
-
     i {
       font-size: 11px;
-      transition: transform 0.15s;
+      transition: transform var(--mp-t-fast, 0.15s ease);
     }
 
     &:hover i {
-      transform: translateX(2px);
+      transform: translateX(3px);
     }
   }
 
-  // ─── Variações por tipo (top accent) ───
-  &--composer &-accent { background: @mp-embed-c-composer; }
-  &--pool &-accent     { background: @mp-embed-c-pool; }
-  &--service &-accent  { background: @mp-embed-c-service; }
-  &--physical &-accent { background: @mp-embed-c-physical; }
 }
 
-// Mobile: empilha hero verticalmente
+// Mobile: empilha hero, ações em coluna invertida (primário no topo)
 @media (max-width: 540px) {
   .MpEmbedModal {
     &-hero {
       flex-direction: column;
-      gap: 12px;
-      padding: 20px 20px 16px;
+      gap: 14px;
+      padding: 18px 20px;
     }
 
     &-thumb {
       flex-basis: auto;
-      width: 64px;
-      height: 64px;
+      width: 72px;
+      height: 72px;
     }
 
-    &-section { padding: 16px 20px 0; }
+    &-section { padding: 4px 20px 18px; }
 
-    &-actions { padding: 16px 20px; }
+    &-actions {
+      padding: 14px 20px;
+      flex-direction: column-reverse;
+      gap: 8px;
+
+      .MpBtn { width: 100%; justify-content: center; }
+    }
 
     &-detailRow {
       flex-direction: column;
       align-items: flex-start;
-      gap: 4px;
+      gap: 6px;
+      padding: 12px 14px;
 
       dt { flex-basis: auto; }
     }

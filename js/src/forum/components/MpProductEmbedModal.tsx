@@ -74,8 +74,6 @@ export default class MpProductEmbedModal extends Modal<Attrs> {
 
     return (
       <div className="Modal-body MpEmbedModal-body">
-        <div className="MpEmbedModal-accent" />
-
         <div className="MpEmbedModal-hero">
           <div className="MpEmbedModal-thumb">
             {meta.image_url ? (
@@ -161,14 +159,14 @@ export default class MpProductEmbedModal extends Modal<Attrs> {
         <div className="MpEmbedModal-actions">
           <button
             type="button"
-            className="Button MpEmbedModal-close"
+            className="MpBtn MpBtn--ghost MpEmbedModal-close"
             onclick={() => app.modal.close()}
           >
             {this.t('close')}
           </button>
           <a
             href={meta.url}
-            className="Button Button--primary MpEmbedModal-open"
+            className="MpBtn MpBtn--primary MpEmbedModal-open"
             target="_blank"
             rel="noopener"
           >
