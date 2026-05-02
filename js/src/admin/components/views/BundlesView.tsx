@@ -229,6 +229,7 @@ export default class BundlesView {
       physical_disabled:  this.t('hidden_physical_disabled') as string || 'Físico desativado',
       digital_disabled:   this.t('hidden_digital_disabled') as string || 'Digital desativado',
       pool_disabled:      this.t('hidden_pool_disabled') as string || 'Pool desativado',
+      composer_disabled:  this.t('hidden_composer_disabled') as string || 'Composer desativado',
       product_inactive:   this.t('hidden_product_inactive') as string || 'Produto inativo',
     };
 

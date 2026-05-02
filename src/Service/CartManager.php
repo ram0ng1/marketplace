@@ -74,6 +74,7 @@ class CartManager
         $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
         $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
         $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
+        $composerEnabled = (bool) $this->settings->get('marketplace.composer_enabled', '1');
         foreach ($bundle->products as $bp) {
             if (! $bp->active) {
                 throw new \RuntimeException('bundle_product_inactive:' . $bp->name);
@@ -88,6 +89,9 @@ class CartManager
                 }
                 if (! $isPool && ! $digitalEnabled) {
                     throw new \RuntimeException('bundle_digital_disabled:' . $bp->name);
+                }
+                if ($bp->isComposer() && ! $composerEnabled) {
+                    throw new \RuntimeException('bundle_composer_disabled:' . $bp->name);
                 }
             }
         }
@@ -141,6 +145,12 @@ class CartManager
             }
             if (! $isPool && ! (bool) $this->settings->get('marketplace.digital_enabled', '1')) {
                 throw new \RuntimeException('Venda de produtos digitais desabilitada');
+            }
+            // Composer é subtipo de digital (com package_name). Tem toggle
+            // próprio: pode estar OFF mesmo com digital ON. Avalia depois
+            // do digital_enabled pra mensagem específica fazer sentido.
+            if ($product->isComposer() && ! (bool) $this->settings->get('marketplace.composer_enabled', '1')) {
+                throw new \RuntimeException('Venda de pacotes Composer desabilitada');
             }
         }
         if ($product->isPhysical() && $product->stock < $qty) {

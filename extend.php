@@ -40,6 +40,19 @@ $refundsEnabled = (function (): bool {
     }
 })();
 
+// Mesmo padrão pra Composer: se desativado, /my/packages não existe
+// (cliente que não usa composer não precisa do menu poluído). Pacotes
+// já comprados continuam acessíveis via /api/marketplace/composer/...
+// — toggle só afeta a descoberta/UX pública.
+$composerEnabled = (function (): bool {
+    try {
+        $settings = resolve(\Flarum\Settings\SettingsRepositoryInterface::class);
+        return (bool) $settings->get('marketplace.composer_enabled', '1');
+    } catch (\Throwable) {
+        return true;
+    }
+})();
+
 // Monta o frontend do forum com APENAS a rota do shop configurada.
 // Se admin definiu /loja, /shop deixa de existir (404).
 $forumFrontend = (new Extend\Frontend('forum'))
@@ -50,6 +63,9 @@ $forumFrontend = (new Extend\Frontend('forum'))
 
 if ($refundsEnabled) {
     $forumFrontend = $forumFrontend->route('/my/refund-requests', 'marketplace.refund_requests');
+}
+if ($composerEnabled) {
+    $forumFrontend = $forumFrontend->route('/my/packages', 'marketplace.packages');
 }
 
 return [
@@ -68,7 +84,6 @@ return [
         ->route('/my/orders/{id:[0-9]+}', 'marketplace.order.detail')
         ->route('/my/downloads', 'marketplace.downloads')
         ->route('/my/ticket/{id:[0-9]+}', 'marketplace.ticket')
-        ->route('/my/packages', 'marketplace.packages')
         ->route('/my/subscriptions', 'marketplace.subscriptions')
         ->route('/my/marketplace', 'marketplace.account')
         ->route('/bundle/{slug}', 'marketplace.bundle')
@@ -316,6 +331,10 @@ return [
         ->default('marketplace.physical_enabled',          '1')
         ->default('marketplace.digital_enabled',           '1')
         ->default('marketplace.pool_enabled',              '1')
+        // Composer/Packagist: subtipo de digital. Quando off, oculta da
+        // loja pacotes com package_name preenchido (mas mantém digitais
+        // "regulares" — arquivo ZIP — e tickets pool intactos).
+        ->default('marketplace.composer_enabled',          '1')
         // TTL (segundos) do link assinado de download de asset pool. URL
         // do QR é regenerada toda vez que o buyer abre /my/ticket — link
         // antigo expira pra não vazar (e.g. screenshot compartilhado).
@@ -331,6 +350,7 @@ return [
         ->serializeToForum('marketplace_physical_enabled',       'marketplace.physical_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_digital_enabled',        'marketplace.digital_enabled',  fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_pool_enabled',           'marketplace.pool_enabled',     fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_composer_enabled',       'marketplace.composer_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_embed_enabled',          'marketplace.embed_enabled',    fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_allow_self_regenerate',  'marketplace.allow_self_regenerate', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_refund_requests_enabled', 'marketplace.refund_requests_enabled', fn ($v) => (bool) $v)

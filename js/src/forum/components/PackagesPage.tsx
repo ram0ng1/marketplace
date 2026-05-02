@@ -48,10 +48,21 @@ export default class PackagesPage extends Page {
   showSetup = false;
 
   private _loadStarted = false;
+  private _disabled = false;
 
   oninit(vnode: any) {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpComposer-body';
+
+    // Defesa em profundidade: se admin desligou o tipo Composer, manda
+    // pro hub. PHP route já não existe nesse caso (404 nativo em URL
+    // direta); JS guard cobre o caso de cache antigo do cliente.
+    if (!app.forum?.attribute('marketplace_composer_enabled')) {
+      this._disabled = true;
+      setTimeout(() => m.route.set(app.route('marketplace.account')), 0);
+      return;
+    }
+
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.packages.title')));
     if (!loginGuard()) return;
     this.load();
@@ -154,6 +165,7 @@ export default class PackagesPage extends Page {
   }
 
   view() {
+    if (this._disabled) return null;
     if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
     if (!this._loadStarted) { this._loadStarted = true; this.load(); }
     const list = this.filteredPackages();

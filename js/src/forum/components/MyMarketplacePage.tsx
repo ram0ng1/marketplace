@@ -142,7 +142,7 @@ export default class MyMarketplacePage extends Page {
               href: app.route('marketplace.downloads'),
             })}
 
-            {this.renderCard({
+            {!!app.forum.attribute('marketplace_composer_enabled') && this.renderCard({
               icon: 'fab fa-php',
               color: '#8b5cf6',
               title: this.t('packages_title') || 'Pacotes Composer',

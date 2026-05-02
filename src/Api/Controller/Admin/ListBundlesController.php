@@ -17,9 +17,10 @@ class ListBundlesController extends AbstractAdminController
         $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
         $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
         $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
+        $composerEnabled = (bool) $this->settings->get('marketplace.composer_enabled', '1');
 
         $rows = Bundle::with('products')->orderByDesc('id')->get()
-            ->map(function (Bundle $b) use ($physicalEnabled, $digitalEnabled, $poolEnabled) {
+            ->map(function (Bundle $b) use ($physicalEnabled, $digitalEnabled, $poolEnabled, $composerEnabled) {
                 // Mesma regra do ListBundlesController público (forum):
                 // bundle some da loja se contém produto de tipo desabilitado
                 // OU se algum produto está inativo. Aqui calculamos pra
@@ -36,8 +37,10 @@ class ListBundlesController extends AbstractAdminController
                         $hiddenReasons[] = 'physical_disabled:' . $p->name;
                     } elseif ($p->type === 'digital') {
                         $isPool = (bool) $p->unique_per_buyer;
+                        $isComposer = ! $isPool && ! empty($p->package_name);
                         if ($isPool && ! $poolEnabled) $hiddenReasons[] = 'pool_disabled:' . $p->name;
-                        if (! $isPool && ! $digitalEnabled) $hiddenReasons[] = 'digital_disabled:' . $p->name;
+                        if ($isComposer && ! $composerEnabled) $hiddenReasons[] = 'composer_disabled:' . $p->name;
+                        if (! $isPool && ! $isComposer && ! $digitalEnabled) $hiddenReasons[] = 'digital_disabled:' . $p->name;
                     }
                 }
 

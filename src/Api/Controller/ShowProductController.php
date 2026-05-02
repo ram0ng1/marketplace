@@ -41,18 +41,21 @@ class ShowProductController implements RequestHandlerInterface
         }
 
         // Toggles de feature: admin pode esconder cada tipo da loja pública.
-        // Pool = subtipo de digital (unique_per_buyer=true), tem toggle próprio.
+        // Pool/Composer = subtipos de digital com toggles próprios.
         $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
         $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
         $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
+        $composerEnabled = (bool) $this->settings->get('marketplace.composer_enabled', '1');
 
         if ($product->type === 'physical' && ! $physicalEnabled) {
             throw new RouteNotFoundException();
         }
         if ($product->type === 'digital') {
-            $isPool = (bool) $product->unique_per_buyer;
+            $isPool     = (bool) $product->unique_per_buyer;
+            $isComposer = ! $isPool && ! empty($product->package_name);
             if ($isPool && ! $poolEnabled) throw new RouteNotFoundException();
-            if (! $isPool && ! $digitalEnabled) throw new RouteNotFoundException();
+            if ($isComposer && ! $composerEnabled) throw new RouteNotFoundException();
+            if (! $isPool && ! $isComposer && ! $digitalEnabled) throw new RouteNotFoundException();
         }
 
         $product->increment('views');

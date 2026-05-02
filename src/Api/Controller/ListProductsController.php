@@ -21,31 +21,44 @@ class ListProductsController implements RequestHandlerInterface
         $q = $request->getQueryParams();
         $query = Product::with('category')->where('active', true);
 
-        // Toggles de feature: admin pode desligar a venda de cada tipo
-        // independentemente. Pool é subtipo de digital (unique_per_buyer=true);
-        // se digital está off mas pool ON, mostramos só pools. Se TODOS
-        // os toggles digitais estão off, esconde digitais inteiros.
+        // Toggles de feature: 4 categorias mutuamente exclusivas dentro
+        // de "digital":
+        //   - physical:  type=physical
+        //   - pool:      type=digital + unique_per_buyer=true
+        //   - composer:  type=digital + package_name set + NOT pool
+        //   - digital:   type=digital + sem package_name + NOT pool (arquivo ZIP)
+        //   - service:   type=service (sempre visível, sem toggle)
         $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
         $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
         $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
+        $composerEnabled = (bool) $this->settings->get('marketplace.composer_enabled', '1');
 
-        $query->where(function ($w) use ($physicalEnabled, $digitalEnabled, $poolEnabled) {
+        $query->where(function ($w) use ($physicalEnabled, $digitalEnabled, $poolEnabled, $composerEnabled) {
             // Sempre mostra serviços (não tem toggle dedicado por enquanto)
             $w->where('type', 'service');
             if ($physicalEnabled) {
                 $w->orWhere('type', 'physical');
-            }
-            // Digital regular (não-pool)
-            if ($digitalEnabled) {
-                $w->orWhere(fn($q2) => $q2
-                    ->where('type', 'digital')
-                    ->where(fn($q3) => $q3->whereNull('unique_per_buyer')->orWhere('unique_per_buyer', false)));
             }
             // Pool (digital + unique_per_buyer)
             if ($poolEnabled) {
                 $w->orWhere(fn($q2) => $q2
                     ->where('type', 'digital')
                     ->where('unique_per_buyer', true));
+            }
+            // Composer (digital + package_name + NOT pool)
+            if ($composerEnabled) {
+                $w->orWhere(fn($q2) => $q2
+                    ->where('type', 'digital')
+                    ->where(fn($q3) => $q3->whereNull('unique_per_buyer')->orWhere('unique_per_buyer', false))
+                    ->whereNotNull('package_name')
+                    ->where('package_name', '!=', ''));
+            }
+            // Digital regular (digital + NO package_name + NOT pool)
+            if ($digitalEnabled) {
+                $w->orWhere(fn($q2) => $q2
+                    ->where('type', 'digital')
+                    ->where(fn($q3) => $q3->whereNull('unique_per_buyer')->orWhere('unique_per_buyer', false))
+                    ->where(fn($q3) => $q3->whereNull('package_name')->orWhere('package_name', '')));
             }
         });
 

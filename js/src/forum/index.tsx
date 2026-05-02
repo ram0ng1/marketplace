@@ -99,7 +99,9 @@ app.initializers.add('ramon-marketplace', () => {
           { href: app.route('marketplace.cart'),          icon: 'fas fa-shopping-cart',   label: t('cart') || 'Carrinho', onclick: cartPulse().onclick },
           { href: app.route('marketplace.orders'),        icon: 'fas fa-receipt',         label: t('my_orders') },
           { href: app.route('marketplace.downloads'),     icon: 'fas fa-download',        label: t('my_downloads') },
-          { href: app.route('marketplace.packages'),      icon: 'fab fa-php',             label: t('my_packages') },
+          ...(app.forum?.attribute('marketplace_composer_enabled')
+            ? [{ href: app.route('marketplace.packages'),  icon: 'fab fa-php',             label: t('my_packages') }]
+            : []),
           { href: app.route('marketplace.subscriptions'), icon: 'fas fa-sync-alt',        label: t('my_subscriptions') },
           ...(app.forum?.attribute('marketplace_refund_requests_enabled')
             ? [{ href: app.route('marketplace.refund_requests'), icon: 'fas fa-undo-alt', label: t('my_refund_requests') || 'Reembolsos' }]

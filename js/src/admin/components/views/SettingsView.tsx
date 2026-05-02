@@ -82,7 +82,7 @@ export default class SettingsView {
             {app.translator.trans('ramon-marketplace.admin.settings.shop_types_hint') || 'Desligue os tipos que você não vende. Produtos do tipo desabilitado somem da loja, do checkout e da página de detalhe.'}
           </p>
 
-          {(['physical', 'digital', 'pool'] as const).map((kind) => (
+          {(['physical', 'digital', 'composer', 'pool'] as const).map((kind) => (
             <div key={kind} className="Form-group" style={{ marginBottom: 8 }}>
               <label className="MarketplaceToggle">
                 <input

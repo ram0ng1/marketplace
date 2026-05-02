@@ -22,6 +22,7 @@ class ListBundlesController implements RequestHandlerInterface
         $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
         $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
         $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
+        $composerEnabled = (bool) $this->settings->get('marketplace.composer_enabled', '1');
 
         $rows = Bundle::with('products')
             ->where('active', true)
@@ -31,14 +32,16 @@ class ListBundlesController implements RequestHandlerInterface
             // Bundle some da loja se contém QUALQUER produto de tipo
             // desabilitado — não faz sentido oferecer pacote que o
             // cliente não consegue comprar (1 item bloqueia o checkout
-            // inteiro). Avalia físico, digital regular E pool separadamente.
-            ->reject(function (Bundle $b) use ($physicalEnabled, $digitalEnabled, $poolEnabled) {
+            // inteiro). Avalia físico, digital regular, composer E pool.
+            ->reject(function (Bundle $b) use ($physicalEnabled, $digitalEnabled, $poolEnabled, $composerEnabled) {
                 foreach ($b->products as $p) {
                     if ($p->type === 'physical' && ! $physicalEnabled) return true;
                     if ($p->type === 'digital') {
                         $isPool = (bool) $p->unique_per_buyer;
+                        $isComposer = ! $isPool && ! empty($p->package_name);
                         if ($isPool && ! $poolEnabled) return true;
-                        if (! $isPool && ! $digitalEnabled) return true;
+                        if ($isComposer && ! $composerEnabled) return true;
+                        if (! $isPool && ! $isComposer && ! $digitalEnabled) return true;
                     }
                 }
                 return false;

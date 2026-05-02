@@ -80,6 +80,12 @@ class OembedController implements RequestHandlerInterface
             return new JsonResponse(['found' => false, 'reason' => 'inactive']);
         }
 
+        // Respeita os toggles de tipo: se admin desligou composer/digital/etc,
+        // o card embed também some (consistente com loja, ShowProduct, cart).
+        if (! $this->isProductPubliclyEnabled($product)) {
+            return new JsonResponse(['found' => false, 'reason' => 'type_disabled']);
+        }
+
         $descriptionFull = strip_tags((string) ($product->description ?? ''));
         // Versão curta (card) — truncada. Modal usa a versão completa.
         $description = $descriptionFull;
@@ -134,6 +140,31 @@ class OembedController implements RequestHandlerInterface
             // Cache no edge: produto não muda toda hora; 5min é suficiente.
             'Cache-Control' => 'public, max-age=300',
         ]);
+    }
+
+    /**
+     * Verifica se o tipo do produto está habilitado pra exibição pública.
+     * Espelha as regras de ListProductsController/ShowProductController:
+     * cada subtipo digital (composer/pool/regular) tem seu próprio toggle.
+     */
+    protected function isProductPubliclyEnabled(Product $product): bool
+    {
+        if ($product->type === 'service') return true;
+
+        if ($product->type === 'physical') {
+            return (bool) $this->settings->get('marketplace.physical_enabled', '1');
+        }
+
+        if ($product->type === 'digital') {
+            $isPool     = (bool) $product->unique_per_buyer;
+            $isComposer = ! $isPool && ! empty($product->package_name);
+
+            if ($isPool) return (bool) $this->settings->get('marketplace.pool_enabled', '1');
+            if ($isComposer) return (bool) $this->settings->get('marketplace.composer_enabled', '1');
+            return (bool) $this->settings->get('marketplace.digital_enabled', '1');
+        }
+
+        return true;
     }
 
     /**

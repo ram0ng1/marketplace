@@ -154,6 +154,17 @@ class Product extends AbstractModel
     }
 
     /**
+     * Produto Composer/Packagist: digital com package_name preenchido.
+     * Distribuído via /api/marketplace/composer (require no projeto do
+     * cliente), não como arquivo ZIP único. Pode ser ocultado da loja
+     * pelo toggle marketplace.composer_enabled.
+     */
+    public function isComposer(): bool
+    {
+        return $this->isDigital() && ! empty($this->package_name);
+    }
+
+    /**
      * Produtos do tipo "serviço" (SaaS, acesso a API, consultoria, bot, etc.)
      * Cobrados por assinatura, mas SEM liberação de arquivo/download.
      */
