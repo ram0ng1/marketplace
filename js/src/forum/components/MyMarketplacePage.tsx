@@ -14,6 +14,8 @@ type Stats = {
   packages_count: number;
   subscriptions_count: number;
   subscriptions_active: number;
+  refund_requests_count: number;
+  refund_requests_pending: number;
   last_order_total?: number | null;
   last_order_date?: string | null;
   last_order_reference?: string | null;
@@ -32,6 +34,8 @@ export default class MyMarketplacePage extends Page {
     packages_count: 0,
     subscriptions_count: 0,
     subscriptions_active: 0,
+    refund_requests_count: 0,
+    refund_requests_pending: 0,
   };
   loading = true;
   private _loadStarted = false;
@@ -48,27 +52,34 @@ export default class MyMarketplacePage extends Page {
     this.loading = true;
     m.redraw();
     try {
-      const [orders, downloads, packages, subs] = await Promise.all([
+      const refundsEnabled = !!app.forum.attribute('marketplace_refund_requests_enabled');
+      const [orders, downloads, packages, subs, refunds] = await Promise.all([
         api('GET', '/marketplace/my/orders').catch(() => ({ data: [] })),
         api('GET', '/marketplace/my/downloads').catch(() => ({ data: [] })),
         api('GET', '/marketplace/my/packages').catch(() => ({ data: [] })),
         api('GET', '/marketplace/my/subscriptions').catch(() => ({ data: [] })),
+        refundsEnabled
+          ? api('GET', '/marketplace/my/refund-requests').catch(() => ({ data: [] }))
+          : Promise.resolve({ data: [] }),
       ]);
 
       const orderList = orders.data ?? [];
       const active = (subs.data ?? []).filter((s: any) =>
         ['active', 'trialing', 'past_due'].includes(s.status)
       );
+      const refundList = refunds.data ?? [];
 
       this.stats = {
-        orders_count:         orderList.length,
-        downloads_count:      (downloads.data ?? []).length,
-        packages_count:       (packages.data ?? []).length,
-        subscriptions_count:  (subs.data ?? []).length,
-        subscriptions_active: active.length,
-        last_order_total:     orderList[0]?.total ?? null,
-        last_order_date:      orderList[0]?.created_at ?? null,
-        last_order_reference: orderList[0]?.reference ?? null,
+        orders_count:            orderList.length,
+        downloads_count:         (downloads.data ?? []).length,
+        packages_count:          (packages.data ?? []).length,
+        subscriptions_count:     (subs.data ?? []).length,
+        subscriptions_active:    active.length,
+        refund_requests_count:   refundList.length,
+        refund_requests_pending: refundList.filter((r: any) => r.status === 'pending').length,
+        last_order_total:        orderList[0]?.total ?? null,
+        last_order_date:         orderList[0]?.created_at ?? null,
+        last_order_reference:    orderList[0]?.reference ?? null,
       };
     } finally {
       this.loading = false;
@@ -151,6 +162,19 @@ export default class MyMarketplacePage extends Page {
               href: app.route('marketplace.subscriptions'),
               hint: this.stats.subscriptions_count > this.stats.subscriptions_active
                 ? ((this.stats.subscriptions_count - this.stats.subscriptions_active) + ' ' + (this.t('subs_hint_cancelled') || 'canceladas'))
+                : undefined,
+            })}
+
+            {!!app.forum.attribute('marketplace_refund_requests_enabled') && this.renderCard({
+              icon: 'fas fa-undo-alt',
+              color: '#ef4444',
+              title: this.t('refunds_title') || 'Reembolsos',
+              desc: this.t('refunds_desc') || 'Acompanhe suas solicitações de reembolso.',
+              value: this.stats.refund_requests_count,
+              valueLabel: this.t('refunds_label') || 'solicitações',
+              href: app.route('marketplace.refund_requests'),
+              hint: this.stats.refund_requests_pending > 0
+                ? (this.stats.refund_requests_pending + ' ' + (this.t('refunds_hint_pending') || 'em análise'))
                 : undefined,
             })}
           </div>

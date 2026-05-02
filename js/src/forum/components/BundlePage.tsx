@@ -82,8 +82,16 @@ export default class BundlePage extends Page {
         this.addedRecently = false;
         m.redraw();
       }, 1400);
-    } catch {
-      app.alerts.show({ type: 'error' }, this.t('add_error') || 'Erro ao adicionar pacote');
+    } catch (e: any) {
+      // Backend manda código + nome do produto culpado em alguns erros
+      // (ex: "bundle_physical_disabled:Teste produto"). Quebra no `:`
+      // pra mostrar mensagem clara em vez de "erro genérico".
+      const raw = (e?.response?.error || '') as string;
+      const [code, productName] = raw.split(':');
+      const msg = this.t('error_' + (code || 'generic'), { product: productName || '' })
+        || this.t('add_error')
+        || 'Erro ao adicionar pacote';
+      app.alerts.show({ type: 'error' }, msg);
     } finally {
       this.adding = false;
       m.redraw();

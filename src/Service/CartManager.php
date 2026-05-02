@@ -62,10 +62,34 @@ class CartManager
     {
         $bundle = Bundle::with('products')->findOrFail($bundleId);
         if (! $bundle->active) {
-            throw new \RuntimeException('Bundle indisponível');
+            throw new \RuntimeException('bundle_inactive');
         }
         if ($bundle->products->isEmpty()) {
-            throw new \RuntimeException('Bundle vazio');
+            throw new \RuntimeException('bundle_empty');
+        }
+
+        // Mesma checagem do single product add: se algum item do bundle
+        // tem tipo desabilitado pelo admin (físico/digital/pool), o bundle
+        // inteiro não pode ser comprado — checkout não conseguiria finalizar.
+        $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
+        $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
+        $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
+        foreach ($bundle->products as $bp) {
+            if (! $bp->active) {
+                throw new \RuntimeException('bundle_product_inactive:' . $bp->name);
+            }
+            if ($bp->isPhysical() && ! $physicalEnabled) {
+                throw new \RuntimeException('bundle_physical_disabled:' . $bp->name);
+            }
+            if ($bp->isDigital()) {
+                $isPool = (bool) $bp->isUniquePerBuyer();
+                if ($isPool && ! $poolEnabled) {
+                    throw new \RuntimeException('bundle_pool_disabled:' . $bp->name);
+                }
+                if (! $isPool && ! $digitalEnabled) {
+                    throw new \RuntimeException('bundle_digital_disabled:' . $bp->name);
+                }
+            }
         }
 
         // Anti-duplicação: se QUALQUER produto do bundle já é possuído

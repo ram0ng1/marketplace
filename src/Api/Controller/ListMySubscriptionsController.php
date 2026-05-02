@@ -4,6 +4,7 @@ namespace Ramon\Marketplace\Api\Controller;
 
 use Carbon\Carbon;
 use Flarum\Http\RequestUtil;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\Exception\NotAuthenticatedException;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -15,6 +16,10 @@ use Ramon\Marketplace\Subscription;
 
 class ListMySubscriptionsController implements RequestHandlerInterface
 {
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+    ) {}
+
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $actor = RequestUtil::getActor($request);
@@ -131,9 +136,14 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                 'order_id'             => $s->order_id,
                 // Serviço (SaaS externo) não usa license_key — também não
                 // tem o que regenerar. Regen é exclusivo de digital/composer.
+                // Cliente NÃO pode regenerar se:
+                //  - admin marcou revoked_by_admin (precisa contatar suporte)
+                //  - admin desligou allow_self_regenerate global
                 'can_regenerate'       => $s->license_revoked_at !== null
                                           && $s->hasAccess()
-                                          && $s->product?->type !== 'service',
+                                          && $s->product?->type !== 'service'
+                                          && ! $s->revoked_by_admin
+                                          && (bool) $this->settings->get('marketplace.allow_self_regenerate', '1'),
             ])->values();
 
         // Serviços ONE-TIME (compra única): não geram Subscription mas o

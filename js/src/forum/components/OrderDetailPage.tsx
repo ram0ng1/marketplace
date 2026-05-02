@@ -7,6 +7,7 @@ import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
+import MpRefundRequestModal from './MpRefundRequestModal';
 
 declare const m: any;
 
@@ -30,6 +31,7 @@ type OrderItem = {
 export default class OrderDetailPage extends Page {
   order: any = null;
   loading = true;
+  refundRequests: any[] = [];
 
   private _loadStarted = false;
 
@@ -50,7 +52,45 @@ export default class OrderDetailPage extends Page {
       }
       this.loading = false;
       m.redraw();
+      this.loadRefundRequests(id);
     }).catch(() => { this.loading = false; m.redraw(); });
+  }
+
+  loadRefundRequests(orderId: string | number) {
+    if (!app.forum.attribute('marketplace_refund_requests_enabled')) return;
+    api('GET', `/marketplace/my/refund-requests?order_id=${orderId}`).then((r) => {
+      this.refundRequests = r.data || [];
+      m.redraw();
+    }).catch(() => {});
+  }
+
+  /** Calcula se o cliente ainda pode abrir solicitação (janela ativa, sem pendente). */
+  canRequestRefund(): { eligible: boolean; reason?: string } {
+    if (!app.forum.attribute('marketplace_refund_requests_enabled')) {
+      return { eligible: false };
+    }
+    if (!this.order || this.order.payment_status !== 'paid') {
+      return { eligible: false, reason: 'not_paid' };
+    }
+    const window = Number(app.forum.attribute('marketplace_refund_request_window_days') || 14);
+    const startedAt = this.order.paid_at || this.order.created_at;
+    if (!startedAt) return { eligible: false };
+    const ms = Date.now() - new Date(startedAt).getTime();
+    if (ms / 86400000 > window) return { eligible: false, reason: 'window_expired' };
+
+    const hasPending = this.refundRequests.some((r) => r.status === 'pending' && !r.order_item_id);
+    if (hasPending) return { eligible: false, reason: 'pending' };
+
+    return { eligible: true };
+  }
+
+  openRefundModal(orderItemId?: number, productName?: string) {
+    app.modal.show(MpRefundRequestModal, {
+      orderId: this.order.id,
+      orderItemId,
+      productName,
+      onSubmitted: () => this.loadRefundRequests(this.order.id),
+    });
   }
 
   t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.' + k, vars); }
@@ -182,8 +222,59 @@ export default class OrderDetailPage extends Page {
                 <strong>{formatMoney(o.total)}</strong>
               </div>
             </div>
+
+            {this.renderRefundBlock()}
           </aside>
         </div>
+      </div>
+    );
+  }
+
+  renderRefundBlock() {
+    if (!app.forum.attribute('marketplace_refund_requests_enabled')) return null;
+
+    const can = this.canRequestRefund();
+    const list = this.refundRequests || [];
+
+    if (!can.eligible && list.length === 0) return null;
+
+    return (
+      <div className="MpOrderDetail-refund">
+        <h3>
+          <i className="fas fa-undo-alt" /> {this.t('refund_request.section_title') || 'Reembolso'}
+        </h3>
+
+        {list.length > 0 && (
+          <ul className="MpOrderDetail-refundList">
+            {list.map((r) => (
+              <li key={r.id} className={`MpOrderDetail-refundItem MpOrderDetail-refundItem--${r.status}`}>
+                <span className={`MpChip MpChip--${r.status}`}>
+                  {this.t('refund_request.status_' + r.status) || r.status}
+                </span>
+                <small>{this.formatDate(r.created_at)}</small>
+                {r.admin_response && (
+                  <p className="MpOrderDetail-refundResponse">{r.admin_response}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {can.eligible && (
+          <button
+            type="button"
+            className="MpBtn MpBtn--outline MpBtn--block"
+            onclick={() => this.openRefundModal()}
+          >
+            <i className="fas fa-undo-alt" /> {this.t('refund_request.cta') || 'Solicitar reembolso'}
+          </button>
+        )}
+
+        {!can.eligible && can.reason === 'window_expired' && list.length === 0 && (
+          <p className="helpText" style={{ margin: 0 }}>
+            {this.t('refund_request.window_expired') || 'O prazo para solicitar reembolso já passou.'}
+          </p>
+        )}
       </div>
     );
   }

@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Http\RequestUtil;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\Exception\NotAuthenticatedException;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -13,7 +14,10 @@ use Ramon\Marketplace\Subscription;
 
 class ListMyPackagesController implements RequestHandlerInterface
 {
-    public function __construct(protected PackageRegistry $registry) {}
+    public function __construct(
+        protected PackageRegistry $registry,
+        protected SettingsRepositoryInterface $settings,
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
@@ -29,7 +33,9 @@ class ListMyPackagesController implements RequestHandlerInterface
             ->get()
             ->keyBy('product_id');
 
-        $items = $this->registry->itemsForUser($actor)->map(function ($it) use ($subs) {
+        $allowSelfRegen = (bool) $this->settings->get('marketplace.allow_self_regenerate', '1');
+
+        $items = $this->registry->itemsForUser($actor)->map(function ($it) use ($subs, $allowSelfRegen) {
             $sub = $subs[$it->product_id] ?? null;
 
             if ($sub) {
@@ -37,14 +43,19 @@ class ListMyPackagesController implements RequestHandlerInterface
                 $licenseRevokedAt = $sub->license_revoked_at;
                 $licenseScope     = 'subscription';
                 $licenseId        = $sub->id;
-                $canRegenerate    = $sub->license_revoked_at !== null && $sub->hasAccess();
+                $canRegenerate    = $sub->license_revoked_at !== null
+                    && $sub->hasAccess()
+                    && ! $sub->revoked_by_admin
+                    && $allowSelfRegen;
             } else {
                 $licenseKey       = $it->license_key;
                 $licenseRevokedAt = $it->license_revoked_at;
                 $licenseScope     = 'one_time';
                 $licenseId        = $it->id;
                 $canRegenerate    = $it->license_revoked_at !== null
-                    && $it->order?->payment_status === 'paid';
+                    && $it->order?->payment_status === 'paid'
+                    && ! $it->revoked_by_admin
+                    && $allowSelfRegen;
             }
 
             return [

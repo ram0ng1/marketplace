@@ -32,7 +32,7 @@ class Subscription extends AbstractModel
         'status', 'cancel_at_period_end',
         'current_period_start', 'current_period_end',
         'started_at', 'ended_at', 'last_error',
-        'license_key', 'license_revoked_at', 'license_domain',
+        'license_key', 'license_revoked_at', 'license_domain', 'revoked_by_admin',
     ];
 
     protected $casts = [
@@ -45,6 +45,7 @@ class Subscription extends AbstractModel
         'last_reminder_at'     => 'datetime',
         'expired_notified_at'  => 'datetime',
         'license_revoked_at'   => 'datetime',
+        'revoked_by_admin'     => 'bool',
     ];
 
     public static function generateLicenseKey(): string

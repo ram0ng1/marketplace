@@ -4,6 +4,7 @@ namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Http\Exception\RouteNotFoundException;
 use Flarum\Http\RequestUtil;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\Exception\NotAuthenticatedException;
 use Flarum\User\Exception\PermissionDeniedException;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
@@ -36,12 +37,20 @@ class RegenerateLicenseController implements RequestHandlerInterface
     public function __construct(
         protected CacheRepository $cache,
         protected LoggerInterface $logger,
+        protected SettingsRepositoryInterface $settings,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $actor = RequestUtil::getActor($request);
         if ($actor->isGuest()) throw new NotAuthenticatedException();
+
+        // Toggle admin global: se desligado, cliente NUNCA pode regenerar
+        // (mesmo com pagamento em dia). Útil pra fóruns que querem que toda
+        // rotação de chave passe pelo suporte.
+        if (! (bool) $this->settings->get('marketplace.allow_self_regenerate', '1')) {
+            return new JsonResponse(['error' => 'regeneration_disabled'], 422);
+        }
 
         $scope = (string) ($request->getQueryParams()['scope'] ?? '');
         $id    = (int)    ($request->getQueryParams()['id']    ?? 0);
@@ -91,6 +100,13 @@ class RegenerateLicenseController implements RequestHandlerInterface
             ], 422);
         }
 
+        // Revogação MANUAL pelo admin (vs. automática por vencimento) é
+        // definitiva — cliente não pode desfazer com 1 clique. Tem que
+        // entrar em contato com o suporte (que então usa "reativar").
+        if ($sub->revoked_by_admin) {
+            return new JsonResponse(['error' => 'admin_revoked'], 422);
+        }
+
         // Serviço (SaaS externo) não tem license_key para regenerar.
         if ($sub->product?->type === 'service') {
             return new JsonResponse(['error' => 'service_has_no_license'], 422);
@@ -120,6 +136,10 @@ class RegenerateLicenseController implements RequestHandlerInterface
                 'error'  => 'order_not_paid',
                 'status' => $item->order?->payment_status,
             ], 422);
+        }
+
+        if ($item->revoked_by_admin) {
+            return new JsonResponse(['error' => 'admin_revoked'], 422);
         }
 
         $item->license_key        = OrderItem::generateLicenseKey();

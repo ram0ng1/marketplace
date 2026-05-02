@@ -26,6 +26,8 @@ type Bundle = {
   created_at: string | null;
   products: BundleProduct[];
   products_total: number;
+  hidden_in_shop?: boolean;
+  hidden_reasons?: string[];
 };
 
 type ProductOpt = { id: number; name: string; price: number; type: string };
@@ -214,6 +216,37 @@ export default class BundlesView {
   formatMoney(v: number): string {
     const symbol = app.data.settings?.['marketplace.currency_symbol'] || 'R$';
     return `${symbol} ${Number(v).toFixed(2)}`;
+  }
+
+  /**
+   * Warning visível na linha do bundle quando ele NÃO aparece na loja.
+   * Mostra o motivo exato (toggle global desativado, produto inativo, etc)
+   * pra admin saber o que ajustar.
+   */
+  renderHiddenWarning(reasons: string[]) {
+    const labels: Record<string, string> = {
+      bundle_inactive:    this.t('hidden_bundle_inactive') as string || 'Bundle marcado como inativo',
+      physical_disabled:  this.t('hidden_physical_disabled') as string || 'Físico desativado',
+      digital_disabled:   this.t('hidden_digital_disabled') as string || 'Digital desativado',
+      pool_disabled:      this.t('hidden_pool_disabled') as string || 'Pool desativado',
+      product_inactive:   this.t('hidden_product_inactive') as string || 'Produto inativo',
+    };
+
+    return (
+      <div className="MpBundleHidden" title={this.t('hidden_in_shop_hint') as string || 'Não aparece na loja'}>
+        <i className="fas fa-eye-slash" />
+        <div>
+          <strong>{this.t('hidden_in_shop') || 'Oculto na loja'}</strong>
+          <ul>
+            {reasons.map((r) => {
+              const [kind, name] = r.split(':');
+              const label = labels[kind] || kind;
+              return <li key={r}>{label}{name ? ` — ${name}` : ''}</li>;
+            })}
+          </ul>
+        </div>
+      </div>
+    );
   }
 
   view() {
@@ -540,10 +573,11 @@ export default class BundlesView {
             const savings = b.products_total - b.price;
             const pct = b.products_total > 0 ? Math.round((savings / b.products_total) * 100) : 0;
             return (
-              <tr key={b.id}>
+              <tr key={b.id} class={b.hidden_in_shop ? 'MpBundleRow--hidden' : ''}>
                 <td>
                   <strong>{b.name}</strong>
                   <div><code className="MpAdmin-code">{b.slug}</code></div>
+                  {b.hidden_in_shop && this.renderHiddenWarning(b.hidden_reasons || [])}
                 </td>
                 <td>
                   <ul className="MarketplaceAdmin-bundleProductsCol">

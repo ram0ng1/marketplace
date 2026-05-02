@@ -46,10 +46,15 @@ class RevokeLicenseController extends AbstractAdminController
         $pushed = null;
         if ($action === 'revoke') {
             $model->license_revoked_at = Carbon::now();
+            // Marca origem da revogação como manual: bloqueia o cliente de
+            // desfazer via /licenses/.../regenerate. Revogações automáticas
+            // (vencimento, falha de cobrança) NÃO setam essa flag.
+            $model->revoked_by_admin = true;
             $model->save();
             $pushed = $this->notifier->notifyRevoked($model, 'revoked');
         } elseif ($action === 'reactivate') {
             $model->license_revoked_at = null;
+            $model->revoked_by_admin = false;
             $model->save();
         } elseif ($action === 'unlock_domain') {
             $model->license_domain = null;

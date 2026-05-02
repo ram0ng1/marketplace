@@ -395,6 +395,74 @@ export default class SettingsView {
                 || 'Por quanto tempo o payload assinado é válido. Mínimo 5 min, máximo 24 h. Menor = revoga mais rápido; maior = menos chamadas ao servidor.'}
             </p>
           </div>
+
+          <div className="Form-group">
+            <label className="MarketplaceToggle">
+              <input
+                type="checkbox"
+                checked={this.setting('marketplace.allow_self_regenerate')() === '1'}
+                onchange={(e: Event) =>
+                  this.setting('marketplace.allow_self_regenerate')(
+                    (e.target as HTMLInputElement).checked ? '1' : '0'
+                  )
+                }
+              />{' '}
+              {app.translator.trans('ramon-marketplace.admin.settings.allow_self_regenerate')
+                || 'Permitir cliente regenerar a própria chave'}
+            </label>
+            <p className="helpText" style={{ marginTop: 6 }}>
+              {app.translator.trans('ramon-marketplace.admin.settings.allow_self_regenerate_hint')
+                || 'Quando desligado, o botão "Regenerar chave" some do /my/ — toda rotação de chave precisa passar pelo suporte. Revogações manuais ("Revogar" no painel) já bloqueiam regenerate independente desse toggle.'}
+            </p>
+          </div>
+        </section>
+
+        <section className="MarketplaceSettings-section">
+          <h3>
+            <i className="fas fa-undo-alt" style={{ marginRight: 8, color: 'var(--primary-color)' }} />
+            {app.translator.trans('ramon-marketplace.admin.settings.refund_requests') || 'Solicitações de reembolso'}
+          </h3>
+          <p className="helpText" style={{ marginTop: 0 }}>
+            {app.translator.trans('ramon-marketplace.admin.settings.refund_requests_hint')
+              || 'Permite que o cliente abra solicitações de reembolso pelo painel /my/orders. Avalie cada caso manualmente — produto digital geralmente não é reembolsado.'}
+          </p>
+
+          <div className="Form-group">
+            <label className="MarketplaceToggle">
+              <input
+                type="checkbox"
+                checked={this.setting('marketplace.refund_requests_enabled')() === '1'}
+                onchange={(e: Event) =>
+                  this.setting('marketplace.refund_requests_enabled')(
+                    (e.target as HTMLInputElement).checked ? '1' : '0'
+                  )
+                }
+              />{' '}
+              {app.translator.trans('ramon-marketplace.admin.settings.refund_requests_enabled')
+                || 'Ativar painel de solicitações de reembolso'}
+            </label>
+          </div>
+
+          <div className="Form-group">
+            <label>{app.translator.trans('ramon-marketplace.admin.settings.refund_request_window_days')
+              || 'Janela para solicitar (dias após pagamento)'}</label>
+            <input
+              className="FormControl"
+              type="number"
+              min="1"
+              max="180"
+              step="1"
+              value={this.setting('marketplace.refund_request_window_days')() || '14'}
+              oninput={(e: Event) => {
+                const v = Math.max(1, Math.min(180, parseInt((e.target as HTMLInputElement).value || '14', 10) || 14));
+                this.setting('marketplace.refund_request_window_days')(String(v));
+              }}
+            />
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.refund_request_window_days_hint')
+                || 'Após esse prazo a partir do paid_at, o botão "Solicitar reembolso" desaparece para o cliente.'}
+            </p>
+          </div>
         </section>
 
         <div className="Form-group">{this.attrs.page.submitButton()}</div>

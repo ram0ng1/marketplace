@@ -2,6 +2,9 @@ import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../../common/utils/api';
 import { formatMoney } from '../../../common/utils/currency';
+import RefundRequestsView from './RefundRequestsView';
+
+declare const m: any;
 
 export default class OrdersView {
   orders: any[] = [];
@@ -9,10 +12,59 @@ export default class OrdersView {
   search = '';
   status = '';
   paymentStatus = '';
+  // Sub-tab: "Pedidos" (lista) + "Reembolsos" (fila de pendentes).
+  // Padrão: PackagesView/Licenças.
+  subTab: 'orders' | 'refunds' = 'orders';
+  refundsBadge = 0;
   private searchTimer: any = null;
 
   oninit() {
-    this.load();
+    const sub = m.route.param('sub');
+    if (sub === 'refunds') this.subTab = 'refunds';
+    if (this.subTab === 'orders') this.load();
+    this.loadRefundsBadge();
+  }
+
+  async loadRefundsBadge() {
+    if (!app.forum.attribute('marketplace_refund_requests_enabled')) return;
+    try {
+      const r = await api('GET', '/marketplace/admin/refund-requests?status=pending');
+      this.refundsBadge = r.meta?.pending_count || 0;
+      m.redraw();
+    } catch {}
+  }
+
+  switchSubTab(sub: 'orders' | 'refunds') {
+    if (this.subTab === sub) return;
+    this.subTab = sub;
+    const base = app.route('extension', { id: 'ramon-marketplace' });
+    const url = base + '?tab=orders' + (sub === 'refunds' ? '&sub=refunds' : '');
+    m.route.set(url, null, { replace: true });
+    if (sub === 'orders') this.load();
+    m.redraw();
+  }
+
+  renderSubNav() {
+    if (!app.forum.attribute('marketplace_refund_requests_enabled')) return null;
+    return (
+      <div className="MpSubNav">
+        <button
+          type="button"
+          class={'MpSubNav-tab ' + (this.subTab === 'orders' ? 'is-active' : '')}
+          onclick={() => this.switchSubTab('orders')}
+        >
+          <i class="fas fa-receipt" /> {app.translator.trans('ramon-marketplace.admin.orders.subnav_orders') || 'Pedidos'}
+        </button>
+        <button
+          type="button"
+          class={'MpSubNav-tab ' + (this.subTab === 'refunds' ? 'is-active' : '')}
+          onclick={() => this.switchSubTab('refunds')}
+        >
+          <i class="fas fa-undo-alt" /> {app.translator.trans('ramon-marketplace.admin.orders.subnav_refunds') || 'Reembolsos'}
+          {this.refundsBadge > 0 && <span class="MpSubNav-badge">{this.refundsBadge}</span>}
+        </button>
+      </div>
+    );
   }
 
   async load() {
@@ -29,6 +81,15 @@ export default class OrdersView {
   }
 
   view() {
+    if (this.subTab === 'refunds') {
+      return (
+        <>
+          {this.renderSubNav()}
+          <RefundRequestsView />
+        </>
+      );
+    }
+
     // base = path relativo (usado em m.route.set, dentro do SPA)
     // baseAbs = URL absoluta com /admin/ (usada em href, pra middle-click
     // / copy-link funcionar corretamente)
@@ -36,6 +97,7 @@ export default class OrdersView {
     const baseAbs = app.forum.attribute('baseUrl') + '/admin' + base;
     return (
       <>
+        {this.renderSubNav()}
         <div className="MarketplaceAdmin-header">
           <h2>{app.translator.trans('ramon-marketplace.admin.orders.title')}</h2>
           <div className="MarketplaceAdmin-actions">

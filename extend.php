@@ -27,6 +27,19 @@ $shopPath = (function (): string {
     }
 })();
 
+// Painel de reembolso pode ser desligado pelo admin. Quando off:
+// /my/refund-requests não é registrada (Flarum responde 404 nativo),
+// o frontend tira o link do menu, e a API não aceita criar nem listar
+// solicitações. Default true (mantém retrocompatível).
+$refundsEnabled = (function (): bool {
+    try {
+        $settings = resolve(\Flarum\Settings\SettingsRepositoryInterface::class);
+        return (bool) $settings->get('marketplace.refund_requests_enabled', '1');
+    } catch (\Throwable) {
+        return true;
+    }
+})();
+
 // Monta o frontend do forum com APENAS a rota do shop configurada.
 // Se admin definiu /loja, /shop deixa de existir (404).
 $forumFrontend = (new Extend\Frontend('forum'))
@@ -34,6 +47,10 @@ $forumFrontend = (new Extend\Frontend('forum'))
     ->css(__DIR__.'/less/forum.less')
     ->route($shopPath, 'marketplace.shop')
     ->route($shopPath . '/category/{slug}', 'marketplace.shop.category');
+
+if ($refundsEnabled) {
+    $forumFrontend = $forumFrontend->route('/my/refund-requests', 'marketplace.refund_requests');
+}
 
 return [
     (new Extend\ServiceProvider())
@@ -150,6 +167,10 @@ return [
         // Regenerate a revoked license (when plan/purchase is still active)
         ->post('/marketplace/licenses/{scope}/{id:[0-9]+}/regenerate', 'marketplace.licenses.regenerate', C\RegenerateLicenseController::class)
 
+        // Refund requests (cliente)
+        ->post('/marketplace/my/orders/{id:[0-9]+}/refund-request', 'marketplace.my.refund_requests.create', C\CreateRefundRequestController::class)
+        ->get('/marketplace/my/refund-requests', 'marketplace.my.refund_requests.index', C\ListMyRefundRequestsController::class)
+
         // Reviews
         ->get('/marketplace/products/{id:[0-9]+}/reviews', 'marketplace.reviews.index', C\ListReviewsController::class)
         ->post('/marketplace/products/{id:[0-9]+}/reviews', 'marketplace.reviews.create', C\CreateReviewController::class)
@@ -200,6 +221,10 @@ return [
         ->post('/marketplace/admin/licenses/check-now', 'marketplace.admin.licenses.check_now', A\CheckNowLicensesController::class)
         ->post('/marketplace/admin/stripe/resync', 'marketplace.admin.stripe.resync', A\ResyncStripeController::class)
         ->patch('/marketplace/admin/licenses/{scope}/{id:[0-9]+}', 'marketplace.admin.licenses.update', A\RevokeLicenseController::class)
+
+        // Refund requests (admin)
+        ->get('/marketplace/admin/refund-requests', 'marketplace.admin.refund_requests.index', A\ListRefundRequestsController::class)
+        ->patch('/marketplace/admin/refund-requests/{id:[0-9]+}', 'marketplace.admin.refund_requests.decide', A\DecideRefundRequestController::class)
 
         ->get('/marketplace/admin/customers', 'marketplace.admin.customers.index', A\ListCustomersController::class)
         ->get('/marketplace/admin/customers/{id:[0-9]+}/notifications', 'marketplace.admin.customers.notifications', A\ListUserNotificationsController::class)
@@ -277,6 +302,14 @@ return [
         // recebe um payload válido por essa duração; renova no próximo
         // /license/check após expirar.
         ->default('marketplace.license_payload_ttl',          '3600')
+        // Permite que o cliente clique em "Regenerar chave" no /my/. Quando
+        // desligado, toda rotação obriga ele a contatar o suporte (admin
+        // usa "Reativar" que limpa revoked_by_admin e gera nova chave).
+        ->default('marketplace.allow_self_regenerate',        '1')
+        // Reembolso: cliente pode abrir solicitação no painel /my/orders.
+        // Janela em dias contada do paid_at; após isso, botão some.
+        ->default('marketplace.refund_requests_enabled',      '1')
+        ->default('marketplace.refund_request_window_days',   '14')
         ->default('marketplace.email_renewal_days_before',    '3')
         ->default('marketplace.allow_reviews',             '1')
         ->default('marketplace.require_purchase_to_review','1')
@@ -299,6 +332,9 @@ return [
         ->serializeToForum('marketplace_digital_enabled',        'marketplace.digital_enabled',  fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_pool_enabled',           'marketplace.pool_enabled',     fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_embed_enabled',          'marketplace.embed_enabled',    fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_allow_self_regenerate',  'marketplace.allow_self_regenerate', fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_refund_requests_enabled', 'marketplace.refund_requests_enabled', fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_refund_request_window_days', 'marketplace.refund_request_window_days', fn ($v) => (int) $v)
         ->serializeToForum('marketplace_currency',               'marketplace.currency')
         ->serializeToForum('marketplace_currency_symbol',        'marketplace.currency_symbol')
         ->serializeToForum('marketplace_currency_position',      'marketplace.currency_position')

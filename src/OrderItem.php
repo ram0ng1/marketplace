@@ -29,7 +29,7 @@ class OrderItem extends AbstractModel
         'order_id', 'product_id', 'product_name', 'product_type',
         'bundle_id', 'bundle_name',
         'quantity', 'price', 'selected_cycle', 'download_count', 'download_limit',
-        'license_key', 'license_revoked_at', 'license_domain',
+        'license_key', 'license_revoked_at', 'license_domain', 'revoked_by_admin',
     ];
 
     protected $casts = [
@@ -41,6 +41,7 @@ class OrderItem extends AbstractModel
         'updated_at'         => 'datetime',
         'last_checked_at'    => 'datetime',
         'license_revoked_at' => 'datetime',
+        'revoked_by_admin'   => 'bool',
     ];
 
     public static function generateLicenseKey(): string

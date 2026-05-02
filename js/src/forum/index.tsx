@@ -22,6 +22,7 @@ import TicketPage from './components/TicketPage';
 import PackagesPage from './components/PackagesPage';
 import MySubscriptionsPage from './components/MySubscriptionsPage';
 import MyMarketplacePage from './components/MyMarketplacePage';
+import MyRefundRequestsPage from './components/MyRefundRequestsPage';
 import { cartStore } from '../common/utils/cartStore';
 import { cartPulse } from '../common/utils/cartPulse';
 
@@ -60,6 +61,11 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
   app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
   app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
+  // Rota JS sempre registrada — a checagem de "desativado" é feita pelo
+  // PHP (frontend route só existe se setting=1; sem ela, o servidor
+  // retorna 404 direto). Componente faz redirect defensivo se algum
+  // cliente bater nessa rota com setting off (cache antigo, etc).
+  app.routes['marketplace.refund_requests'] = { path: '/my/refund-requests', component: MyRefundRequestsPage };
   app.routes['marketplace.bundle']  = { path: '/bundle/:slug',   component: BundlePage };
 
   // ── Helpers: construção dos items do marketplace ────────────────────
@@ -95,6 +101,9 @@ app.initializers.add('ramon-marketplace', () => {
           { href: app.route('marketplace.downloads'),     icon: 'fas fa-download',        label: t('my_downloads') },
           { href: app.route('marketplace.packages'),      icon: 'fab fa-php',             label: t('my_packages') },
           { href: app.route('marketplace.subscriptions'), icon: 'fas fa-sync-alt',        label: t('my_subscriptions') },
+          ...(app.forum?.attribute('marketplace_refund_requests_enabled')
+            ? [{ href: app.route('marketplace.refund_requests'), icon: 'fas fa-undo-alt', label: t('my_refund_requests') || 'Reembolsos' }]
+            : []),
         ]}
       />
     );
