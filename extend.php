@@ -75,6 +75,7 @@ return [
     $forumFrontend
         ->route('/extension/{vendor}/{name}', 'marketplace.extension')
         ->route('/item/{slug}', 'marketplace.item')
+        ->route('/invite/marketplace/{token}', 'marketplace.invite')
         // Legacy: /product/:id redireciona para URL canônica (extension ou item)
         ->route('/product/{id:[0-9]+}', 'marketplace.product')
         ->route('/cart', 'marketplace.cart')
@@ -186,6 +187,10 @@ return [
         ->post('/marketplace/my/orders/{id:[0-9]+}/refund-request', 'marketplace.my.refund_requests.create', C\CreateRefundRequestController::class)
         ->get('/marketplace/my/refund-requests', 'marketplace.my.refund_requests.index', C\ListMyRefundRequestsController::class)
 
+        // Convites para extensões privadas (preview público + claim autenticado)
+        ->get('/marketplace/invites/{token}',         'marketplace.invites.show',  C\ShowProductInviteController::class)
+        ->post('/marketplace/invites/{token}/claim',  'marketplace.invites.claim', C\ClaimProductInviteController::class)
+
         // Reviews
         ->get('/marketplace/products/{id:[0-9]+}/reviews', 'marketplace.reviews.index', C\ListReviewsController::class)
         ->post('/marketplace/products/{id:[0-9]+}/reviews', 'marketplace.reviews.create', C\CreateReviewController::class)
@@ -228,6 +233,12 @@ return [
         ->post('/marketplace/admin/subscriptions/{id:[0-9]+}/reactivate', 'marketplace.admin.subscriptions.reactivate', A\ReactivateSubscriptionController::class)
         ->post('/marketplace/admin/subscriptions',                'marketplace.admin.subscriptions.create', A\CreateManualSubscriptionController::class)
         ->get('/marketplace/admin/products/{id:[0-9]+}/access', 'marketplace.admin.products.access', A\ProductAccessController::class)
+
+        // Extensões privadas: invites + grants diretos
+        ->get('/marketplace/admin/products/{id:[0-9]+}/invites',                'marketplace.admin.products.invites.index',   A\ListProductInvitesController::class)
+        ->post('/marketplace/admin/products/{id:[0-9]+}/invites',               'marketplace.admin.products.invites.create',  A\CreateProductInviteController::class)
+        ->delete('/marketplace/admin/products/{id:[0-9]+}/invites/{iid:[0-9]+}', 'marketplace.admin.products.invites.revoke', A\RevokeProductInviteController::class)
+        ->post('/marketplace/admin/products/{id:[0-9]+}/grants',                'marketplace.admin.products.grants.create',   A\CreateProductGrantController::class)
 
         ->get('/marketplace/admin/packages', 'marketplace.admin.packages.index', A\ListPackagesAdminController::class)
 

@@ -44,6 +44,9 @@ class CreateProductController extends AbstractAdminController
             'description'   => $body['description'] ?? null,
             'features'      => $body['features'] ?? null,
             'active'         => (bool) ($body['active'] ?? true),
+            'visibility'     => in_array($body['visibility'] ?? 'public', ['public', 'private', 'unlisted'], true)
+                ? $body['visibility']
+                : 'public',
             'is_open_source'  => (bool) ($body['is_open_source'] ?? false),
             'is_saas'         => (bool) ($body['is_saas'] ?? false),
             'unique_per_buyer'=> (bool) ($body['unique_per_buyer'] ?? false),

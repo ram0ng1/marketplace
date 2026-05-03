@@ -11,11 +11,15 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\ProductOwnership;
 use Ramon\Marketplace\Subscription;
 
 class ShowProductController implements RequestHandlerInterface
 {
-    public function __construct(protected SettingsRepositoryInterface $settings) {}
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+        protected ProductOwnership $ownership,
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
@@ -58,6 +62,13 @@ class ShowProductController implements RequestHandlerInterface
             if (! $isPool && ! $isComposer && ! $digitalEnabled) throw new RouteNotFoundException();
         }
 
+        // Visibilidade: produto privado retorna 404 a quem não tem acesso.
+        // 404 (não 403) por design — não vazamos a existência do produto.
+        $actor = RequestUtil::getActor($request);
+        if (! $this->ownership->canView($actor, $product)) {
+            throw new RouteNotFoundException();
+        }
+
         $product->increment('views');
 
         // Detecta se o usuário logado já tem este produto.
@@ -72,7 +83,6 @@ class ShowProductController implements RequestHandlerInterface
         // poder linkar direto pra /my/orders/{id} ou /my/subscriptions.
         // Os endpoints de detalhe revalidam ownership (actor.id == user_id),
         // então expor o ID aqui não vaza acesso — só economiza um clique.
-        $actor = RequestUtil::getActor($request);
         $alreadySubscribed       = false;
         $subscriptionCancelling  = false; // true se a sub ainda vigente está com cancelamento agendado
         $subscriptionPeriodEnd   = null;  // ISO8601 do current_period_end pra exibir na mensagem
@@ -147,6 +157,7 @@ class ShowProductController implements RequestHandlerInterface
             'billing_cycle'  => $product->billing_cycle ?? 'one_time',
             'price_yearly'   => $product->hasDualBilling() ? (float) $product->price_yearly : null,
             'has_dual_billing' => $product->hasDualBilling(),
+            'visibility'     => $product->visibility,
             'unique_per_buyer' => (bool) $product->unique_per_buyer,
             'pool_available'   => $product->isUniquePerBuyer() ? $product->availableAssetsCount() : null,
             'has_download'   => (bool) $product->digital,

@@ -4,6 +4,7 @@ import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
 import { formatMoney } from '../../../common/utils/currency';
 import ProductFormModal from '../ProductFormModal';
+import ProductInvitesModal from '../ProductInvitesModal';
 import ProductFilesView from './ProductFilesView';
 import PoolView from './PoolView';
 import CategoriesView from './CategoriesView';
@@ -269,6 +270,16 @@ export default class ProductsView {
                         {app.translator.trans('ramon-marketplace.admin.products.pool_badge') || 'Pool'}
                       </span>
                     )}
+                    {p.visibility === 'private' && (
+                      <span
+                        className="MarketplaceBadge MarketplaceBadge--private"
+                        style={{ marginLeft: 6 }}
+                        title={app.translator.trans('ramon-marketplace.admin.products.private_hint') as string || 'Acesso por convite ou grant direto'}
+                      >
+                        <i className="fas fa-lock" />
+                        {app.translator.trans('ramon-marketplace.admin.products.private_badge') || 'Privada'}
+                      </span>
+                    )}
                   </td>
                   <td>
                     <button
@@ -300,6 +311,14 @@ export default class ProductsView {
                         onclick={() => {
                           m.route.set(app.route('extension', { id: 'ramon-marketplace' }) + '?tab=pool');
                         }}
+                      />
+                    )}
+                    {p.visibility === 'private' && (
+                      <Button
+                        className="Button Button--icon"
+                        icon="fas fa-user-plus"
+                        title={app.translator.trans('ramon-marketplace.admin.products.manage_invites') as string || 'Convites e acessos'}
+                        onclick={() => app.modal.show(ProductInvitesModal, { product: p })}
                       />
                     )}
                     <Button className="Button Button--icon" icon="fas fa-edit" onclick={() => this.openForm(p)} />

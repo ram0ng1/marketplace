@@ -11,7 +11,9 @@ use Ramon\Marketplace\Service\CurrencyFormatter;
 use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Service\LicenseObfuscator;
 use Ramon\Marketplace\Service\LicenseSigner;
+use Ramon\Marketplace\Service\OrderFactory;
 use Ramon\Marketplace\Service\PackageRegistry;
+use Ramon\Marketplace\Service\ProductOwnership;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Service\TicketLinkSigner;
 use Ramon\Marketplace\Service\MarketplaceMailer;
@@ -34,6 +36,8 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
         $this->container->singleton(TicketLinkSigner::class);
         $this->container->singleton(UserProvisioner::class);
         $this->container->singleton(MarketplaceMailer::class);
+        $this->container->singleton(ProductOwnership::class);
+        $this->container->singleton(OrderFactory::class);
     }
 
     public function boot(): void

@@ -34,6 +34,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     price_yearly: null as number | null,
     stripe_price_id_yearly: '',
     screenshots: [] as string[],
+    visibility: 'public' as 'public' | 'private',
   };
   saving = false;
   deletingFile = false;
@@ -291,6 +292,23 @@ export default class ProductFormModal extends Modal<Attrs> {
               <small>{this.t('open_source_hint')}</small>
             </span>
           </label>
+        </div>
+
+        <div className="Form-group">
+          <label>{this.t('visibility') || 'Visibilidade'}</label>
+          <select
+            className="FormControl"
+            value={this.form.visibility || 'public'}
+            onchange={(e: Event) => (this.form.visibility = (e.target as HTMLSelectElement).value as any)}
+          >
+            <option value="public">{this.t('visibility_public') || 'Pública — aparece na loja'}</option>
+            <option value="private">{this.t('visibility_private') || 'Privada — só por convite'}</option>
+          </select>
+          {this.form.visibility === 'private' && (
+            <small className="helpText">
+              {this.t('visibility_private_hint') || 'Não aparece na loja. Gere convites na aba Convites depois de salvar.'}
+            </small>
+          )}
         </div>
       </div>
     );

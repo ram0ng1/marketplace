@@ -28,7 +28,7 @@ class Product extends AbstractModel
 
     protected $fillable = [
         'category_id', 'name', 'slug', 'price', 'price_yearly', 'shipping_cost', 'stock',
-        'type', 'image', 'screenshots', 'description', 'features', 'active',
+        'type', 'image', 'screenshots', 'description', 'features', 'active', 'visibility',
         'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation',
         'package_name', 'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
     ];
@@ -46,6 +46,20 @@ class Product extends AbstractModel
         'views'            => 'int',
         'screenshots'      => 'array',
     ];
+
+    public const VISIBILITY_PUBLIC   = 'public';
+    public const VISIBILITY_PRIVATE  = 'private';
+    public const VISIBILITY_UNLISTED = 'unlisted';
+
+    public function isPrivate(): bool
+    {
+        return $this->visibility === self::VISIBILITY_PRIVATE;
+    }
+
+    public function invites(): HasMany
+    {
+        return $this->hasMany(ProductInvite::class, 'product_id');
+    }
 
     /**
      * Produto oferece os DOIS ciclos (cliente escolhe mensal/anual)?

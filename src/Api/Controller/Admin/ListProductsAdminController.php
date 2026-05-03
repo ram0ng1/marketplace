@@ -39,6 +39,7 @@ class ListProductsAdminController extends AbstractAdminController
             'type'          => $p->type,
             'image'         => $p->image,
             'active'        => $p->active,
+            'visibility'    => $p->visibility ?? 'public',
             'description'   => $p->description,
             'features'      => $p->features,
             'category_id'    => $p->category_id,

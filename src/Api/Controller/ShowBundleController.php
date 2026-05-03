@@ -3,16 +3,22 @@
 namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Http\Exception\RouteNotFoundException;
+use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Bundle;
+use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\ProductOwnership;
 
 class ShowBundleController implements RequestHandlerInterface
 {
-    public function __construct(protected SettingsRepositoryInterface $settings) {}
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+        protected ProductOwnership $ownership,
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
@@ -31,6 +37,9 @@ class ShowBundleController implements RequestHandlerInterface
         $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
         $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
 
+        $actor = RequestUtil::getActor($request);
+        $isAdmin = $actor && ! $actor->isGuest() && $actor->isAdmin();
+
         foreach ($bundle->products as $p) {
             if ($p->type === 'physical' && ! $physicalEnabled) {
                 throw new RouteNotFoundException();
@@ -39,6 +48,13 @@ class ShowBundleController implements RequestHandlerInterface
                 $isPool = (bool) $p->unique_per_buyer;
                 if ($isPool && ! $poolEnabled) throw new RouteNotFoundException();
                 if (! $isPool && ! $digitalEnabled) throw new RouteNotFoundException();
+            }
+            // Bundle com produto privado some pra quem não tem acesso a TODOS
+            // os produtos privados que ele contém. Admin vê sempre.
+            if ($p->visibility === Product::VISIBILITY_PRIVATE && ! $isAdmin) {
+                if (! $this->ownership->owns($actor, $p)) {
+                    throw new RouteNotFoundException();
+                }
             }
         }
 

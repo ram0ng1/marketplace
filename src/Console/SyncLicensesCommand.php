@@ -143,6 +143,23 @@ class SyncLicensesCommand extends AbstractCommand
             if ($this->notifier->notifyRevoked($sub, 'expired')) $pushed++;
         }
 
+        // 2b) Trials one-time expirados — OrderItem.expires_at < now() e
+        //     license ainda não revogada. Cobre invites/grants com trial_days
+        //     em produto privado. Mantém a Order como histórico (não exclui).
+        $trialExpired = OrderItem::query()
+            ->with('product', 'order')
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<', $cutoff)
+            ->whereNull('license_revoked_at')
+            ->get();
+
+        foreach ($trialExpired as $it) {
+            $it->license_revoked_at = Carbon::now();
+            $it->save();
+            $expired++;
+            if ($this->notifier->notifyRevoked($it, 'expired')) $pushed++;
+        }
+
         // 3) REPUSH de todas as revogadas com domain — idempotente, garante
         //    que push anterior que falhou (cliente offline) seja reentregue.
         //    Mesmo comportamento do `check-now` do admin.

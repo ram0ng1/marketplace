@@ -19,6 +19,7 @@ use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\CouponService;
 use Ramon\Marketplace\Service\CurrencyFormatter;
+use Ramon\Marketplace\Service\ProductOwnership;
 use Ramon\Marketplace\Service\StripeCheckout;
 
 class CreateCheckoutController implements RequestHandlerInterface
@@ -30,6 +31,7 @@ class CreateCheckoutController implements RequestHandlerInterface
         protected SettingsRepositoryInterface $settings,
         protected CouponService $coupons,
         protected LoggerInterface $logger,
+        protected ProductOwnership $ownership,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -37,6 +39,37 @@ class CreateCheckoutController implements RequestHandlerInterface
         $items = $this->cart->items($request);
         if ($items->isEmpty()) {
             return new JsonResponse(['error' => 'cart_empty'], 422);
+        }
+
+        // ── Privado sem acesso: produto que virou privado depois do add no
+        // carrinho. Bloqueia o checkout pra não criar Order de algo que o
+        // cliente perdeu visibilidade. Mensagem é genérica pra não diferenciar
+        // de produto desativado (mesmo padrão do CartManager::add).
+        try {
+            $actor = RequestUtil::getActor($request);
+        } catch (\Throwable) {
+            $actor = null;
+        }
+        $isAdmin = $actor && ! $actor->isGuest() && $actor->isAdmin();
+        $privateBlocked = [];
+        $checkPrivate = function ($p) use (&$privateBlocked, $actor, $isAdmin) {
+            if (! $p || ! $p->isPrivate() || $isAdmin) return;
+            if (! $this->ownership->canView($actor, $p)) {
+                $privateBlocked[] = $p->name;
+            }
+        };
+        foreach ($items as $it) {
+            $checkPrivate($it->product);
+            if ($it->bundle) {
+                $it->bundle->loadMissing('products');
+                foreach ($it->bundle->products as $bp) $checkPrivate($bp);
+            }
+        }
+        if (! empty($privateBlocked)) {
+            return new JsonResponse([
+                'error'    => 'private_no_access',
+                'products' => array_values(array_unique($privateBlocked)),
+            ], 422);
         }
 
         // ── Tipos desabilitados: bloqueia checkout se o carrinho contém
@@ -185,12 +218,6 @@ class CreateCheckoutController implements RequestHandlerInterface
             }
         } elseif (empty($billing['email'])) {
             return new JsonResponse(['error' => 'missing_field', 'field' => 'email'], 422);
-        }
-
-        try {
-            $actor = RequestUtil::getActor($request);
-        } catch (\Throwable) {
-            $actor = null;
         }
 
         // ── Cupom (opcional) ──────────────────────────────────────────

@@ -2,12 +2,15 @@
 
 namespace Ramon\Marketplace\Api\Controller;
 
+use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Bundle;
+use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\ProductOwnership;
 
 /**
  * Lista pública de bundles ativos. Usada para renderizar cards na loja
@@ -15,7 +18,10 @@ use Ramon\Marketplace\Bundle;
  */
 class ListBundlesController implements RequestHandlerInterface
 {
-    public function __construct(protected SettingsRepositoryInterface $settings) {}
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+        protected ProductOwnership $ownership,
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
@@ -23,6 +29,9 @@ class ListBundlesController implements RequestHandlerInterface
         $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
         $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
         $composerEnabled = (bool) $this->settings->get('marketplace.composer_enabled', '1');
+
+        $actor = RequestUtil::getActor($request);
+        $isAdmin = $actor && ! $actor->isGuest() && $actor->isAdmin();
 
         $rows = Bundle::with('products')
             ->where('active', true)
@@ -33,7 +42,9 @@ class ListBundlesController implements RequestHandlerInterface
             // desabilitado — não faz sentido oferecer pacote que o
             // cliente não consegue comprar (1 item bloqueia o checkout
             // inteiro). Avalia físico, digital regular, composer E pool.
-            ->reject(function (Bundle $b) use ($physicalEnabled, $digitalEnabled, $poolEnabled, $composerEnabled) {
+            // Também esconde se contém produto privado a que o actor não
+            // tem acesso (não-admin sem grant).
+            ->reject(function (Bundle $b) use ($physicalEnabled, $digitalEnabled, $poolEnabled, $composerEnabled, $actor, $isAdmin) {
                 foreach ($b->products as $p) {
                     if ($p->type === 'physical' && ! $physicalEnabled) return true;
                     if ($p->type === 'digital') {
@@ -42,6 +53,9 @@ class ListBundlesController implements RequestHandlerInterface
                         if ($isPool && ! $poolEnabled) return true;
                         if ($isComposer && ! $composerEnabled) return true;
                         if (! $isPool && ! $isComposer && ! $digitalEnabled) return true;
+                    }
+                    if ($p->visibility === Product::VISIBILITY_PRIVATE && ! $isAdmin) {
+                        if (! $this->ownership->owns($actor, $p)) return true;
                     }
                 }
                 return false;

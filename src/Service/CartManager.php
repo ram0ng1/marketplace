@@ -15,7 +15,8 @@ use Ramon\Marketplace\Subscription;
 class CartManager
 {
     public function __construct(
-        protected SettingsRepositoryInterface $settings
+        protected SettingsRepositoryInterface $settings,
+        protected ProductOwnership $ownership,
     ) {}
 
     protected function scope(ServerRequestInterface $request): array
@@ -134,6 +135,18 @@ class CartManager
         $product = Product::findOrFail($productId);
         if (! $product->active) {
             throw new \RuntimeException('Produto indisponível');
+        }
+        // Produto privado: só visível pra quem já tem grant/compra (ou admin).
+        // Se chegou no add sem ter, retornamos a mesma mensagem de "indisponível"
+        // pra não vazar diferença entre "produto não existe" e "existe mas privado".
+        // Usa ProductOwnership (e não ownsProduct) pra evitar early return de
+        // physical/pool — produto privado pode ser de qualquer tipo.
+        if ($product->isPrivate()) {
+            $actor = RequestUtil::getActor($request);
+            $isAdmin = $actor && ! $actor->isGuest() && $actor->isAdmin();
+            if (! $isAdmin && ! $this->ownership->canView($actor, $product)) {
+                throw new \RuntimeException('Produto indisponível');
+            }
         }
         if ($product->isPhysical() && ! (bool) $this->settings->get('marketplace.physical_enabled', '1')) {
             throw new \RuntimeException('Venda de produtos físicos desabilitada');

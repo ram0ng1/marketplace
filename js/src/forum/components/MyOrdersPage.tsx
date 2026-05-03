@@ -26,6 +26,7 @@ type Order = {
   reference: string;
   status: string;
   payment_status: string;
+  payment_method?: string;
   currency: string;
   total: number;
   created_at: string;
@@ -188,6 +189,14 @@ export default class MyOrdersPage extends Page {
             </div>
           </div>
           <div className="MpOrders-cardHead-right">
+            {o.payment_method === 'grant' && (
+              <span
+                className="MarketplaceBadge MarketplaceBadge--private"
+                title={this.t('grant_hint') as string || 'Acesso de cortesia'}
+              >
+                <i className="fas fa-gift" /> {this.t('grant_label') || 'Cortesia'}
+              </span>
+            )}
             <span className={`MpChip MpOrders-statusChip MpOrders-statusChip--${statusCls}`}>
               <span className="dot" />
               {this.t('status_' + o.payment_status) || o.payment_status}

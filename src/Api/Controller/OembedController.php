@@ -80,6 +80,13 @@ class OembedController implements RequestHandlerInterface
             return new JsonResponse(['found' => false, 'reason' => 'inactive']);
         }
 
+        // Privados nunca embeddable: vazaria preview público (image/description)
+        // de produto que é por design oculto. Mesmo se o actor tivesse acesso,
+        // post embed renderiza pra qualquer leitor da thread, não só pra ele.
+        if ($product->isPrivate()) {
+            return new JsonResponse(['found' => false, 'reason' => 'not_found']);
+        }
+
         // Respeita os toggles de tipo: se admin desligou composer/digital/etc,
         // o card embed também some (consistente com loja, ShowProduct, cart).
         if (! $this->isProductPubliclyEnabled($product)) {

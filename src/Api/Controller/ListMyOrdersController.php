@@ -27,6 +27,7 @@ class ListMyOrdersController implements RequestHandlerInterface
                 'reference'      => $o->reference,
                 'status'         => $o->status,
                 'payment_status' => $o->payment_status,
+                'payment_method' => $o->payment_method,
                 'currency'       => $o->currency,
                 'total'          => (float) $o->total,
                 'created_at'     => $o->created_at?->toIso8601String(),

@@ -73,6 +73,12 @@ class OgImageController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'not_found'], 404);
         }
 
+        // Privado: 404 silencioso. OG é renderizada por crawlers públicos
+        // (FB, Twitter, Slack…) — gerar/servir vazaria a existência do produto.
+        if ($product->isPrivate()) {
+            return new JsonResponse(['error' => 'not_found'], 404);
+        }
+
         if (! function_exists('imagecreatetruecolor')) {
             return new JsonResponse(['error' => 'gd_not_installed'], 500);
         }

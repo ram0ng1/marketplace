@@ -8,18 +8,28 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
-use Ramon\Marketplace\Subscription;
+use Ramon\Marketplace\Service\ProductOwnership;
 
 class ListProductsController implements RequestHandlerInterface
 {
-    public function __construct(protected SettingsRepositoryInterface $settings) {}
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+        protected ProductOwnership $ownership,
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $q = $request->getQueryParams();
+        $actor = RequestUtil::getActor($request);
         $query = Product::with('category')->where('active', true);
+
+        // Visibilidade: produtos privados são ocultos da loja pública.
+        // Admins veem tudo; não-admins veem só `public` (e `unlisted` ainda
+        // não é listado por design — Fase 2 muda).
+        if (! ($actor && ! $actor->isGuest() && $actor->isAdmin())) {
+            $query->where('visibility', Product::VISIBILITY_PUBLIC);
+        }
 
         // Toggles de feature: 4 categorias mutuamente exclusivas dentro
         // de "digital":
@@ -95,62 +105,14 @@ class ListProductsController implements RequestHandlerInterface
         $products = $query->offset($offset)->limit($limit)->get();
 
         // Pré-carrega o set de product_ids que o usuário JÁ possui — evita
-        // N+1 queries no map(). Duas queries totais (sub + one-time) cobrem
-        // toda a página, independente de quantos produtos tem.
+        // N+1 queries no map(). Centralizado em ProductOwnership.
         $ownedProductIds = [];
-        $actor = RequestUtil::getActor($request);
         if (! $actor->isGuest() && $products->isNotEmpty()) {
             $pageIds = $products->pluck('id')->all();
-
-            $subIds = Subscription::query()
-                ->where('user_id', $actor->id)
-                ->whereIn('product_id', $pageIds)
-                ->whereNull('license_revoked_at')
-                ->whereIn('status', [
-                    ...Subscription::ACTIVE_STATUSES,
-                    ...Subscription::GRACE_STATUSES,
-                ])
-                ->pluck('product_id')
-                ->all();
-
-            // OrderItems do user pra produtos da página atual. Filtramos pelo
-            // TYPE ATUAL do produto (via whereHas product) em vez de
-            // product_type snapshot do order_item.
-            // Físicos ficam de fora: re-compráveis, badge "já possui" não
-            // faz sentido (estoque/unidades adicionais).
-            // Pedidos Cancelled/Refunded também ficam de fora.
-            $itemRows = OrderItem::query()
-                ->whereIn('product_id', $pageIds)
-                ->whereNull('license_revoked_at')
-                ->whereHas('product', fn ($q) => $q->whereIn('type', ['digital', 'service']))
-                ->whereHas('order', fn ($q) => $q
-                    ->where('user_id', $actor->id)
-                    ->where('payment_status', 'paid')
-                    ->whereNotIn('status', ['Cancelled', 'Refunded']))
-                ->get(['product_id', 'order_id']);
-
-            // Exclui items cuja Subscription correspondente foi cancelada
-            // via /admin → Subscriptions (esse caminho NÃO muda Order.status,
-            // então o filtro acima sozinho não pegava). Usa par (order_id,
-            // product_id) que é único por OrderItem→Subscription.
-            $cancelledPairs = Subscription::query()
-                ->where('user_id', $actor->id)
-                ->whereIn('product_id', $pageIds)
-                ->where('status', 'cancelled')
-                ->get(['order_id', 'product_id'])
-                ->mapWithKeys(fn ($s) => [$s->order_id . ':' . $s->product_id => true])
-                ->all();
-
-            $itemIds = $itemRows
-                ->reject(fn ($r) => isset($cancelledPairs[$r->order_id . ':' . $r->product_id]))
-                ->pluck('product_id')
-                ->all();
-
-            $ownedProductIds = array_flip(array_merge($subIds, $itemIds));
-            // Defesa extra: nunca marcar produto físico como owned (mesmo que
-            // por algum motivo um OrderItem físico tenha vazado pra cima).
-            // Listing pode trazer produto físico cuja compra original era
-            // physical mesmo, mas o ID é compartilhado — protege o front.
+            $ownedProductIds = array_flip($this->ownership->ownedFromSet($actor, $pageIds));
+            // Defesa extra: nunca marcar produto físico como owned. Listing
+            // pode trazer produto físico cuja compra original era physical
+            // mesmo, mas o ID é compartilhado — protege o front.
             $physicalIds = $products->where('type', 'physical')->pluck('id')->all();
             foreach ($physicalIds as $pid) {
                 unset($ownedProductIds[$pid]);

@@ -34,6 +34,7 @@ class Order extends AbstractModel
         'address1', 'address2', 'city', 'postcode', 'country', 'notes',
         'currency', 'subtotal', 'shipping_cost', 'total',
         'coupon_code', 'discount_total',
+        'invite_id',
         'payment_method', 'payment_status',
         'stripe_session_id', 'stripe_payment_intent', 'last_webhook_event_id',
         'status', 'paid_at', 'shipped_at', 'delivered_at', 'cancelled_at',
@@ -75,6 +76,17 @@ class Order extends AbstractModel
     public function isPaid(): bool
     {
         return $this->payment_status === 'paid';
+    }
+
+    public function invite(): BelongsTo
+    {
+        return $this->belongsTo(ProductInvite::class, 'invite_id');
+    }
+
+    /** Pedido $0 originado de invite/grant (acesso de cortesia). */
+    public function isGrant(): bool
+    {
+        return $this->payment_method === 'grant';
     }
 
     public static function generateReference(): string

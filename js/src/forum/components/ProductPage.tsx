@@ -297,6 +297,15 @@ export default class ProductPage extends Page {
                       <i className="fab fa-php" /> Composer
                     </span>
                   )}
+                  {p.visibility === 'private' && (
+                    <span
+                      className="MpChip MpChip--private"
+                      data-tooltip={this.t('shop.private_hint') as any || 'Acesso restrito por convite'}
+                    >
+                      <i className="fas fa-lock" />
+                      {this.t('shop.private_label') as any || 'Privada'}
+                    </span>
+                  )}
                   {p.unique_per_buyer && (
                     <span className="MpChip MpChip--pool" data-tooltip={this.t('shop.pool_hint') as any || 'Cada compra entrega 1 arquivo único do pool'}>
                       <i className="fas fa-ticket-alt" />

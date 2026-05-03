@@ -23,6 +23,7 @@ import PackagesPage from './components/PackagesPage';
 import MySubscriptionsPage from './components/MySubscriptionsPage';
 import MyMarketplacePage from './components/MyMarketplacePage';
 import MyRefundRequestsPage from './components/MyRefundRequestsPage';
+import InviteClaimPage from './components/InviteClaimPage';
 import { cartStore } from '../common/utils/cartStore';
 import { cartPulse } from '../common/utils/cartPulse';
 
@@ -67,6 +68,7 @@ app.initializers.add('ramon-marketplace', () => {
   // cliente bater nessa rota com setting off (cache antigo, etc).
   app.routes['marketplace.refund_requests'] = { path: '/my/refund-requests', component: MyRefundRequestsPage };
   app.routes['marketplace.bundle']  = { path: '/bundle/:slug',   component: BundlePage };
+  app.routes['marketplace.invite']  = { path: '/invite/marketplace/:token', component: InviteClaimPage };
 
   // ── Helpers: construção dos items do marketplace ────────────────────
   // Filosofia: poluir ao mínimo a nav principal. "Loja" é link direto

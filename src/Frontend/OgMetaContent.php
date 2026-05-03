@@ -43,6 +43,12 @@ class OgMetaContent
             return;
         }
 
+        // Privado: não emite OG/SEO. Bots crawler verão página comum sem
+        // preview — proteção adicional ao 404 do OgImageController.
+        if ($product->isPrivate()) {
+            return;
+        }
+
         $base  = rtrim((string) $this->config->url(), '/');
         $url   = $base . $path;
 
