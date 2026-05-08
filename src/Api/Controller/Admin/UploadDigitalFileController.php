@@ -48,6 +48,22 @@ class UploadDigitalFileController extends AbstractAdminController
         $original = $file->getClientFilename() ?: 'file.bin';
         $ext = pathinfo($original, PATHINFO_EXTENSION) ?: 'bin';
         $stored = 'dl_' . $product->id . '_' . bin2hex(random_bytes(6)) . '.' . strtolower($ext);
+
+        // Detecta MIME REAL via magic bytes ANTES do move (o stream da temp
+        // file não fica disponível depois). `getClientMediaType()` vem do
+        // header e é forjável.
+        $detectedMime = null;
+        try {
+            $stream = $file->getStream();
+            $stream->rewind();
+            $head = $stream->read(8192);
+            $stream->rewind();
+            $detectedMime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($head) ?: null;
+        } catch (\Throwable) {
+            $detectedMime = null;
+        }
+        $mimeToStore = $detectedMime ?: 'application/octet-stream';
+
         $file->moveTo($dir . '/' . $stored);
         $fullPath = $dir . '/' . $stored;
 
@@ -76,7 +92,7 @@ class UploadDigitalFileController extends AbstractAdminController
             'file_path'        => $stored,
             'original_filename'=> $original,
             'file_size'        => (int) filesize($fullPath),
-            'mime_type'        => $file->getClientMediaType(),
+            'mime_type'        => $mimeToStore,
             'download_limit'   => max(0, $limit),
         ];
         if ($version !== '') {
@@ -101,7 +117,7 @@ class UploadDigitalFileController extends AbstractAdminController
                     'file_path'        => $stored,
                     'original_filename'=> $original,
                     'file_size'        => (int) filesize($fullPath),
-                    'mime_type'        => $file->getClientMediaType(),
+                    'mime_type'        => $mimeToStore,
                     'changelog'        => $changelog ?: null,
                     'released_at'      => Carbon::now(),
                 ]

@@ -1611,6 +1611,8 @@ ramon-marketplace:
       license_suspicious_window_h_hint: "If more new domains appear than the limit above within this window, the license is flagged as \"suspicious\" in the panel. Default 24h."
       license_payload_ttl: "Server-side payload TTL (seconds)"
       license_payload_ttl_hint: "How long the signed payload stays valid. Min 5 min, max 24 h. Lower = revokes faster; higher = fewer server calls. Default 1h."
+      ticket_link_ttl: "Ticket link TTL (seconds)"
+      ticket_link_ttl_hint: "Validity of the signed download link for pool assets (QR code). Regenerated every visit to /my/ticket — old links expire so they don't leak via screenshot. Min 60s, max 1h. Default 360s (6 min)."
       stripe_fees: "Stripe fee passthrough"
       stripe_fee_passthrough: "Pass processing fee on to the customer"
       stripe_fee_passthrough_hint: "Adds a 'Processing fee' line at checkout, computed via gross-up so you receive the full amount. Covers the fee Stripe deducts from your account."

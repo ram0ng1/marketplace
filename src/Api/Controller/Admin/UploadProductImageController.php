@@ -43,8 +43,11 @@ class UploadProductImageController extends AbstractAdminController
             return new JsonResponse(['error' => 'upload_failed', 'code' => $file->getError()], 422);
         }
 
-        // Tamanho máximo (defesa contra DoS via upload gigante).
-        if ($file->getSize() > self::MAX_BYTES) {
+        // Tamanho máximo (defesa contra DoS via upload gigante). PSR-7
+        // permite getSize() retornar null em wrappers (chunked / streaming),
+        // o que faria `null > MAX_BYTES` virar `false` e bypass do limite.
+        $size = $file->getSize();
+        if ($size === null || $size <= 0 || $size > self::MAX_BYTES) {
             return new JsonResponse(['error' => 'file_too_large', 'max_bytes' => self::MAX_BYTES], 422);
         }
 

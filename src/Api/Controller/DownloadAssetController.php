@@ -86,12 +86,22 @@ class DownloadAssetController implements RequestHandlerInterface
 
         $fh = @fopen($filePath, 'rb');
         if (! $fh) return new JsonResponse(['error' => 'file_unreadable'], 500);
-        return (new Response(new Stream($fh), 200, [
-            'Content-Type'        => $mime,
-            'Content-Length'      => (string) filesize($filePath),
-            'Content-Disposition' => $disp,
-            'Cache-Control'       => 'private, no-store',
-            'X-Robots-Tag'        => 'noindex, nofollow',
-        ]));
+
+        // Headers defensivos: bloqueia MIME-sniffing (PDF/SVG com payload
+        // executável), iframes externos, indexação. PDFs podem embutir JS,
+        // então isolamos via CSP sandbox.
+        $headers = [
+            'Content-Type'           => $mime,
+            'Content-Length'         => (string) filesize($filePath),
+            'Content-Disposition'    => $disp,
+            'Cache-Control'          => 'private, no-store',
+            'X-Robots-Tag'           => 'noindex, nofollow',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Frame-Options'        => 'SAMEORIGIN',
+        ];
+        if (strtolower($mime) === 'application/pdf') {
+            $headers['Content-Security-Policy'] = 'sandbox';
+        }
+        return (new Response(new Stream($fh), 200, $headers));
     }
 }

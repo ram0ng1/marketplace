@@ -1607,3 +1607,5 @@ ramon-marketplace:
       license_suspicious_window_h_hint: "Se mais domínios novos surgirem que o limite acima nessa janela, a licença é marcada como \"suspeita\" no painel. Default 24h."
       license_payload_ttl: "TTL do payload server-side (segundos)"
       license_payload_ttl_hint: "Por quanto tempo o payload assinado é válido. Mínimo 5 min, máximo 24 h. Menor = revoga mais rápido; maior = menos chamadas ao servidor. Default 1h."
+      ticket_link_ttl: "TTL do link de ingresso (segundos)"
+      ticket_link_ttl_hint: "Validade do link assinado de download de asset pool (QR code). Regenerado a cada visita ao /my/ticket — link antigo expira para não vazar via screenshot. Mín. 60s, máx. 1h. Default 360s (6 min)."

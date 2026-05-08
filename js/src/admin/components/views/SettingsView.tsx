@@ -415,6 +415,27 @@ export default class SettingsView {
                 || 'Quando desligado, o botão "Regenerar chave" some do /my/ — toda rotação de chave precisa passar pelo suporte. Revogações manuais ("Revogar" no painel) já bloqueiam regenerate independente desse toggle.'}
             </p>
           </div>
+
+          <div className="Form-group">
+            <label>{app.translator.trans('ramon-marketplace.admin.settings.ticket_link_ttl')
+              || 'TTL do link de ingresso (segundos)'}</label>
+            <input
+              className="FormControl"
+              type="number"
+              min="60"
+              max="3600"
+              step="30"
+              value={this.setting('marketplace.ticket_link_ttl')() || '360'}
+              oninput={(e: Event) => {
+                const v = Math.max(60, Math.min(3600, parseInt((e.target as HTMLInputElement).value || '360', 10) || 360));
+                this.setting('marketplace.ticket_link_ttl')(String(v));
+              }}
+            />
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.ticket_link_ttl_hint')
+                || 'Validade do link assinado de download de asset pool (QR code). Regenerado a cada visita ao /my/ticket — link antigo expira para não vazar via screenshot. Mín. 60s, máx. 1h. Default 360s (6 min).'}
+            </p>
+          </div>
         </section>
 
         <section className="MarketplaceSettings-section">

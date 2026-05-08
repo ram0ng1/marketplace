@@ -57,6 +57,23 @@ class UploadAssetController extends AbstractAdminController
             $original = $file->getClientFilename() ?: 'asset.bin';
             $ext = pathinfo($original, PATHINFO_EXTENSION) ?: 'bin';
             $stored = 'a_' . $product->id . '_' . bin2hex(random_bytes(8)) . '.' . strtolower($ext);
+
+            // Detecta MIME REAL via magic bytes — o `getClientMediaType()` vem
+            // do header do cliente e é forjável (.php renomeado pra .zip com
+            // Content-Type: application/zip). DownloadAssetController reusa
+            // esse MIME no Content-Type, então MIME mentiroso pode virar RCE
+            // em servidor mal configurado.
+            $detectedMime = null;
+            try {
+                $stream = $file->getStream();
+                $stream->rewind();
+                $head = $stream->read(8192);
+                $stream->rewind();
+                $detectedMime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($head) ?: null;
+            } catch (\Throwable) {
+                $detectedMime = null;
+            }
+
             try {
                 $file->moveTo($dir . '/' . $stored);
             } catch (\Throwable $e) {
@@ -70,7 +87,7 @@ class UploadAssetController extends AbstractAdminController
                 'filename'   => $original,
                 'path'       => $stored,
                 'file_size'  => (int) filesize($dir . '/' . $stored),
-                'mime_type'  => $file->getClientMediaType(),
+                'mime_type'  => $detectedMime ?: 'application/octet-stream',
             ]);
             $created++;
         }

@@ -139,9 +139,9 @@ class CreateManualSubscriptionController extends AbstractAdminController
         ]);
         $sub->save();
 
-        // Manda e-mail informativo (controlado pela setting
-        // `marketplace.email_manual_welcome_enabled`). Falha de envio
-        // não bloqueia a criação — só fica logado em NotificationLog.
+        // Manda e-mail informativo. Controlado pelo flag `send_email`
+        // do request (default true se omitido). Falha de envio não
+        // bloqueia a criação — só fica logado em NotificationLog.
         $emailSent = false;
         $sendEmail = ! array_key_exists('send_email', $body) || (bool) $body['send_email'];
         if ($sendEmail) {

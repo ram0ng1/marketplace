@@ -236,7 +236,11 @@ export default class ProductInvitesModal extends Modal<Attrs> {
     return (
       <tr key={i.id}>
         <td style={{ maxWidth: 280 }}>
-          <code style={{ fontSize: 11, wordBreak: 'break-all' }}>{i.url}</code>
+          {i.url ? (
+            <code style={{ fontSize: 11, wordBreak: 'break-all' }}>{i.url}</code>
+          ) : (
+            <span style={{ fontSize: 11, color: 'var(--mp-muted)' }}>—</span>
+          )}
         </td>
         <td>{modeBadge}</td>
         <td>
@@ -248,15 +252,17 @@ export default class ProductInvitesModal extends Modal<Attrs> {
         <td>{i.expires_at ? new Date(i.expires_at).toLocaleString() : '—'}</td>
         <td>{i.note || '—'}</td>
         <td style={{ textAlign: 'right' }}>
-          <Button
-            className="Button Button--icon"
-            icon="fas fa-copy"
-            title={(this.t('copy') as string) || 'Copiar URL'}
-            onclick={() => {
-              navigator.clipboard?.writeText(i.url);
-              app.alerts.show({ type: 'success' }, this.t('copied') || 'URL copiada');
-            }}
-          />
+          {i.url && (
+            <Button
+              className="Button Button--icon"
+              icon="fas fa-copy"
+              title={(this.t('copy') as string) || 'Copiar URL'}
+              onclick={() => {
+                navigator.clipboard?.writeText(i.url);
+                app.alerts.show({ type: 'success' }, this.t('copied') || 'URL copiada');
+              }}
+            />
+          )}
           {i.status !== 'revoked' && (
             <Button
               className="Button Button--icon"

@@ -118,11 +118,21 @@ class DownloadDigitalController implements RequestHandlerInterface
 
         $fh = @fopen($filePath, 'rb');
         if (! $fh) return new JsonResponse(['error' => 'file_unreadable'], 500);
-        return (new Response(new Stream($fh), 200, [
-            'Content-Type'        => $mime,
-            'Content-Length'      => (string) filesize($filePath),
-            'Content-Disposition' => $disp,
-            'Cache-Control'       => 'private, no-store',
-        ]));
+
+        // Headers defensivos: bloqueia MIME-sniffing (PDF/SVG com payload
+        // executável), iframes externos, e — pra PDFs — neutraliza JS
+        // embutido via CSP sandbox.
+        $headers = [
+            'Content-Type'           => $mime,
+            'Content-Length'         => (string) filesize($filePath),
+            'Content-Disposition'    => $disp,
+            'Cache-Control'          => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Frame-Options'        => 'SAMEORIGIN',
+        ];
+        if (strtolower($mime) === 'application/pdf') {
+            $headers['Content-Security-Policy'] = 'sandbox';
+        }
+        return (new Response(new Stream($fh), 200, $headers));
     }
 }

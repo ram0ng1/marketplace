@@ -312,7 +312,6 @@ return [
         ->default('marketplace.email_renewal_enabled',        '1')
         ->default('marketplace.email_expired_enabled',        '1')
         ->default('marketplace.email_welcome_enabled',        '0')
-        ->default('marketplace.email_manual_welcome_enabled', '1')
         ->default('marketplace.email_activation_enabled',     '1')
         // Embed: links de produto colados em posts viram card visual.
         ->default('marketplace.embed_enabled',                '1')
