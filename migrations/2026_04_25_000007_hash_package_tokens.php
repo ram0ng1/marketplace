@@ -4,6 +4,15 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 use Illuminate\Support\Facades\DB;
 
+$indexExists = function (Builder $schema, string $table, string $indexName): bool {
+    $prefixed = $schema->getConnection()->getTablePrefix() . $table;
+    $rows = $schema->getConnection()->select(
+        "SHOW INDEX FROM `{$prefixed}` WHERE Key_name = ?",
+        [$indexName]
+    );
+    return ! empty($rows);
+};
+
 /**
  * Substitui o storage plaintext do `token` do PackageToken por um hash
  * SHA-256. Tokens viajam pra fora (configs Composer, .env de clientes) —
@@ -17,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  *   uma chave via lookup — só lookup-by-hash).
  */
 return [
-    'up' => function (Builder $schema) {
+    'up' => function (Builder $schema) use ($indexExists) {
         if (! $schema->hasTable('marketplace_tokens')) return;
 
         if (! $schema->hasColumn('marketplace_tokens', 'token_hash')) {
@@ -44,7 +53,11 @@ return [
                                 : $plain,
                         ]);
                 });
+        }
 
+        // Cria o index fora do bloco de criação da coluna: instâncias antigas
+        // adicionaram a coluna sem o índice e re-rodar não chegava aqui.
+        if (! $indexExists($schema, 'marketplace_tokens', 'marketplace_tokens_token_hash_index')) {
             $schema->table('marketplace_tokens', function (Blueprint $t) {
                 $t->index('token_hash');
             });
@@ -57,16 +70,24 @@ return [
             });
         }
     },
-    'down' => function (Builder $schema) {
+    'down' => function (Builder $schema) use ($indexExists) {
+        if (! $schema->hasTable('marketplace_tokens')) return;
+
         // Não dá pra recuperar plaintext do hash — down ressuscita coluna vazia.
-        if ($schema->hasTable('marketplace_tokens') && ! $schema->hasColumn('marketplace_tokens', 'token')) {
+        if (! $schema->hasColumn('marketplace_tokens', 'token')) {
             $schema->table('marketplace_tokens', function (Blueprint $t) {
                 $t->string('token', 80)->nullable();
             });
         }
-        if ($schema->hasTable('marketplace_tokens') && $schema->hasColumn('marketplace_tokens', 'token_hash')) {
+        if ($schema->hasColumn('marketplace_tokens', 'token_hash')) {
+            // Index pode não existir se o up rodou numa versão antiga que só
+            // criava a coluna — drop incondicional quebra o uninstall.
+            if ($indexExists($schema, 'marketplace_tokens', 'marketplace_tokens_token_hash_index')) {
+                $schema->table('marketplace_tokens', function (Blueprint $t) {
+                    $t->dropIndex(['token_hash']);
+                });
+            }
             $schema->table('marketplace_tokens', function (Blueprint $t) {
-                $t->dropIndex(['token_hash']);
                 $t->dropColumn('token_hash');
             });
         }
