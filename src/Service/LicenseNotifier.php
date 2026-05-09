@@ -59,6 +59,12 @@ class LicenseNotifier
             return false;
         }
 
+        if (! $this->isPushableDomain($domain)) {
+            $this->lastResult = ['ok' => false, 'error' => 'invalid_domain', 'domain' => $domain, 'package' => $packageName];
+            $this->logger->warning('[license-notify] refusing push to invalid hostname', $this->lastResult);
+            return false;
+        }
+
         // Backoff: se uma push pra esse mesmo (record + reason) falhou
         // recentemente, NÃO tenta de novo. Sem isso, o sync-licenses (cron
         // every minute) ficava martelando endpoints que retornam 404
@@ -95,6 +101,11 @@ class LicenseNotifier
                 CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
                 CURLOPT_TIMEOUT        => self::TIMEOUT,
                 CURLOPT_SSL_VERIFYPEER => true,
+                // SSRF: trava libcurl em HTTPS. Mesmo se um valor com
+                // scheme exótico chegasse à URL, o curl recusa.
+                CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
+                CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+                CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_HTTPHEADER     => [
                     'Content-Type: application/json',
                     'Accept: application/json',
@@ -137,16 +148,30 @@ class LicenseNotifier
         }
     }
 
+    /**
+     * Scheme é SEMPRE forçado pra https — caller não pode injetar
+     * gopher://, file://, dict:// etc. via valor do domínio. Combinado
+     * com CURLOPT_PROTOCOLS=HTTPS abaixo, fecha SSRF de scheme.
+     */
     protected function buildUrl(string $domain, string $shortPackage): string
     {
-        $scheme = str_contains($domain, '://') ? '' : 'https://';
-        return rtrim($scheme . $domain, '/') . '/api/' . $shortPackage . '/license/revoke';
+        return 'https://' . rtrim($domain, '/') . '/api/' . $shortPackage . '/license/revoke';
     }
 
     protected function buildRecheckUrl(string $domain, string $shortPackage): string
     {
-        $scheme = str_contains($domain, '://') ? '' : 'https://';
-        return rtrim($scheme . $domain, '/') . '/api/' . $shortPackage . '/license/recheck';
+        return 'https://' . rtrim($domain, '/') . '/api/' . $shortPackage . '/license/recheck';
+    }
+
+    /**
+     * Defesa em profundidade: revalida o hostname antes do curl_exec
+     * mesmo quando ele veio do banco. Linhas antigas (pré-validação no
+     * Guard) com `gopher://...`, `10.0.0.5`, `127.1`, etc. são rejeitadas
+     * silenciosamente em vez de virarem requisição SSRF.
+     */
+    protected function isPushableDomain(string $domain): bool
+    {
+        return LicenseDomainGuard::isValidHostname(strtolower(trim($domain)));
     }
 
     /**
@@ -209,6 +234,10 @@ class LicenseNotifier
         ], JSON_UNESCAPED_SLASHES);
 
         foreach (array_unique($domains) as $domain) {
+            if (! $this->isPushableDomain((string) $domain)) {
+                $this->lastResult = ['ok' => false, 'error' => 'invalid_domain', 'domain' => $domain, 'package' => $packageName];
+                continue;
+            }
             $url = $this->buildRecheckUrl((string) $domain, $shortPackage);
             try {
                 $ch = curl_init($url);
@@ -221,6 +250,9 @@ class LicenseNotifier
                     // demorar mais que revoke. Aumentamos o timeout.
                     CURLOPT_TIMEOUT        => self::TIMEOUT + 5,
                     CURLOPT_SSL_VERIFYPEER => true,
+                    CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
+                    CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+                    CURLOPT_FOLLOWLOCATION => false,
                     CURLOPT_HTTPHEADER     => [
                         'Content-Type: application/json',
                         'Accept: application/json',
@@ -273,6 +305,10 @@ class LicenseNotifier
 
         $okCount = 0;
         foreach (array_unique($domains) as $domain) {
+            if (! $this->isPushableDomain((string) $domain)) {
+                $this->lastResult = ['ok' => false, 'error' => 'invalid_domain', 'domain' => $domain, 'package' => $packageName];
+                continue;
+            }
             // Reusa a lógica única do notifyRevoked passando um "shadow record"
             // com o domínio sobrescrito. Mais simples: chama curl direto aqui
             // pra evitar reescrever o método inteiro.
@@ -297,6 +333,9 @@ class LicenseNotifier
                     CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
                     CURLOPT_TIMEOUT        => self::TIMEOUT,
                     CURLOPT_SSL_VERIFYPEER => true,
+                    CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
+                    CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+                    CURLOPT_FOLLOWLOCATION => false,
                     CURLOPT_HTTPHEADER     => [
                         'Content-Type: application/json',
                         'Accept: application/json',

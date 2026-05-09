@@ -47,6 +47,36 @@ class LicenseDomainGuard
     }
 
     /**
+     * Aceita apenas hostname "limpo" — sem scheme, userinfo, porta, path
+     * ou caracteres de espaço/controle. IPv4 só se for endereço público
+     * (rejeita loopback/RFC1918/link-local).
+     *
+     * Defesa contra SSRF: o domínio cru entra no `curl_exec` em
+     * LicenseNotifier; valores como "gopher://10.0.0.5:6379/..." ou
+     * "http://169.254.169.254/" não podem ser persistidos.
+     */
+    public static function isValidHostname(string $domain): bool
+    {
+        if ($domain === '' || strlen($domain) > 253) return false;
+        if (preg_match('/[\s@\/\\\\\x00]/', $domain)) return false;
+        if (str_contains($domain, '://')) return false;
+        if (str_contains($domain, ':')) return false;
+
+        if (filter_var($domain, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return filter_var(
+                $domain,
+                FILTER_VALIDATE_IP,
+                FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
+            ) !== false;
+        }
+
+        return (bool) preg_match(
+            '/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/',
+            $domain
+        );
+    }
+
+    /**
      * Tenta autorizar `$domain` para `$licenseKey`. Retorna:
      *   ['allowed' => bool, 'reason' => string, 'count' => int]
      *
@@ -63,6 +93,15 @@ class LicenseDomainGuard
 
         if ($this->isDevDomain($domain)) {
             return ['allowed' => true, 'reason' => 'dev', 'count' => 0];
+        }
+
+        if (! self::isValidHostname($domain)) {
+            $this->logger->warning('[marketplace] license domain rejected (invalid hostname)', [
+                'key_hint'  => substr($licenseKey, 0, 12) . '…',
+                'attempted' => substr($domain, 0, 200),
+                'ip'        => $ip,
+            ]);
+            return ['allowed' => false, 'reason' => 'invalid_domain', 'count' => 0];
         }
 
         $existing = LicenseDomain::where('license_key', $licenseKey)
