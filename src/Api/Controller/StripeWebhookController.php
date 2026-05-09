@@ -13,6 +13,7 @@ use Ramon\Marketplace\Order;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CouponService;
+use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Service\MarketplaceMailer;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Service\UserProvisioner;
@@ -27,6 +28,7 @@ class StripeWebhookController implements RequestHandlerInterface
         protected MarketplaceMailer $mailer,
         protected AssetClaimer $assets,
         protected UserProvisioner $provisioner,
+        protected LicenseNotifier $notifier,
     ) {}
 
     protected function recordCouponIfAny(Order $order): void
@@ -259,10 +261,50 @@ class StripeWebhookController implements RequestHandlerInterface
         $stripeSubId = $invoice->subscription ?? null;
         if (! $stripeSubId) return;
         // Refetch subscription para pegar current_period_end atualizado
+        $sub = null;
         try {
-            $this->upsertSubscriptionFromStripe($stripeSubId);
+            $sub = $this->upsertSubscriptionFromStripe($stripeSubId);
         } catch (\Throwable $e) {
             $this->logger->warning('[marketplace] invoice.paid sync failed: '.$e->getMessage());
+        }
+        if ($sub) {
+            $this->maybeAutoUnrevoke($sub);
+        }
+    }
+
+    /**
+     * Cliente regularizou pagamento (Stripe Customer Portal, retry de cartão,
+     * etc.) depois que o SyncLicensesCommand já tinha revogado a licença
+     * automaticamente por non-payment. Sem este reverso, Stripe mostra
+     * `active` mas a extensão segue desativada — exigia admin reativar
+     * manualmente.
+     *
+     * Só desfaz revogação automática (revoked_by_admin=false). Decisão
+     * humana — refund manual, /admin/licenses/revoke — fica preservada e
+     * exige admin desfazer explicitamente via ReactivateSubscriptionController.
+     */
+    protected function maybeAutoUnrevoke(Subscription $sub): void
+    {
+        if (! $sub->license_revoked_at) return;
+        if ($sub->revoked_by_admin) return;
+        if (! in_array($sub->status, [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES], true)) return;
+
+        $sub->license_revoked_at = null;
+        $sub->ended_at = null;
+        $sub->save();
+
+        $this->logger->info('[marketplace] subscription auto-unrevoked after payment recovery', [
+            'subscription_id' => $sub->id,
+            'user_id'         => $sub->user_id,
+            'product_id'      => $sub->product_id,
+            'status'          => $sub->status,
+        ]);
+
+        // Push imediato pra extensão re-habilitar sem esperar TTL do cache.
+        try {
+            $this->notifier->notifyRecheckAll($sub, 'reactivated');
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] auto-unrevoke recheck push failed: '.$e->getMessage());
         }
     }
 

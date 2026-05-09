@@ -91,7 +91,7 @@ class SyncLicensesCommand extends AbstractCommand
 
     protected function runOnce(): void
     {
-        $synced = $revoked = $expired = $pushed = $repushed = 0;
+        $synced = $revoked = $expired = $pushed = $repushed = $recovered = 0;
 
         // 1) Stripe sync — só subscriptions ainda não revogadas
         $query = Subscription::query()
@@ -119,6 +119,55 @@ class SyncLicensesCommand extends AbstractCommand
                 $sub->save();
             } catch (\Throwable $e) {
                 $this->logger->warning('[sync-licenses] stripe fetch failed', [
+                    'subscription_id' => $sub->id,
+                    'stripe_id'       => $sub->stripe_subscription_id,
+                    'error'           => $e->getMessage(),
+                ]);
+            }
+        }
+
+        // 1b) Recovery: subs revogadas AUTOMATICAMENTE (revoked_by_admin=false)
+        //     que voltaram a active/trialing/past_due no Stripe. Cobre o caso
+        //     do webhook invoice.payment_succeeded ter sido perdido — sem este
+        //     passo defensivo, sub fica presa "revoked" mesmo com Stripe ativo
+        //     até admin reativar manualmente. Revogações por admin (refund,
+        //     /admin/licenses/revoke) são preservadas — exigem reversão humana.
+        $recoverable = Subscription::query()
+            ->with('product')
+            ->whereNotNull('license_revoked_at')
+            ->where('revoked_by_admin', false)
+            ->whereNotNull('stripe_subscription_id')
+            ->cursor();
+
+        foreach ($recoverable as $sub) {
+            try {
+                $remote = $this->stripe->retrieveSubscription($sub->stripe_subscription_id);
+                $status = (string) ($remote->status ?? '');
+                if ($status === 'canceled') $status = 'cancelled';
+
+                $alive = in_array($status, [
+                    ...Subscription::ACTIVE_STATUSES,
+                    ...Subscription::GRACE_STATUSES,
+                ], true);
+                if (! $alive) continue;
+
+                $sub->status = $status;
+                $sub->license_revoked_at = null;
+                $sub->ended_at = null;
+                $sub->save();
+                $recovered++;
+
+                $this->logger->info('[sync-licenses] subscription auto-recovered', [
+                    'subscription_id' => $sub->id,
+                    'user_id'         => $sub->user_id,
+                    'product_id'      => $sub->product_id,
+                    'status'          => $status,
+                ]);
+
+                // Push imediato — força cliente a apagar cache e re-checar.
+                $pushed += $this->notifier->notifyRecheckAll($sub, 'reactivated');
+            } catch (\Throwable $e) {
+                $this->logger->warning('[sync-licenses] recovery check failed', [
                     'subscription_id' => $sub->id,
                     'stripe_id'       => $sub->stripe_subscription_id,
                     'error'           => $e->getMessage(),
@@ -182,10 +231,11 @@ class SyncLicensesCommand extends AbstractCommand
         }
 
         $this->info(sprintf(
-            '[marketplace:sync-licenses] %s synced=%d revoked=%d expired=%d pushed=%d repushed=%d',
+            '[marketplace:sync-licenses] %s synced=%d revoked=%d recovered=%d expired=%d pushed=%d repushed=%d',
             Tz::now()->toTimeString(),
             $synced,
             $revoked,
+            $recovered,
             $expired,
             $pushed,
             $repushed
