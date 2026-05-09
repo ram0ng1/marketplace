@@ -1,0 +1,139 @@
+// ==========================================================================
+// Invite claim page — /invite/marketplace/:token
+// ==========================================================================
+
+// Chip "Privada" exibido no hero da página de produto
+.MpChip--private {
+  background: color-mix(in srgb, #6e41e2 14%, transparent);
+  color: #5b32d1;
+
+  i { color: #6e41e2; }
+}
+
+[data-theme^=dark] .MpChip--private {
+  background: rgba(110, 65, 226, 0.22);
+  color: #b49bff;
+}
+
+.MpInvitePage {
+  max-width: 720px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+
+.MpInvitePage-card {
+  background: var(--mp-bg, #fff);
+  border: 1px solid var(--mp-border, #e6e8ee);
+  border-radius: var(--mp-radius-lg, 14px);
+  padding: 32px 36px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
+
+  @media (max-width: 600px) {
+    padding: 22px 20px;
+  }
+}
+
+.MpInvitePage-product {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 24px;
+  align-items: start;
+  margin-bottom: 28px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  img,
+  .MpInvitePage-productPlaceholder {
+    width: 120px;
+    height: 120px;
+    border-radius: var(--mp-radius-md, 10px);
+    object-fit: cover;
+    background: var(--mp-surface);
+  }
+
+  .MpInvitePage-productPlaceholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--mp-muted);
+    font-size: 36px;
+  }
+
+  h1 {
+    margin: 8px 0 6px;
+    font-size: 24px;
+    line-height: 1.2;
+  }
+}
+
+.MpInvitePage-package {
+  display: inline-block;
+  background: var(--mp-surface);
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--mp-text);
+  margin-bottom: 10px;
+}
+
+.MpInvitePage-desc {
+  margin: 8px 0 0;
+  color: var(--mp-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.MpInvitePage-price {
+  margin-top: 12px;
+  font-size: 22px;
+
+  strong { color: var(--mp-text); font-weight: 700; }
+  small  { color: var(--mp-muted); font-size: 14px; margin-left: 4px; }
+}
+
+.MpInvitePage-actions {
+  border-top: 1px solid var(--mp-border, #e6e8ee);
+  padding-top: 22px;
+}
+
+.MpInvitePage-msg {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--mp-text);
+
+  i { margin-right: 8px; }
+
+  &--info {
+    color: #166534;
+    i { color: #22c55e; }
+  }
+}
+
+.MpInvitePage-buttonRow {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.MpInvitePage-state {
+  text-align: center;
+  padding: 24px 0;
+
+  > i {
+    font-size: 42px;
+    margin-bottom: 14px;
+    display: block;
+  }
+
+  h2 { margin: 0 0 8px; font-size: 20px; }
+
+  p {
+    color: var(--mp-muted);
+    margin-bottom: 18px;
+  }
+
+  &--error > i { color: #ef4444; }
+}
