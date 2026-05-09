@@ -16,6 +16,7 @@ export default class ProductsView {
   products: any[] = [];
   categories: any[] = [];
   loading = true;
+  error: string | null = null;
   search = '';
   viewingFilesOf: number | null = null;
   // Sub-tabs dentro de "Produtos": agrupa Produtos + Pool + Categorias
@@ -38,15 +39,38 @@ export default class ProductsView {
 
   async load() {
     this.loading = true;
+    this.error = null;
     m.redraw();
-    const [p, c] = await Promise.all([
-      api('GET', '/marketplace/admin/products' + (this.search ? '?search=' + encodeURIComponent(this.search) : '')),
-      api('GET', '/marketplace/admin/categories'),
-    ]);
-    this.products = p.data ?? [];
-    this.categories = c.data ?? [];
-    this.loading = false;
-    m.redraw();
+    try {
+      const [p, c] = await Promise.all([
+        api('GET', '/marketplace/admin/products' + (this.search ? '?search=' + encodeURIComponent(this.search) : '')),
+        api('GET', '/marketplace/admin/categories'),
+      ]);
+      this.products = p.data ?? [];
+      this.categories = c.data ?? [];
+    } catch (e: any) {
+      this.products = [];
+      this.categories = [];
+      this.error = e?.response?.error || 'load_failed';
+    } finally {
+      this.loading = false;
+      m.redraw();
+    }
+  }
+
+  async deactivate(id: number) {
+    if (!confirm(app.translator.trans('ramon-marketplace.admin.products.confirm_delete') as string)) return;
+    try {
+      await api('DELETE', `/marketplace/admin/products/${id}`);
+      this.load();
+    } catch (e: any) {
+      const code = e?.response?.error || 'delete_failed';
+      app.alerts.show({ type: 'error' },
+        app.translator.trans('ramon-marketplace.admin.products.err_' + code,
+          { fallback: app.translator.trans('ramon-marketplace.admin.products.delete_error', { fallback: 'Falha ao remover produto.' }) }
+        )
+      );
+    }
   }
 
   openForm(product: any | null) {
@@ -55,12 +79,6 @@ export default class ProductsView {
       categories: this.categories,
       onSaved: () => this.load(),
     });
-  }
-
-  async deactivate(id: number) {
-    if (!confirm(app.translator.trans('ramon-marketplace.admin.products.confirm_delete') as string)) return;
-    await api('DELETE', `/marketplace/admin/products/${id}`);
-    this.load();
   }
 
   async toggleActive(p: any) {
@@ -227,6 +245,14 @@ export default class ProductsView {
         </div>
         {this.loading ? (
           <LoadingIndicator />
+        ) : this.error ? (
+          <div className="MarketplaceAdmin-emptyHint">
+            <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />
+            <p>{app.translator.trans('ramon-marketplace.admin.products.load_error', { fallback: 'Falha ao carregar produtos.' })}</p>
+            <Button className="Button" icon="fas fa-sync-alt" onclick={() => this.load()}>
+              {app.translator.trans('ramon-marketplace.admin.products.retry', { fallback: 'Tentar novamente' })}
+            </Button>
+          </div>
         ) : this.products.length === 0 ? (
           <p><em>—</em></p>
         ) : (

@@ -103,7 +103,10 @@ export default class BundlesView {
       this.productOpts = ((p.data ?? []) as any[])
         .filter((x: any) => !x.billing_cycle || x.billing_cycle === 'one_time')
         .map((x: any) => ({ id: x.id, name: x.name, price: x.price, type: x.type }));
-    } catch {
+    } catch (e) {
+      // Falha ao listar — mantém [] mas loga pra admin saber que o backend
+      // está com problema (antes era invisível e parecia "loja vazia").
+      console.warn('[marketplace admin] bundles list failed:', e);
       this.bundles = [];
     }
     this.loading = false;
@@ -197,8 +200,9 @@ export default class BundlesView {
       await api('PATCH', `/marketplace/admin/bundles/${b.id}`, { active: !b.active });
       b.active = !b.active;
       m.redraw();
-    } catch {
-      app.alerts.show({ type: 'error' }, this.t('error') || 'Erro');
+    } catch (e: any) {
+      const code = e?.response?.error || 'toggle_failed';
+      app.alerts.show({ type: 'error' }, this.t('err_' + code) || this.t('error') || 'Erro');
     }
   }
 
@@ -208,8 +212,9 @@ export default class BundlesView {
       await api('DELETE', `/marketplace/admin/bundles/${b.id}`);
       this.bundles = this.bundles.filter((x) => x.id !== b.id);
       m.redraw();
-    } catch {
-      app.alerts.show({ type: 'error' }, this.t('error') || 'Erro');
+    } catch (e: any) {
+      const code = e?.response?.error || 'delete_failed';
+      app.alerts.show({ type: 'error' }, this.t('err_' + code) || this.t('error') || 'Erro');
     }
   }
 

@@ -12,6 +12,7 @@ export default class PackagesView {
   attrs!: Attrs;
   packages: any[] = [];
   loading = true;
+  error: string | null = null;
   search = '';
   billingCycle = '';
   showing: any | null = null; // package currently expanded in access view
@@ -33,14 +34,21 @@ export default class PackagesView {
 
   async load() {
     this.loading = true;
+    this.error = null;
     m.redraw();
     const params = new URLSearchParams();
     if (this.search) params.set('search', this.search);
     if (this.billingCycle) params.set('billing_cycle', this.billingCycle);
-    const r = await api('GET', '/marketplace/admin/packages?' + params.toString());
-    this.packages = r.data ?? [];
-    this.loading = false;
-    m.redraw();
+    try {
+      const r = await api('GET', '/marketplace/admin/packages?' + params.toString());
+      this.packages = r.data ?? [];
+    } catch (e: any) {
+      this.packages = [];
+      this.error = e?.response?.error || 'load_failed';
+    } finally {
+      this.loading = false;
+      m.redraw();
+    }
   }
 
   t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.admin.packages.' + k, vars); }
@@ -155,6 +163,14 @@ export default class PackagesView {
 
         {this.loading ? (
           <LoadingIndicator />
+        ) : this.error ? (
+          <div className="MarketplaceAdmin-emptyHint">
+            <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />
+            <p>{this.t('load_error', { fallback: 'Falha ao carregar pacotes.' })}</p>
+            <button type="button" className="Button" onclick={() => this.load()}>
+              <i className="fas fa-sync-alt" /> {this.t('retry', { fallback: 'Tentar novamente' })}
+            </button>
+          </div>
         ) : this.packages.length === 0 ? (
           <div className="MarketplaceAdmin-emptyHint">
             <i className="fab fa-php" />

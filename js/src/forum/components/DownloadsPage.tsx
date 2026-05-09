@@ -26,6 +26,7 @@ type DownloadItem = {
 export default class DownloadsPage extends Page {
   items: DownloadItem[] = [];
   loading = true;
+  error: string | null = null;
   search = '';
   private _loadStarted = false;
 
@@ -39,15 +40,18 @@ export default class DownloadsPage extends Page {
 
   async load() {
     this.loading = true;
+    this.error = null;
     m.redraw();
     try {
       const r = await api('GET', '/marketplace/my/downloads');
       this.items = (r.data ?? []).filter((it: any) => it.product_type === 'digital');
-    } catch {
+    } catch (e: any) {
       this.items = [];
+      this.error = e?.response?.error || 'load_failed';
+    } finally {
+      this.loading = false;
+      m.redraw();
     }
-    this.loading = false;
-    m.redraw();
   }
 
   t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.downloads.' + k, vars); }
@@ -119,13 +123,15 @@ export default class DownloadsPage extends Page {
 
           {this.loading
             ? this.renderSkeleton()
-            : list.length === 0
-              ? this.renderEmpty()
-              : (
-                <div className="MpDownloads-grid">
-                  {list.map((it) => this.renderCard(it))}
-                </div>
-              )}
+            : this.error
+              ? this.renderError()
+              : list.length === 0
+                ? this.renderEmpty()
+                : (
+                  <div className="MpDownloads-grid">
+                    {list.map((it) => this.renderCard(it))}
+                  </div>
+                )}
         </section>
       </div>
     );
@@ -233,6 +239,22 @@ export default class DownloadsPage extends Page {
             </div>
           </div>
         ))}
+      </div>
+    );
+  }
+
+  renderError() {
+    return (
+      <div className="MpDownloads-empty">
+        <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />
+        <p>{this.t('load_error', { fallback: 'Falha ao carregar seus downloads.' })}</p>
+        <button
+          type="button"
+          className="MpBtn MpBtn--primary"
+          onclick={() => { this._loadStarted = false; this.load(); }}
+        >
+          <i className="fas fa-sync-alt" /> {this.t('retry', { fallback: 'Tentar novamente' })}
+        </button>
       </div>
     );
   }

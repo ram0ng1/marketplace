@@ -58,8 +58,15 @@ export default class ShopPage extends Page {
   }
 
   async loadCategories() {
-    const r = await api('GET', '/marketplace/categories');
-    this.categories = r.data ?? [];
+    try {
+      const r = await api('GET', '/marketplace/categories');
+      this.categories = r.data ?? [];
+    } catch (e) {
+      // Falha em categorias é tolerável — produtos seguem listando sem o
+      // filtro lateral. Loga pra debug.
+      console.warn('[marketplace shop] loadCategories failed:', e);
+      this.categories = [];
+    }
     m.redraw();
   }
 
@@ -82,10 +89,16 @@ export default class ShopPage extends Page {
       params.set('type', this.selectedType);
     }
     params.set('sort', this.sort);
-    const r = await api('GET', '/marketplace/products?' + params.toString());
-    this.products = r.data ?? [];
-    this.loading = false;
-    m.redraw();
+    try {
+      const r = await api('GET', '/marketplace/products?' + params.toString());
+      this.products = r.data ?? [];
+    } catch (e) {
+      console.warn('[marketplace shop] fetch products failed:', e);
+      this.products = [];
+    } finally {
+      this.loading = false;
+      m.redraw();
+    }
   }
 
   debouncedSearch() {

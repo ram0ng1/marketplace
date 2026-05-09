@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Api\Controller;
 
 use Carbon\Carbon;
+use Illuminate\Database\ConnectionInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -29,6 +30,7 @@ class StripeWebhookController implements RequestHandlerInterface
         protected AssetClaimer $assets,
         protected UserProvisioner $provisioner,
         protected LicenseNotifier $notifier,
+        protected ConnectionInterface $db,
     ) {}
 
     protected function recordCouponIfAny(Order $order): void
@@ -115,43 +117,56 @@ class StripeWebhookController implements RequestHandlerInterface
         $ref = $session->client_reference_id ?? null;
         $sessionId = $session->id ?? null;
 
-        $order = Order::when($ref, fn ($q) => $q->where('reference', $ref))
-            ->orWhere('stripe_session_id', $sessionId)
-            ->first();
-        if (! $order || $order->last_webhook_event_id === $event->id) return;
-
-        $mode = $session->mode ?? 'payment';
-        if ($mode === 'subscription') {
-            // Pagamento da 1ª parcela já foi feito.
-            // Salva primeiro: o OrderObserver dispara, provisiona o usuário
-            // (se guest) e define $order->user_id em memória. Só então
-            // chamamos upsertSubscription para que o user_id esteja disponível.
-            $stripeSubId = $session->subscription ?? null;
-            $order->payment_method = 'stripe_subscription';
-            $order->payment_status = 'paid';
-            $order->status = 'Delivered';
-            $order->paid_at = Carbon::now();
-            $order->last_webhook_event_id = $event->id;
-            $order->save(); // → observer: provision user, claim assets, welcome email
-            if ($stripeSubId) {
-                $this->upsertSubscriptionFromStripe($stripeSubId, $order);
+        // Atomicidade + idempotência:
+        // - lockForUpdate() serializa webhooks duplicados (Stripe pode entregar
+        //   o mesmo evento 2x ou checkout.session.completed + async_payment_succeeded
+        //   com event_ids diferentes mas mesmo order).
+        // - Transação garante que o save() do order + recordCoupon() commitem
+        //   juntos. Se falhar, rollback deixa last_webhook_event_id intocado e
+        //   próximo retry do Stripe re-processa.
+        // - Side effects externos (Stripe API, claim assets, provision user, email)
+        //   ficam FORA da transação: claim já tem sua própria tx, provision é
+        //   idempotente por email, email é best-effort.
+        $result = $this->db->transaction(function () use ($event, $session, $ref, $sessionId) {
+            $order = Order::when($ref, fn ($q) => $q->where('reference', $ref))
+                ->orWhere('stripe_session_id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+            if (! $order || $order->last_webhook_event_id === $event->id) {
+                return null;
             }
-            $this->recordCouponIfAny($order);
-            $claimResult = $this->assets->claimForOrder($order);
-            $this->handleClaimFailures($order, $claimResult['failures']);
-            $provision = $this->provisioner->provisionFromOrder($order);
-            $this->notifyWelcome($order, $provision);
-            return;
-        }
 
-        // One-time
-        $order->payment_status = 'paid';
-        $order->status = $order->items()->where('product_type', 'physical')->exists() ? 'Processing' : 'Delivered';
-        $order->paid_at = Carbon::now();
-        $order->stripe_payment_intent = $session->payment_intent ?? null;
-        $order->last_webhook_event_id = $event->id;
-        $order->save();
-        $this->recordCouponIfAny($order);
+            $mode = $session->mode ?? 'payment';
+            $stripeSubId = null;
+
+            if ($mode === 'subscription') {
+                $stripeSubId = $session->subscription ?? null;
+                $order->payment_method = 'stripe_subscription';
+                $order->payment_status = 'paid';
+                $order->status = 'Delivered';
+                $order->paid_at = Carbon::now();
+                $order->last_webhook_event_id = $event->id;
+                $order->save(); // → observer: provision user (in-memory user_id)
+            } else {
+                $order->payment_status = 'paid';
+                $order->status = $order->items()->where('product_type', 'physical')->exists() ? 'Processing' : 'Delivered';
+                $order->paid_at = Carbon::now();
+                $order->stripe_payment_intent = $session->payment_intent ?? null;
+                $order->last_webhook_event_id = $event->id;
+                $order->save();
+            }
+
+            $this->recordCouponIfAny($order);
+
+            return ['order' => $order, 'mode' => $mode, 'stripe_sub_id' => $stripeSubId];
+        });
+
+        if (! $result) return; // já processado ou pedido não encontrado
+
+        $order = $result['order'];
+        if ($result['stripe_sub_id']) {
+            $this->upsertSubscriptionFromStripe($result['stripe_sub_id'], $order);
+        }
         $claimResult = $this->assets->claimForOrder($order);
         $this->handleClaimFailures($order, $claimResult['failures']);
         $provision = $this->provisioner->provisionFromOrder($order);

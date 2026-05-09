@@ -27,6 +27,25 @@ import InviteClaimPage from './components/InviteClaimPage';
 import { cartStore } from '../common/utils/cartStore';
 import { cartPulse } from '../common/utils/cartPulse';
 
+// Safety net global: qualquer Promise rejeitada não capturada (handler async
+// sem try/catch, .then() sem .catch(), bug em método do cartStore) cai aqui.
+// Sem isso, o erro some no DevTools e o usuário fica sem feedback.
+// Não chama event.preventDefault() — em dev, o erro continua aparecendo no
+// console pra facilitar debug; em prod, o app.alerts mostra a mensagem.
+if (typeof window !== 'undefined' && !(window as any).__mpUnhandledHooked) {
+  (window as any).__mpUnhandledHooked = true;
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason: any = event.reason;
+    const status = reason?.status ?? 0;
+    console.error('[marketplace unhandledrejection]', { status, error: reason?.response?.error, raw: reason });
+    if (app?.alerts?.show && app?.translator) {
+      const code = reason?.response?.error || 'unhandled_promise';
+      const msg = app.translator.trans('ramon-marketplace.lib.errors.' + code) as any;
+      app.alerts.show({ type: 'error', dismissible: true } as any, msg || 'Algo deu errado. Tente novamente.');
+    }
+  });
+}
+
 app.initializers.add('ramon-marketplace', () => {
   // Shop path é configurável no admin (Settings → URL da loja).
   // Serializado via `marketplace_shop_path` no forum JSON.
@@ -160,14 +179,18 @@ app.initializers.add('ramon-marketplace', () => {
   // pra qualquer URL do shop colada (igual Discord/Slack faz com YouTube).
   // Hookamos `oncreate` (primeira render) e `onupdate` (após edits/redraws).
   // Idempotente: scanAndEmbed marca <a data-mp-embedded> e não repete.
+  // Embed scan é best-effort: se falhar (post deletado, network glitch),
+  // não quebramos a renderização do post — só logamos pra debug.
   extend(CommentPost.prototype, 'oncreate', function (this: any, _vnode: any) {
-    if (this.element) scanAndEmbed(this.element).catch(() => void 0);
+    if (this.element) scanAndEmbed(this.element).catch((e: any) => console.warn('[marketplace embed scan]', e));
   });
   extend(CommentPost.prototype, 'onupdate', function (this: any, _vnode: any) {
-    if (this.element) scanAndEmbed(this.element).catch(() => void 0);
+    if (this.element) scanAndEmbed(this.element).catch((e: any) => console.warn('[marketplace embed scan]', e));
   });
 
-  cartStore.load().catch(() => void 0);
+  // Cart load no boot é best-effort — falha aqui só significa contador
+  // do dropdown errado, e o usuário pode forçar refresh ao abrir o cart.
+  cartStore.load().catch((e: any) => console.warn('[marketplace cart boot]', e));
 });
 
 // ─── Initializer com prioridade BAIXA (-300) ──────────────────────────

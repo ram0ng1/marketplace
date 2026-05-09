@@ -18,6 +18,7 @@ type PoolFilter = 'all' | 'low' | 'empty';
 export default class PoolView {
   rows: any[] = [];
   loading = true;
+  error: string | null = null;
   filter: PoolFilter = 'all';
   search = '';
   managingId: number | null = null;
@@ -31,14 +32,21 @@ export default class PoolView {
 
   async load() {
     this.loading = true;
+    this.error = null;
     m.redraw();
     const params = new URLSearchParams();
     params.set('pool', '1');
     if (this.search) params.set('search', this.search);
-    const r = await api('GET', '/marketplace/admin/products?' + params.toString());
-    this.rows = r.data ?? [];
-    this.loading = false;
-    m.redraw();
+    try {
+      const r = await api('GET', '/marketplace/admin/products?' + params.toString());
+      this.rows = r.data ?? [];
+    } catch (e: any) {
+      this.rows = [];
+      this.error = e?.response?.error || 'load_failed';
+    } finally {
+      this.loading = false;
+      m.redraw();
+    }
   }
 
   filteredRows() {
@@ -145,6 +153,15 @@ export default class PoolView {
 
         {this.loading ? (
           <LoadingIndicator />
+        ) : this.error ? (
+          <div className="MpAdmin-empty">
+            <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />
+            <h3>{this.t('load_error_title') || 'Falha ao carregar'}</h3>
+            <p>{this.t('load_error_hint') || 'Não foi possível buscar os produtos com pool.'}</p>
+            <button type="button" className="Button Button--primary" onclick={() => this.load()}>
+              <i className="fas fa-sync-alt" /> {this.t('retry') || 'Tentar novamente'}
+            </button>
+          </div>
         ) : rows.length === 0 ? (
           <div className="MpAdmin-empty">
             <i className="fas fa-ticket-alt" />

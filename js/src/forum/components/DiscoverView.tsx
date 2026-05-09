@@ -75,7 +75,7 @@ export default class DiscoverView {
     this.loadBundles();
     this.fetch(true);
     this.cartUnsub = cartStore.subscribe(() => m.redraw());
-    cartStore.load().catch(() => void 0);
+    cartStore.load().catch((e: any) => console.warn('[marketplace discover cart load]', e));
   }
 
   async loadBundles() {
