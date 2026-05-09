@@ -5,6 +5,7 @@ namespace Ramon\Marketplace\Api\Controller;
 use Carbon\Carbon;
 use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
+use Illuminate\Database\ConnectionInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -32,6 +33,7 @@ class CreateCheckoutController implements RequestHandlerInterface
         protected CouponService $coupons,
         protected LoggerInterface $logger,
         protected ProductOwnership $ownership,
+        protected ConnectionInterface $db,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -228,7 +230,15 @@ class CreateCheckoutController implements RequestHandlerInterface
             try {
                 $coupon = $this->coupons->resolve($couponCode, ($actor && ! $actor->isGuest()) ? $actor : null);
             } catch (\DomainException $e) {
+                // Erro de validação de cupom (expirado, esgotado, não aplicável) — 422
                 return new JsonResponse(['error' => 'coupon_' . $e->getMessage()], 422);
+            } catch (\Throwable $e) {
+                // Erro inesperado (DB, conexão Stripe) — log e devolve 500 genérico
+                // pra não vazar detalhes ao cliente nem misturar com erro de validação.
+                $this->logger->error('[marketplace] coupon resolve failed: ' . $e->getMessage(), [
+                    'code' => $couponCode,
+                ]);
+                return new JsonResponse(['error' => 'coupon_resolve_failed'], 500);
             }
             // Usa subtotal "puro" pra calcular desconto (não inclui fees).
             $rawTotals = $this->cart->totals($request);
@@ -280,134 +290,151 @@ class CreateCheckoutController implements RequestHandlerInterface
                 }
             }
         }
-        $order = Order::create([
-            'user_id'        => ($actor && ! $actor->isGuest()) ? $actor->id : null,
-            'reference'      => Order::generateReference(),
-            'full_name'      => $billing['full_name'] ?? null,
-            'email'          => $billing['email']     ?? ($actor->email ?? null),
-            'phone'          => $billing['phone']     ?? null,
-            'address1'       => $billing['address1']  ?? null,
-            'address2'       => $billing['address2']  ?? null,
-            'city'           => $billing['city']      ?? null,
-            'postcode'       => $billing['postcode']  ?? null,
-            'country'        => $billing['country']   ?? null,
-            'notes'          => $notes,
-            'currency'       => $this->currency->code(),
-            'coupon_code'    => $coupon?->code,
-            'discount_total' => $discountAmount,
-            'subtotal'       => $totals['subtotal'],
-            'shipping_cost'  => $totals['shipping'],
-            'total'          => $totals['total'],
-            'payment_method' => 'stripe',
-            'payment_status' => 'pending',
-            'status'         => 'Pending',
-        ]);
+        // Atomicidade: Order + OrderItems + decrement stock + ActivationValues
+        // numa transação única. Falha em qualquer ponto → rollback total
+        // (sem ordem órfã, sem itens partidos, sem stock decremented à toa).
+        try {
+            $order = $this->db->transaction(function () use (
+                $items, $billing, $notes, $totals, $coupon, $discountAmount,
+                $checkoutFields, $activationValuesByField, $actor
+            ) {
+                $order = Order::create([
+                    'user_id'        => ($actor && ! $actor->isGuest()) ? $actor->id : null,
+                    'reference'      => Order::generateReference(),
+                    'full_name'      => $billing['full_name'] ?? null,
+                    'email'          => $billing['email']     ?? ($actor->email ?? null),
+                    'phone'          => $billing['phone']     ?? null,
+                    'address1'       => $billing['address1']  ?? null,
+                    'address2'       => $billing['address2']  ?? null,
+                    'city'           => $billing['city']      ?? null,
+                    'postcode'       => $billing['postcode']  ?? null,
+                    'country'        => $billing['country']   ?? null,
+                    'notes'          => $notes,
+                    'currency'       => $this->currency->code(),
+                    'coupon_code'    => $coupon?->code,
+                    'discount_total' => $discountAmount,
+                    'subtotal'       => $totals['subtotal'],
+                    'shipping_cost'  => $totals['shipping'],
+                    'total'          => $totals['total'],
+                    'payment_method' => 'stripe',
+                    'payment_status' => 'pending',
+                    'status'         => 'Pending',
+                ]);
 
-        foreach ($items as $it) {
-            // ── Bundle: expande em N OrderItems com preço rateado ─────
-            if ($it->bundle_id && $it->bundle) {
-                $bundle = $it->bundle;
-                $bundle->loadMissing('products');
-                $children = $bundle->products;
-                if ($children->isEmpty()) continue;
+                foreach ($items as $it) {
+                    // ── Bundle: expande em N OrderItems com preço rateado ─────
+                    if ($it->bundle_id && $it->bundle) {
+                        $bundle = $it->bundle;
+                        $bundle->loadMissing('products');
+                        $children = $bundle->products;
+                        if ($children->isEmpty()) continue;
 
-                // Preço unitário do bundle (uma quantidade) é o $bundle->price.
-                // Distribuímos esse preço entre os children proporcionalmente
-                // ao preço de lista de cada um. Centralizamos arredondamento
-                // no último item para fechar a soma exata.
-                $bundleUnit = (float) $bundle->price;
-                $listSum = (float) $children->sum(fn ($p) => $p->price * $p->pivot->quantity);
-                $allocated = 0.0;
-                $childArr = $children->all();
-                foreach ($childArr as $idx => $p) {
-                    $share = $listSum > 0
-                        ? round(($p->price * $p->pivot->quantity / $listSum) * $bundleUnit, 2)
-                        : round($bundleUnit / count($childArr), 2);
-                    if ($idx === count($childArr) - 1) {
-                        // último: ajusta diferença pra fechar exatamente
-                        $share = round($bundleUnit - $allocated, 2);
-                    } else {
-                        $allocated += $share;
+                        // Preço unitário do bundle (uma quantidade) é o $bundle->price.
+                        // Distribuímos esse preço entre os children proporcionalmente
+                        // ao preço de lista de cada um. Centralizamos arredondamento
+                        // no último item para fechar a soma exata.
+                        $bundleUnit = (float) $bundle->price;
+                        $listSum = (float) $children->sum(fn ($p) => $p->price * $p->pivot->quantity);
+                        $allocated = 0.0;
+                        $childArr = $children->all();
+                        foreach ($childArr as $idx => $p) {
+                            $share = $listSum > 0
+                                ? round(($p->price * $p->pivot->quantity / $listSum) * $bundleUnit, 2)
+                                : round($bundleUnit / count($childArr), 2);
+                            if ($idx === count($childArr) - 1) {
+                                // último: ajusta diferença pra fechar exatamente
+                                $share = round($bundleUnit - $allocated, 2);
+                            } else {
+                                $allocated += $share;
+                            }
+
+                            OrderItem::create([
+                                'order_id'       => $order->id,
+                                'product_id'     => $p->id,
+                                'product_name'   => $p->name,
+                                'product_type'   => $p->type,
+                                'bundle_id'      => $bundle->id,
+                                'bundle_name'    => $bundle->name,
+                                'quantity'       => $it->quantity * (int) $p->pivot->quantity,
+                                'price'          => $share,
+                                'download_count' => 0,
+                                'download_limit' => $p->isDigital()
+                                    ? (int) ($p->digital?->download_limit ?? 5)
+                                    : 0,
+                                'license_key'    => ($p->isDigital() && $p->package_name && ! $p->isSubscription())
+                                    ? OrderItem::generateLicenseKey()
+                                    : null,
+                            ]);
+                            if ($p->isPhysical()) {
+                                $p->decrement('stock', $it->quantity * $p->pivot->quantity);
+                            }
+                        }
+                        continue;
                     }
 
-                    OrderItem::create([
-                        'order_id'       => $order->id,
-                        'product_id'     => $p->id,
-                        'product_name'   => $p->name,
-                        'product_type'   => $p->type,
-                        'bundle_id'      => $bundle->id,
-                        'bundle_name'    => $bundle->name,
-                        'quantity'       => $it->quantity * (int) $p->pivot->quantity,
-                        'price'          => $share,
-                        'download_count' => 0,
-                        'download_limit' => $p->isDigital()
-                            ? (int) ($p->digital?->download_limit ?? 5)
-                            : 0,
-                        'license_key'    => ($p->isDigital() && $p->package_name && ! $p->isSubscription())
-                            ? OrderItem::generateLicenseKey()
-                            : null,
-                    ]);
-                    if ($p->isPhysical()) {
-                        $p->decrement('stock', $it->quantity * $p->pivot->quantity);
+                    if (! $it->product) continue;
+
+                    // Produtos unique_per_buyer: a relação 1 asset ↔ 1 order_item é
+                    // unívoca (UNIQUE INDEX no claimed_by_order_item_id). Se o
+                    // cliente comprou quantity=N, criamos N OrderItems separados —
+                    // cada um vai receber UM asset distinto do pool.
+                    $isUnique = (bool) $it->product->isUniquePerBuyer();
+                    $rows = $isUnique ? max(1, (int) $it->quantity) : 1;
+                    $perRowQty = $isUnique ? 1 : (int) $it->quantity;
+
+                    for ($i = 0; $i < $rows; $i++) {
+                        OrderItem::create([
+                            'order_id'       => $order->id,
+                            'product_id'     => $it->product->id,
+                            'product_name'   => $it->product->name,
+                            'product_type'   => $it->product->type,
+                            'quantity'       => $perRowQty,
+                            'price'          => $it->product->priceFor($it->selected_cycle),
+                            'selected_cycle' => $it->selected_cycle,
+                            'download_count' => 0,
+                            'download_limit' => $it->product->isDigital()
+                                ? (int) ($it->product->digital?->download_limit ?? 5)
+                                : 0,
+                            // Todo item digital com package_name ganha license_key automática
+                            // (one-time; assinaturas pegam key via Subscription na sync)
+                            'license_key'    => ($it->product->isDigital() && $it->product->package_name && ! $it->product->isSubscription())
+                                ? OrderItem::generateLicenseKey()
+                                : null,
+                        ]);
+                    }
+
+                    if ($it->product->isPhysical()) {
+                        $it->product->decrement('stock', $it->quantity);
                     }
                 }
-                continue;
-            }
 
-            if (! $it->product) continue;
+                // ── Persiste activation values do checkout ───────────────────────
+                // Cria uma OrderActivation pending e grava os valores que o cliente
+                // preencheu no checkout (label denormalizado p/ histórico).
+                if ($checkoutFields->isNotEmpty()) {
+                    $activation = OrderActivation::create([
+                        'order_id'    => $order->id,
+                        'status'      => 'pending',
+                        'admin_notes' => null,
+                    ]);
+                    foreach ($checkoutFields as $i => $f) {
+                        ActivationValue::create([
+                            'activation_id' => $activation->id,
+                            'field_id'      => $f->id,
+                            'label'         => $f->label,
+                            'value'         => trim((string) ($activationValuesByField[$f->id] ?? '')),
+                            'sort_order'    => $i,
+                        ]);
+                    }
+                }
 
-            // Produtos unique_per_buyer: a relação 1 asset ↔ 1 order_item é
-            // unívoca (UNIQUE INDEX no claimed_by_order_item_id). Se o
-            // cliente comprou quantity=N, criamos N OrderItems separados —
-            // cada um vai receber UM asset distinto do pool.
-            $isUnique = (bool) $it->product->isUniquePerBuyer();
-            $rows = $isUnique ? max(1, (int) $it->quantity) : 1;
-            $perRowQty = $isUnique ? 1 : (int) $it->quantity;
-
-            for ($i = 0; $i < $rows; $i++) {
-                OrderItem::create([
-                    'order_id'       => $order->id,
-                    'product_id'     => $it->product->id,
-                    'product_name'   => $it->product->name,
-                    'product_type'   => $it->product->type,
-                    'quantity'       => $perRowQty,
-                    'price'          => $it->product->priceFor($it->selected_cycle),
-                    'selected_cycle' => $it->selected_cycle,
-                    'download_count' => 0,
-                    'download_limit' => $it->product->isDigital()
-                        ? (int) ($it->product->digital?->download_limit ?? 5)
-                        : 0,
-                    // Todo item digital com package_name ganha license_key automática
-                    // (one-time; assinaturas pegam key via Subscription na sync)
-                    'license_key'    => ($it->product->isDigital() && $it->product->package_name && ! $it->product->isSubscription())
-                        ? OrderItem::generateLicenseKey()
-                        : null,
-                ]);
-            }
-
-            if ($it->product->isPhysical()) {
-                $it->product->decrement('stock', $it->quantity);
-            }
-        }
-
-        // ── Persiste activation values do checkout ───────────────────────
-        // Cria uma OrderActivation pending e grava os valores que o cliente
-        // preencheu no checkout (label denormalizado p/ histórico).
-        if ($checkoutFields->isNotEmpty()) {
-            $activation = OrderActivation::create([
-                'order_id'    => $order->id,
-                'status'      => 'pending',
-                'admin_notes' => null,
+                return $order;
+            });
+        } catch (\Throwable $e) {
+            $this->logger->error('[marketplace] checkout transaction failed: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
             ]);
-            foreach ($checkoutFields as $i => $f) {
-                ActivationValue::create([
-                    'activation_id' => $activation->id,
-                    'field_id'      => $f->id,
-                    'label'         => $f->label,
-                    'value'         => trim((string) ($activationValuesByField[$f->id] ?? '')),
-                    'sort_order'    => $i,
-                ]);
-            }
+            return new JsonResponse(['error' => 'checkout_failed'], 500);
         }
 
         // Pedido grátis (open source / total 0) → pula Stripe e marca como pago.

@@ -40,6 +40,22 @@ export default class CartPage extends Page {
     }
   }
 
+  /**
+   * Wrap genérico para handlers de quantidade/remoção. cartStore.update/remove
+   * podem rejeitar (rede, 409, conflito de estado). Sem catch aqui o erro
+   * vira `unhandledrejection` e a UI fica dessincronizada com o servidor.
+   */
+  async handleCartOp(op: () => Promise<any>) {
+    try {
+      await op();
+    } catch (e: any) {
+      const code = e?.response?.error || 'cart_op_error';
+      app.alerts.show({ type: 'error' }, this.t('cart.update_error_' + code, { fallback: this.t('cart.clear_error') }));
+      // cartStore já restaurou o estado em caso de falha — só precisa redraw
+      m.redraw();
+    }
+  }
+
   colorFor(name: string): string {
     const palette = ['#3f88f6', '#8b5cf6', '#e7672e', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
     let h = 0;
@@ -185,7 +201,7 @@ export default class CartPage extends Page {
             type="button"
             className="MpCart-item-remove"
             title={this.t('cart.remove') as string}
-            onclick={() => cartStore.remove(it.id)}
+            onclick={() => this.handleCartOp(() => cartStore.remove(it.id))}
           >
             <i className="fas fa-trash" />
           </button>
@@ -270,7 +286,7 @@ export default class CartPage extends Page {
           <button
             type="button"
             disabled={it.quantity <= 1}
-            onclick={async () => { await cartStore.update(it.id, Math.max(1, it.quantity - 1)); }}
+            onclick={() => this.handleCartOp(() => cartStore.update(it.id, Math.max(1, it.quantity - 1)))}
           >
             <i className="fas fa-minus" />
           </button>
@@ -279,15 +295,15 @@ export default class CartPage extends Page {
             min="1"
             max={max}
             value={it.quantity}
-            onchange={async (e: Event) => {
+            onchange={(e: Event) => {
               const q = Math.max(1, Math.min(max, Number((e.target as HTMLInputElement).value) || 1));
-              await cartStore.update(it.id, q);
+              this.handleCartOp(() => cartStore.update(it.id, q));
             }}
           />
           <button
             type="button"
             disabled={it.quantity >= max}
-            onclick={async () => { await cartStore.update(it.id, Math.min(max, it.quantity + 1)); }}
+            onclick={() => this.handleCartOp(() => cartStore.update(it.id, Math.min(max, it.quantity + 1)))}
           >
             <i className="fas fa-plus" />
           </button>
@@ -310,7 +326,7 @@ export default class CartPage extends Page {
           type="button"
           className="MpCart-item-remove"
           title={this.t('cart.remove') as string}
-          onclick={() => cartStore.remove(it.id)}
+          onclick={() => this.handleCartOp(() => cartStore.remove(it.id))}
         >
           <i className="fas fa-trash" />
         </button>

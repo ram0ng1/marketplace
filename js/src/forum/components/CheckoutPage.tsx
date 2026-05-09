@@ -77,7 +77,18 @@ export default class CheckoutPage extends Page {
       this.maybeLoadActivationFields();
       m.redraw();
     });
-    cartStore.load().then(() => this.maybeLoadActivationFields());
+    cartStore
+      .load()
+      .then(() => this.maybeLoadActivationFields())
+      .catch(() => {
+        // Falha aqui = checkout fica sem campos de ativação. Avisa explicitamente
+        // pra cliente saber que precisa recarregar (sem isso, ficaria preso
+        // achando que tudo está OK quando na verdade backend não respondeu).
+        app.alerts.show(
+          { type: 'error', dismissible: true } as any,
+          extractText(app.translator.trans('ramon-marketplace.forum.checkout.load_error', { fallback: 'Falha ao carregar carrinho. Recarregue a página.' }))
+        );
+      });
   }
 
   // Recarrega os fields de ativação se a composição do carrinho mudou

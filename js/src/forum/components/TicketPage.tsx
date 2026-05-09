@@ -122,7 +122,12 @@ export default class TicketPage extends Page {
       this.copied = true;
       m.redraw();
       setTimeout(() => { this.copied = false; m.redraw(); }, 1600);
-    } catch {}
+    } catch (e) {
+      // Clipboard pode falhar por permissão (HTTP, iframe sandbox, etc).
+      // Loga pra debug e mostra alerta dizendo pra cliente copiar manualmente.
+      console.warn('[marketplace] clipboard copy failed:', e);
+      app.alerts.show({ type: 'warning' }, app.translator.trans('ramon-marketplace.forum.ticket.copy_failed'));
+    }
   }
 
   formatSize(bytes: number): string {

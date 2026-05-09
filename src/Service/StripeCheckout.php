@@ -6,6 +6,7 @@ use Flarum\Foundation\Config;
 use Flarum\Locale\TranslatorInterface;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
+use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\Product;
 use Stripe\Checkout\Session as StripeSession;
@@ -23,6 +24,7 @@ class StripeCheckout
         protected Config $config,
         protected CurrencyFormatter $currency,
         protected TranslatorInterface $translator,
+        protected LoggerInterface $logger,
     ) {}
 
     /**
@@ -266,7 +268,14 @@ class StripeCheckout
                     $altClient = new \Stripe\StripeClient($alt);
                     $refund = $altClient->refunds->create($params);
                     return $refund->id ?? null;
-                } catch (\Throwable) {}
+                } catch (\Throwable $altE) {
+                    // Log explícito da segunda tentativa pra não perder contexto
+                    // do que falhou (key errada, conta suspensa, intent inexistente).
+                    $this->logger->warning('[marketplace] refund alt-key fallback failed: ' . $altE->getMessage(), [
+                        'payment_intent' => $paymentIntentId,
+                        'primary_error'  => $e->getMessage(),
+                    ]);
+                }
             }
             throw $e;
         }

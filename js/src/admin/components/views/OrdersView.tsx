@@ -31,7 +31,11 @@ export default class OrdersView {
       const r = await api('GET', '/marketplace/admin/refund-requests?status=pending');
       this.refundsBadge = r.meta?.pending_count || 0;
       m.redraw();
-    } catch {}
+    } catch (e) {
+      // Badge é cosmético (contador no menu) — falha não bloqueia uso da aba.
+      // Mas loga pra admin saber que tem um endpoint quebrado.
+      console.warn('[marketplace admin] refund badge fetch failed:', e);
+    }
   }
 
   switchSubTab(sub: 'orders' | 'refunds') {

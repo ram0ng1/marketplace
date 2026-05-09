@@ -14,22 +14,39 @@ export default class CategoriesView {
 
   async load() {
     this.loading = true;
-    const r = await api('GET', '/marketplace/admin/categories');
-    this.categories = r.data ?? [];
-    this.loading = false;
-    m.redraw();
+    try {
+      const r = await api('GET', '/marketplace/admin/categories');
+      this.categories = r.data ?? [];
+    } catch (e) {
+      console.warn('[marketplace admin] categories load failed:', e);
+      this.categories = [];
+    } finally {
+      this.loading = false;
+      m.redraw();
+    }
   }
 
   async create() {
     if (!this.draft.name) return;
-    await api('POST', '/marketplace/admin/categories', this.draft);
-    this.draft = { name: '', type: 'physical', parent_id: 0, sort_order: 0 };
-    this.load();
+    try {
+      await api('POST', '/marketplace/admin/categories', this.draft);
+      this.draft = { name: '', type: 'physical', parent_id: 0, sort_order: 0 };
+      this.load();
+    } catch (e: any) {
+      const code = e?.response?.error || 'create_failed';
+      app.alerts.show({ type: 'error' }, app.translator.trans('ramon-marketplace.admin.categories.err_' + code, { fallback: 'Falha ao criar categoria.' }));
+    }
   }
 
   async update(c: any) {
-    await api('PATCH', `/marketplace/admin/categories/${c.id}`, c);
-    app.alerts.show({ type: 'success' }, app.translator.trans('ramon-marketplace.admin.categories.saved'));
+    try {
+      await api('PATCH', `/marketplace/admin/categories/${c.id}`, c);
+      app.alerts.show({ type: 'success' }, app.translator.trans('ramon-marketplace.admin.categories.saved'));
+    } catch (e: any) {
+      // Antes mostrava "saved" mesmo em falha — agora informa o erro real.
+      const code = e?.response?.error || 'update_failed';
+      app.alerts.show({ type: 'error' }, app.translator.trans('ramon-marketplace.admin.categories.err_' + code, { fallback: 'Falha ao salvar categoria.' }));
+    }
   }
 
   async remove(id: number) {

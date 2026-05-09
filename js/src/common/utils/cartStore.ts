@@ -145,26 +145,55 @@ export const cartStore = {
     return r;
   },
   async update(itemId: number, quantity: number) {
-    const r = await api('PATCH', `/marketplace/cart/items/${itemId}`, { quantity });
-    state.totals = r.totals ?? state.totals;
-    writeTotals(state.totals);
+    // Mutação otimista — UI responde imediato. Em caso de falha, reverte
+    // pro valor anterior e re-emite pra view voltar ao estado correto.
     const found = state.items.find((i) => i.id === itemId);
-    if (found) found.quantity = quantity;
-    emit();
-    return r;
+    const previousQty = found?.quantity;
+    try {
+      const r = await api('PATCH', `/marketplace/cart/items/${itemId}`, { quantity });
+      state.totals = r.totals ?? state.totals;
+      writeTotals(state.totals);
+      if (found) found.quantity = quantity;
+      emit();
+      return r;
+    } catch (e) {
+      if (found && previousQty !== undefined) found.quantity = previousQty;
+      emit();
+      throw e;
+    }
   },
   async remove(itemId: number) {
-    await api('DELETE', `/marketplace/cart/items/${itemId}`);
-    state.items = state.items.filter((i) => i.id !== itemId);
-    await this.load();
+    // Snapshot do item pra restaurar em caso de falha (rare mas possível
+    // — backend pode retornar 409 se item já foi removido em outra tab).
+    const previous = state.items.find((i) => i.id === itemId);
+    try {
+      await api('DELETE', `/marketplace/cart/items/${itemId}`);
+      state.items = state.items.filter((i) => i.id !== itemId);
+      await this.load();
+    } catch (e) {
+      // Não removeu nada do state ainda, só relança pra caller tratar
+      throw e;
+    }
   },
   async clear() {
-    await api('DELETE', '/marketplace/cart');
-    state.items = [];
-    state.totals = { subtotal: 0, shipping: 0, total: 0, count: 0 };
-    writeTotals(state.totals);
-    unread = 0;
-    writeUnread(0);
-    emit();
+    const previousItems = state.items.slice();
+    const previousTotals = { ...state.totals };
+    try {
+      await api('DELETE', '/marketplace/cart');
+      state.items = [];
+      state.totals = { subtotal: 0, shipping: 0, total: 0, count: 0 };
+      writeTotals(state.totals);
+      unread = 0;
+      writeUnread(0);
+      emit();
+    } catch (e) {
+      // Nada foi mutado ainda (writes vêm DEPOIS do api()), mas se algum
+      // efeito colateral disparou, restaura ao estado anterior pra UI
+      // não ficar inconsistente.
+      state.items = previousItems;
+      state.totals = previousTotals;
+      emit();
+      throw e;
+    }
   },
 };

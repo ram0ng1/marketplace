@@ -68,7 +68,9 @@ export default class CartDropdown extends Dropdown {
       m.route.set(app.route('marketplace.cart'));
     } else {
       cartStore.markSeen();
-      cartStore.load().catch(() => void 0);
+      // Refresh do dropdown — falha aqui só mantém estado anterior, sem
+      // travar UI. Loga mesmo assim (era erro fantasma antes).
+      cartStore.load().catch((e: any) => console.warn('[marketplace cart dropdown refresh]', e));
     }
   }
 

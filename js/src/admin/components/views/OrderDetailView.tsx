@@ -12,6 +12,7 @@ interface Attrs {
 export default class OrderDetailView {
   order: any = null;
   loading = true;
+  loadError: string | null = null;
   saving = false;
 
   // Activation panel state
@@ -27,10 +28,19 @@ export default class OrderDetailView {
   }
 
   async load(id: number) {
-    const r = await api('GET', `/marketplace/admin/orders/${id}`);
-    this.order = r.data;
-    this.loading = false;
+    this.loading = true;
+    this.loadError = null;
     m.redraw();
+    try {
+      const r = await api('GET', `/marketplace/admin/orders/${id}`);
+      this.order = r.data;
+    } catch (e: any) {
+      this.order = null;
+      this.loadError = e?.response?.error || 'load_failed';
+    } finally {
+      this.loading = false;
+      m.redraw();
+    }
     if (this.order?.has_manual_activation) {
       this.loadActivation(id);
     }
@@ -47,8 +57,11 @@ export default class OrderDetailView {
       for (const v of (this.actData?.activation?.values ?? [])) {
         if (v.field_id != null) this.actValueMap[v.field_id] = v.value;
       }
-    } catch {
-      // silent
+    } catch (e) {
+      // Carregar campos de ativação é best-effort: se falhar, a aba de
+      // ativação fica vazia mas o pedido em si segue acessível. Loga pra
+      // admin saber se o endpoint quebrou.
+      console.warn('[marketplace admin] activation load failed:', e);
     } finally {
       this.actLoading = false;
       m.redraw();
@@ -95,6 +108,11 @@ export default class OrderDetailView {
         payment_status: this.order.payment_status,
       });
       app.alerts.show({ type: 'success' }, app.translator.trans('ramon-marketplace.admin.orders.saved'));
+    } catch (e: any) {
+      // Antes era try/finally sem catch — alerta de "saved" aparecia mesmo
+      // em falha. Agora informa explicitamente o erro.
+      const code = e?.response?.error || 'save_failed';
+      app.alerts.show({ type: 'error' }, this.t('orders.save_error_' + code, { fallback: this.t('orders.save_error') || 'Falha ao salvar.' }));
     } finally {
       this.saving = false;
       m.redraw();
@@ -123,7 +141,20 @@ export default class OrderDetailView {
   }
 
   view() {
-    if (this.loading || !this.order) return <LoadingIndicator />;
+    if (this.loading) return <LoadingIndicator />;
+    if (this.loadError) {
+      return (
+        <div className="MpAdmin-empty">
+          <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />
+          <h3>{this.t('orders.load_error_title') || 'Falha ao carregar pedido'}</h3>
+          <p>{this.t('orders.load_error_' + this.loadError, { fallback: 'Não foi possível buscar o pedido. Verifique a conexão e tente novamente.' })}</p>
+          <Button className="Button Button--primary" icon="fas fa-sync-alt" onclick={() => this.load((this as any).attrs?.orderId ?? this.order?.id)}>
+            {this.t('orders.retry') || 'Tentar novamente'}
+          </Button>
+        </div>
+      );
+    }
+    if (!this.order) return <LoadingIndicator />;
     const o = this.order;
     const base    = app.route('extension', { id: 'ramon-marketplace' });
     const baseAbs = app.forum.attribute('baseUrl') + '/admin' + base;

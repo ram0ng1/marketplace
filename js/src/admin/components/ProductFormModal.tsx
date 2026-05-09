@@ -1429,12 +1429,13 @@ export default class ProductFormModal extends Modal<Attrs> {
       if (this.imageFile) {
         const fd = new FormData();
         fd.append('file', this.imageFile);
-        await fetch(app.forum.attribute('apiUrl') + `/marketplace/admin/products/${id}/image`, {
+        const imgRes = await fetch(app.forum.attribute('apiUrl') + `/marketplace/admin/products/${id}/image`, {
           method: 'POST',
           credentials: 'include',
           headers: { 'X-CSRF-Token': app.session.csrfToken },
           body: fd,
         });
+        if (!imgRes.ok) throw new Error('image_upload_failed');
       }
 
       if (this.form.type === 'digital' && this.digitalFile) {
@@ -1443,12 +1444,13 @@ export default class ProductFormModal extends Modal<Attrs> {
         fd.append('download_limit', String(this.downloadLimit));
         if (this.form.version) fd.append('version', String(this.form.version));
         if (this.form.changelog) fd.append('changelog', String(this.form.changelog));
-        await fetch(app.forum.attribute('apiUrl') + `/marketplace/admin/products/${id}/file`, {
+        const fileRes = await fetch(app.forum.attribute('apiUrl') + `/marketplace/admin/products/${id}/file`, {
           method: 'POST',
           credentials: 'include',
           headers: { 'X-CSRF-Token': app.session.csrfToken },
           body: fd,
         });
+        if (!fileRes.ok) throw new Error('file_upload_failed');
       }
 
       app.alerts.show({ type: 'success' }, app.translator.trans('ramon-marketplace.admin.products.saved'));
