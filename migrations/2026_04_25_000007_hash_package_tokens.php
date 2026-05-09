@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
-use Illuminate\Support\Facades\DB;
 
 $indexExists = function (Builder $schema, string $table, string $indexName): bool {
     $prefixed = $schema->getConnection()->getTablePrefix() . $table;
@@ -39,12 +38,15 @@ return [
 
             // Backfill — hashes os tokens já existentes. SHA-256 hex = 64 chars.
             // Aproveita pra montar o preview a partir do plaintext atual.
-            DB::table('marketplace_tokens')
+            // Usa $schema->getConnection() em vez do facade DB porque o
+            // facade não está vinculado em todos contextos de migração do Flarum.
+            $connection = $schema->getConnection();
+            $connection->table('marketplace_tokens')
                 ->whereNull('token_hash')
                 ->orderBy('id')
-                ->each(function ($row) {
+                ->each(function ($row) use ($connection) {
                     $plain = (string) $row->token;
-                    DB::table('marketplace_tokens')
+                    $connection->table('marketplace_tokens')
                         ->where('id', $row->id)
                         ->update([
                             'token_hash' => hash('sha256', $plain),
