@@ -144,7 +144,7 @@ export default class InviteClaimPage extends Page {
             <i className="fas fa-check-circle" />
             {this.t('already_claimed') || 'Você já tem acesso a esta extensão.'}
           </p>
-          <Button className="Button Button--primary" onclick={() => (window.location.href = product.url)}>
+          <Button className="Button Button--primary" onclick={() => this.safeNavigate(product.url)}>
             <i className="fas fa-arrow-right" /> {this.t('go_to_product') || 'Ir para a extensão'}
           </Button>
         </>
@@ -254,6 +254,23 @@ export default class InviteClaimPage extends Page {
     );
   }
 
+  // Bloqueia `javascript:`/`data:` vindo da API: backend hoje constrói URLs
+  // same-origin via Config::url(), mas o sink window.location.href executaria
+  // qualquer scheme. Se algo escapar do invariante, cai pro home.
+  safeNavigate(url: string) {
+    let baseOrigin = window.location.origin;
+    try {
+      const base = new URL(app.forum.attribute('baseUrl') || window.location.origin);
+      baseOrigin = base.origin;
+      const target = new URL(String(url ?? ''), base);
+      if ((target.protocol === 'http:' || target.protocol === 'https:') && target.origin === base.origin) {
+        window.location.href = target.href;
+        return;
+      }
+    } catch {}
+    window.location.href = baseOrigin + '/';
+  }
+
   async claim() {
     if (this.claiming) return;
     this.claiming = true;
@@ -282,7 +299,7 @@ export default class InviteClaimPage extends Page {
       app.alerts.show({ type: 'success' }, msg);
       // Hard redirect: garante que SPA recarregue session/orders e o produto
       // já apareça em /my/* e na nav.
-      window.location.href = r.data.redirect;
+      this.safeNavigate(r.data.redirect);
     } catch (e: any) {
       const code = e?.response?.error || 'claim_failed';
       const msgKey = 'error_' + code;
