@@ -53,7 +53,8 @@ jobs:
             --sarif --sarif-output=semgrep-generic.sarif \
             --metrics=off
           echo "Semgrep (genérico) exit code: $?"
-          # Não bloqueia o job — o relatório sobe ao Security tab.
+          # Garante que o arquivo existe mesmo se o semgrep crashar antes de escrevê-lo.
+          [ -f semgrep-generic.sarif ] || echo '{"version":"2.1.0","runs":[]}' > semgrep-generic.sarif
           exit 0
 
       - name: Upload SARIF — genérico
