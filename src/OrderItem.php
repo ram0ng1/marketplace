@@ -34,6 +34,13 @@ class OrderItem extends AbstractModel
     ];
 
     protected $casts = [
+        // order_id/product_id como int — o `!==` de ownership em download/
+        // refund controllers vai por order->user_id, mas as FKs também
+        // devem ser estritamente tipadas pra evitar PDO emulated-prepares
+        // devolver string.
+        'order_id'           => 'integer',
+        'product_id'         => 'integer',
+        'bundle_id'          => 'integer',
         'price'              => 'decimal:2',
         'quantity'           => 'int',
         'download_count'     => 'int',

@@ -63,9 +63,12 @@ class CreateProductInviteController extends AbstractAdminController
 
         $actor = RequestUtil::getActor($request);
 
+        // Plaintext só viaja no response — DB guarda hash + preview.
+        $plaintext = ProductInvite::generateToken();
         $invite = ProductInvite::create([
             'product_id'         => $product->id,
-            'token'              => ProductInvite::generateToken(),
+            'token_hash'         => ProductInvite::hashToken($plaintext),
+            'preview'            => substr($plaintext, 0, 6) . '…' . substr($plaintext, -4),
             'created_by_user_id' => $actor->id,
             'max_uses'           => $maxUses,
             'used_count'         => 0,
@@ -76,9 +79,12 @@ class CreateProductInviteController extends AbstractAdminController
         ]);
 
         $forumBase = rtrim((string) $this->config->url(), '/');
+        $serialized = ListProductInvitesController::serialize($invite->fresh(['createdBy']), $forumBase);
+        // Devolve o plaintext EXATAMENTE UMA VEZ. Admin precisa copiar
+        // a URL agora; lookup futuro só consegue preview/status.
+        $serialized['token']     = $plaintext;
+        $serialized['claim_url'] = rtrim($forumBase, '/') . '/invite/marketplace/' . $plaintext;
 
-        return new JsonResponse([
-            'data' => ListProductInvitesController::serialize($invite->fresh(['createdBy']), $forumBase),
-        ], 201);
+        return new JsonResponse(['data' => $serialized], 201);
     }
 }

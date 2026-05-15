@@ -25,6 +25,8 @@ class PackageToken extends AbstractModel
     ];
 
     protected $casts = [
+        // Ownership check em RevokeTokenController depende disto.
+        'user_id'       => 'integer',
         'last_used_at'  => 'datetime',
         'revoked_at'    => 'datetime',
         'first_used_at' => 'datetime',

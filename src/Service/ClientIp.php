@@ -2,67 +2,71 @@
 
 namespace Ramon\Marketplace\Service;
 
+use Flarum\Settings\SettingsRepositoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Resolve o IP REAL do cliente, considerando proxies (Laragon/Nginx/Apache/
- * Cloudflare). REMOTE_ADDR sozinho retorna o IP do PROXY (ex: 127.0.0.1
- * em Laragon), não do navegador/servidor que originou a request.
+ * Resolve o IP do cliente. **Confia exclusivamente** no attribute
+ * `ipAddress` populado pelo middleware `Flarum\Http\Middleware\ProcessIp`,
+ * que respeita a config `trustedProxies` do config.php.
  *
- * Prioridade:
- *  1. Attribute "ipAddress" — populado pelo middleware Flarum\Http\Middleware\
- *     ProcessIp, que aplica `trustedProxies` do config.php.
- *  2. X-Forwarded-For (header proxy padrão) — pega o PRIMEIRO IP da lista
- *     (cliente original; demais são proxies intermediários).
- *  3. CF-Connecting-IP (Cloudflare).
- *  4. X-Real-IP (Nginx).
- *  5. REMOTE_ADDR (server param) — último recurso.
+ * Headers spoofáveis (`X-Forwarded-For`, `CF-Connecting-IP`, `X-Real-IP`)
+ * NÃO são consultados em runtime normal. Eles só viram fallback se o
+ * admin marcar `marketplace.trust_forwarded_for=1` E o operator tiver
+ * configurado `trustedProxies` corretamente — opt-in explícito porque
+ * sem `trustedProxies` o atacante simplesmente envia o header e spoofa
+ * o IP usado em rate-limit, telemetria, anti-pirataria e GDPR export.
  *
- * Headers só devem ser confiados se houver `trustedProxies` configurado.
- * Mas o ProcessIp do Flarum já trata isso: o attribute "ipAddress" é
- * seguro de usar diretamente. Só caímos nos headers crus se o middleware
- * não rodou (raro, mas possível em rotas custom).
+ * O fallback final é REMOTE_ADDR (que para forums atrás de proxy será o
+ * proxy IP, não o cliente — comportamento correto quando trustedProxies
+ * não está configurado).
  */
 class ClientIp
 {
     public static function resolve(ServerRequestInterface $request): string
     {
-        // 1. Flarum ProcessIp middleware (mais seguro)
+        // 1. Caminho seguro: ProcessIp já aplicou trustedProxies.
         $ip = $request->getAttribute('ipAddress');
-        if (is_string($ip) && $ip !== '' && $ip !== '127.0.0.1' && $ip !== '::1') {
+        if (is_string($ip) && $ip !== '') {
             return $ip;
         }
-        // Flarum's attribute pode retornar 127.0.0.1 se a config trusted-
-        // proxies não estiver setada. Tentamos os headers como fallback,
-        // mas SÓ aceitamos se diferir do REMOTE_ADDR direto (evita IP
-        // forjado quando não há proxy real).
 
-        $server = $request->getServerParams();
-        $remote = (string) ($server['REMOTE_ADDR'] ?? '');
-
-        // 2. X-Forwarded-For: lista CSV, primeiro = cliente original.
-        $xff = $request->getHeaderLine('X-Forwarded-For');
-        if ($xff !== '') {
-            $first = trim(explode(',', $xff)[0] ?? '');
-            if ($first !== '' && self::isValidIp($first)) {
-                return $first;
+        // 2. Fallback opt-in. Só ativa se o admin explicitamente confiar
+        // nos headers. Sem isso, retornamos o REMOTE_ADDR cru (que pode
+        // ser o proxy, e o operator deve configurar trustedProxies).
+        if (self::trustForwardedHeaders()) {
+            $xff = $request->getHeaderLine('X-Forwarded-For');
+            if ($xff !== '') {
+                $first = trim(explode(',', $xff)[0] ?? '');
+                if ($first !== '' && self::isValidIp($first)) {
+                    return $first;
+                }
+            }
+            $cf = $request->getHeaderLine('CF-Connecting-IP');
+            if ($cf !== '' && self::isValidIp($cf)) {
+                return $cf;
+            }
+            $real = $request->getHeaderLine('X-Real-IP');
+            if ($real !== '' && self::isValidIp($real)) {
+                return $real;
             }
         }
 
-        // 3. Cloudflare
-        $cf = $request->getHeaderLine('CF-Connecting-IP');
-        if ($cf !== '' && self::isValidIp($cf)) {
-            return $cf;
-        }
+        // 3. REMOTE_ADDR cru — fallback final.
+        $server = $request->getServerParams();
+        $remote = (string) ($server['REMOTE_ADDR'] ?? '');
+        return $remote !== '' ? $remote : 'unknown';
+    }
 
-        // 4. Nginx
-        $real = $request->getHeaderLine('X-Real-IP');
-        if ($real !== '' && self::isValidIp($real)) {
-            return $real;
+    protected static function trustForwardedHeaders(): bool
+    {
+        try {
+            /** @var SettingsRepositoryInterface $settings */
+            $settings = resolve(SettingsRepositoryInterface::class);
+            return (bool) $settings->get('marketplace.trust_forwarded_for', '0');
+        } catch (\Throwable) {
+            return false;
         }
-
-        // 5. REMOTE_ADDR cru — última opção
-        return $remote ?: 'unknown';
     }
 
     protected static function isValidIp(string $ip): bool

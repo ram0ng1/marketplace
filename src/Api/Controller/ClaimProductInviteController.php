@@ -57,15 +57,18 @@ class ClaimProductInviteController implements RequestHandlerInterface
         if ($actor->isGuest()) throw new NotAuthenticatedException();
 
         $token = trim((string) ($request->getQueryParams()['token'] ?? ''));
-        if ($token === '' || strlen($token) > 64) throw new RouteNotFoundException();
+        if ($token === '' || strlen($token) < 16 || strlen($token) > 64) {
+            throw new RouteNotFoundException();
+        }
+        $tokenHash = ProductInvite::hashToken($token);
 
         // Pré-check rápido (fora da transação) pra não abrir tx pra token inexistente.
-        $exists = ProductInvite::where('token', $token)->exists();
+        $exists = ProductInvite::where('token_hash', $tokenHash)->exists();
         if (! $exists) throw new RouteNotFoundException();
 
         try {
-            $result = $this->db->transaction(function () use ($token, $actor) {
-                $invite = ProductInvite::where('token', $token)->lockForUpdate()->first();
+            $result = $this->db->transaction(function () use ($tokenHash, $actor) {
+                $invite = ProductInvite::where('token_hash', $tokenHash)->lockForUpdate()->first();
                 if (! $invite) {
                     return ['error' => 'not_found'];
                 }

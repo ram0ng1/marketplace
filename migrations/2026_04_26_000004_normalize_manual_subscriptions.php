@@ -15,29 +15,41 @@ use Illuminate\Database\Schema\Builder;
  * cenário de webhook do Stripe que chegou antes de auto_create_user
  * provisionar a conta.
  *
+ * Portabilidade: usa sub-select correlacionado em vez de UPDATE … JOIN
+ * (MySQL-only). Funciona em MySQL/MariaDB/PostgreSQL/SQLite. Honra
+ * db.prefix.
+ *
  * Idempotente: pode rodar múltiplas vezes sem efeito colateral.
  */
 return [
     'up' => function (Builder $schema) {
         $db = $schema->getConnection();
+        if (! $schema->hasTable('marketplace_subscriptions')) return;
+        if (! $schema->hasTable('marketplace_order_activations')) return;
+        if (! $schema->hasTable('marketplace_orders')) return;
+
+        $prefix = $db->getTablePrefix();
+        $subs   = $prefix . 'marketplace_subscriptions';
+        $acts   = $prefix . 'marketplace_order_activations';
+        $orders = $prefix . 'marketplace_orders';
 
         // 1. Promove "incomplete" → "active" quando OrderActivation activated.
-        $db->statement("
-            UPDATE marketplace_subscriptions s
-            INNER JOIN marketplace_order_activations a ON a.order_id = s.order_id
-            SET s.status = 'active'
-            WHERE s.status = 'incomplete'
-              AND a.status = 'activated'
-        ");
+        $db->statement(
+            "UPDATE {$subs} SET status = 'active' "
+            . "WHERE status = 'incomplete' "
+            . "AND EXISTS (SELECT 1 FROM {$acts} "
+            . "WHERE {$acts}.order_id = {$subs}.order_id AND {$acts}.status = 'activated')"
+        );
 
         // 2. Linka user_id de subs órfãs cujo Order já tem dono.
-        $db->statement("
-            UPDATE marketplace_subscriptions s
-            INNER JOIN marketplace_orders o ON o.id = s.order_id
-            SET s.user_id = o.user_id
-            WHERE s.user_id IS NULL
-              AND o.user_id IS NOT NULL
-        ");
+        $db->statement(
+            "UPDATE {$subs} SET user_id = ("
+            . "SELECT user_id FROM {$orders} WHERE {$orders}.id = {$subs}.order_id"
+            . ") "
+            . "WHERE user_id IS NULL "
+            . "AND EXISTS (SELECT 1 FROM {$orders} "
+            . "WHERE {$orders}.id = {$subs}.order_id AND {$orders}.user_id IS NOT NULL)"
+        );
     },
 
     'down' => function (Builder $schema) {

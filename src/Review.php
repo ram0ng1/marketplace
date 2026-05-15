@@ -21,8 +21,12 @@ class Review extends AbstractModel
     protected $fillable = ['user_id', 'product_id', 'rating', 'comment', 'approved'];
 
     protected $casts = [
-        'rating'   => 'int',
-        'approved' => 'bool',
+        // Ownership check em DeleteReviewController depende disto pra
+        // não cair no IDOR de comparação loose com PDO emulated_prepares.
+        'user_id'    => 'integer',
+        'product_id' => 'integer',
+        'rating'     => 'int',
+        'approved'   => 'bool',
     ];
 
     public function user(): BelongsTo

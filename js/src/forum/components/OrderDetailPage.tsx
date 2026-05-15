@@ -41,7 +41,9 @@ export default class OrderDetailPage extends Page {
     if (!loginGuard()) return;
     this._loadStarted = true;
     const id = m.route.param('id');
-    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.orders.title')));
+    // forum.orders.title não existe (chave fica sob admin). Usamos
+    // my_orders.title até o api response trocar pra `order.title_with_ref`.
+    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.my_orders.title')));
     api('GET', `/marketplace/my/orders/${id}`)
       .then((r) => {
         this.order = r.data;
@@ -126,7 +128,7 @@ export default class OrderDetailPage extends Page {
     if (!this._loadStarted && m.route.param('id')) {
       this._loadStarted = true;
       const id = m.route.param('id');
-      app.setTitle(app.translator.trans('ramon-marketplace.forum.orders.title') as string);
+      app.setTitle(app.translator.trans('ramon-marketplace.forum.my_orders.title') as string);
       api('GET', `/marketplace/my/orders/${id}`)
         .then((r) => {
           this.order = r.data;

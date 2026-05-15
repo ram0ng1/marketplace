@@ -55,10 +55,15 @@ class LicensePayloadBuilder
         string $domain
     ): ?array {
         if (! $product) return null;
+        // Defense-in-depth (CLAUDE.md §3): refuse empty package — mismatch
+        // check no controller só roda quando $package !== '', então uma
+        // request com package='' chegaria aqui com o produto resolvido por
+        // outra via e geraria bundle assinado com binding vazio.
+        if ($package === '') return null;
 
         // Se a extensão não tem nada server-side configurado, não retorna
         // payload — o `gate()` no cliente continua só com o filtro local.
-        $serverData = $this->collectServerData($product);
+        $serverData = $this->collectServerData($product, $licenseKey);
         if (empty($serverData)) {
             return null;
         }
@@ -146,7 +151,7 @@ class LicensePayloadBuilder
      * componentes habilitados. Não é dado funcional, mas serve pra que o
      * cliente possa fazer checks adicionais que dependam desses valores.
      */
-    protected function collectServerData(Product $product): array
+    protected function collectServerData(Product $product, string $licenseKey = ''): array
     {
         $data = [];
 
@@ -176,13 +181,36 @@ class LicensePayloadBuilder
             // Ignora — alguns produtos não têm digital relation
         }
 
-        // Salt secreto (se houver no schema). Servidor mantém — cliente
-        // só recebe quando tem licença válida. Útil pra derivar tokens
-        // internos da extensão (ex: HMAC de URLs de webhook).
-        if (isset($product->payload_secret) && $product->payload_secret) {
-            $data['secret'] = $product->payload_secret;
+        // Salt secreto PER-LICENSE — não por produto (CLAUDE.md §6/§21).
+        // ANTES: product->payload_secret era o mesmo valor pra todos os
+        // clientes que compraram o mesmo produto. UMA instalação leakada
+        // (log scrape, reverse, dump) comprometia TODOS tenants.
+        // AGORA: HMAC(masterSecret, licenseKey|productId). Master fica
+        // server-only; cliente recebe valor determinístico e único.
+        // Se o produto explicitamente NÃO quer payload_secret (legacy/SaaS),
+        // mantém o opt-out com payload_secret=null.
+        if (isset($product->payload_secret) && $product->payload_secret && $licenseKey !== '') {
+            $master = $this->masterPayloadSecret();
+            if ($master !== '') {
+                $data['secret'] = hash_hmac('sha256', $licenseKey . '|' . $product->id, $master);
+            }
         }
 
         return $data;
+    }
+
+    /**
+     * Master secret pra derivação per-license. Auto-gerado e persistido
+     * no settings UMA VEZ. Nunca exposto via serializeToForum. Rotação =
+     * todas as licenças regeneram payload no próximo /license/check.
+     */
+    protected function masterPayloadSecret(): string
+    {
+        $key = 'marketplace.payload_master_secret';
+        $val = (string) $this->settings->get($key, '');
+        if ($val !== '' && strlen($val) >= 32) return $val;
+        $val = bin2hex(random_bytes(32));
+        $this->settings->set($key, $val);
+        return $val;
     }
 }

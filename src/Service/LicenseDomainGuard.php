@@ -41,9 +41,33 @@ class LicenseDomainGuard
 
     public function isDevDomain(string $domain): bool
     {
-        $domain = strtolower(trim($domain));
+        $domain = self::normalizeDomain($domain);
         if (in_array($domain, self::DEV_DOMAINS, true)) return true;
         return (bool) preg_match('/\.(test|local|localhost)$/', $domain);
+    }
+
+    /**
+     * Normaliza domínio pra forma canônica (lowercase + IDN → Punycode).
+     * Sem isso, confusables Unicode (`аpple.com` Cyrillic) passam a regex
+     * ASCII de `isValidHostname` quando vêm pré-codados em `xn--*` mas
+     * casam bucket de outro tenant — risco de cross-tenant em IDN.
+     */
+    public static function normalizeDomain(string $domain): string
+    {
+        $domain = strtolower(trim($domain));
+        if ($domain === '') return '';
+        if (function_exists('idn_to_ascii')) {
+            // INTL_IDNA_VARIANT_UTS46 + non-transitional + STD3 — RFC 5891
+            // compliant. Falha → string vazia, que vai falhar a regex de
+            // hostname.
+            $ascii = @idn_to_ascii(
+                $domain,
+                IDNA_NONTRANSITIONAL_TO_ASCII | IDNA_USE_STD3_RULES,
+                INTL_IDNA_VARIANT_UTS46
+            );
+            if (is_string($ascii) && $ascii !== '') return $ascii;
+        }
+        return $domain;
     }
 
     /**
@@ -89,7 +113,11 @@ class LicenseDomainGuard
      */
     public function authorize(string $licenseKey, string $domain, ?string $ip = null): array
     {
-        $domain = strtolower(trim($domain));
+        // normalizeDomain aplica IDN → Punycode + lowercase canonical
+        // antes de qualquer lookup ou armazenamento. Garante que
+        // `аpple.com` (Cyrillic) e `apple.com` (Latin) sejam buckets
+        // diferentes em vez de colidirem por confusable.
+        $domain = self::normalizeDomain($domain);
 
         if ($this->isDevDomain($domain)) {
             return ['allowed' => true, 'reason' => 'dev', 'count' => 0];
@@ -178,7 +206,10 @@ class LicenseDomainGuard
                     ? LicenseTelemetry::hint((string) $params['license_key'])
                     : '',
                 'domain'           => $params['domain']        ?? null,
-                'ip'               => $params['ip']            ?? null,
+                // GDPR data minimization (CLAUDE.md §30): grava só IP/24 (IPv4)
+                // ou /48 (IPv6). Mantém utilidade pra detecção de anomalia
+                // (correlação geográfica/AS) sem identificar host único.
+                'ip'               => LicenseTelemetry::truncateIp($params['ip'] ?? null),
                 'user_agent'       => substr((string) ($params['user_agent']     ?? ''), 0, 512),
                 'php_version'      => substr((string) ($params['php_version']    ?? ''), 0, 32),
                 'flarum_version'   => substr((string) ($params['flarum_version'] ?? ''), 0, 32),

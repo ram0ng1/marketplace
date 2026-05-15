@@ -25,6 +25,11 @@ class RefundRequest extends AbstractModel
     ];
 
     protected $casts = [
+        // Ownership/admin checks dependem destes serem int-strict.
+        'user_id'         => 'integer',
+        'order_id'        => 'integer',
+        'order_item_id'   => 'integer',
+        'decided_by'      => 'integer',
         'refund_amount'   => 'decimal:2',
         'revoked_license' => 'bool',
         'decided_at'      => 'datetime',

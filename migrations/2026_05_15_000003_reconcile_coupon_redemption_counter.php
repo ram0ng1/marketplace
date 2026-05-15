@@ -33,17 +33,23 @@ return [
         if (! $schema->hasTable('marketplace_coupons')) return;
         if (! $schema->hasTable('marketplace_coupon_redemptions')) return;
 
-        $db = $schema->getConnection();
+        $db     = $schema->getConnection();
+        // db.prefix pode estar setado (forums com `flarum_` etc); raw SQL
+        // precisa do prefix explícito porque o Query Builder não aplica
+        // automaticamente em statement() literais.
+        $prefix = $db->getTablePrefix();
+        $cTable = $prefix . 'marketplace_coupons';
+        $rTable = $prefix . 'marketplace_coupon_redemptions';
 
         // Correlated subquery funciona em MySQL 8+, MariaDB 10.5+, PostgreSQL
         // e SQLite — todos os engines suportados pelo Flarum v2. COALESCE
         // garante que cupons sem nenhuma redemption ficam com 0 em vez de
         // NULL (caso o LEFT JOIN implícito retorne nada).
         $db->statement(
-            'UPDATE marketplace_coupons SET times_redeemed = COALESCE('
-            . '(SELECT COUNT(*) FROM marketplace_coupon_redemptions '
-            . 'WHERE marketplace_coupon_redemptions.coupon_id = marketplace_coupons.id)'
-            . ', 0)'
+            "UPDATE {$cTable} SET times_redeemed = COALESCE("
+            . "(SELECT COUNT(*) FROM {$rTable} "
+            . "WHERE {$rTable}.coupon_id = {$cTable}.id)"
+            . ", 0)"
         );
     },
     'down' => function () {

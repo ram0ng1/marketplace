@@ -14,6 +14,7 @@ use Ramon\Marketplace\Order;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CouponService;
+use Ramon\Marketplace\Service\CurrencyFormatter;
 use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Service\MarketplaceMailer;
 use Ramon\Marketplace\Service\StripeCheckout;
@@ -31,6 +32,7 @@ class StripeWebhookController implements RequestHandlerInterface
         protected UserProvisioner $provisioner,
         protected LicenseNotifier $notifier,
         protected ConnectionInterface $db,
+        protected CurrencyFormatter $currency,
     ) {}
 
     protected function recordCouponIfAny(Order $order): void
@@ -142,6 +144,36 @@ class StripeWebhookController implements RequestHandlerInterface
                 ->first();
             if (! $order || $order->last_webhook_event_id === $event->id) {
                 return null;
+            }
+
+            // Validação CRÍTICA de integridade financeira (CLAUDE.md §3):
+            // sem isso, atacante racea o cart entre criação da sessão
+            // Stripe e webhook delivery, fazendo o checkout com cart de
+            // R$10 ser fulfillado depois que ele mudou o cart pra R$1000.
+            // Comparação em CENTAVOS (int) pra evitar floating-point.
+            // free orders (total=0, payment_method=grant) skipam validação
+            // porque não passam por Stripe Checkout em primeiro lugar.
+            if ((float) $order->total > 0.0) {
+                $reportedCents = (int) ($session->amount_total ?? 0);
+                $expectedCents = $this->currency->toStripeAmount((float) $order->total);
+                $reportedCurr  = strtolower((string) ($session->currency ?? ''));
+                $orderCurr     = strtolower((string) $order->currency);
+                if ($reportedCents !== $expectedCents || $reportedCurr !== $orderCurr) {
+                    $this->logger->error('[marketplace] webhook amount/currency mismatch — refusing fulfillment', [
+                        'order_id'         => $order->id,
+                        'reference'        => $order->reference,
+                        'reported_cents'   => $reportedCents,
+                        'expected_cents'   => $expectedCents,
+                        'reported_currency'=> $reportedCurr,
+                        'order_currency'   => $orderCurr,
+                        'event_id'         => $event->id,
+                    ]);
+                    // NÃO marca paid, NÃO entrega assets, NÃO grava
+                    // last_webhook_event_id — admin pode reconciliar
+                    // manualmente ou Stripe pode retentar com valores
+                    // corretos.
+                    return null;
+                }
             }
 
             $mode = $session->mode ?? 'payment';
@@ -262,6 +294,16 @@ class StripeWebhookController implements RequestHandlerInterface
         $order->cancelled_at = Carbon::now();
         $order->last_webhook_event_id = $event->id;
         $order->save();
+
+        // Libera reservation do cupom (CLAUDE.md §38.4 / F-013).
+        // Sem isso, checkout abandonado/expirado mantém `pending_reservations`
+        // ocupado eternamente — slots do cap se esgotam por orders mortas.
+        if ($order->coupon_code) {
+            $coupon = Coupon::where('code', strtoupper($order->coupon_code))->first();
+            if ($coupon) {
+                $this->coupons->releaseReservation($coupon);
+            }
+        }
     }
 
     /**

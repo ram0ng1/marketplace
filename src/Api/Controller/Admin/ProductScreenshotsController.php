@@ -81,10 +81,11 @@ class ProductScreenshotsController extends AbstractAdminController
         }
 
         $dir = $this->paths->public . '/assets/marketplace';
-        if (! is_dir($dir)) mkdir($dir, 0775, true);
+        if (! is_dir($dir)) mkdir($dir, 0755, true);
 
-        $filename = 'screen_' . $product->id . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
+        $filename = 'screen_' . $product->id . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
         $file->moveTo($dir . '/' . $filename);
+        @chmod($dir . '/' . $filename, 0644);
 
         $existing[] = $filename;
         $product->screenshots = array_values($existing);
@@ -104,8 +105,13 @@ class ProductScreenshotsController extends AbstractAdminController
         if ($filename === '') {
             return new JsonResponse(['error' => 'missing_filename'], 422);
         }
-        // Só aceita filename simples (anti path traversal)
-        if (basename($filename) !== $filename) {
+
+        // Allowlist estrita do filename (formato server-generated `screen_<id>_<hex>.<ext>`).
+        // basename() já elimina dir traversal, mas o pattern bloqueia também
+        // null byte / stream wrapper / nomes Windows reservados / leading dot.
+        if (! preg_match('/\A[A-Za-z0-9._\-]{1,200}\z/', $filename)
+            || str_starts_with($filename, '.')
+            || basename($filename) !== $filename) {
             return new JsonResponse(['error' => 'invalid_filename'], 422);
         }
 
@@ -114,7 +120,17 @@ class ProductScreenshotsController extends AbstractAdminController
             return new JsonResponse(['error' => 'not_found'], 404);
         }
 
-        @unlink($this->paths->public . '/assets/marketplace/' . $filename);
+        // Defense-in-depth: realpath + prefix check antes do unlink (§13.4).
+        // Cobre o caso (improvável mas defensável) de o `screenshots` JSON
+        // ter sido manualmente editado pra incluir um nome que escape.
+        $base = realpath($this->paths->public . '/assets/marketplace');
+        if ($base !== false) {
+            $target = realpath($base . DIRECTORY_SEPARATOR . $filename);
+            if ($target !== false
+                && str_starts_with($target . DIRECTORY_SEPARATOR, $base . DIRECTORY_SEPARATOR)) {
+                @unlink($target);
+            }
+        }
         $product->screenshots = array_values(array_filter($current, fn ($f) => $f !== $filename));
         $product->save();
 
