@@ -1,0 +1,237 @@
+import app from 'flarum/forum/app';
+import { extend } from 'flarum/common/extend';
+import HeaderSecondary from 'flarum/forum/components/HeaderSecondary';
+import SessionDropdown from 'flarum/forum/components/SessionDropdown';
+import IndexSidebar from 'flarum/forum/components/IndexSidebar';
+import CommentPost from 'flarum/forum/components/CommentPost';
+import LinkButton from 'flarum/common/components/LinkButton';
+import MpHoverNavItem from './components/MpHoverNavItem';
+import CartDropdown from './components/CartDropdown';
+import { scanAndEmbed } from './embedScanner';
+
+import ShopPage from './components/ShopPage';
+import ProductPage from './components/ProductPage';
+import CartPage from './components/CartPage';
+import CheckoutPage from './components/CheckoutPage';
+import CheckoutSuccessPage from './components/CheckoutSuccessPage';
+import MyOrdersPage from './components/MyOrdersPage';
+import BundlePage from './components/BundlePage';
+import OrderDetailPage from './components/OrderDetailPage';
+import DownloadsPage from './components/DownloadsPage';
+import TicketPage from './components/TicketPage';
+import PackagesPage from './components/PackagesPage';
+import MySubscriptionsPage from './components/MySubscriptionsPage';
+import MyMarketplacePage from './components/MyMarketplacePage';
+import MyRefundRequestsPage from './components/MyRefundRequestsPage';
+import InviteClaimPage from './components/InviteClaimPage';
+import { cartStore } from '../common/utils/cartStore';
+import { cartPulse } from '../common/utils/cartPulse';
+
+// Safety net global: qualquer Promise rejeitada não capturada (handler async
+// sem try/catch, .then() sem .catch(), bug em método do cartStore) cai aqui.
+// Sem isso, o erro some no DevTools e o usuário fica sem feedback.
+// Não chama event.preventDefault() — em dev, o erro continua aparecendo no
+// console pra facilitar debug; em prod, o app.alerts mostra a mensagem.
+if (typeof window !== 'undefined' && !(window as any).__mpUnhandledHooked) {
+  (window as any).__mpUnhandledHooked = true;
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason: any = event.reason;
+    const status = reason?.status ?? 0;
+    console.error('[marketplace unhandledrejection]', { status, error: reason?.response?.error, raw: reason });
+    if (app?.alerts?.show && app?.translator) {
+      const code = reason?.response?.error || 'unhandled_promise';
+      const msg = app.translator.trans('ramon-marketplace.lib.errors.' + code) as any;
+      app.alerts.show({ type: 'error', dismissible: true } as any, msg || 'Algo deu errado. Tente novamente.');
+    }
+  });
+}
+
+app.initializers.add('ramon-marketplace', () => {
+  // Shop path é configurável no admin (Settings → URL da loja).
+  // Serializado via `marketplace_shop_path` no forum JSON.
+  // Sempre com fallback defensivo para '/shop' — qualquer valor vazio/inválido
+  // cai no default pra não quebrar a navegação.
+  let shopPath = '/shop';
+  try {
+    const raw = app.forum.attribute('marketplace_shop_path');
+    if (typeof raw === 'string') {
+      const trimmed = raw.trim();
+      if (trimmed !== '' && trimmed !== '/') {
+        shopPath = trimmed.startsWith('/') ? trimmed : '/' + trimmed;
+      }
+    }
+  } catch {
+    shopPath = '/shop';
+  }
+
+  // Register routes — somente o path configurado; sem legacy.
+  app.routes['marketplace.shop']          = { path: shopPath,                     component: ShopPage };
+  app.routes['marketplace.shop.category'] = { path: shopPath + '/category/:slug', component: ShopPage };
+  app.routes['marketplace.extension'] = { path: '/extension/:vendor/:name', component: ProductPage };
+  app.routes['marketplace.item']      = { path: '/item/:slug',              component: ProductPage };
+  // Legacy — redireciona para URL canônica (/extension ou /item)
+  app.routes['marketplace.product']   = { path: '/product/:id',             component: ProductPage };
+  app.routes['marketplace.cart'] = { path: '/cart', component: CartPage };
+  app.routes['marketplace.checkout'] = { path: '/checkout', component: CheckoutPage };
+  app.routes['marketplace.checkout.success'] = { path: '/checkout/success/:id', component: CheckoutSuccessPage };
+  app.routes['marketplace.orders'] = { path: '/my/orders', component: MyOrdersPage };
+  app.routes['marketplace.order.detail'] = { path: '/my/orders/:id', component: OrderDetailPage };
+  app.routes['marketplace.downloads'] = { path: '/my/downloads', component: DownloadsPage };
+  app.routes['marketplace.ticket']    = { path: '/my/ticket/:id', component: TicketPage };
+  app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
+  app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
+  app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
+  // Rota JS sempre registrada — a checagem de "desativado" é feita pelo
+  // PHP (frontend route só existe se setting=1; sem ela, o servidor
+  // retorna 404 direto). Componente faz redirect defensivo se algum
+  // cliente bater nessa rota com setting off (cache antigo, etc).
+  app.routes['marketplace.refund_requests'] = { path: '/my/refund-requests', component: MyRefundRequestsPage };
+  app.routes['marketplace.bundle']  = { path: '/bundle/:slug',   component: BundlePage };
+  app.routes['marketplace.invite']  = { path: '/invite/marketplace/:token', component: InviteClaimPage };
+
+  // ── Helpers: construção dos items do marketplace ────────────────────
+  // Filosofia: poluir ao mínimo a nav principal. "Loja" é link direto
+  // sempre visível; "Minha conta" agrupa todos os meus-* via hover menu
+  // (visualmente idêntico a um LinkButton). O hub unificado vive em
+  // /my/marketplace — é o destino do clique no "Minha conta".
+  const t = (k: string) => app.translator.trans('ramon-marketplace.forum.nav.' + k);
+
+  // Shop é o único pill visível no nav; para usuários logados ele se
+  // transforma em um MpHoverNavItem com submenu (Dashboard, Carrinho,
+  // Pedidos, Downloads, Pacotes, Assinaturas). Guest vê só o link puro.
+  const shopNavItem = () => {
+    if (!app.session.user) {
+      return (
+        <LinkButton href={app.route('marketplace.shop')} icon="fas fa-store">
+          {t('shop')}
+        </LinkButton>
+      );
+    }
+    return (
+      <MpHoverNavItem
+        href={app.route('marketplace.shop')}
+        icon="fas fa-store"
+        label={t('shop')}
+        subItems={[
+          // Marketplace (hub) sempre primeiro — atalho rápido para a
+          // página resumo do usuário (/my/marketplace).
+          { href: app.route('marketplace.account'),       icon: 'fas fa-th-large',        label: t('dashboard') || 'Marketplace' },
+          { href: app.route('marketplace.shop'),          icon: 'fas fa-store',           label: t('shop') },
+          { href: app.route('marketplace.cart'),          icon: 'fas fa-shopping-cart',   label: t('cart') || 'Carrinho', onclick: cartPulse().onclick },
+          { href: app.route('marketplace.orders'),        icon: 'fas fa-receipt',         label: t('my_orders') },
+          { href: app.route('marketplace.downloads'),     icon: 'fas fa-download',        label: t('my_downloads') },
+          ...(app.forum?.attribute('marketplace_composer_enabled')
+            ? [{ href: app.route('marketplace.packages'),  icon: 'fab fa-php',             label: t('my_packages') }]
+            : []),
+          { href: app.route('marketplace.subscriptions'), icon: 'fas fa-sync-alt',        label: t('my_subscriptions') },
+          ...(app.forum?.attribute('marketplace_refund_requests_enabled')
+            ? [{ href: app.route('marketplace.refund_requests'), icon: 'fas fa-undo-alt', label: t('my_refund_requests') || 'Reembolsos' }]
+            : []),
+        ]}
+      />
+    );
+  };
+
+  // IndexSidebar:
+  //   - desktop: pill "Loja" (MpHoverNavItem com submenu hover)
+  //   - mobile : UM ÚNICO LinkButton "Marketplace" → /my/marketplace.
+  //     Esse é o único atalho que aparece na lista do SelectDropdown
+  //     mobile. O label dinâmico do botão Dropdown-toggle (Pedidos,
+  //     Carrinho, etc.) é resolvido via override de `defaultLabel`
+  //     mais abaixo, sem precisar registrar item por rota.
+  extend(IndexSidebar.prototype, 'navItems', function (items) {
+    items.add('marketplace-shop', shopNavItem(), 75);
+    if (app.session.user) {
+      items.add(
+        'marketplace-dashboard-mobile',
+        <LinkButton
+          className="MpNav-mobileItem"
+          href={app.route('marketplace.account')}
+          icon="fas fa-th-large"
+        >
+          {t('dashboard') || 'Marketplace'}
+        </LinkButton>,
+        74
+      );
+    }
+  });
+
+  // SessionDropdown (menu do avatar): UM ÚNICO link "Dashboard" pro hub
+  // marketplace. O usuário viu sumir e pediu pra restaurar — sem isso,
+  // ele não consegue chegar à área dele a partir do dropdown do avatar.
+  extend(SessionDropdown.prototype, 'items', function (items) {
+    if (!app.session.user) return;
+    items.add(
+      'marketplace-account',
+      <LinkButton href={app.route('marketplace.account')} icon="fas fa-th-large">
+        {app.translator.trans('ramon-marketplace.forum.nav.dashboard') || 'Dashboard'}
+      </LinkButton>,
+      85
+    );
+  });
+
+  // HeaderSecondary: carrinho ao lado das notificações (icon-only, badge).
+  extend(HeaderSecondary.prototype, 'items', function (items) {
+    items.add('marketplace-cart', <CartDropdown />, 15);
+  });
+
+  // Media embed: escaneia o body de cada post e injeta cards de produto
+  // pra qualquer URL do shop colada (igual Discord/Slack faz com YouTube).
+  // Hookamos `oncreate` (primeira render) e `onupdate` (após edits/redraws).
+  // Idempotente: scanAndEmbed marca <a data-mp-embedded> e não repete.
+  // Embed scan é best-effort: se falhar (post deletado, network glitch),
+  // não quebramos a renderização do post — só logamos pra debug.
+  extend(CommentPost.prototype, 'oncreate', function (this: any, _vnode: any) {
+    if (this.element) scanAndEmbed(this.element).catch((e: any) => console.warn('[marketplace embed scan]', e));
+  });
+  extend(CommentPost.prototype, 'onupdate', function (this: any, _vnode: any) {
+    if (this.element) scanAndEmbed(this.element).catch((e: any) => console.warn('[marketplace embed scan]', e));
+  });
+
+  // Cart load no boot é best-effort — falha aqui só significa contador
+  // do dropdown errado, e o usuário pode forçar refresh ao abrir o cart.
+  cartStore.load().catch((e: any) => console.warn('[marketplace cart boot]', e));
+});
+
+// ─── Initializer com prioridade BAIXA (-300) ──────────────────────────
+// O SelectDropdown mobile precisa do `defaultLabel` sobrescrito DEPOIS
+// que o tema avocado-v2 (priority -200) seta `defaultLabel = "All
+// Discussions"`. Como `extend()` empilha callbacks na ordem que foram
+// registrados, registramos NOSSO extend num initializer que roda mais
+// tarde — assim nosso callback executa por último em runtime e nosso
+// label vence. Sem isso, em rotas marketplace o botão mostra sempre
+// "All Discussions" (override do avocado).
+const PATH_LABEL_RULES: Array<[RegExp, string]> = [
+  [/^\/my\/orders(\/|$)/,        'Pedidos'],
+  [/^\/my\/downloads(\/|$)/,     'Downloads'],
+  [/^\/my\/packages(\/|$)/,      'Pacotes'],
+  [/^\/my\/subscriptions(\/|$)/, 'Assinaturas'],
+  [/^\/my\/marketplace(\/|$)/,   'Marketplace'],
+  [/^\/cart(\/|$)/,              'Carrinho'],
+  [/^\/checkout\/success/,       'Pedido confirmado'],
+  [/^\/checkout(\/|$)/,          'Checkout'],
+  [/^\/bundle\//,                'Pacote'],
+  [/^\/extension\//,             'Produto'],
+  [/^\/item\//,                  'Produto'],
+  [/^\/product\//,               'Produto'],
+  [/^\/shop(\/|$)/,              'Loja'],
+];
+
+app.initializers.add('ramon-marketplace-late', () => {
+  extend(IndexSidebar.prototype, 'items', function (items) {
+    const nav: any = items.get('nav');
+    if (! nav?.attrs) return;
+
+    // Path do route Mithril atual (ex.: "/my/orders/25"). Fallback
+    // pro window.location.pathname se m.route ainda não inicializou.
+    const raw = (typeof m !== 'undefined' && m.route?.get?.()) || window.location.pathname || '';
+    const path = String(raw).split('?')[0];
+
+    for (const [re, lbl] of PATH_LABEL_RULES) {
+      if (re.test(path)) {
+        nav.attrs.defaultLabel = lbl;
+        return;
+      }
+    }
+  });
+}, -300);

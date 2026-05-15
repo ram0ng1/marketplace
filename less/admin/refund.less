@@ -1,0 +1,325 @@
+// ─── Painel admin: Solicitações de reembolso ──────────────────────
+
+.MpRefundAdmin {
+  &-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    margin-left: 10px;
+    border-radius: 999px;
+    background: var(--mp-warning, #f59e0b);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    vertical-align: middle;
+  }
+
+  &-empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--mp-muted);
+
+    i { font-size: 36px; opacity: 0.4; display: block; margin-bottom: 12px; }
+    p { margin: 0; font-size: 14px; }
+  }
+
+  &-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+}
+
+.MpRefundCard {
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-sm, 10px);
+  overflow: hidden;
+  transition: border-color var(--mp-t-fast, 0.15s ease);
+
+  &--pending  { border-left: 3px solid var(--mp-warning, #f59e0b); }
+  &--approved { border-left: 3px solid var(--mp-success, #22c55e); }
+  &--denied   { border-left: 3px solid var(--mp-danger, #ef4444); }
+
+  &-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: var(--mp-surface);
+    border-bottom: 1px solid var(--mp-border-soft, var(--mp-border));
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &-headLeft {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+
+    strong { font-size: 14px; color: var(--mp-text); }
+  }
+
+  &-amount {
+    color: var(--mp-muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  &-headRight small {
+    color: var(--mp-muted);
+    font-size: 12px;
+  }
+
+  &-body {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &-customer {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--mp-text);
+
+    i { color: var(--mp-muted); font-size: 11px; }
+    small { color: var(--mp-muted); margin-left: 4px; }
+  }
+
+  &-product {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--mp-text);
+    font-weight: 600;
+
+    i { color: var(--mp-muted); font-size: 11px; }
+  }
+
+  &-typeChip {
+    padding: 2px 7px;
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-border);
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--mp-muted);
+    letter-spacing: 0.04em;
+  }
+
+  &-label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--mp-muted);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  &-reason p, &-response p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--mp-text-soft);
+    white-space: pre-wrap;
+  }
+
+  &-response {
+    padding: 10px 12px;
+    background: var(--mp-surface);
+    border-radius: var(--mp-radius-xs, 6px);
+  }
+
+  &-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--mp-muted);
+
+    span { display: inline-flex; align-items: center; gap: 4px; }
+    i { font-size: 11px; }
+  }
+
+  &-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--mp-border-soft, var(--mp-border));
+    background: var(--mp-surface);
+  }
+}
+
+// ─── Modal de decisão (overlay próprio, sem Flarum Modal pra
+//     manter o admin no contexto da fila) ────────────────────────
+
+.MpRefundDecision {
+  &-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(2px);
+  }
+
+  background: var(--mp-surface-raised);
+  border-radius: var(--mp-radius, 14px);
+  width: 100%;
+  max-width: 580px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+
+  &-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--mp-border);
+
+    h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--mp-text);
+    }
+  }
+
+  &-close {
+    background: transparent;
+    border: 0;
+    color: var(--mp-muted);
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: var(--mp-radius-xs, 6px);
+    transition: background var(--mp-t-fast, 0.15s ease), color var(--mp-t-fast, 0.15s ease);
+
+    &:hover { background: var(--mp-surface); color: var(--mp-text); }
+  }
+
+  &-body {
+    padding: 18px 22px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  &-summary {
+    background: var(--mp-surface);
+    padding: 12px 14px;
+    border-radius: var(--mp-radius-sm, 10px);
+    margin-bottom: 16px;
+    font-size: 13px;
+
+    > div { padding: 3px 0; }
+  }
+
+  &-reason {
+    margin: 6px 0 0;
+    padding: 10px 12px;
+    background: var(--mp-surface);
+    border-left: 3px solid var(--mp-border-strong);
+    border-radius: var(--mp-radius-xs, 6px);
+    font-size: 13px;
+    color: var(--mp-text-soft);
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+
+  &-advanced {
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: var(--mp-surface);
+    border-radius: var(--mp-radius-sm, 10px);
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--mp-text);
+      margin-bottom: 10px;
+    }
+  }
+
+  &-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--mp-border);
+    background: var(--mp-surface);
+  }
+}
+
+// ─── Warning de bundle escondido (admin BundlesView) ──────────────
+
+.MpBundleRow--hidden {
+  background: var(--mp-warning-soft, rgba(245, 158, 11, 0.06));
+}
+
+.MpBundleHidden {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--mp-warning-soft, rgba(245, 158, 11, 0.12));
+  border-left: 3px solid var(--mp-warning, #f59e0b);
+  border-radius: var(--mp-radius-xs, 6px);
+  font-size: 12px;
+
+  > i {
+    color: var(--mp-warning, #f59e0b);
+    margin-top: 2px;
+  }
+
+  strong {
+    display: block;
+    color: var(--mp-text);
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 16px;
+    color: var(--mp-text-soft);
+  }
+
+  li { line-height: 1.5; }
+}
+
+// Sub-nav badge (compartilhado com o sub-nav existente)
+.MpSubNav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: var(--mp-warning, #f59e0b);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+}

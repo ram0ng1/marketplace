@@ -1,0 +1,162 @@
+// ==========================================================================
+// Marketplace design tokens
+// Reaproveita 100% dos tokens do tema Avocado quando ele está ativo.
+// Fallbacks para casos em que o Avocado não está instalado.
+// ==========================================================================
+
+:root {
+  // ── Surfaces ────────────────────────────────────────────────────────────
+  --mp-surface:         var(--avocado-surface-1, #f4f4f7);
+  --mp-surface-alt:     var(--avocado-surface-2, #fafafc);
+  --mp-surface-raised:  var(--body-bg, #ffffff);
+  // Aliases legados — LESS antigos do marketplace referenciam --mp-*-2,
+  // --mp-title, --mp-body, etc. Mapeamos pros tokens canônicos pra que
+  // ganhem dark mode automaticamente (via override em [data-theme^=dark]).
+  --mp-surface-2:       var(--mp-surface);
+  --mp-surface-3:       var(--mp-surface-alt);
+  --mp-muted-2:         var(--mp-muted);
+  --mp-title:           var(--mp-text);
+  --mp-body:            var(--mp-text-soft);
+  --mp-border-2:        var(--mp-border-strong);
+
+  // Botões dark CTA (mp-design.less os usa em alguns lugares)
+  --mp-dark:            #0d0d10;
+  --mp-dark-hvr:        #23252b;
+  --mp-warn:            var(--mp-warning);
+  --mp-shadow-hvr:      var(--mp-shadow-hover);
+
+  // ── Bordas ──────────────────────────────────────────────────────────────
+  --mp-border:          var(--home-border, var(--avocado-border-subtle, #eaeaf0));
+  --mp-border-soft:     var(--avocado-border-soft, #efeff4);
+  --mp-border-strong:   var(--avocado-border-chip, #e7e7ed);
+  // Borda pra inputs/selects/textarea — precisa mais contraste contra
+  // fundo branco do que bordas de cards. ~AA contrast vs #fff.
+  --mp-input-border:    #c9c9d2;
+  --mp-input-border-hover: #a3a3ae;
+
+  // ── Sombras (Avocado-style) ─────────────────────────────────────────────
+  --mp-shadow-sm:       0 1px 3px rgba(26, 26, 36, 0.04);
+  --mp-shadow:          var(--home-shadow, 0 10px 24px rgba(22, 22, 33, 0.05));
+  --mp-shadow-hover:    0 12px 28px rgba(26, 26, 36, 0.10);
+  --mp-shadow-focus:    0 0 0 2px var(--avocado-border-chip, rgba(90, 158, 94, 0.18));
+
+  // ── Radii (seguem o @border-radius 14px do Avocado) ────────────────────
+  --mp-radius-xs:       6px;
+  --mp-radius-sm:       10px;
+  --mp-radius:          var(--border-radius, 14px);
+  --mp-radius-lg:       20px;
+  --mp-radius-full:     999px;
+
+  // ── Texto ───────────────────────────────────────────────────────────────
+  --mp-text:            var(--home-title, var(--heading-color, var(--text-color, #1a1b21)));
+  --mp-text-soft:       var(--text-color, #3a3b44);
+  --mp-muted:           var(--home-muted, var(--avocado-muted-icon, var(--muted-color, #6b6b72)));
+  --mp-muted-strong:    var(--muted-color, #55555f);
+
+  // ── Brand / accent ──────────────────────────────────────────────────────
+  --mp-accent:          var(--primary-color, #34a06a);
+  --mp-accent-soft:     color-mix(in srgb, var(--primary-color, #34a06a) 10%, transparent);
+  --mp-accent-strong:   var(--primary-color, #34a06a);
+  --mp-accent-contrast: #fff;
+
+  // ── Semânticos ──────────────────────────────────────────────────────────
+  --mp-danger:          #ef4444;
+  --mp-danger-soft:     rgba(239, 68, 68, 0.1);
+  --mp-warning:         #f59e0b;
+  --mp-warning-soft:    rgba(245, 158, 11, 0.12);
+  --mp-success:         var(--avocado-online, #22c55e);
+  --mp-info:            #3f88f6;
+  --mp-info-soft:       rgba(63, 136, 246, 0.1);
+
+  // ── Gradientes (ainda usados em badges opcionais) ───────────────────────
+  --mp-digital-grad:    linear-gradient(135deg, #6e41e2, #3d5eff);
+  --mp-physical-grad:   linear-gradient(135deg, #f08a3e, #e14d4d);
+
+  // ── Transitions (espelha o Avocado) ─────────────────────────────────────
+  --mp-t-fast:          var(--avocado-t-fast, 0.15s ease);
+  --mp-t-mid:           var(--avocado-t-normal, 0.2s ease);
+
+  // ── Layout ──────────────────────────────────────────────────────────────
+  --mp-max-width:       var(--home-max-width, 1320px);
+}
+
+// ==========================================================================
+// Dark mode token overrides — mesma estratégia do Avocado.
+// Flarum core já redefine --body-bg, --control-bg, --text-color,
+// --heading-color, --muted-color em [data-theme^=dark]. A gente só
+// reescreve nossos --mp-* derivados pra ficarem coerentes (surfaces
+// usam tints do body-bg, bordas viram alpha-branco sutil).
+// ==========================================================================
+[data-theme^=dark],
+body.dark-mode {
+  // Surfaces: card raised = body-bg, surface = um pouco mais claro,
+  // surface-alt = ainda mais claro (pra hover/header de tabela).
+  --mp-surface:         color-mix(in srgb, var(--body-bg, #14151a) 88%, #fff);
+  --mp-surface-alt:     color-mix(in srgb, var(--body-bg, #14151a) 78%, #fff);
+  --mp-surface-raised:  var(--control-bg, color-mix(in srgb, var(--body-bg, #14151a) 92%, #fff));
+
+  // Bordas: alpha-branco sutil — nunca cinza escuro fixo (resulta em
+  // borda invisível na maioria dos temas dark).
+  --mp-border:          rgba(255, 255, 255, 0.08);
+  --mp-border-soft:     rgba(255, 255, 255, 0.05);
+  --mp-border-strong:   rgba(255, 255, 255, 0.14);
+
+  --mp-input-border:    rgba(255, 255, 255, 0.18);
+  --mp-input-border-hover: rgba(255, 255, 255, 0.32);
+
+  // Texto — Flarum já dá var(--text-color) e var(--heading-color) em dark.
+  // --mp-text e --mp-muted herdam delas via :root, mas as soft/strong
+  // versions precisam ser ajustadas porque tinham defaults claros.
+  --mp-text-soft:       rgba(255, 255, 255, 0.78);
+  --mp-muted-strong:    rgba(255, 255, 255, 0.56);
+
+  // Sombras: muito mais escuras pra criar profundidade vs cards
+  --mp-shadow-sm:       0 1px 3px rgba(0, 0, 0, 0.35);
+  --mp-shadow:          0 10px 24px rgba(0, 0, 0, 0.45);
+  --mp-shadow-hover:    0 14px 40px rgba(0, 0, 0, 0.6);
+  --mp-shadow-focus:    0 0 0 2px color-mix(in srgb, var(--primary-color) 35%, transparent);
+
+  // Soft variants dos status — em dark o alpha precisa ser MAIOR pra
+  // se ler em fundo escuro (vs fundo claro com mesmo alpha desaparece).
+  --mp-danger-soft:     rgba(239, 68, 68, 0.18);
+  --mp-warning-soft:    rgba(245, 158, 11, 0.18);
+  --mp-info-soft:       rgba(63, 136, 246, 0.18);
+  --mp-accent-soft:     color-mix(in srgb, var(--primary-color) 18%, transparent);
+
+  // Botões "dark" (CTA preto) viram alpha-branco em dark — mesmo padrão
+  // do --avocado-btn-dark
+  --mp-dark:            rgba(255, 255, 255, 0.10);
+  --mp-dark-hvr:        rgba(255, 255, 255, 0.16);
+}
+
+// ==========================================================================
+// Helpers
+// ==========================================================================
+.MarketplacePage {
+  .hidden-xs-only { @media (max-width: 480px) { display: none !important; } }
+
+  // Container padrão do marketplace (mesma largura do Avocado)
+  .container {
+    max-width: var(--mp-max-width);
+  }
+}
+
+.MarketplaceCard {
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+  box-shadow: var(--mp-shadow-sm);
+}
+
+// Header padrão das páginas (imita AvocadoExtensionPage-header)
+.MarketplacePage-title {
+  margin: 0;
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: var(--mp-text);
+  line-height: 1.2;
+
+  @media (max-width: 1099px) { font-size: 33px; }
+  @media (max-width: 767px)  { font-size: 26px; }
+}

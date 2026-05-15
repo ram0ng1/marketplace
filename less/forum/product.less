@@ -1,0 +1,878 @@
+// ─── ProductPage (/product/{id}) ─────────────────────────────────────
+
+.MpProduct {
+  .MpPage();
+}
+
+.MpProduct-notFound {
+  .MpEmpty();
+  margin-top: 40px;
+}
+
+// ── Back link ──────────────────────────────────────────────────────
+.MpProduct-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mp-muted);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  margin-bottom: 22px;
+  transition: color 0.15s;
+
+  &:hover { color: var(--primary-color); text-decoration: none; }
+}
+
+// ── Hero ────────────────────────────────────────────────────────────
+.MpProduct-hero {
+  border: 1px solid var(--mp-border);
+  border-radius: 21px;
+  padding: 24px;
+  background: var(--mp-surface-raised);
+  box-shadow: var(--mp-shadow);
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.MpProduct-heroLeft {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex: 1;
+  min-width: 300px;
+}
+
+.MpProduct-heroIcon {
+  width: 88px;
+  height: 88px;
+  border-radius: 16px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  background: var(--mp-icon-bg, var(--mp-surface-2));
+  color: var(--mp-icon-fg, var(--mp-muted));
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+
+  > img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    border-radius: 16px;
+  }
+}
+
+.MpProduct-heroMeta {
+  flex: 1;
+  min-width: 0;
+}
+
+.MpProduct-title {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  margin: 0 0 10px;
+  color: var(--mp-title);
+  line-height: 1.1;
+  word-break: break-word;
+}
+
+.MpProduct-heroRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.MpProduct-author {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mp-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  i { font-size: 11px; }
+}
+
+.MpProduct-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--mp-border-strong);
+}
+
+.MpProduct-heroBadges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.MpProduct-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--mp-muted);
+
+  strong { color: var(--mp-title); font-weight: 800; font-size: 13px; }
+  small { color: var(--mp-muted-2); }
+}
+
+// Stars
+.MpProduct-stars {
+  display: inline-flex;
+  gap: 1px;
+
+  i {
+    color: #e4e5e9;
+    font-size: 12px;
+
+    &.active { color: #f59e0b; }
+  }
+}
+
+.MpProduct-heroRight {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 240px;
+}
+
+.MpProduct-priceBlock {
+  text-align: right;
+  // Preço fica numa linha própria acima do cycleSwitch + button.
+  flex-basis: 100%;
+}
+
+.MpProduct-priceAmount {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--mp-title);
+  letter-spacing: -0.3px;
+  line-height: 1.1;
+
+  small {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--mp-muted);
+    margin-left: 3px;
+  }
+}
+
+.MpProduct-priceLabel {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mp-muted);
+}
+
+.MpProduct-priceFree {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--mp-success);
+}
+
+.MpProduct-buyBtn {
+  height: 44px !important;
+  padding: 0 22px !important;
+  font-size: 14px !important;
+  box-shadow: none;
+}
+
+// Switch mensal × anual — minimalista, tipo "segmented control".
+// Um único container com fundo cinza-claro e o ativo em branco
+// elevado por dentro. Fica na MESMA linha do botão "Assinar agora"
+// (à esquerda dele) — flex sem flex-basis: 100% pra não quebrar.
+.MpProduct-cycleSwitch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  margin: 0;
+  flex: 0 1 auto;
+  background: var(--mp-surface-alt);
+  border-radius: 10px;
+  border: 1px solid var(--mp-border);
+
+  > button {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--mp-muted);
+    font-weight: 600;
+    font-size: 12.5px;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s, box-shadow 0.15s;
+    text-align: center;
+    white-space: nowrap;
+
+    small {
+      display: block;
+      font-weight: 500;
+      font-size: 10.5px;
+      color: var(--mp-muted);
+      line-height: 1.2;
+      opacity: 0.85;
+    }
+
+    &:hover:not(.is-active) { color: var(--mp-text); }
+
+    &.is-active {
+      background: var(--mp-surface-raised);
+      color: var(--mp-text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+
+      small { color: var(--primary-color); opacity: 1; }
+    }
+
+  }
+}
+
+// Bloco "Assinatura cancelada" — botão de reativar + nota fina abaixo.
+// Aparece em vez do botão "Assinar agora" quando a sub do usuário está
+// vigente mas com cancelamento agendado (cancel_at_period_end=true).
+.MpProduct-cancelling {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+
+  &-btn {
+    height: 36px !important;
+    padding: 0 16px !important;
+    font-size: 13px !important;
+    box-shadow: none !important;
+    align-self: flex-start;
+  }
+
+  // Nota explicativa — só texto, sem fundo nem ícone. Discreto, quebra
+  // em qualquer largura (não estoura o priceBlock).
+  &-msg {
+    display: block;
+    max-width: 220px;
+    font-size: 11.5px;
+    color: var(--mp-muted);
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
+
+// Variant "já possui / já assina" — verde sutil, link clicável pra /my/*
+.MpProduct-ownedBtn {
+  background: rgba(34, 197, 94, 0.12);
+  color: #16a34a;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  i { font-size: 15px; }
+
+  &:hover {
+    background: rgba(34, 197, 94, 0.2);
+    color: #15803d;
+    text-decoration: none;
+  }
+}
+
+// qty
+.MpProduct-qty {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--mp-border);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--mp-surface-raised);
+
+  > button {
+    border: 0; background: transparent;
+    width: 34px; height: 34px;
+    color: var(--mp-muted);
+    cursor: pointer;
+
+    &:hover:not(:disabled) { color: var(--primary-color); }
+    &:disabled { opacity: 0.35; cursor: not-allowed; }
+  }
+
+  > input {
+    width: 40px;
+    border: 0;
+    text-align: center;
+    font-weight: 800;
+    color: var(--mp-title);
+    -moz-appearance: textfield;
+    outline: 0;
+    background: transparent;
+    font-size: 14px;
+
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  }
+}
+
+// ── Composer hint ──────────────────────────────────────────────────
+.MpProduct-composerHint {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border: 1px solid var(--mp-border);
+  background: var(--mp-surface-alt);
+  border-radius: 12px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+
+  &-text {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+
+    > i { font-size: 20px; color: var(--primary-color); }
+
+    strong {
+      display: block;
+      color: var(--mp-title);
+      font-weight: 800;
+      font-size: 14px;
+    }
+    small { color: var(--mp-muted); font-size: 12px; }
+  }
+
+  // Botão "composer require ..." — pill clean usando a paleta do Flarum
+  // (--primary-color e tokens), em vez de violetas hardcoded. Combina
+  // com qualquer tema/cor primária que o admin escolheu.
+  > .MpBtn--ghost {
+    background: var(--mp-surface-raised);
+    color: var(--mp-text);
+    border: 1px solid var(--mp-border);
+    padding: 6px 6px 6px 14px;
+    gap: 10px;
+    height: auto;
+    min-height: 36px;
+    box-shadow: none;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--primary-color);
+      background: transparent;
+      padding: 0;
+      letter-spacing: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 280px;
+
+      // Prefixo $ discreto.
+      &::before {
+        content: '$';
+        color: var(--mp-muted);
+        margin-right: 8px;
+        font-weight: 600;
+      }
+    }
+
+    > i {
+      font-size: 12px;
+      color: var(--primary-color);
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+      transition: color 0.15s, background 0.15s, transform 0.15s;
+    }
+
+    &:hover {
+      border-color: var(--primary-color);
+      background: var(--mp-surface-raised);
+      color: var(--mp-text);
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-color) 18%, transparent);
+
+      > i { color: #fff; background: var(--primary-color); transform: scale(1.05); }
+    }
+
+    &:active > i { transform: scale(0.95); }
+  }
+}
+
+// ── Layout 2 cols ──────────────────────────────────────────────────
+.MpProduct-cols {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 32px;
+}
+
+@media (max-width: 900px) {
+  .MpProduct-cols { grid-template-columns: 1fr; }
+}
+
+.MpProduct-main { min-width: 0; }
+
+.MpProduct-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────
+.MpProduct-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--mp-border);
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.MpProduct-tab {
+  border: 0;
+  background: transparent;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mp-muted);
+  cursor: pointer;
+  position: relative;
+  white-space: nowrap;
+
+  &:hover { color: var(--mp-title); }
+
+  &.is-active {
+    color: var(--mp-title);
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 12px; right: 12px; bottom: -1px;
+      height: 2px;
+      background: var(--primary-color);
+      border-radius: 2px;
+    }
+  }
+}
+
+// ── Section ───────────────────────────────────────────────────────
+.MpProduct-section {
+  margin-top: 22px;
+
+  &:first-child { margin-top: 0; }
+
+  > h2 {
+    font-size: 25px;
+    font-weight: 900;
+    letter-spacing: -0.3px;
+    margin: 0 0 14px;
+    color: var(--mp-title);
+
+    small {
+      color: var(--mp-muted);
+      font-weight: 600;
+      font-size: 18px;
+    }
+  }
+}
+
+.MpProduct-prose {
+  font-size: 17px;
+  color: var(--mp-body);
+  line-height: 1.6;
+
+  p { margin: 0 0 14px; }
+  p:last-child { margin: 0; }
+}
+
+.MpProduct-features {
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--mp-surface-2);
+  border-radius: 12px;
+  font-family: SFMono-Regular, Consolas, Menlo, monospace;
+  font-size: 13px;
+  color: var(--mp-body);
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.MpProduct-screensEmpty {
+  border: 1px dashed var(--mp-border-strong);
+  border-radius: 16px;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--mp-surface-alt);
+  color: var(--mp-muted);
+  font-weight: 700;
+  font-size: 14px;
+
+  > i { font-size: 28px; color: var(--mp-muted); opacity: 0.5; }
+}
+
+// ── Galeria de screenshots ────────────────────────────────────────
+.MpProduct-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.MpProduct-gallery-item {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 1px solid var(--mp-border);
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--mp-surface-2);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  &:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.08);
+  }
+}
+
+// Overlay "+N" em cima da última thumb
+.MpProduct-gallery-more {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 13, 16, 0.72);
+  color: #fff;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  backdrop-filter: blur(2px);
+}
+
+// ── Lightbox ──────────────────────────────────────────────────────
+.MpLightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(13, 13, 16, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 24px;
+  outline: 0;
+  cursor: zoom-out;
+
+  &-img {
+    max-width: 90vw;
+    max-height: 85vh;
+    border-radius: 8px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    cursor: default;
+  }
+
+  &-close {
+    position: absolute;
+    top: 18px; right: 18px;
+    width: 42px; height: 42px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.15s;
+
+    &:hover { background: rgba(255,255,255,0.18); }
+  }
+
+  &-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 48px; height: 48px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+
+    &:hover  { background: rgba(255,255,255,0.2); }
+    &:active { transform: translateY(-50%) scale(0.94); }
+
+    &--prev { left: 18px; }
+    &--next { right: 18px; }
+  }
+
+  &-counter {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 640px) {
+  .MpLightbox {
+    padding: 50px 10px;
+    &-img { max-width: 96vw; max-height: 78vh; }
+    &-nav--prev { left: 6px; }
+    &-nav--next { right: 6px; }
+  }
+}
+
+// ── Sidebar cards ─────────────────────────────────────────────────
+.MpProduct-card {
+  border: 1px solid var(--mp-border);
+  border-radius: 16px;
+  padding: 18px;
+  background: var(--mp-surface-raised);
+
+  > h3 {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--mp-title);
+    margin: 0 0 14px;
+  }
+}
+
+.MpProduct-infoList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.MpProduct-infoRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.MpProduct-infoIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--mp-surface-2);
+  color: var(--mp-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+
+.MpProduct-infoContent {
+  min-width: 0;
+  flex: 1;
+}
+
+.MpProduct-infoLabel {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--mp-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+
+.MpProduct-infoValue {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mp-text);
+  word-break: break-word;
+
+  code {
+    font-family: SFMono-Regular, Consolas, Menlo, monospace;
+    font-size: 12px;
+    background: var(--mp-surface-2);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+}
+
+.MpProduct-infoRating {
+  strong { font-weight: 800; font-size: 15px; }
+}
+
+// ── Requirements ──────────────────────────────────────────────────
+.MpProduct-reqList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  > li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mp-body);
+
+    > i { color: var(--mp-success); font-size: 14px; }
+  }
+}
+
+// ── Reviews ──────────────────────────────────────────────────────
+.MpProduct-reviews {
+  list-style: none;
+  padding: 0;
+  margin: 22px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.MpProduct-review {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--mp-border);
+  border-radius: 16px;
+  background: var(--mp-surface-raised);
+}
+
+.MpProduct-reviewAvatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--mp-surface-2);
+  color: var(--mp-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 15px;
+  flex-shrink: 0;
+  overflow: hidden;
+
+  > img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.MpProduct-reviewBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.MpProduct-reviewHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+
+  strong { color: var(--mp-title); font-weight: 700; font-size: 14px; }
+  span { font-size: 12px; color: var(--mp-muted); }
+}
+
+.MpProduct-reviewBody p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mp-body);
+  line-height: 1.5;
+}
+
+// ── Review form ──────────────────────────────────────────────────
+.MpProduct-reviewForm {
+  padding: 18px;
+  border: 1px solid var(--mp-border);
+  border-radius: 16px;
+  background: var(--mp-surface-2);
+  margin-bottom: 18px;
+
+  h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; color: var(--mp-title); }
+  label { font-size: 13px; font-weight: 700; color: var(--mp-muted); }
+
+  textarea {
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--mp-border);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+    outline: 0;
+    background: var(--mp-surface-raised);
+
+    &:focus { border-color: var(--primary-color); }
+  }
+
+  > .MpBtn { margin-top: 10px; }
+}
+
+.MpProduct-reviewFormStars {
+  display: inline-flex;
+  gap: 4px;
+  margin: 4px 0 10px;
+
+  i {
+    color: #e4e5e9;
+    font-size: 22px;
+    cursor: pointer;
+    transition: color 0.12s;
+
+    &.active, &:hover { color: #f59e0b; }
+  }
+}
+
+// ── Responsivo ───────────────────────────────────────────────────
+@media (max-width: 700px) {
+  .MpProduct-title { font-size: 26px; }
+  .MpProduct-heroIcon { width: 64px; height: 64px; font-size: 24px; }
+  .MpProduct-hero { padding: 18px; gap: 14px; }
+  // Hero ocupa 100% e empilha vertical: priceBlock → switch → botão.
+  .MpProduct-heroRight {
+    width: 100%;
+    justify-content: stretch;
+    align-items: stretch;
+  }
+  .MpProduct-priceBlock { text-align: left; }
+  // Cycle switch ocupa toda a largura — botões iguais lado a lado.
+  .MpProduct-cycleSwitch { width: 100%; flex: 1 1 100%; }
+  .MpProduct-buyBtn { width: 100%; }
+
+  // Cancelling block: botão + nota também ocupam toda a largura
+  .MpProduct-cancelling-btn { align-self: stretch; }
+  .MpProduct-cancelling-msg { max-width: 100%; }
+}

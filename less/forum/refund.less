@@ -1,0 +1,443 @@
+// ─── Bloco "Reembolso" no OrderDetailPage (sidebar) ───────────────
+
+.MpOrderDetail-refund {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-sm, 10px);
+
+  h3 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mp-text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    i { color: var(--mp-muted); font-size: 12px; }
+  }
+}
+
+.MpOrderDetail-refundList {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.MpOrderDetail-refundItem {
+  padding: 10px 12px;
+  background: var(--mp-surface);
+  border: 1px solid var(--mp-border-soft, var(--mp-border));
+  border-radius: var(--mp-radius-xs, 6px);
+  font-size: 13px;
+
+  small {
+    color: var(--mp-muted);
+    margin-left: 8px;
+    font-size: 11.5px;
+  }
+
+  &--approved { border-left: 3px solid var(--mp-success, #22c55e); }
+  &--denied   { border-left: 3px solid var(--mp-danger, #ef4444); }
+  &--pending  { border-left: 3px solid var(--mp-warning, #f59e0b); }
+}
+
+.MpOrderDetail-refundResponse {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--mp-text-soft);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+// ─── Página /my/refund-requests ───────────────────────────────────
+// Padrão MP: mesmos mixins que MyOrdersPage (.MpPage, .MpHeader,
+// .MpSection, .MpSearchWrap). Mantém consistência visual com pedidos,
+// downloads, pacotes etc — todas as páginas /my/* têm o mesmo layout.
+
+.MpRefundRequests {
+  .MpPage();
+}
+
+.MpRefundRequests-header {
+  .MpHeader();
+}
+
+.MpRefundRequests-headerTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+
+  > h1 {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    margin: 0;
+    color: var(--mp-title);
+    font-family: inherit;
+    line-height: 1.1;
+  }
+}
+
+.MpRefundRequests-count {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mp-muted);
+}
+
+.MpRefundRequests-section {
+  .MpSection();
+}
+
+// ── Toolbar ────────────────────────────────────────────────────────
+.MpRefundRequests-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.MpRefundRequests-searchWrap {
+  .MpSearchWrap();
+  flex: 1;
+  min-width: 220px;
+  margin-bottom: 0;
+}
+
+.MpRefundRequests-filters {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--mp-surface-2);
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.MpRefundRequests-filter {
+  border: 0;
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mp-muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  &:hover { color: var(--mp-title); }
+
+  &.is-active {
+    background: var(--mp-surface-raised);
+    color: var(--mp-title);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+}
+
+.MpRefundRequests-filterBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--mp-warning, #f59e0b);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.MpRefundRequests-ordersBtn {
+  flex-shrink: 0;
+  height: 42px !important;
+  padding: 0 20px !important;
+  white-space: nowrap;
+}
+
+// ── Lista de cards ────────────────────────────────────────────────
+.MpRefundRequests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.MpRefundRequests-card {
+  border: 1px solid var(--mp-border);
+  border-radius: 18px;
+  background: var(--mp-surface-raised);
+  padding: 18px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+  overflow: hidden;
+
+  // Faixa lateral colorida indica status sem precisar abrir
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 3px;
+  }
+
+  &--pending::before  { background: var(--mp-warning, #f59e0b); }
+  &--approved::before { background: var(--mp-success, #22c55e); }
+  &--denied::before   { background: var(--mp-danger, #ef4444); }
+  &--cancelled::before { background: var(--mp-muted); }
+}
+
+.MpRefundRequests-cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.MpRefundRequests-cardHeadLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.MpRefundRequests-cardHeadRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.MpRefundRequests-cardOrder {
+  color: var(--mp-title);
+  font-weight: 800;
+  text-decoration: none;
+  font-size: 14px;
+
+  &:hover {
+    color: var(--mp-accent, var(--primary-color));
+    text-decoration: none;
+  }
+}
+
+.MpRefundRequests-cardDate {
+  color: var(--mp-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.MpRefundRequests-cardAmount {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  background: var(--mp-success-soft, rgba(34, 197, 94, 0.14));
+  color: var(--mp-success, #15803d);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+
+  i { font-size: 11px; }
+}
+
+.MpRefundRequests-cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.MpRefundRequests-cardProduct {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--mp-surface);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mp-text);
+  align-self: flex-start;
+  max-width: 100%;
+
+  > i {
+    color: var(--mp-muted);
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.MpRefundRequests-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--mp-text-soft);
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+
+  &--response {
+    padding: 12px 14px;
+    background: var(--mp-surface);
+    border-radius: 12px;
+  }
+}
+
+.MpRefundRequests-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mp-muted);
+  font-weight: 800;
+
+  > i { font-size: 11px; }
+  > small {
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 600;
+    margin-left: 2px;
+  }
+}
+
+// ── Empty state ───────────────────────────────────────────────────
+.MpRefundRequests-empty {
+  background: var(--mp-surface-raised);
+  border: 1px dashed var(--mp-border);
+  border-radius: 18px;
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--mp-muted);
+
+  > i {
+    font-size: 36px;
+    color: var(--mp-muted);
+    opacity: 0.5;
+    display: block;
+    margin-bottom: 14px;
+  }
+
+  > h3 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--mp-title);
+  }
+
+  > p {
+    margin: 0 auto 18px;
+    max-width: 460px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+}
+
+// ── Skeleton (loading) ────────────────────────────────────────────
+.MpRefundRequests-cardSkel {
+  border: 1px solid var(--mp-border);
+  border-radius: 18px;
+  background: var(--mp-surface-raised);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.MpRefundRequests-skelLine {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--mp-surface-2);
+
+  &--md   { width: 30%; }
+  &--lg   { width: 60%; }
+  &--full { width: 100%; }
+}
+
+// ─── Modal "Solicitar reembolso" (cliente) ────────────────────────
+
+.MpRefundRequestModal {
+  &-warning {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    background: var(--mp-warning-soft, rgba(245, 158, 11, 0.12));
+    border: 1px solid color-mix(in srgb, var(--mp-warning, #f59e0b) 30%, transparent);
+    border-radius: var(--mp-radius-sm, 10px);
+    margin-bottom: 18px;
+
+    > i {
+      color: var(--mp-warning, #f59e0b);
+      font-size: 18px;
+      margin-top: 2px;
+    }
+
+    strong {
+      display: block;
+      font-size: 13px;
+      color: var(--mp-text);
+      margin-bottom: 4px;
+    }
+
+    p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--mp-text-soft);
+    }
+  }
+
+  &-target {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--mp-surface);
+    border-radius: var(--mp-radius-xs, 6px);
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+
+  &-targetLabel {
+    color: var(--mp-muted);
+    font-weight: 600;
+  }
+
+  &-targetName {
+    color: var(--mp-text);
+    font-weight: 600;
+  }
+
+  &-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--mp-border-soft, var(--mp-border));
+  }
+}
