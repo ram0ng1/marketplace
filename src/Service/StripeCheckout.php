@@ -19,6 +19,28 @@ use Stripe\Webhook;
 
 class StripeCheckout
 {
+    /**
+     * Versão da API do Stripe fixada explicitamente.
+     *
+     * O SDK stripe/stripe-php ^20 fixa por padrão a API `2026-04-22.dahlia`,
+     * que já carrega as breaking changes da era "basil" (`2025-03-31.basil`,
+     * introduzida no SDK 17): `subscription.current_period_start/end` saíram
+     * do objeto Subscription e foram para os `items`, e `invoice.subscription`
+     * foi removido. Este código lê esses campos no formato pré-basil
+     * (ver StripeWebhookController e createMigrationSubscription()).
+     *
+     * Fixar a versão aqui mantém o bump do SDK (correções de segurança,
+     * dependência atual) SEM mudança de comportamento: as chamadas continuam
+     * recebendo objetos no mesmo shape de `2025-02-24.acacia` — exatamente a
+     * versão que o stripe-php 16.x (range anterior, `^13|14|15|16`) já fixava
+     * em `\Stripe\Util\ApiVersion::CURRENT`.
+     *
+     * Migrar para a API basil/dahlia (ler `current_period_*` dos items, tratar
+     * a remoção de `invoice.subscription`) é uma tarefa deliberada à parte que
+     * exige validação no modo de teste do Stripe — NÃO foi feita aqui.
+     */
+    public const STRIPE_API_VERSION = '2025-02-24.acacia';
+
     public function __construct(
         protected SettingsRepositoryInterface $settings,
         protected Config $config,
@@ -48,6 +70,7 @@ class StripeCheckout
     protected function configure(): void
     {
         Stripe::setApiKey($this->settings->get('marketplace.stripe_secret_key'));
+        Stripe::setApiVersion(self::STRIPE_API_VERSION);
     }
 
     public function createSession(Order $order, ?string $stripeCouponId = null, float $stripeFee = 0.0): StripeSession
@@ -211,7 +234,7 @@ class StripeCheckout
     public function cancelSubscription(string $stripeSubId, ?string $overrideSecretKey = null): StripeSubscription
     {
         $secret = $overrideSecretKey ?: (string) $this->settings->get('marketplace.stripe_secret_key');
-        $client = new \Stripe\StripeClient($secret);
+        $client = new \Stripe\StripeClient(['api_key' => $secret, 'stripe_version' => self::STRIPE_API_VERSION]);
         return $client->subscriptions->cancel($stripeSubId);
     }
 
@@ -221,7 +244,7 @@ class StripeCheckout
     public function cancelSubscriptionAtPeriodEnd(string $stripeSubId, ?string $overrideSecretKey = null): StripeSubscription
     {
         $secret = $overrideSecretKey ?: (string) $this->settings->get('marketplace.stripe_secret_key');
-        $client = new \Stripe\StripeClient($secret);
+        $client = new \Stripe\StripeClient(['api_key' => $secret, 'stripe_version' => self::STRIPE_API_VERSION]);
         return $client->subscriptions->update($stripeSubId, ['cancel_at_period_end' => true]);
     }
 
@@ -247,7 +270,7 @@ class StripeCheckout
     {
         $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
         if ($secret === '') return null;
-        $client = new \Stripe\StripeClient($secret);
+        $client = new \Stripe\StripeClient(['api_key' => $secret, 'stripe_version' => self::STRIPE_API_VERSION]);
 
         $params = [
             'payment_intent' => $paymentIntentId,
@@ -265,7 +288,7 @@ class StripeCheckout
             $alt = $this->alternateSecretKey();
             if ($alt !== '' && $alt !== $secret) {
                 try {
-                    $altClient = new \Stripe\StripeClient($alt);
+                    $altClient = new \Stripe\StripeClient(['api_key' => $alt, 'stripe_version' => self::STRIPE_API_VERSION]);
                     $refund = $altClient->refunds->create($params);
                     return $refund->id ?? null;
                 } catch (\Throwable $altE) {
@@ -290,7 +313,7 @@ class StripeCheckout
     public function reactivateSubscription(string $stripeSubId): StripeSubscription
     {
         $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
-        $client = new \Stripe\StripeClient($secret);
+        $client = new \Stripe\StripeClient(['api_key' => $secret, 'stripe_version' => self::STRIPE_API_VERSION]);
         return $client->subscriptions->update($stripeSubId, ['cancel_at_period_end' => false]);
     }
 
