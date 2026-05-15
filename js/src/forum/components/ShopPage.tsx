@@ -386,8 +386,8 @@ export default class ShopPage extends Page {
               {outOfStock
                 ? t('out_of_stock')
                 : p.already_owned && p.type !== 'physical'
-                ? app.translator.trans('ramon-marketplace.forum.product.already_owned') || 'Já possui'
-                : t('add')}
+                  ? app.translator.trans('ramon-marketplace.forum.product.already_owned') || 'Já possui'
+                  : t('add')}
             </Button>
           </div>
         </div>

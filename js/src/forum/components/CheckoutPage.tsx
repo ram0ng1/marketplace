@@ -372,8 +372,8 @@ export default class CheckoutPage extends Page {
       cycle === 'monthly'
         ? this.t('checkout.cycle_monthly') || 'Mensal'
         : cycle === 'yearly'
-        ? this.t('checkout.cycle_yearly') || 'Anual'
-        : this.t('checkout.cycle_one_time') || 'Único';
+          ? this.t('checkout.cycle_yearly') || 'Anual'
+          : this.t('checkout.cycle_one_time') || 'Único';
     const cycleIcon = cycle === 'one_time' ? 'fas fa-shopping-bag' : 'fas fa-sync-alt';
     const cycleCls = cycle === 'one_time' ? '' : 'MpChip--sub';
     const isService = p?.type === 'service';
