@@ -78,21 +78,40 @@ class DecideRefundRequestController extends AbstractAdminController
         // ─── APPROVE ───────────────────────────────────────────────
         $req->status = RefundRequest::STATUS_APPROVED;
 
-        // Valor: usa o do body OU calcula do item/order
-        $amount = isset($body['refund_amount'])
-            ? (float) $body['refund_amount']
-            : ($req->orderItem
-                ? (float) ($req->orderItem->price * $req->orderItem->quantity)
-                : (float) $req->order->total);
+        // Valor: server-side cap obrigatório (CLAUDE.md §38.3 / §38.7).
+        // Mesmo numa rota admin, monetary values nunca devem ser lidos
+        // diretamente do body sem clamp — admin compromised / CSRF / typo
+        // não devem conseguir over-refund (Stripe rejeita amount > charge,
+        // mas under-refund disfarçado de "full" também causa estado
+        // inconsistente onde Order vira 'refunded' com apenas $0.01 reembolsado).
+        $maxRefundable = $req->orderItem
+            ? (float) ($req->orderItem->price * $req->orderItem->quantity)
+            : (float) $req->order->total;
+
+        if (isset($body['refund_amount'])) {
+            $requested = (float) $body['refund_amount'];
+            if ($requested <= 0) {
+                return new JsonResponse(['error' => 'invalid_amount'], 422);
+            }
+            // Clamp ao máximo permitido pelo escopo (item OU order).
+            $amount = min($requested, $maxRefundable);
+        } else {
+            $amount = $maxRefundable;
+        }
         $req->refund_amount = $amount;
 
         // 1. Stripe refund (opcional — admin pode reembolsar fora do Stripe)
         if (! empty($body['trigger_stripe']) && $req->order?->stripe_payment_intent) {
             try {
+                // Idempotency key estável por solicitação — clique duplo no
+                // botão "Aprovar" ou retry de rede dentro da janela do
+                // Stripe (~24h) NÃO duplica o refund (Stripe retorna o
+                // refund original com o mesmo id).
                 $refundId = $this->stripe->refundPaymentIntent(
                     $req->order->stripe_payment_intent,
                     $amount,
-                    'requested_by_customer'
+                    'requested_by_customer',
+                    'refund-request-'.$req->id,
                 );
                 $req->stripe_refund_id = $refundId;
             } catch (\Throwable $e) {
