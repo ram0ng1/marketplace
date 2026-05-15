@@ -64,17 +64,14 @@ class ListProductInvitesController extends AbstractAdminController
 
     public static function serialize(ProductInvite $i, string $forumBase): array
     {
-        // Token + URL só ficam visíveis pra invites ainda usáveis. Convites
-        // revoked/expired/exhausted devolvem token=null pra evitar que admin
-        // copie URL inválida sem perceber (status já está exposto via campo
-        // `status`).
-        $isUsable = ! $i->isRevoked() && ! $i->isExpired() && ! $i->isExhausted();
-
+        // O plaintext do token NÃO existe mais no DB (só hash + preview).
+        // Admin que perdeu a URL precisa criar invite novo.
         return [
             'id'           => $i->id,
             'product_id'   => $i->product_id,
-            'token'        => $isUsable ? $i->token : null,
-            'url'          => $isUsable ? $forumBase . '/invite/marketplace/' . $i->token : null,
+            // Preview pra admin reconhecer ("aBcD…WxYz"). Plaintext só é
+            // devolvido NO MOMENTO da criação (CreateProductInviteController).
+            'preview'      => $i->preview,
             'status'       => $i->status(),
             'max_uses'     => $i->max_uses,
             'used_count'   => $i->used_count,

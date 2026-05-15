@@ -42,14 +42,21 @@ class DeleteVersionController extends AbstractAdminController
 
         $version->delete();
 
-        // Apaga arquivo físico SE nenhuma outra versão apontar pra ele
-        $storageDir = $this->paths->storage . '/marketplace/digital';
+        // Apaga arquivo físico SE nenhuma outra versão apontar pra ele.
+        // §13.4: realpath + prefix check antes do unlink.
+        $base = realpath($this->paths->storage . '/marketplace/digital');
         $stillUsed = DigitalVersion::where('product_id', $productId)
             ->where('file_path', $deletedFilePath)
             ->exists();
-        if (! $stillUsed && $deletedFilePath) {
-            $file = $storageDir . '/' . basename($deletedFilePath);
-            if (is_file($file)) @unlink($file);
+        if (! $stillUsed && $deletedFilePath
+            && $base !== false
+            && ! str_contains($deletedFilePath, "\0")
+            && ! str_contains($deletedFilePath, '://')) {
+            $target = realpath($base . DIRECTORY_SEPARATOR . basename($deletedFilePath));
+            if ($target !== false
+                && str_starts_with($target . DIRECTORY_SEPARATOR, $base . DIRECTORY_SEPARATOR)) {
+                @unlink($target);
+            }
         }
 
         // Se era a versão atual, promove a próxima mais recente

@@ -42,10 +42,13 @@ export const cartAddFeedback = {
 
     // Procura o ícone do carrinho no header (Flarum coloca o CartDropdown
     // dentro de .HeaderSecondary; fallback pra qualquer .CartDropdown).
-    // Animar o <i> interno (não o <button>) deixa o efeito mais polido
-    // — sem mexer no chrome do dropdown.
+    // Scope ao .HeaderSecondary primeiro pra não pegar instâncias do
+    // dropdown que aparecem em outros lugares (mobile drawer, modal-open
+    // duplicate). Se HeaderSecondary não existir (admin panel), fallback
+    // pro document — mas o caller só dispara desse path no forum side.
+    const root = document.querySelector<HTMLElement>('#header-secondary') || document;
     const cartIcon =
-      document.querySelector<HTMLElement>('.CartDropdown .Button-icon') || document.querySelector<HTMLElement>('.CartDropdown i.fa-shopping-cart');
+      root.querySelector<HTMLElement>('.CartDropdown .Button-icon') || root.querySelector<HTMLElement>('.CartDropdown i.fa-shopping-cart');
     if (cartIcon) restart(cartIcon, CART_ICON_CLASS, CART_ICON_DURATION_MS);
   },
 };

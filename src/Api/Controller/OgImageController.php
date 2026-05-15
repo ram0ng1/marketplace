@@ -86,10 +86,15 @@ class OgImageController implements RequestHandlerInterface
         $cacheDir  = $this->paths->storage . '/marketplace/og';
         @mkdir($cacheDir, 0775, true);
 
-        // Hash inclui versão/updated_at pra invalidar automaticamente quando o
-        // produto muda — mais robusto que só TTL.
+        // Hash inclui versão/updated_at + flags de visibilidade — sem
+        // visibility, flip de `private`/`active` sem touch em updated_at
+        // mantém OG cacheado servindo dados de produto que deveria ter
+        // sumido (CLAUDE.md §24 cache poisoning). Image também é
+        // cacheada pela CDN pública, então a key DEVE refletir tudo
+        // que afeta o output.
         $stamp = $product->updated_at?->getTimestamp() ?? 0;
-        $key   = md5($package . '|' . $stamp);
+        $vis   = ($product->active ? '1' : '0') . '|' . ($product->visibility ?? 'public') . '|' . ($product->private ? '1' : '0');
+        $key   = md5($package . '|' . $stamp . '|' . $vis);
         $cacheFile = $cacheDir . '/' . $key . '.png';
 
         if (is_file($cacheFile) && (time() - filemtime($cacheFile)) < self::CACHE_TTL) {
@@ -406,8 +411,16 @@ class OgImageController implements RequestHandlerInterface
     {
         $filename = (string) ($product->image ?? '');
         if ($filename === '') return false;
+        // basename já tira ../, mas defense-in-depth: rejeita null byte
+        // e stream wrapper antes de qualquer FS call (§13.4).
+        if (str_contains($filename, "\0") || str_contains($filename, '://')) return false;
 
-        $abs = $this->paths->public . '/assets/marketplace/' . basename($filename);
+        $base = realpath($this->paths->public . '/assets/marketplace');
+        if ($base === false) return false;
+        $candidate = $base . DIRECTORY_SEPARATOR . basename($filename);
+        $abs = realpath($candidate);
+        if ($abs === false) return false;
+        if (! str_starts_with($abs . DIRECTORY_SEPARATOR, $base . DIRECTORY_SEPARATOR)) return false;
         if (! is_file($abs)) return false;
 
         return $this->drawImageCover($img, $abs, $x, $y, $size);
@@ -463,8 +476,21 @@ class OgImageController implements RequestHandlerInterface
         $logoPath = (string) $this->settings->get('logo_path');
         if ($logoPath === '') return false;
 
-        // Caminho físico do logo publicado pelo Flarum
-        $abs = $this->paths->public . '/assets/' . ltrim($logoPath, '/');
+        // Path traversal hardening (§13.4): admin-controlled setting que
+        // se contiver `../` ou null byte resolveria pra fora de /assets/.
+        // GD parsearia o arquivo arbitrário → existence oracle + parser
+        // bug surface (CVE-2023-40033 family).
+        if (str_contains($logoPath, "\0") || str_contains($logoPath, '://')) {
+            return false;
+        }
+        $base = realpath($this->paths->public . '/assets');
+        if ($base === false) return false;
+        // ltrim de separadores E NUL pra neutralizar absolute paths/wrappers.
+        $candidate = $base . DIRECTORY_SEPARATOR . ltrim($logoPath, "/\\");
+        $abs = realpath($candidate);
+        if ($abs === false) return false;
+        $baseSep = $base . DIRECTORY_SEPARATOR;
+        if (! str_starts_with($abs . DIRECTORY_SEPARATOR, $baseSep)) return false;
         if (! is_file($abs)) return false;
 
         $ext = strtolower(pathinfo($abs, PATHINFO_EXTENSION));

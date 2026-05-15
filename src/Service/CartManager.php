@@ -196,38 +196,44 @@ class CartManager
             : null;
 
         $s = $this->scope($request);
-        // Match incluindo o ciclo — produto com cycle=monthly e cycle=yearly
-        // ficam como CartItems separados (preços diferentes, line items
-        // distintos no Stripe).
-        $item = CartItem::where('product_id', $productId);
-        if ($s['user_id']) {
-            $item->where('user_id', $s['user_id']);
-        } else {
-            $item->where('session_key', $s['session_key']);
-        }
-        if ($effectiveCycle === null) {
-            $item->whereNull('selected_cycle');
-        } else {
-            $item->where('selected_cycle', $effectiveCycle);
-        }
-        $item = $item->first();
 
-        if ($item) {
-            $item->quantity = min(
-                $product->isPhysical() ? $product->stock : 999,
-                $item->quantity + $qty
-            );
-            $item->save();
-        } else {
-            $item = CartItem::create([
-                'user_id'        => $s['user_id'],
-                'session_key'    => $s['session_key'],
-                'product_id'     => $productId,
-                'quantity'       => $qty,
-                'selected_cycle' => $effectiveCycle,
-            ]);
-        }
-        return $item;
+        // Transação com lockForUpdate previne race de double-click "Adicionar":
+        // sem o lock, dois requests concorrentes ambos SELECT (achando null)
+        // e ambos INSERT criam duas rows pro mesmo (user, product, cycle).
+        // O lock serializa, segundo request vê o resultado do primeiro e
+        // cai no path de increment.
+        $db = resolve(\Illuminate\Database\ConnectionInterface::class);
+        return $db->transaction(function () use ($s, $product, $productId, $qty, $effectiveCycle) {
+            $q = CartItem::where('product_id', $productId);
+            if ($s['user_id']) {
+                $q->where('user_id', $s['user_id']);
+            } else {
+                $q->where('session_key', $s['session_key']);
+            }
+            if ($effectiveCycle === null) {
+                $q->whereNull('selected_cycle');
+            } else {
+                $q->where('selected_cycle', $effectiveCycle);
+            }
+            $item = $q->lockForUpdate()->first();
+
+            if ($item) {
+                $item->quantity = min(
+                    $product->isPhysical() ? $product->stock : 999,
+                    $item->quantity + $qty
+                );
+                $item->save();
+            } else {
+                $item = CartItem::create([
+                    'user_id'        => $s['user_id'],
+                    'session_key'    => $s['session_key'],
+                    'product_id'     => $productId,
+                    'quantity'       => $qty,
+                    'selected_cycle' => $effectiveCycle,
+                ]);
+            }
+            return $item;
+        });
     }
 
     public function update(ServerRequestInterface $request, int $itemId, int $qty): CartItem

@@ -12,10 +12,19 @@ class ListProductsAdminController extends AbstractAdminController
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $q = $request->getQueryParams();
-        $query = Product::with('category', 'digital');
+        // withCount substitui as duas queries por-row (`availableAssetsCount`
+        // e `digitalAssets()->count()`) — antes era 2 × N queries no listagem,
+        // agora vem como duas colunas adicionais no SELECT.
+        $query = Product::with('category', 'digital')
+            ->withCount([
+                'digitalAssets as pool_total',
+                'digitalAssets as pool_available' => fn ($q) => $q->whereNull('claimed_by_order_item_id'),
+            ]);
 
         if (!empty($q['search'])) {
-            $s = '%' . $q['search'] . '%';
+            // Escape de %, _, \ — sem isso `?search=%` casa tudo.
+            $needle = str_replace(['\\','%','_'], ['\\\\','\\%','\\_'], (string) $q['search']);
+            $s = '%' . $needle . '%';
             $query->where(fn($w) => $w
                 ->where('name', 'like', $s)
                 ->orWhere('slug', 'like', $s)
@@ -29,7 +38,10 @@ class ListProductsAdminController extends AbstractAdminController
             $query->where('unique_per_buyer', true);
         }
 
-        $rows = $query->orderByDesc('created_at')->limit(500)->get()->map(fn(Product $p) => [
+        $limit  = min(500, max(1, (int) ($q['limit']  ?? 500)));
+        $offset = max(0, (int) ($q['offset'] ?? 0));
+
+        $rows = $query->orderByDesc('created_at')->offset($offset)->limit($limit)->get()->map(fn(Product $p) => [
             'id'            => $p->id,
             'name'          => $p->name,
             'slug'          => $p->slug,
@@ -48,8 +60,9 @@ class ListProductsAdminController extends AbstractAdminController
             'is_saas'         => (bool) $p->is_saas,
             'unique_per_buyer'=> (bool) $p->unique_per_buyer,
             'manual_activation' => (bool) $p->manual_activation,
-            'pool_available'  => (bool) $p->unique_per_buyer ? $p->availableAssetsCount() : null,
-            'pool_total'      => (bool) $p->unique_per_buyer ? $p->digitalAssets()->count() : null,
+            // pool_total/pool_available vêm de withCount (sem N+1).
+            'pool_available'  => (bool) $p->unique_per_buyer ? (int) ($p->pool_available ?? 0) : null,
+            'pool_total'      => (bool) $p->unique_per_buyer ? (int) ($p->pool_total ?? 0) : null,
             // Galeria de screenshots — sem isso, abrir o modal de edição
             // mostrava lista vazia e admin não conseguia editar/apagar.
             'screenshots'     => is_array($p->screenshots) ? $p->screenshots : [],

@@ -33,10 +33,12 @@ class DeleteDigitalFileController extends AbstractAdminController
         if (! $product) throw new RouteNotFoundException();
 
         $storageDir = $this->paths->storage . '/marketplace/digital';
+        $base = realpath($storageDir);
 
         if ($product->digital) {
-            $file = $storageDir . '/' . basename($product->digital->file_path);
-            if (is_file($file)) @unlink($file);
+            // §13.4: basename() não basta — null byte e symlink escape exigem
+            // realpath + prefix check antes do unlink. Helper safeUnlinkInside().
+            self::safeUnlinkInside($base, $product->digital->file_path);
             $product->digital->delete();
         }
 
@@ -44,12 +46,28 @@ class DeleteDigitalFileController extends AbstractAdminController
             // Apaga também todas as versões históricas e seus arquivos
             $versions = DigitalVersion::where('product_id', $product->id)->get();
             foreach ($versions as $v) {
-                $file = $storageDir . '/' . basename($v->file_path);
-                if (is_file($file)) @unlink($file);
+                self::safeUnlinkInside($base, $v->file_path);
                 $v->delete();
             }
         }
 
         return new EmptyResponse(204);
+    }
+
+    /**
+     * Unlink defensivo §13.4: rejeita null byte / stream wrapper, aplica
+     * basename pra remover dir components, depois realpath + prefix check
+     * com DIRECTORY_SEPARATOR final.
+     */
+    protected static function safeUnlinkInside(string|false $base, ?string $filename): void
+    {
+        if ($base === false || ! is_string($filename) || $filename === '') return;
+        if (str_contains($filename, "\0") || str_contains($filename, '://')) return;
+        $bn = basename($filename);
+        if ($bn === '' || str_starts_with($bn, '.')) return;
+        $target = realpath($base . DIRECTORY_SEPARATOR . $bn);
+        if ($target === false) return;
+        if (! str_starts_with($target . DIRECTORY_SEPARATOR, $base . DIRECTORY_SEPARATOR)) return;
+        @unlink($target);
     }
 }

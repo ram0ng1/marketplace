@@ -10,6 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Service\CartManager;
+use Ramon\Marketplace\Service\ClientIp;
 use Ramon\Marketplace\Service\CouponService;
 
 /**
@@ -42,11 +43,13 @@ class ValidateCouponController implements RequestHandlerInterface
         $code  = (string) ($body['code'] ?? '');
 
         // Rate-limit por IP+ator. Atacante autenticado e anônimo são
-        // bucketizados separadamente; ator anônimo cai sob o IP cru.
+        // bucketizados separadamente; ator anônimo cai sob o IP resolvido
+        // via ClientIp (que respeita trustedProxies — se REMOTE_ADDR cru
+        // fosse usado atrás de proxy, todo guest cairia no bucket do proxy).
         $bucket = sprintf(
             'mp.coupon.try.%s.%s',
             $actor->isGuest() ? 'g' : (string) $actor->id,
-            substr(hash('sha256', (string) ($request->getServerParams()['REMOTE_ADDR'] ?? 'unknown')), 0, 16),
+            substr(hash('sha256', ClientIp::resolve($request)), 0, 16),
         );
         $tries = (int) $this->cache->get($bucket, 0);
         if ($tries >= self::MAX_ATTEMPTS) {

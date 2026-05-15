@@ -44,7 +44,10 @@ export default class MyOrdersPage extends Page {
   oninit(vnode: any) {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpOrders-body';
-    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.orders.title')));
+    // Usa my_orders.title (consistente com o resto da página via this.t()).
+    // A chave `orders.title` não existe sob ramon-marketplace.forum — só
+    // sob admin, causando fallback pro forum title ("Avocado").
+    app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.my_orders.title')));
     if (!loginGuard()) return;
     this.load();
   }

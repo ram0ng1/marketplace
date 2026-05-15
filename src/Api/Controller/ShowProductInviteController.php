@@ -5,11 +5,13 @@ namespace Ramon\Marketplace\Api\Controller;
 use Flarum\Foundation\Config;
 use Flarum\Http\Exception\RouteNotFoundException;
 use Flarum\Http\RequestUtil;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\ProductInvite;
+use Ramon\Marketplace\Service\ClientIp;
 use Ramon\Marketplace\Service\ProductOwnership;
 
 /**
@@ -27,15 +29,30 @@ class ShowProductInviteController implements RequestHandlerInterface
     public function __construct(
         protected Config $config,
         protected ProductOwnership $ownership,
+        protected CacheRepository $cache,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $token = trim((string) ($request->getQueryParams()['token'] ?? ''));
-        if ($token === '' || strlen($token) > 64) throw new RouteNotFoundException();
+        // Caps explícitos (CLAUDE.md §13.8): floor 16 evita 1-char probe;
+        // ceiling 64 mantém compat com `generateToken` (43 chars base64url).
+        if ($token === '' || strlen($token) < 16 || strlen($token) > 64) {
+            throw new RouteNotFoundException();
+        }
+
+        // Rate-limit per-IP — defesa contra probing em massa do espaço
+        // de tokens. Fixed-window por minuto.
+        $bucket = 'mp.invite.show.' . substr(hash('sha256', ClientIp::resolve($request)), 0, 16)
+            . '.' . floor(time() / 60);
+        $hits = (int) $this->cache->get($bucket, 0);
+        if ($hits >= 50) {
+            return new JsonResponse(['error' => 'rate_limited'], 429);
+        }
+        $this->cache->put($bucket, $hits + 1, 60);
 
         $invite = ProductInvite::with('product.category')
-            ->where('token', $token)
+            ->where('token_hash', ProductInvite::hashToken($token))
             ->first();
 
         if (! $invite || ! $invite->product) throw new RouteNotFoundException();
@@ -62,7 +79,10 @@ class ShowProductInviteController implements RequestHandlerInterface
         }
 
         return new JsonResponse(['data' => [
-            'token'           => $invite->token,
+            // Echo do plaintext recebido — só pra UI continuar usando como
+            // identificador no claim subsequent. Token NÃO persiste no DB
+            // mais (token_hash + preview).
+            'token'           => $token,
             'status'          => $invite->status(),
             'already_claimed' => $alreadyClaimed,
             'expires_at'      => $invite->expires_at?->toIso8601String(),

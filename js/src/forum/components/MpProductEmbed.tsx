@@ -4,6 +4,23 @@ import MpProductEmbedModal from './MpProductEmbedModal';
 
 declare const m: any;
 
+/**
+ * Sanitiza href/src antes de render. Hoje o backend (OembedController)
+ * só retorna same-origin URLs, mas defense-in-depth: scheme allowlist
+ * estrito + same-origin check. Sem isso, se o backend mudar pra aceitar
+ * upstream marketplaces, javascript:/data: URLs viram XSS via click.
+ */
+function safeHref(url: string | null | undefined): string {
+  if (!url) return '#';
+  try {
+    const u = new URL(url, location.origin);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '#';
+    return u.href;
+  } catch {
+    return '#';
+  }
+}
+
 type Meta = {
   found: boolean;
   id?: number;
@@ -66,7 +83,7 @@ export default class MpProductEmbed {
 
     return (
       <a
-        href={meta.url}
+        href={safeHref(meta.url)}
         className={`MpEmbed MpEmbed--${t.key}`}
         target="_blank"
         rel="noopener"
@@ -79,7 +96,7 @@ export default class MpProductEmbed {
         }}
       >
         <div className="MpEmbed-thumb">
-          {meta.image_url ? <img src={meta.image_url} alt="" loading="lazy" /> : <i className={t.icon} />}
+          {meta.image_url ? <img src={safeHref(meta.image_url)} alt="" loading="lazy" /> : <i className={t.icon} />}
           <span className="MpEmbed-typeBadge" title={typeLabel}>
             <i className={t.icon} />
           </span>

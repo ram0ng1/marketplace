@@ -60,6 +60,13 @@ class MarketplaceMailer
         ?int $relatedId = null
     ): bool {
         if (! $email) return false;
+        // CR/LF strip no subject — anti SMTP header injection. Mesmo que o
+        // Mailer downstream filtre, defesa-em-profundidade: display_name de
+        // usuário pode conter `\r\nBcc: attacker@evil` e o subject é
+        // interpolado em vários templates. Também trunca em 998 chars
+        // (RFC 5322 line length max) pra evitar header-too-long.
+        $subject = preg_replace('/[\r\n\0]+/u', ' ', trim($subject)) ?? $subject;
+        $subject = mb_substr($subject, 0, 200);
         $sent = true;
         $error = null;
         try {

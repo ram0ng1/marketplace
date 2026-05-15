@@ -20,18 +20,13 @@ return [
         $db = $schema->getConnection();
         if (! $schema->hasTable('marketplace_coupons')) return;
 
-        // Não usamos `update()` do Eloquent aqui porque o saving observer
-        // do model também trim()'ria — queremos um sweep direto SQL.
-        // Drivers diferentes precisam de sintaxe diferente pro UPDATE com
-        // expressão na coluna:
-        $driver = $db->getDriverName();
-        if ($driver === 'mysql' || $driver === 'mariadb') {
-            $db->statement('UPDATE marketplace_coupons SET code = UPPER(TRIM(code)) WHERE code <> UPPER(TRIM(code))');
-        } elseif ($driver === 'sqlite') {
-            $db->statement('UPDATE marketplace_coupons SET code = UPPER(TRIM(code)) WHERE code <> UPPER(TRIM(code))');
-        } elseif ($driver === 'pgsql') {
-            $db->statement('UPDATE marketplace_coupons SET code = UPPER(TRIM(code)) WHERE code <> UPPER(TRIM(code))');
-        }
+        // Honra db.prefix — Flarum pode estar configurado com prefixo
+        // (`flarum_`, etc); raw SQL não aplica automaticamente.
+        $table = $db->getTablePrefix() . 'marketplace_coupons';
+
+        // UPPER(TRIM(...)) é portável entre MySQL/MariaDB/PostgreSQL/SQLite —
+        // todos suportam essas funções escalares. Sem branch por driver.
+        $db->statement("UPDATE {$table} SET code = UPPER(TRIM(code)) WHERE code <> UPPER(TRIM(code))");
     },
     'down' => function () {
         // Não há rollback útil — não temos como restaurar o casing original.

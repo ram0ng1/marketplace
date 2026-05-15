@@ -142,27 +142,39 @@ class CouponService
         if ($exists) return;
 
         $this->db->transaction(function () use ($coupon, $order) {
-            // Atomic guard: só incrementa se ainda há slot livre (ou ilimitado).
-            // $affected = 0 quando race perdeu (counter já estava no teto):
-            // o cliente PAGOU com desconto aplicado (validado no resolve()),
-            // então registramos o redemption mesmo assim — mas sem inflar o
-            // counter. Admin verá `redemptions.count > times_redeemed`, que é
-            // o sinal correto de "race detectada" e dispara a auditoria.
-            $affected = $this->db->table('marketplace_coupons')
+            // Converte uma reservation feita no checkout-time (tryReserve)
+            // em redemption confirmada. Decrementa pending E incrementa
+            // times_redeemed na mesma UPDATE — sem janela de inconsistência.
+            // O guard de `pending > 0` impede underflow se a reservation
+            // tiver expirado/sido limpa pelo cron.
+            $converted = $this->db->table('marketplace_coupons')
                 ->where('id', $coupon->id)
-                ->where(function ($q) {
-                    $q->where('max_redemptions', 0)
-                      ->orWhereColumn('times_redeemed', '<', 'max_redemptions');
-                })
-                ->update(['times_redeemed' => $this->db->raw('times_redeemed + 1')]);
-
-            if ($affected === 0 && $coupon->max_redemptions > 0) {
-                $this->logger->warning('[marketplace] coupon overshoot under race', [
-                    'coupon_id'        => $coupon->id,
-                    'order_id'         => $order->id,
-                    'max_redemptions'  => $coupon->max_redemptions,
-                    'times_redeemed'   => $coupon->times_redeemed,
+                ->where('pending_reservations', '>', 0)
+                ->update([
+                    'times_redeemed'       => $this->db->raw('times_redeemed + 1'),
+                    'pending_reservations' => $this->db->raw('pending_reservations - 1'),
                 ]);
+
+            if ($converted === 0) {
+                // Sem reservation ativa (orig fluxo direto / cleanup rodou):
+                // ainda assim grava o redemption mas com guard contra
+                // overshoot — igual ao fluxo legacy.
+                $affected = $this->db->table('marketplace_coupons')
+                    ->where('id', $coupon->id)
+                    ->where(function ($q) {
+                        $q->where('max_redemptions', 0)
+                          ->orWhereColumn('times_redeemed', '<', 'max_redemptions');
+                    })
+                    ->update(['times_redeemed' => $this->db->raw('times_redeemed + 1')]);
+
+                if ($affected === 0 && $coupon->max_redemptions > 0) {
+                    $this->logger->warning('[marketplace] coupon overshoot under race', [
+                        'coupon_id'        => $coupon->id,
+                        'order_id'         => $order->id,
+                        'max_redemptions'  => $coupon->max_redemptions,
+                        'times_redeemed'   => $coupon->times_redeemed,
+                    ]);
+                }
             }
 
             CouponRedemption::create([
@@ -176,5 +188,43 @@ class CouponService
                     ?? $coupon->calculateDiscount((float) ($order->subtotal ?? 0))),
             ]);
         });
+    }
+
+    /**
+     * Reserva atomicamente um slot do cupom no checkout-time (CLAUDE.md §38.4).
+     * Garante que `times_redeemed + pending_reservations < max_redemptions`
+     * ANTES do cliente ser redirecionado pro Stripe Checkout — sem isso,
+     * N checkouts paralelos passariam pela validação `isValidNow()` e
+     * todos consumiriam o desconto, com `recordRedemption` no webhook
+     * só logando warning após o fato.
+     *
+     * Retorna `true` se reservou (caller deve chamar `releaseReservation`
+     * se Stripe falhar/expirar). `false` se cap foi atingido.
+     *
+     * Cupons com `max_redemptions = 0` (ilimitado) sempre retornam `true`
+     * sem incrementar — não há cap pra disputar.
+     */
+    public function tryReserve(Coupon $coupon): bool
+    {
+        if ($coupon->max_redemptions === 0) return true;
+        $affected = $this->db->table('marketplace_coupons')
+            ->where('id', $coupon->id)
+            ->whereRaw('(times_redeemed + pending_reservations) < max_redemptions')
+            ->update(['pending_reservations' => $this->db->raw('pending_reservations + 1')]);
+        return $affected > 0;
+    }
+
+    /**
+     * Libera uma reservation feita por `tryReserve()`. Chamado quando o
+     * checkout Stripe é cancelado/expirado (handleSessionFailed do webhook).
+     * Decremento com guard contra underflow.
+     */
+    public function releaseReservation(Coupon $coupon): void
+    {
+        if ($coupon->max_redemptions === 0) return;
+        $this->db->table('marketplace_coupons')
+            ->where('id', $coupon->id)
+            ->where('pending_reservations', '>', 0)
+            ->update(['pending_reservations' => $this->db->raw('pending_reservations - 1')]);
     }
 }

@@ -34,6 +34,12 @@ class RegenerateLicenseController implements RequestHandlerInterface
 {
     /** Janela mínima entre regenerações sucessivas pelo mesmo dono. */
     protected const COOLDOWN_SECONDS = 86400; // 24h
+    /** Cap global por usuário por dia — defesa em profundidade contra
+     *  switch de scope (sub ↔ one_time) pra bypass. */
+    protected const MAX_PER_USER_PER_DAY = 5;
+    /** Allowlist de scopes — evita match() cair em default por typo
+     *  query-string. */
+    protected const ALLOWED_SCOPES = ['subscription', 'one_time'];
 
     public function __construct(
         protected CacheRepository $cache,
@@ -54,14 +60,35 @@ class RegenerateLicenseController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'regeneration_disabled'], 422);
         }
 
-        $scope = (string) ($request->getQueryParams()['scope'] ?? '');
-        $id    = (int)    ($request->getQueryParams()['id']    ?? 0);
+        // Lê dos ROUTE PARAMS, não getQueryParams. O router já valida
+        // {id:[0-9]+}; a leitura do query string ignorava essa constraint
+        // e abria a porta pra `?scope=...&id=...` desalinhado da URL.
+        $routeParams = $request->getAttribute('routeParameters', []) ?? [];
+        $scope = (string) ($routeParams['scope'] ?? '');
+        $id    = (int)    ($routeParams['id']    ?? 0);
 
-        // Anti-abuso: cooldown por (actor, scope, id). Inclui o actor.id pra
-        // que atacante com múltiplas contas comprometidas não consiga
-        // rotacionar várias licenças em paralelo (F-006) — a cooldown
-        // anteriormente keyed só por (scope, id) limitava o ataque a UMA
-        // licença, mas não impedia escalonamento horizontal.
+        if (! in_array($scope, self::ALLOWED_SCOPES, true) || $id <= 0) {
+            throw new RouteNotFoundException();
+        }
+
+        // Cooldown GLOBAL por usuário — fixed-window por dia (wallclock).
+        // Bloqueia switch scope/id pra contornar cooldown per-resource.
+        $dayWindow = floor(time() / 86400);
+        $globalKey = sprintf('mp.regen.user.%d.%s', (int) $actor->id, $dayWindow);
+        $globalHits = (int) $this->cache->get($globalKey, 0);
+        if ($globalHits >= self::MAX_PER_USER_PER_DAY) {
+            $this->logger->warning('[marketplace] regenerate blocked by global cap', [
+                'user_id' => $actor->id, 'hits' => $globalHits,
+            ]);
+            return new JsonResponse([
+                'error'           => 'cooldown',
+                'retry_after_sec' => 86400 - (time() % 86400),
+            ], 429);
+        }
+
+        // Anti-abuso: cooldown per-resource. Inclui o actor.id pra que
+        // atacante com múltiplas contas comprometidas não consiga
+        // rotacionar várias licenças em paralelo.
         $cacheKey = sprintf('mp.regen.%d.%s.%d', (int) $actor->id, $scope, $id);
         if ($this->cache->has($cacheKey)) {
             $this->logger->warning('[marketplace] regenerate blocked by cooldown', [
@@ -76,13 +103,13 @@ class RegenerateLicenseController implements RequestHandlerInterface
         $response = match ($scope) {
             'subscription' => $this->regenerateSubscription($actor, $id),
             'one_time'     => $this->regenerateOrderItem($actor, $id),
-            default        => throw new RouteNotFoundException(),
         };
 
         // Só fixa o cooldown em sucesso (status 200). Erros 422 não consomem
         // o slot, pra cliente legítimo poder corrigir e retentar.
         if ($response->getStatusCode() === 200) {
             $this->cache->put($cacheKey, 1, self::COOLDOWN_SECONDS);
+            $this->cache->put($globalKey, $globalHits + 1, 86400);
             $this->logger->info('[marketplace] license regenerated', [
                 'scope' => $scope, 'id' => $id, 'user_id' => $actor->id,
             ]);
@@ -95,7 +122,7 @@ class RegenerateLicenseController implements RequestHandlerInterface
     {
         $sub = Subscription::with('product')->find($id);
         if (! $sub) throw new RouteNotFoundException();
-        if ($sub->user_id !== $actor->id) throw new PermissionDeniedException();
+        if ((int) $sub->user_id !== (int) $actor->id) throw new PermissionDeniedException();
 
         if (! $sub->hasAccess()) {
             return new JsonResponse([
@@ -145,7 +172,7 @@ class RegenerateLicenseController implements RequestHandlerInterface
     {
         $item = OrderItem::with('order', 'product')->find($id);
         if (! $item) throw new RouteNotFoundException();
-        if ($item->order?->user_id !== $actor->id) throw new PermissionDeniedException();
+        if ((int) ($item->order?->user_id ?? 0) !== (int) $actor->id) throw new PermissionDeniedException();
 
         if ($item->order?->payment_status !== 'paid') {
             return new JsonResponse([
