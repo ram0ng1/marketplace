@@ -7,6 +7,7 @@ import Button from 'flarum/common/components/Button';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { cartStore } from '../../common/utils/cartStore';
+import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
 
 declare const m: any;
 
@@ -77,6 +78,9 @@ export default class ProductPage extends Page {
       // o backend usa billing_cycle do produto como default.
       const cycle = this.product?.has_dual_billing ? this.selectedCycle : undefined;
       await cartStore.add(productId, this.qty, cycle);
+      // Cart-icon bump no header — sinaliza "o item chegou aqui".
+      // O feedback no botão em si é tratado pelo justAddedToCart abaixo.
+      cartAddFeedback.success(null);
       this.justAddedToCart = true;
       m.redraw();
       // 700ms: tempo suficiente pro cliente perceber a confirmação visual

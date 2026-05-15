@@ -6,6 +6,7 @@ import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { cartStore } from '../../common/utils/cartStore';
+import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
 import { productUrl } from '../../common/utils/productUrl';
 import DiscoverView from './DiscoverView';
 import type Mithril from 'mithril';
@@ -314,8 +315,10 @@ export default class ShopPage extends Page {
                 onclick={async (e: Event) => {
                   e.preventDefault();
                   e.stopPropagation();
+                  const btn = e.currentTarget as HTMLElement;
                   try {
                     await cartStore.add(p.id, 1);
+                    cartAddFeedback.success(btn);
                     app.alerts.show({ type: 'success' }, t('added_to_cart'));
                   } catch (err: any) {
                     const code = err?.response?.error ?? '';
@@ -366,8 +369,10 @@ export default class ShopPage extends Page {
               onclick={async (e: Event) => {
                 e.preventDefault();
                 e.stopPropagation();
+                const btn = e.currentTarget as HTMLElement;
                 try {
                   await cartStore.add(p.id, 1);
+                  cartAddFeedback.success(btn);
                   app.alerts.show({ type: 'success' }, t('added_to_cart'));
                 } catch (err: any) {
                   const code = err?.response?.error ?? '';
