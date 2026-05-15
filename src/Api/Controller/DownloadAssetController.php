@@ -5,6 +5,7 @@ namespace Ramon\Marketplace\Api\Controller;
 use Carbon\Carbon;
 use Flarum\Foundation\Paths;
 use Flarum\Http\Exception\RouteNotFoundException;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Laminas\Diactoros\Response;
 use Laminas\Diactoros\Response\JsonResponse;
 use Laminas\Diactoros\Stream;
@@ -26,12 +27,19 @@ use Ramon\Marketplace\Service\TicketLinkSigner;
  *  - Loga cada download pra auditoria (DownloadLog vinculada ao order_item)
  *  - Token aleatório de 64 chars hex — inadivinhável
  *  - Asset revogado (refund/cancel) → token = null → 404
+ *  - SINGLE-SHOT por assinatura: cada URL assinada serve UM download
+ *    (F-005). Se alguém tirar print do QR, o atacante consegue baixar
+ *    no máximo uma vez DENTRO da TTL — e a vítima legítima que não
+ *    baixou ainda vê 410 e abre /my/ticket pra gerar URL nova. A chave
+ *    é a assinatura (`sig`), não o token, pra permitir que o dono
+ *    re-emita um link novo via /my/ticket e consiga baixar.
  */
 class DownloadAssetController implements RequestHandlerInterface
 {
     public function __construct(
         protected Paths $paths,
         protected TicketLinkSigner $signer,
+        protected CacheRepository $cache,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -51,6 +59,18 @@ class DownloadAssetController implements RequestHandlerInterface
             return new JsonResponse([
                 'error'   => 'link_expired',
                 'message' => 'Esse link expirou ou é inválido. Volte ao seu ingresso pra gerar um novo.',
+            ], 410);
+        }
+
+        // Single-shot por assinatura: a cache key é a SIG (não o token),
+        // assim o dono pode gerar URLs novas pelo /my/ticket sem cada
+        // request derrubar a anterior. O TTL é o que falta até o expires
+        // — depois disso o link já é inválido pelo verify acima.
+        $usedKey = 'mp.asset.used.' . substr($sig, 0, 64);
+        if ($this->cache->has($usedKey)) {
+            return new JsonResponse([
+                'error'   => 'link_used',
+                'message' => 'Esse link já foi usado. Volte ao seu ingresso pra gerar um novo.',
             ], 410);
         }
 
@@ -86,6 +106,12 @@ class DownloadAssetController implements RequestHandlerInterface
 
         $fh = @fopen($filePath, 'rb');
         if (! $fh) return new JsonResponse(['error' => 'file_unreadable'], 500);
+
+        // Marca a sig como usada — TTL = tempo restante até o expires.
+        // Min 60s pra cobrir clientes lentos / retries do mesmo URL na
+        // mesma sessão de download (curl com retry, browser refresh).
+        $ttl = max(60, $expires - time());
+        $this->cache->put($usedKey, 1, $ttl);
 
         // Headers defensivos: bloqueia MIME-sniffing (PDF/SVG com payload
         // executável), iframes externos, indexação. PDFs podem embutir JS,

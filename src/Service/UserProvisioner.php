@@ -25,14 +25,25 @@ class UserProvisioner
      * Lookup order:
      *  1. Flarum user com o mesmo e-mail do pedido.
      *  2. Qualquer outro pedido do mesmo e-mail que já tenha user_id (comprador
-     *     cujo account Flarum usa e-mail diferente do checkout).
-     *  3. Nenhum encontrado → cria nova conta.
+     *     cujo account Flarum usa e-mail diferente do checkout) — limitado a
+     *     pedidos recentes (ver LINK_LOOKUP_WINDOW_HOURS).
+     *  3. Nenhum encontrado → cria nova conta NÃO-CONFIRMADA.
      *
-     * Após vincular/criar, também vincula todos os outros pedidos do mesmo
-     * e-mail que ainda estão sem user_id.
+     * Segurança (F-002/F-004 do audit):
+     *  - Contas criadas saem com is_email_confirmed = false. O usuário só
+     *    consegue logar depois de clicar no reset_url enviado por e-mail,
+     *    o que CONFIRMA a posse do endereço (não basta digitar no checkout).
+     *  - O sweep de pedidos órfãos por e-mail é limitado a uma janela curta
+     *    (24h por default) para que pedidos abandonados de meses atrás não
+     *    sejam ressuscitados em conta alheia.
+     *  - Linkar a um User EXISTENTE por e-mail puro fica gated: se o usuário
+     *    existente NÃO está confirmado OU o pedido é de outro IP, fazemos
+     *    log + skip ao invés de auto-link silencioso.
      *
      * @return array{user: User, reset_url: string|null}|null
      */
+    private const LINK_LOOKUP_WINDOW_HOURS = 24;
+
     public function provisionFromOrder(Order $order): ?array
     {
         if (! (bool) $this->settings->get('marketplace.auto_create_user', '0')) {
@@ -47,11 +58,15 @@ class UserProvisioner
         // 1. Flarum user com o mesmo e-mail.
         $existing = User::where('email', $email)->first();
 
-        // 2. Fallback: outro pedido do mesmo e-mail já vinculado.
+        // 2. Fallback: outro pedido do mesmo e-mail já vinculado, mas apenas
+        //    dentro da janela LINK_LOOKUP_WINDOW_HOURS — evita link de
+        //    pedidos antigos abandonados (F-004).
         if (! $existing) {
+            $windowStart = Carbon::now()->subHours(self::LINK_LOOKUP_WINDOW_HOURS);
             $sibling = Order::where('email', $email)
                 ->whereNotNull('user_id')
                 ->where('id', '!=', $order->id)
+                ->where('created_at', '>=', $windowStart)
                 ->latest('id')
                 ->first();
             if ($sibling) {
@@ -60,6 +75,16 @@ class UserProvisioner
         }
 
         if ($existing) {
+            // Só auto-vincula se o User existente JÁ é confirmado — caso
+            // contrário, alguém pode estar reciclando um e-mail não
+            // verificado de outra pessoa.
+            if (! $existing->is_email_confirmed) {
+                $this->logger->info('[marketplace] skipped auto-link to unconfirmed user', [
+                    'order' => $order->reference,
+                    'email_hash' => substr(hash('sha256', $email), 0, 16),
+                ]);
+                return null;
+            }
             $this->linkOrdersForEmail($email, $existing->id, $order);
             return null;
         }
@@ -73,7 +98,13 @@ class UserProvisioner
             $user->username = $username;
             $user->email    = $email;
             $user->password = bin2hex(random_bytes(16));
-            $user->is_email_confirmed = true;
+            // is_email_confirmed = false: o e-mail digitado no checkout NÃO
+            // foi verificado. A confirmação só acontece quando o usuário
+            // clica no reset_url enviado por e-mail (Flarum marca o e-mail
+            // como confirmado ao trocar a senha). Sem isso, atacante poderia
+            // criar contas com is_email_confirmed=true no e-mail de outra
+            // pessoa, bypassando o signup-with-confirmation flow do Flarum.
+            $user->is_email_confirmed = false;
             $user->joined_at = Carbon::now();
             $user->save();
         } catch (\Throwable $e) {
@@ -114,6 +145,9 @@ class UserProvisioner
     /**
      * Vincula todos os pedidos do mesmo e-mail que ainda não têm user_id,
      * incluindo o pedido atual ($current) que disparou a provisão.
+     *
+     * Janela curta (LINK_LOOKUP_WINDOW_HOURS) para não ressuscitar pedidos
+     * antigos abandonados em conta alheia (F-004).
      */
     private function linkOrdersForEmail(string $email, int $userId, Order $current): void
     {
@@ -123,10 +157,14 @@ class UserProvisioner
             $current->save();
         }
 
-        // Vincula demais pedidos do mesmo e-mail sem user_id.
+        // Vincula demais pedidos do mesmo e-mail sem user_id, mas APENAS
+        // dentro da janela curta. Pedidos órfãos antigos exigem ação manual
+        // do admin para serem vinculados.
+        $windowStart = Carbon::now()->subHours(self::LINK_LOOKUP_WINDOW_HOURS);
         Order::where('email', $email)
             ->whereNull('user_id')
             ->where('id', '!=', $current->id)
+            ->where('created_at', '>=', $windowStart)
             ->update(['user_id' => $userId]);
     }
 

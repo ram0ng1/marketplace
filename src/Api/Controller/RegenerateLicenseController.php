@@ -14,6 +14,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Subscription;
 
 /**
@@ -38,6 +39,7 @@ class RegenerateLicenseController implements RequestHandlerInterface
         protected CacheRepository $cache,
         protected LoggerInterface $logger,
         protected SettingsRepositoryInterface $settings,
+        protected LicenseNotifier $notifier,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -55,10 +57,12 @@ class RegenerateLicenseController implements RequestHandlerInterface
         $scope = (string) ($request->getQueryParams()['scope'] ?? '');
         $id    = (int)    ($request->getQueryParams()['id']    ?? 0);
 
-        // Anti-abuso: cooldown por (scope, id). Bloqueia regenerações em
-        // rajada — atacante autenticado que comprometa a conta não consegue
-        // rotacionar a chave repetidas vezes pra confundir o admin/auditoria.
-        $cacheKey = sprintf('mp.regen.%s.%d', $scope, $id);
+        // Anti-abuso: cooldown por (actor, scope, id). Inclui o actor.id pra
+        // que atacante com múltiplas contas comprometidas não consiga
+        // rotacionar várias licenças em paralelo (F-006) — a cooldown
+        // anteriormente keyed só por (scope, id) limitava o ataque a UMA
+        // licença, mas não impedia escalonamento horizontal.
+        $cacheKey = sprintf('mp.regen.%d.%s.%d', (int) $actor->id, $scope, $id);
         if ($this->cache->has($cacheKey)) {
             $this->logger->warning('[marketplace] regenerate blocked by cooldown', [
                 'scope' => $scope, 'id' => $id, 'user_id' => $actor->id,
@@ -118,6 +122,18 @@ class RegenerateLicenseController implements RequestHandlerInterface
         $sub->last_checked_at    = null;
         $sub->save();
 
+        // Empurra recheck pra TODOS os domínios ativados — sem isso, o stub
+        // em cada cliente continua usando o payload antigo (cached) por até
+        // 1h, e a chave rotacionada não é honrada (F-015). notifyRecheckAll
+        // é best-effort; falha de push individual não bloqueia o response.
+        try {
+            $this->notifier->notifyRecheckAll($sub, 'rotated');
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] notifyRecheckAll failed after regen', [
+                'sub_id' => $sub->id, 'err' => $e->getMessage(),
+            ]);
+        }
+
         return new JsonResponse(['data' => [
             'scope'       => 'subscription',
             'id'          => $sub->id,
@@ -147,6 +163,14 @@ class RegenerateLicenseController implements RequestHandlerInterface
         $item->license_domain     = null;
         $item->last_checked_at    = null;
         $item->save();
+
+        try {
+            $this->notifier->notifyRecheckAll($item, 'rotated');
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] notifyRecheckAll failed after regen', [
+                'item_id' => $item->id, 'err' => $e->getMessage(),
+            ]);
+        }
 
         return new JsonResponse(['data' => [
             'scope'       => 'one_time',

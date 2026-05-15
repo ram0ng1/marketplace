@@ -50,7 +50,10 @@ class CouponService
             throw new \DomainException('invalid_code');
         }
 
-        $coupon = Coupon::whereRaw('UPPER(code) = ?', [$code])->first();
+        // F-018: códigos são normalizados pra UPPER no Coupon::saving, então
+        // o where usa o índice unique. Antes era `whereRaw('UPPER(code) = ?')`
+        // que faz table-scan em catálogos grandes.
+        $coupon = Coupon::where('code', $code)->first();
         if (! $coupon)            throw new \DomainException('not_found');
         if (! $coupon->isValidNow()) throw new \DomainException('expired_or_exhausted');
 

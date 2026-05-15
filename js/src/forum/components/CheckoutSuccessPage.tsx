@@ -32,8 +32,19 @@ export default class CheckoutSuccessPage extends Page {
 
   async poll() {
     const id = m.route.param('id');
+    // Stripe redireciona com ?session_id={CHECKOUT_SESSION_ID}; o backend
+    // exige um destes (session_id, reference, ou ator dono) para liberar
+    // o status — id sozinho é enumerable.
+    const qs = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams();
+    const sessionId = qs.get('session_id');
+    const reference = qs.get('reference');
+    if (sessionId) params.set('session_id', sessionId);
+    if (reference) params.set('reference', reference);
+    const qstr = params.toString();
+    const url = qstr ? `/marketplace/checkout/${id}?${qstr}` : `/marketplace/checkout/${id}`;
     try {
-      const r = await api('GET', `/marketplace/checkout/${id}`);
+      const r = await api('GET', url);
       this.order = r.data;
     } catch {
       /* ignore */
