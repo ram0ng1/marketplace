@@ -37,7 +37,13 @@ class OrderStatusController implements RequestHandlerInterface
         $id     = (int) ($query['id'] ?? 0);
         if ($id <= 0) throw new RouteNotFoundException();
 
-        $order = Order::with('items.product')->find($id);
+        // Carrega só as colunas de autorização primeiro — sem `with(items)`.
+        // Antes, `Order::with('items.product')->find($id)` rodava o eager
+        // load completo ANTES do gate de autorização, dando um timing
+        // oracle pra distinguir order existente vs não-existente. Agora:
+        // 1) select mínimo pra check, 2) só carrega items se autorizado.
+        $order = Order::select(['id', 'user_id', 'stripe_session_id', 'reference', 'status'])
+            ->find($id);
         if (! $order) throw new RouteNotFoundException();
 
         $actor = RequestUtil::getActor($request);
@@ -58,6 +64,9 @@ class OrderStatusController implements RequestHandlerInterface
         if (! $isOwner && ! $isAdmin && ! $sessionOk && ! $referenceOk) {
             throw new RouteNotFoundException();
         }
+
+        // Autorizado — agora pode carregar o resto.
+        $order = Order::with('items.product')->find($id);
 
         return new JsonResponse(['data' => [
             'id'             => $order->id,

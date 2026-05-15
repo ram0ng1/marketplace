@@ -25,7 +25,10 @@ class ProductInvite extends AbstractModel
     public $timestamps = true;
 
     protected $fillable = [
-        'product_id', 'token', 'created_by_user_id',
+        // 'token' não persiste mais — só `token_hash` + `preview`. Mantemos
+        // a entrada no fillable pra retrocompat caso alguma migration de
+        // backfill antiga ainda tente popular durante o roll-forward.
+        'product_id', 'token', 'token_hash', 'preview', 'created_by_user_id',
         'max_uses', 'used_count', 'comp', 'trial_days', 'note',
         'expires_at', 'revoked_at',
     ];
@@ -48,11 +51,19 @@ class ProductInvite extends AbstractModel
 
     /**
      * Token URL-safe de 32 bytes random (base64url, ~43 chars).
-     * Plaintext: precisa ser reexibido pro admin recopiar a URL.
+     * Plaintext NÃO persiste — só `token_hash` (sha256) + `preview` pra UI.
+     * Cliente recebe o plaintext na criação; admin pode reexibir a URL só
+     * dentro do TTL do response (não há recovery do hash).
      */
     public static function generateToken(): string
     {
         return rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+    }
+
+    /** Hash determinístico de lookup. Igual em todas as camadas. */
+    public static function hashToken(string $plaintext): string
+    {
+        return hash('sha256', $plaintext);
     }
 
     public function product(): BelongsTo

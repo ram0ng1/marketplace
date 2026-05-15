@@ -38,7 +38,7 @@ class ShowMyTicketController implements RequestHandlerInterface
         $itemId = (int) ($request->getQueryParams()['orderItem'] ?? 0);
         $item = OrderItem::with('order', 'product')->find($itemId);
         if (! $item) throw new RouteNotFoundException();
-        if ($item->order->user_id !== $actor->id) {
+        if ((int) $item->order->user_id !== (int) $actor->id) {
             throw new PermissionDeniedException();
         }
 
@@ -71,7 +71,10 @@ class ShowMyTicketController implements RequestHandlerInterface
         }
 
         $base = rtrim((string) $this->config->url(), '/');
-        $signed = $this->signer->sign($asset->download_token, $base);
+        // Passa o asset_id pro signer pra bindar o HMAC — sem isso, o
+        // secret vazado permite mintar URLs pra qualquer asset que
+        // o atacante conheça o token (CLAUDE.md §13.8).
+        $signed = $this->signer->sign($asset->download_token, $base, (int) $asset->id);
 
         return new JsonResponse(['data' => [
             'order_item_id' => $item->id,

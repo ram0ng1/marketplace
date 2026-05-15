@@ -31,9 +31,16 @@ class DeleteAssetController extends AbstractAdminController
             ], 409);
         }
 
-        $dir = $this->paths->storage . '/marketplace/digital-assets';
-        $full = $dir . '/' . basename($asset->path);
-        if (is_file($full)) @unlink($full);
+        // §13.4 defense-in-depth: realpath + prefix check.
+        $base = realpath($this->paths->storage . '/marketplace/digital-assets');
+        if ($base !== false && is_string($asset->path) && $asset->path !== ''
+            && ! str_contains($asset->path, "\0") && ! str_contains($asset->path, '://')) {
+            $target = realpath($base . DIRECTORY_SEPARATOR . basename($asset->path));
+            if ($target !== false
+                && str_starts_with($target . DIRECTORY_SEPARATOR, $base . DIRECTORY_SEPARATOR)) {
+                @unlink($target);
+            }
+        }
         $asset->delete();
 
         return new JsonResponse(['data' => ['deleted' => true]]);

@@ -167,8 +167,17 @@ class CreateCheckoutController implements RequestHandlerInterface
         }
 
         $body = (array) $request->getParsedBody();
-        $billing = (array) ($body['billing'] ?? []);
-        $notes = (string) ($body['notes'] ?? '');
+        $rawBilling = (array) ($body['billing'] ?? []);
+
+        // Sanitiza campos de billing — caps de comprimento e strip de
+        // CR/LF (que viram smtp-injection se o full_name/email escapar
+        // pra header de email mais tarde). O sanitizer não rejeita —
+        // apenas trunca e remove. Required-check vem depois.
+        $billing = self::sanitizeBilling($rawBilling);
+
+        // notes: cap em 2000 chars + strip CR/LF excessivos.
+        $rawNotes = mb_substr((string) ($body['notes'] ?? ''), 0, 2000);
+        $notes = preg_replace("/[\r\n]{3,}/u", "\n\n", $rawNotes) ?? $rawNotes;
 
         // ── Activation values (campos preenchidos pelo cliente no checkout) ──
         // Formato: [{ field_id, value }, ...]
@@ -240,6 +249,15 @@ class CreateCheckoutController implements RequestHandlerInterface
                 ]);
                 return new JsonResponse(['error' => 'coupon_resolve_failed'], 500);
             }
+
+            // Checkout-time reservation (CLAUDE.md §38.4 / F-013): garante
+            // que `times_redeemed + pending < max` antes de redirecionar
+            // pro Stripe. Sem isso, N checkouts paralelos passavam pela
+            // validação `isValidNow()` e todos consumiam o desconto.
+            if (! $this->coupons->tryReserve($coupon)) {
+                return new JsonResponse(['error' => 'coupon_expired_or_exhausted'], 422);
+            }
+
             // Usa subtotal "puro" pra calcular desconto (não inclui fees).
             $rawTotals = $this->cart->totals($request);
             $discountAmount = $coupon->calculateDiscount((float) $rawTotals['subtotal']);
@@ -266,6 +284,14 @@ class CreateCheckoutController implements RequestHandlerInterface
         $isFreeOrder = ($allFree && ((float) $totals['total']) <= 0) || $couponZeroedOneTime;
         if ($hasSubscription && $hasOneTime) {
             return new JsonResponse(['error' => 'mixed_cart'], 422);
+        }
+        // Cupom 100%-off em one-time exige login (CLAUDE.md §3 / F-029).
+        // Sem isso, guest com cupom publicado "newsletter" cria order
+        // `user_id=NULL` e baixa o asset via magic-link emailado — free
+        // farming de produtos premium. `new_users_only` no resolve() não
+        // protege porque ele recebe NULL pra guest.
+        if ($couponZeroedOneTime && (! $actor || $actor->isGuest())) {
+            return new JsonResponse(['error' => 'login_required_for_coupon'], 422);
         }
         if ($hasSubscription) {
             // Assinatura sem usuário logado só é permitida quando auto_create_user
@@ -505,5 +531,39 @@ class CreateCheckoutController implements RequestHandlerInterface
                 'stripe_url' => $session->url,
             ],
         ], 201);
+    }
+
+    /**
+     * Sanitiza inputs de billing — cap de comprimento por campo + strip
+     * CR/LF (anti SMTP header injection se valor chegar em template de
+     * email) + validação de email format. Mantém apenas chaves conhecidas
+     * (descarta lixo do client). Não rejeita — só limpa/trunca; o
+     * required-check downstream cuida da obrigatoriedade.
+     */
+    protected static function sanitizeBilling(array $raw): array
+    {
+        // Tamanhos pensados para uso real + margem; coluna no DB é VARCHAR
+        // genérico mas limita-se aqui pra impedir 10MB no `notes`.
+        $caps = [
+            'full_name' => 200, 'phone'    => 50,
+            'address1'  => 200, 'address2' => 200,
+            'city'      => 100, 'postcode' => 30, 'country' => 80,
+            'email'     => 200,
+        ];
+        $out = [];
+        foreach ($caps as $field => $max) {
+            $v = $raw[$field] ?? null;
+            if (! is_string($v)) continue;
+            $v = trim(mb_substr($v, 0, $max));
+            // Strip CR/LF + null bytes pra todos os campos.
+            $v = str_replace(["\r", "\n", "\0"], ['', ' ', ''], $v);
+            $out[$field] = $v;
+        }
+        // Email com validate strict — se inválido, deixa como '' pra
+        // disparar o required-check downstream.
+        if (! empty($out['email']) && ! filter_var($out['email'], FILTER_VALIDATE_EMAIL)) {
+            $out['email'] = '';
+        }
+        return $out;
     }
 }

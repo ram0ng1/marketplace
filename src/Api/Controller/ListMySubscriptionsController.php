@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\Exception\NotAuthenticatedException;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -18,6 +19,7 @@ class ListMySubscriptionsController implements RequestHandlerInterface
 {
     public function __construct(
         protected SettingsRepositoryInterface $settings,
+        protected CacheRepository $cache,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -25,92 +27,18 @@ class ListMySubscriptionsController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         if ($actor->isGuest()) throw new NotAuthenticatedException();
 
-        // Catch-up 1: linka Subscriptions órfãs (user_id null) cujos pedidos
-        // já pertencem ao actor. Cenário: webhook do Stripe chegou ANTES da
-        // conta ser criada/linkada (compra como guest + auto_create_user, ou
-        // ativação manual demorou pra rodar provisionFromOrder).
-        $myPaidOrders = Order::with('items.product')
-            ->where('user_id', $actor->id)
-            ->where('payment_status', 'paid')
-            ->get();
-        $myOrderIds = $myPaidOrders->pluck('id');
-        if ($myOrderIds->isNotEmpty()) {
-            Subscription::whereIn('order_id', $myOrderIds)
-                ->whereNull('user_id')
-                ->update(['user_id' => $actor->id]);
+        // Catch-up de Subscriptions legados (CLAUDE.md §0 — GET não deve
+        // mutar estado, mas precisamos manter compat com Orders antigos
+        // criados antes do OrderObserver+webhook cobrirem todos os casos).
+        // Mitigação: roda no MÁXIMO 1× por hora por usuário, evitando que
+        // prefetchers/crawlers do navegador disparem mutação em loop e
+        // tornando o pior caso ainda assim seguro. Idempotente — múltiplas
+        // execuções produzem o mesmo estado.
+        $syncKey = 'mp.subs.sync.' . (int) $actor->id;
+        if (! $this->cache->has($syncKey)) {
+            $this->cache->put($syncKey, 1, 3600);
+            $this->reconcileSubscriptions((int) $actor->id);
         }
-
-        // Catch-up 2: cria Subscription para qualquer item recorrente de
-        // Order pago do user que AINDA não tem registro. Cobre Orders pagos
-        // antes do OrderObserver começar a criar Subscription automaticamente.
-        // Sem isso, /my/subscriptions fica vazio mesmo quando o cliente já
-        // tem o serviço ativo via /my/orders. Idempotente por (order, product).
-        $now = Carbon::now();
-        foreach ($myPaidOrders as $order) {
-            foreach ($order->items as $it) {
-                $product = $it->product;
-                if (! $product) continue;
-                $cycle = $product->billing_cycle ?? 'one_time';
-                if ($cycle === 'one_time') continue;
-
-                $exists = Subscription::where('order_id', $order->id)
-                    ->where('product_id', $product->id)
-                    ->exists();
-                if ($exists) continue;
-
-                $isManualPending = $product->type === 'service'
-                    && $product->manual_activation
-                    && (! $order->activation || $order->activation->status !== 'activated');
-
-                Subscription::create([
-                    'user_id'              => $actor->id,
-                    'product_id'           => $product->id,
-                    'order_id'             => $order->id,
-                    'status'               => $isManualPending ? 'incomplete' : 'active',
-                    'started_at'           => $order->paid_at ?? $now,
-                    'current_period_start' => $order->paid_at ?? $now,
-                    'current_period_end'   => $cycle === 'yearly'
-                        ? ($order->paid_at ?? $now)->copy()->addYear()
-                        : ($order->paid_at ?? $now)->copy()->addMonth(),
-                    'license_key'          => $product->type !== 'service'
-                        ? Subscription::generateLicenseKey()
-                        : null,
-                ]);
-            }
-        }
-
-        // Cleanup retroativo: remove placeholders duplicados criados pelo
-        // OrderObserver quando o webhook do Stripe (que chegou depois) também
-        // criou uma sub para o MESMO pedido+produto. A versão Stripe (com
-        // stripe_subscription_id preenchido) é a fonte da verdade — manter
-        // ela e descartar a placeholder.
-        $duplicates = Subscription::where('user_id', $actor->id)
-            ->whereNotNull('order_id')
-            ->get()
-            ->groupBy(fn ($s) => $s->order_id . ':' . $s->product_id)
-            ->filter(fn ($group) => $group->count() > 1);
-        foreach ($duplicates as $group) {
-            $keep = $group->firstWhere('stripe_subscription_id', '!=', null) ?? $group->first();
-            foreach ($group as $sub) {
-                if ($sub->id !== $keep->id) {
-                    $sub->delete();
-                }
-            }
-        }
-
-        // Catch-up 3: para sub que JÁ está com order activation = 'activated'
-        // mas o status ainda é 'incomplete' (foi promovida pelo OrderObserver
-        // mas não passou pelo SaveOrderActivationController do fix recente).
-        Subscription::with('order.activation')
-            ->where('user_id', $actor->id)
-            ->where('status', 'incomplete')
-            ->get()
-            ->each(function ($sub) {
-                if ($sub->order?->activation?->status === 'activated') {
-                    $sub->status = 'active';
-                    $sub->save();
-                }
-            });
 
         $subs = Subscription::with('product')
             ->where('user_id', $actor->id)
@@ -216,5 +144,91 @@ class ListMySubscriptionsController implements RequestHandlerInterface
         $all = $subs->concat($oneTimeServiceEntries);
 
         return new JsonResponse(['data' => $all]);
+    }
+
+    /**
+     * Reconciliação legacy: linka órfãos, cria Subscription para items
+     * recorrentes sem registro, drop de duplicates (placeholder vs
+     * stripe-real), promove `incomplete` quando manual activation foi
+     * concluída. Idempotente.
+     *
+     * Esta lógica vive aqui em vez do OrderObserver/webhook por dois
+     * motivos: (1) cobre cenários antigos onde o webhook chegou antes da
+     * conta existir; (2) duplicates de placeholder são detectados só
+     * cross-row, o que o OrderObserver (per-save) não consegue. Quando
+     * todos os Orders no DB tiverem passado pelo webhook moderno, este
+     * método poderá ser removido.
+     */
+    protected function reconcileSubscriptions(int $userId): void
+    {
+        $myPaidOrders = Order::with('items.product')
+            ->where('user_id', $userId)
+            ->where('payment_status', 'paid')
+            ->get();
+        $myOrderIds = $myPaidOrders->pluck('id');
+        if ($myOrderIds->isNotEmpty()) {
+            Subscription::whereIn('order_id', $myOrderIds)
+                ->whereNull('user_id')
+                ->update(['user_id' => $userId]);
+        }
+
+        $now = Carbon::now();
+        foreach ($myPaidOrders as $order) {
+            foreach ($order->items as $it) {
+                $product = $it->product;
+                if (! $product) continue;
+                $cycle = $product->billing_cycle ?? 'one_time';
+                if ($cycle === 'one_time') continue;
+
+                $exists = Subscription::where('order_id', $order->id)
+                    ->where('product_id', $product->id)
+                    ->exists();
+                if ($exists) continue;
+
+                $isManualPending = $product->type === 'service'
+                    && $product->manual_activation
+                    && (! $order->activation || $order->activation->status !== 'activated');
+
+                Subscription::create([
+                    'user_id'              => $userId,
+                    'product_id'           => $product->id,
+                    'order_id'             => $order->id,
+                    'status'               => $isManualPending ? 'incomplete' : 'active',
+                    'started_at'           => $order->paid_at ?? $now,
+                    'current_period_start' => $order->paid_at ?? $now,
+                    'current_period_end'   => $cycle === 'yearly'
+                        ? ($order->paid_at ?? $now)->copy()->addYear()
+                        : ($order->paid_at ?? $now)->copy()->addMonth(),
+                    'license_key'          => $product->type !== 'service'
+                        ? Subscription::generateLicenseKey()
+                        : null,
+                ]);
+            }
+        }
+
+        $duplicates = Subscription::where('user_id', $userId)
+            ->whereNotNull('order_id')
+            ->get()
+            ->groupBy(fn ($s) => $s->order_id . ':' . $s->product_id)
+            ->filter(fn ($group) => $group->count() > 1);
+        foreach ($duplicates as $group) {
+            $keep = $group->firstWhere('stripe_subscription_id', '!=', null) ?? $group->first();
+            foreach ($group as $sub) {
+                if ($sub->id !== $keep->id) {
+                    $sub->delete();
+                }
+            }
+        }
+
+        Subscription::with('order.activation')
+            ->where('user_id', $userId)
+            ->where('status', 'incomplete')
+            ->get()
+            ->each(function ($sub) {
+                if ($sub->order?->activation?->status === 'activated') {
+                    $sub->status = 'active';
+                    $sub->save();
+                }
+            });
     }
 }

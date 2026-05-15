@@ -53,21 +53,32 @@ class CleanupZipsCommand extends AbstractCommand
 
         foreach ($dirs as $dir) {
             if (! is_dir($dir)) continue;
+            $baseReal = realpath($dir);
+            if ($baseReal === false) continue;
             foreach ((array) glob($dir . '/*.zip') as $file) {
                 if (! is_file($file)) continue;
-                $mtime = (int) @filemtime($file);
+                // §13.3: defesa contra symlink-swap TOCTOU. is_link() check
+                // primeiro pra recusar antes do realpath; depois confirmar
+                // que o realpath ainda está dentro do baseReal (atacante
+                // que conseguiu drop um symlink durante a janela não
+                // consegue persuadir o cron a unlinkar fora).
+                if (is_link($file)) continue;
+                $real = realpath($file);
+                if ($real === false) continue;
+                if (! str_starts_with($real . DIRECTORY_SEPARATOR, $baseReal . DIRECTORY_SEPARATOR)) continue;
+                $mtime = (int) @filemtime($real);
                 if ($mtime <= 0 || $mtime > $cutoff) continue;
-                $size = (int) @filesize($file);
+                $size = (int) @filesize($real);
                 if ($dryRun) {
                     $this->line(sprintf(
                         '[dry-run] %s/%s (%s, %d days old)',
                         basename($dir),
-                        basename($file),
+                        basename($real),
                         $this->humanBytes($size),
                         (int) ((time() - $mtime) / 86400),
                     ));
                 } else {
-                    if (@unlink($file)) {
+                    if (@unlink($real)) {
                         $count++;
                         $bytes += $size;
                     }

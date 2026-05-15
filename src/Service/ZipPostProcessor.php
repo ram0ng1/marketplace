@@ -55,8 +55,10 @@ class ZipPostProcessor
             throw new \RuntimeException('ZIP not found: ' . $zipPath);
         }
 
-        $tmpDir = sys_get_temp_dir() . '/mp_zip_' . bin2hex(random_bytes(8));
-        @mkdir($tmpDir, 0775, true);
+        // Storage privado do forum (não /tmp shared) — evita TOCTOU
+        // de tenant colocalizado em shared hosting.
+        $tmpDir = $this->resolveTmpBase() . '/mp_zip_' . bin2hex(random_bytes(8));
+        @mkdir($tmpDir, 0755, true);
 
         $zip = new ZipArchive();
         // CHECKCONS: roda checagens de consistência mais estritas (cabeçalhos
@@ -65,45 +67,7 @@ class ZipPostProcessor
             throw new \RuntimeException('Failed to open ZIP for processing');
         }
 
-        // Guards anti zip-bomb / zip-slip / stream-wrapper (F-013).
-        //   - per-entry cap (50 MiB) e total cap (300 MiB) bloqueiam o
-        //     clássico "42.zip" que descomprime pra 4.5 GiB.
-        //   - rejeita entries com null byte ou `://` (stream wrappers tipo
-        //     phar://, php://filter), `..` ou caminho absoluto no nome.
-        //   - normaliza `\` antes de classificar.
-        $entryLimit  = 50  * 1024 * 1024;
-        $totalLimit  = 300 * 1024 * 1024;
-        $totalBytes  = 0;
-        $hasBackslash = false;
-        for ($i = 0; $i < $zip->numFiles; $i++) {
-            $stat = $zip->statIndex($i);
-            if (! $stat) {
-                continue;
-            }
-            $name = $stat['name'];
-            if (strpos($name, '\\') !== false) {
-                $hasBackslash = true;
-                $name = str_replace('\\', '/', $name);
-            }
-            if (str_contains($name, "\0") || str_contains($name, '://')) {
-                $zip->close();
-                throw new \RuntimeException('Refused: stream-wrapper or null in entry name');
-            }
-            if (str_starts_with($name, '/') || str_contains($name, '../') || $name === '..') {
-                $zip->close();
-                throw new \RuntimeException('Refused: zip-slip in entry name: ' . $name);
-            }
-            $size = (int) ($stat['size'] ?? 0);
-            if ($size > $entryLimit) {
-                $zip->close();
-                throw new \RuntimeException('Refused: entry exceeds size limit: ' . $name);
-            }
-            $totalBytes += $size;
-            if ($totalBytes > $totalLimit) {
-                $zip->close();
-                throw new \RuntimeException('Refused: archive total size exceeds limit');
-            }
-        }
+        $hasBackslash = $this->validateZipEntries($zip);
 
         $zip->extractTo($tmpDir);
         $zip->close();
@@ -246,13 +210,48 @@ class ZipPostProcessor
     {
         if (! is_file($zipPath)) return;
 
-        $tmpDir = sys_get_temp_dir() . '/mp_wm_' . bin2hex(random_bytes(6));
-        @mkdir($tmpDir, 0775, true);
+        // tmpDir dentro de storage/marketplace/.tmp em vez de sys_get_temp_dir().
+        // Shared hosting: /tmp pode ser compartilhado com tenants vizinhos;
+        // mp_wm_<8bytes> é difícil de adivinhar mas tenants colocalizados
+        // com inotify podem race. Storage privado do forum (owned by web user)
+        // não tem esse problema.
+        $base = $this->resolveTmpBase();
+        $tmpDir = $base . '/mp_wm_' . bin2hex(random_bytes(8));
+        @mkdir($tmpDir, 0755, true);
 
         $zip = new ZipArchive();
-        if ($zip->open($zipPath) !== true) return;
+        if ($zip->open($zipPath, ZipArchive::CHECKCONS) !== true) {
+            @rmdir($tmpDir);
+            return;
+        }
+        // Defesa em profundidade: revalida entries mesmo que o input venha
+        // de process(). Se refactor futuro alimentar watermark com ZIP
+        // não-processado, a guard ainda fecha.
+        try {
+            $this->validateZipEntries($zip);
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] watermark: entry validation rejected: ' . $e->getMessage());
+            @rmdir($tmpDir);
+            return;
+        }
         $zip->extractTo($tmpDir);
         $zip->close();
+
+        // Post-extract realpath walk — paridade com process(). Qualquer
+        // arquivo fora do tmpDir = aborta + cleanup.
+        $tmpReal = realpath($tmpDir) ?: $tmpDir;
+        $iter = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($tmpReal, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST
+        );
+        foreach ($iter as $f) {
+            $real = realpath($f->getPathname());
+            if ($real === false || ! str_starts_with($real . DIRECTORY_SEPARATOR, $tmpReal . DIRECTORY_SEPARATOR)) {
+                $this->logger->warning('[marketplace] watermark: extracted file escaped tmpDir');
+                $this->rrmdir($tmpDir);
+                return;
+            }
+        }
 
         $fp = sprintf(
             '@ext-fp:%s-uid%s-%s',
@@ -592,6 +591,75 @@ class ZipPostProcessor
             @mkdir(dirname($newPath), 0775, true);
             @rename($file->getPathname(), $newPath);
         }
+    }
+
+    /**
+     * Resolve o diretório base dos tmpDirs. Prioriza storage privado do
+     * forum (owned by web user, fora de qualquer shared /tmp), com
+     * fallback pra sys_get_temp_dir se Paths não estiver disponível.
+     */
+    protected function resolveTmpBase(): string
+    {
+        try {
+            $paths = resolve(\Flarum\Foundation\Paths::class);
+            $base  = $paths->storage . '/marketplace/.tmp';
+            if (! is_dir($base)) @mkdir($base, 0700, true);
+            if (is_dir($base) && is_writable($base)) return $base;
+        } catch (\Throwable) {
+            // Fallback abaixo.
+        }
+        return sys_get_temp_dir();
+    }
+
+    /**
+     * Valida entries do ZIP antes do extractTo: bloqueia zip-bomb, zip-slip,
+     * stream wrappers (phar://, php://filter), null bytes e nomes
+     * absolute-path. Retorna `true` se houver alguma entry com `\\` (caller
+     * pode rodar normalização de path).
+     *
+     * Aplicado tanto em `process()` (upload-time) quanto em `applyWatermark()`
+     * (download-time) — apesar do input do watermark vir do próprio
+     * `process()`, defesa em profundidade fecha qualquer refactor futuro
+     * que alimente um ZIP não-processado.
+     *
+     * @return bool true se há entries com `\\` (necessita normalização downstream)
+     * @throws \RuntimeException em qualquer violação de segurança.
+     */
+    protected function validateZipEntries(ZipArchive $zip): bool
+    {
+        $entryLimit   = 50  * 1024 * 1024;   // 50 MiB por arquivo
+        $totalLimit   = 300 * 1024 * 1024;   // 300 MiB total
+        $totalBytes   = 0;
+        $hasBackslash = false;
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $stat = $zip->statIndex($i);
+            if (! $stat) continue;
+            $name = $stat['name'];
+            if (strpos($name, '\\') !== false) {
+                $hasBackslash = true;
+                $name = str_replace('\\', '/', $name);
+            }
+            if (str_contains($name, "\0") || str_contains($name, '://')) {
+                $zip->close();
+                throw new \RuntimeException('Refused: stream-wrapper or null in entry name');
+            }
+            if (str_starts_with($name, '/') || str_contains($name, '../') || $name === '..') {
+                $zip->close();
+                throw new \RuntimeException('Refused: zip-slip in entry name: ' . $name);
+            }
+            $size = (int) ($stat['size'] ?? 0);
+            if ($size > $entryLimit) {
+                $zip->close();
+                throw new \RuntimeException('Refused: entry exceeds size limit: ' . $name);
+            }
+            $totalBytes += $size;
+            if ($totalBytes > $totalLimit) {
+                $zip->close();
+                throw new \RuntimeException('Refused: archive total size exceeds limit');
+            }
+        }
+        return $hasBackslash;
     }
 
     protected function addDirectoryToZip(ZipArchive $zip, string $baseDir, string $relativePath): void

@@ -59,11 +59,27 @@ class LicenseObfuscator
             return null;
         }
 
-        // Procura o license.php em qualquer subdir do ZIP.
+        // Procura o license.php — DEVE estar exatamente em
+        // `<single-dir>/.marketplace/license.php` (a estrutura que o
+        // ZipPostProcessor::injectLicenseValidator produz). Pattern frouxo
+        // como `str_ends_with(...license.php)` casava também
+        // `attacker-payload/.marketplace/license.php` injetado por
+        // admin compromise — atacante ganhava o `break` do loop e
+        // o controller passava a tratar o entry malicioso como o
+        // stub legítimo (CLAUDE.md §13 / F-010 / F-014).
         $licenseEntry = null;
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = $zip->getNameIndex($i);
-            if ($name && str_ends_with($name, '.marketplace/license.php')) {
+            if (! is_string($name) || $name === '') continue;
+            // Rejeita zip-slip / null byte / stream-wrapper na entry name.
+            if (str_contains($name, "\0") || str_contains($name, '://')
+                || str_contains($name, '..') || str_contains($name, '\\')) {
+                continue;
+            }
+            // Match estrito: exatamente um segmento de dir, depois
+            // `.marketplace/license.php`. Bloqueia
+            // `bla/sub/.marketplace/license.php` ou variantes.
+            if (preg_match('#^[A-Za-z0-9._-]+/\.marketplace/license\.php$#', $name)) {
                 $licenseEntry = $name;
                 break;
             }

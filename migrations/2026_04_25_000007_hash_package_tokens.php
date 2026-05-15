@@ -4,12 +4,34 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
 $indexExists = function (Builder $schema, string $table, string $indexName): bool {
-    $prefixed = $schema->getConnection()->getTablePrefix() . $table;
-    $rows = $schema->getConnection()->select(
-        "SHOW INDEX FROM `{$prefixed}` WHERE Key_name = ?",
-        [$indexName]
-    );
-    return ! empty($rows);
+    // `SHOW INDEX` é MySQL-only — quebra PostgreSQL/SQLite. Usa o
+    // Doctrine SchemaManager (vem com Laravel/Flarum) que é portável.
+    try {
+        $conn   = $schema->getConnection();
+        $prefix = $conn->getTablePrefix();
+        $sm     = $conn->getDoctrineSchemaManager();
+        $indexes = $sm->listTableIndexes($prefix . $table);
+        // Doctrine retorna nomes lowercase em alguns backends.
+        $name = strtolower($indexName);
+        foreach ($indexes as $idx) {
+            if (strtolower($idx->getName()) === $name) return true;
+        }
+        return false;
+    } catch (\Throwable) {
+        // Doctrine pode não estar disponível em ambientes minimal — cai
+        // pra um lookup MySQL-only com try/catch silencioso (worst case
+        // o `create index` abaixo falha por já existir, que é benigno).
+        try {
+            $prefixed = $schema->getConnection()->getTablePrefix() . $table;
+            $rows = $schema->getConnection()->select(
+                "SHOW INDEX FROM `{$prefixed}` WHERE Key_name = ?",
+                [$indexName]
+            );
+            return ! empty($rows);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
 };
 
 /**

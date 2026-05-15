@@ -36,6 +36,12 @@ class Subscription extends AbstractModel
     ];
 
     protected $casts = [
+        // FKs strict-int — sem isso, `$sub->user_id !== $actor->id` falha
+        // silenciosamente quando PDO devolve string (depende de
+        // PDO::ATTR_EMULATE_PREPARES, default MySQL = true).
+        'user_id'              => 'integer',
+        'product_id'           => 'integer',
+        'order_id'             => 'integer',
         'cancel_at_period_end' => 'bool',
         'current_period_start' => 'datetime',
         'current_period_end'   => 'datetime',
