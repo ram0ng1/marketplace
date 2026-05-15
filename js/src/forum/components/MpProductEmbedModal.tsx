@@ -75,13 +75,7 @@ export default class MpProductEmbedModal extends Modal<Attrs> {
     return (
       <div className="Modal-body MpEmbedModal-body">
         <div className="MpEmbedModal-hero">
-          <div className="MpEmbedModal-thumb">
-            {meta.image_url ? (
-              <img src={meta.image_url} alt="" />
-            ) : (
-              <i className={t.icon} />
-            )}
-          </div>
+          <div className="MpEmbedModal-thumb">{meta.image_url ? <img src={meta.image_url} alt="" /> : <i className={t.icon} />}</div>
 
           <div className="MpEmbedModal-heroInfo">
             <div className="MpEmbedModal-meta">
@@ -101,9 +95,11 @@ export default class MpProductEmbedModal extends Modal<Attrs> {
                 <span className="MpEmbedModal-priceFree">{this.tt('free')}</span>
               ) : meta.dual_billing && meta.price_yearly ? (
                 <span className="MpEmbedModal-price">
-                  <strong>{formatMoney(meta.price ?? 0)}</strong><small>{this.tt('per_month')}</small>
+                  <strong>{formatMoney(meta.price ?? 0)}</strong>
+                  <small>{this.tt('per_month')}</small>
                   <span className="MpEmbedModal-sep">·</span>
-                  <strong>{formatMoney(meta.price_yearly)}</strong><small>{this.tt('per_year')}</small>
+                  <strong>{formatMoney(meta.price_yearly)}</strong>
+                  <small>{this.tt('per_year')}</small>
                 </span>
               ) : (
                 <span className="MpEmbedModal-price">
@@ -143,7 +139,9 @@ export default class MpProductEmbedModal extends Modal<Attrs> {
               {meta.is_composer && meta.package_name && (
                 <div className="MpEmbedModal-detailRow">
                   <dt>{this.t('package')}</dt>
-                  <dd><code>{meta.package_name}</code></dd>
+                  <dd>
+                    <code>{meta.package_name}</code>
+                  </dd>
                 </div>
               )}
               {meta.billing_cycle && (
@@ -157,19 +155,10 @@ export default class MpProductEmbedModal extends Modal<Attrs> {
         )}
 
         <div className="MpEmbedModal-actions">
-          <button
-            type="button"
-            className="MpBtn MpBtn--ghost MpEmbedModal-close"
-            onclick={() => app.modal.close()}
-          >
+          <button type="button" className="MpBtn MpBtn--ghost MpEmbedModal-close" onclick={() => app.modal.close()}>
             {this.t('close')}
           </button>
-          <a
-            href={meta.url}
-            className="MpBtn MpBtn--primary MpEmbedModal-open"
-            target="_blank"
-            rel="noopener"
-          >
+          <a href={meta.url} className="MpBtn MpBtn--primary MpEmbedModal-open" target="_blank" rel="noopener">
             {this.t('open')} <i className="fas fa-arrow-right" />
           </a>
         </div>

@@ -112,7 +112,12 @@ export default class ShopPage extends Page {
     // todos os tipos (physical/digital/service) e bundles, mantendo
     // visual consistente. O layout antigo (estilo ExtensionManager
     // abaixo) ficou unreachable mas foi mantido para histórico.
-    return <div>{MpNavHelper()}<DiscoverView /></div>;
+    return (
+      <div>
+        {MpNavHelper()}
+        <DiscoverView />
+      </div>
+    );
     // eslint-disable-next-line no-unreachable
     const t = (k: string, vars?: any) => app.translator.trans('ramon-marketplace.forum.shop.' + k, vars);
     const physicalCount = this.products.filter((p) => p.type === 'physical').length;
@@ -170,14 +175,12 @@ export default class ShopPage extends Page {
         <div className="MarketplaceShop-types">
           {[
             { k: 'all', label: t('all_types'), icon: 'fa-th' },
-            ...(app.forum.attribute('marketplace_physical_enabled') !== false
-              ? [{ k: 'physical', label: t('physical'), icon: 'fa-box' }]
-              : []),
+            ...(app.forum.attribute('marketplace_physical_enabled') !== false ? [{ k: 'physical', label: t('physical'), icon: 'fa-box' }] : []),
             ...(app.forum.attribute('marketplace_digital_enabled') !== false
               ? [{ k: 'digital', label: t('digital'), icon: 'fa-cloud-download-alt' }]
               : []),
             ...(app.forum.attribute('marketplace_pool_enabled') !== false
-              ? [{ k: 'pool', label: t('pool') as any || 'Tickets', icon: 'fa-ticket-alt' }]
+              ? [{ k: 'pool', label: (t('pool') as any) || 'Tickets', icon: 'fa-ticket-alt' }]
               : []),
             { k: 'service', label: t('service'), icon: 'fa-concierge-bell' },
           ].map((t) => (
@@ -263,11 +266,7 @@ export default class ShopPage extends Page {
 
     return (
       <article className="MarketplaceProductCard" key={p.id}>
-        <a
-          className="MarketplaceProductCard-media"
-          href={productUrl(p)}
-          config={m.route.link}
-        >
+        <a className="MarketplaceProductCard-media" href={productUrl(p)} config={m.route.link}>
           {p.image ? (
             <img src={`/assets/marketplace/${p.image}`} alt={p.name} loading="lazy" />
           ) : (
@@ -295,11 +294,7 @@ export default class ShopPage extends Page {
                 <i className="fas fa-sync-alt" /> {t('billing_' + p.billing_cycle)}
               </span>
             )}
-            {outOfStock && (
-              <span className="MarketplaceProductCard-badge MarketplaceProductCard-badge--out">
-                {t('out_of_stock')}
-              </span>
-            )}
+            {outOfStock && <span className="MarketplaceProductCard-badge MarketplaceProductCard-badge--out">{t('out_of_stock')}</span>}
             {p.already_owned && p.type !== 'physical' && (
               <span
                 className="MarketplaceProductCard-badge MarketplaceProductCard-badge--owned"
@@ -325,9 +320,10 @@ export default class ShopPage extends Page {
                   } catch (err: any) {
                     const code = err?.response?.error ?? '';
                     if (code === 'already_owned' || code.startsWith?.('bundle_already_owns')) {
-                      app.alerts.show({ type: 'warning' },
-                        app.translator.trans('ramon-marketplace.forum.product.already_owned_alert')
-                          || 'Você já possui este produto.');
+                      app.alerts.show(
+                        { type: 'warning' },
+                        app.translator.trans('ramon-marketplace.forum.product.already_owned_alert') || 'Você já possui este produto.'
+                      );
                       // Recarrega o listing pra atualizar already_owned no card.
                       this.fetch();
                     } else {
@@ -376,9 +372,10 @@ export default class ShopPage extends Page {
                 } catch (err: any) {
                   const code = err?.response?.error ?? '';
                   if (code === 'already_owned' || code.startsWith?.('bundle_already_owns')) {
-                    app.alerts.show({ type: 'warning' },
-                      app.translator.trans('ramon-marketplace.forum.product.already_owned_alert')
-                        || 'Você já possui este produto.');
+                    app.alerts.show(
+                      { type: 'warning' },
+                      app.translator.trans('ramon-marketplace.forum.product.already_owned_alert') || 'Você já possui este produto.'
+                    );
                     this.fetchProducts(true);
                   } else {
                     app.alerts.show({ type: 'error' }, t('add_error'));
@@ -388,9 +385,9 @@ export default class ShopPage extends Page {
             >
               {outOfStock
                 ? t('out_of_stock')
-                : (p.already_owned && p.type !== 'physical'
-                    ? (app.translator.trans('ramon-marketplace.forum.product.already_owned') || 'Já possui')
-                    : t('add'))}
+                : p.already_owned && p.type !== 'physical'
+                ? app.translator.trans('ramon-marketplace.forum.product.already_owned') || 'Já possui'
+                : t('add')}
             </Button>
           </div>
         </div>

@@ -23,10 +23,12 @@ interface CurrencyConfig {
 
 /** Locale ativo do usuário (ex: 'pt-BR', 'en'). */
 function locale(): string {
-  return (app.translator as any)?.getLocale?.()
-      || (app as any)?.data?.locale
-      || (typeof document !== 'undefined' ? document.documentElement.lang : null)
-      || 'pt-BR';
+  return (
+    (app.translator as any)?.getLocale?.() ||
+    (app as any)?.data?.locale ||
+    (typeof document !== 'undefined' ? document.documentElement.lang : null) ||
+    'pt-BR'
+  );
 }
 
 /** True se o locale do usuário é variant de inglês. */
@@ -54,7 +56,7 @@ function fxRate(target: string): number {
   if (target === 'USD') {
     const v = app.forum.attribute<number | string>('marketplace_fx_usd');
     const n = Number(v);
-    return Number.isFinite(n) && n > 0 ? n : 0.20;
+    return Number.isFinite(n) && n > 0 ? n : 0.2;
   }
   return 1;
 }

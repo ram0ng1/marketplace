@@ -1,0 +1,67 @@
+name: Limpar Releases Antigas
+
+on:
+  workflow_dispatch:
+
+# §35.13 C1 — default-deny.
+permissions: {}
+
+# §35.13 I4 — uma execução por vez (operação destrutiva).
+concurrency:
+  group: cleanup-releases
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Manter apenas as 5 últimas releases
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@4d991eb9b905ef189e4c376166672c3f2f230481  # v2.11.0
+        with:
+          egress-policy: audit
+
+      - name: Apagar releases antigas
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea  # v7.0.1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const KEEP = 5;
+
+            const releases = await github.paginate(
+              github.rest.repos.listReleases,
+              { owner: context.repo.owner, repo: context.repo.repo, per_page: 100 }
+            );
+
+            // Ordena por published_at decrescente (mais recentes primeiro).
+            releases.sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
+
+            const toDelete = releases.slice(KEEP);
+
+            console.log(`Total de releases: ${releases.length}`);
+            console.log(`Mantendo as ${KEEP} mais recentes, apagando ${toDelete.length}`);
+
+            for (const release of toDelete) {
+              console.log(`Apagando release: ${release.tag_name} (id: ${release.id})`);
+
+              await github.rest.repos.deleteRelease({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                release_id: release.id,
+              });
+
+              try {
+                await github.rest.git.deleteRef({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  ref: `tags/${release.tag_name}`,
+                });
+                console.log(`  Tag ${release.tag_name} apagada`);
+              } catch (e) {
+                console.log(`  Tag ${release.tag_name} não encontrada ou já apagada`);
+              }
+            }
+
+            console.log('✅ Limpeza concluída!');

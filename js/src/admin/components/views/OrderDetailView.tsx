@@ -54,7 +54,7 @@ export default class OrderDetailView {
       this.actNotes = this.actData?.activation?.admin_notes ?? '';
       this.actMarkActivated = this.actData?.activation?.status === 'activated';
       this.actValueMap = {};
-      for (const v of (this.actData?.activation?.values ?? [])) {
+      for (const v of this.actData?.activation?.values ?? []) {
         if (v.field_id != null) this.actValueMap[v.field_id] = v.value;
       }
     } catch (e) {
@@ -147,7 +147,9 @@ export default class OrderDetailView {
         <div className="MpAdmin-empty">
           <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />
           <h3>{this.t('orders.load_error_title') || 'Falha ao carregar pedido'}</h3>
-          <p>{this.t('orders.load_error_' + this.loadError, { fallback: 'Não foi possível buscar o pedido. Verifique a conexão e tente novamente.' })}</p>
+          <p>
+            {this.t('orders.load_error_' + this.loadError, { fallback: 'Não foi possível buscar o pedido. Verifique a conexão e tente novamente.' })}
+          </p>
           <Button className="Button Button--primary" icon="fas fa-sync-alt" onclick={() => this.load((this as any).attrs?.orderId ?? this.order?.id)}>
             {this.t('orders.retry') || 'Tentar novamente'}
           </Button>
@@ -156,7 +158,7 @@ export default class OrderDetailView {
     }
     if (!this.order) return <LoadingIndicator />;
     const o = this.order;
-    const base    = app.route('extension', { id: 'ramon-marketplace' });
+    const base = app.route('extension', { id: 'ramon-marketplace' });
     const baseAbs = app.forum.attribute('baseUrl') + '/admin' + base;
     return (
       <div className="MarketplaceAdmin-orderDetail">
@@ -172,20 +174,23 @@ export default class OrderDetailView {
             ← {this.t('orders.title')}
           </a>
         </p>
-        <h2>#{o.id} — {o.reference}</h2>
+        <h2>
+          #{o.id} — {o.reference}
+        </h2>
         <p className="helpText">
           {o.created_at && new Date(o.created_at).toLocaleString()}
-          {o.paid_at && <span> · {this.t('orders.paid_at')}: {new Date(o.paid_at).toLocaleString()}</span>}
+          {o.paid_at && (
+            <span>
+              {' '}
+              · {this.t('orders.paid_at')}: {new Date(o.paid_at).toLocaleString()}
+            </span>
+          )}
         </p>
 
         <div className="MarketplaceAdmin-row2">
           <div className="Form-group">
             <label>{this.t('orders.status')}</label>
-            <select
-              className="FormControl"
-              value={o.status}
-              onchange={(e: Event) => (o.status = (e.target as HTMLSelectElement).value)}
-            >
+            <select className="FormControl" value={o.status} onchange={(e: Event) => (o.status = (e.target as HTMLSelectElement).value)}>
               {['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Refunded'].map((s) => (
                 <option key={s}>{s}</option>
               ))}
@@ -237,13 +242,19 @@ export default class OrderDetailView {
 
         <h3>{this.t('orders.customer')}</h3>
         <address>
-          {o.full_name}<br />
-          {o.email}<br />
-          {o.phone}<br />
+          {o.full_name}
+          <br />
+          {o.email}
+          <br />
+          {o.phone}
+          <br />
           {o.address1 && (
             <>
-              {o.address1}{o.address2 ? ', ' + o.address2 : ''}<br />
-              {o.city} {o.postcode}<br />
+              {o.address1}
+              {o.address2 ? ', ' + o.address2 : ''}
+              <br />
+              {o.city} {o.postcode}
+              <br />
               {o.country}
             </>
           )}
@@ -251,8 +262,7 @@ export default class OrderDetailView {
 
         <h3>{this.t('orders.totals')}</h3>
         <p>
-          Subtotal: {formatMoney(o.subtotal)} · Shipping: {formatMoney(o.shipping_cost)} ·
-          <strong> Total: {formatMoney(o.total)}</strong>
+          Subtotal: {formatMoney(o.subtotal)} · Shipping: {formatMoney(o.shipping_cost)} ·<strong> Total: {formatMoney(o.total)}</strong>
         </p>
 
         {o.has_manual_activation && this.renderActivationPanel()}
@@ -280,8 +290,7 @@ export default class OrderDetailView {
       <div className={`MpActPanel ${isActivated ? 'MpActPanel--activated' : 'MpActPanel--pending'}`}>
         <div className="MpActPanel-header">
           <h3>
-            <i className={isActivated ? 'fas fa-check-circle' : 'fas fa-bolt'} />
-            {' '}{this.t('orders.activation_title')}
+            <i className={isActivated ? 'fas fa-check-circle' : 'fas fa-bolt'} /> {this.t('orders.activation_title')}
           </h3>
           <span className={`MpActPanel-status MpActPanel-status--${isActivated ? 'activated' : 'pending'}`}>
             <span className="MpActPanel-status-dot" />
@@ -299,7 +308,9 @@ export default class OrderDetailView {
             placeholder={this.t('orders.activation_notes_placeholder') as string}
             value={this.actNotes}
             disabled={isActivated}
-            oninput={(e: InputEvent) => { this.actNotes = (e.target as HTMLTextAreaElement).value; }}
+            oninput={(e: InputEvent) => {
+              this.actNotes = (e.target as HTMLTextAreaElement).value;
+            }}
           />
         </div>
 
@@ -339,7 +350,9 @@ export default class OrderDetailView {
                         readonly={fromCustomer}
                         disabled={!fromCustomer && isActivated}
                         placeholder={this.t('orders.activation_field_value_placeholder') as string}
-                        oninput={(e: InputEvent) => { this.actValueMap[f.id] = (e.target as HTMLTextAreaElement).value; }}
+                        oninput={(e: InputEvent) => {
+                          this.actValueMap[f.id] = (e.target as HTMLTextAreaElement).value;
+                        }}
                       />
                     ) : (
                       <input
@@ -348,7 +361,9 @@ export default class OrderDetailView {
                         readonly={fromCustomer}
                         disabled={!fromCustomer && isActivated}
                         placeholder={this.t('orders.activation_field_value_placeholder') as string}
-                        oninput={(e: InputEvent) => { this.actValueMap[f.id] = (e.target as HTMLInputElement).value; }}
+                        oninput={(e: InputEvent) => {
+                          this.actValueMap[f.id] = (e.target as HTMLInputElement).value;
+                        }}
                       />
                     )}
                     {f.instruction_image_url && (
@@ -374,7 +389,10 @@ export default class OrderDetailView {
               <input
                 type="checkbox"
                 checked={this.actMarkActivated}
-                onchange={(e: Event) => { this.actMarkActivated = (e.target as HTMLInputElement).checked; m.redraw(); }}
+                onchange={(e: Event) => {
+                  this.actMarkActivated = (e.target as HTMLInputElement).checked;
+                  m.redraw();
+                }}
               />
               <span className="MarketplaceToggle-track" />
               <span className="MarketplaceToggle-label">
@@ -382,11 +400,7 @@ export default class OrderDetailView {
                 <small>{this.t('orders.activation_mark_hint')}</small>
               </span>
             </label>
-            <Button
-              className="Button Button--primary"
-              loading={this.actSaving}
-              onclick={() => this.saveActivation()}
-            >
+            <Button className="Button Button--primary" loading={this.actSaving} onclick={() => this.saveActivation()}>
               <i className="fas fa-check" /> {this.t('orders.activation_save')}
             </Button>
           </div>
@@ -398,11 +412,7 @@ export default class OrderDetailView {
             subs vinculadas (locais E Stripe). */}
         {!['Cancelled', 'Refunded'].includes(this.order.status) && (
           <div className="MpActPanel-cancel">
-            <Button
-              className="Button MpBtn--danger"
-              loading={this.actCancelling}
-              onclick={() => this.cancelOrder()}
-            >
+            <Button className="Button MpBtn--danger" loading={this.actCancelling} onclick={() => this.cancelOrder()}>
               <i className="fas fa-ban" /> {this.t('orders.cancel_order') || 'Cancelar pedido'}
             </Button>
             <small>{this.t('orders.cancel_order_hint') || 'Encerra o pedido e cancela todas as assinaturas vinculadas.'}</small>
@@ -415,7 +425,12 @@ export default class OrderDetailView {
   actCancelling = false;
   async cancelOrder() {
     if (this.actCancelling) return;
-    if (!window.confirm(this.t('orders.cancel_order_confirm') as string || 'Cancelar este pedido? As assinaturas vinculadas também serão canceladas. Esta ação não pode ser desfeita.')) {
+    if (
+      !window.confirm(
+        (this.t('orders.cancel_order_confirm') as string) ||
+          'Cancelar este pedido? As assinaturas vinculadas também serão canceladas. Esta ação não pode ser desfeita.'
+      )
+    ) {
       return;
     }
     this.actCancelling = true;
@@ -467,8 +482,7 @@ export default class OrderDetailView {
             className="Button Button--text"
             title={this.t('orders.download_reset') as string}
             onclick={() => {
-              if (window.confirm(this.t('orders.download_reset_confirm') as string))
-                this.adjustDownload(it.id, 'reset');
+              if (window.confirm(this.t('orders.download_reset_confirm') as string)) this.adjustDownload(it.id, 'reset');
             }}
           >
             <i className="fas fa-undo" /> {this.t('orders.download_reset')}
@@ -489,8 +503,7 @@ export default class OrderDetailView {
               type="button"
               className="Button Button--text"
               onclick={() => {
-                if (window.confirm(this.t('orders.download_unlimited_confirm') as string))
-                  this.adjustDownload(it.id, 'unlimited');
+                if (window.confirm(this.t('orders.download_unlimited_confirm') as string)) this.adjustDownload(it.id, 'unlimited');
               }}
             >
               <i className="fas fa-infinity" /> {this.t('orders.download_unlimited')}

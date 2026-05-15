@@ -91,10 +91,10 @@ export default class ProductFormModal extends Modal<Attrs> {
    *    versões). Digital sem package_name não usa esse fluxo.
    */
   tabVisibility() {
-    const isDigital   = this.form.type === 'digital';
-    const isService   = this.form.type === 'service';
-    const isPool      = isDigital && !!this.form.unique_per_buyer;
-    const isComposer  = isDigital && !!this.form.package_name;
+    const isDigital = this.form.type === 'digital';
+    const isService = this.form.type === 'service';
+    const isPool = isDigital && !!this.form.unique_per_buyer;
+    const isComposer = isDigital && !!this.form.package_name;
     return {
       isDigital,
       isService,
@@ -103,7 +103,7 @@ export default class ProductFormModal extends Modal<Attrs> {
       // Entrega: digital regular (não-pool) ou serviço. Pool puro não usa.
       showDelivery: (isDigital && !isPool) || isService,
       // Pool: só pra produto digital
-      showPool:     isDigital,
+      showPool: isDigital,
       // Versões: só pra pacote Composer (versionamento só faz sentido aí)
       showVersions: isComposer && !isPool,
     };
@@ -114,11 +114,11 @@ export default class ProductFormModal extends Modal<Attrs> {
     return [
       this.renderTabs(),
       <div key="panel">
-        {this.activeTab === 'basic'    && this.renderBasic()}
-        {this.activeTab === 'media'    && this.renderMedia()}
+        {this.activeTab === 'basic' && this.renderBasic()}
+        {this.activeTab === 'media' && this.renderMedia()}
         {this.activeTab === 'delivery' && v.showDelivery && this.renderDelivery()}
-        {this.activeTab === 'pool'     && v.showPool     && this.renderPool()}
-        {this.activeTab === 'billing'  && this.renderBilling()}
+        {this.activeTab === 'pool' && v.showPool && this.renderPool()}
+        {this.activeTab === 'billing' && this.renderBilling()}
         {this.activeTab === 'versions' && v.showVersions && this.renderVersion()}
       </div>,
       this.renderFooter(),
@@ -129,14 +129,16 @@ export default class ProductFormModal extends Modal<Attrs> {
     const v = this.tabVisibility();
 
     type TabDef = { k: TabKey; icon: string; label: string; show: boolean };
-    const tabs: TabDef[] = ([
-      { k: 'basic'    as TabKey, icon: 'fa-info-circle',        label: this.t('tab_basic')    as string || 'Básico',      show: true },
-      { k: 'media'    as TabKey, icon: 'fa-image',              label: this.t('tab_media')    as string || 'Mídia',       show: true },
-      { k: 'delivery' as TabKey, icon: 'fa-cloud-download-alt', label: this.t('tab_delivery') as string || 'Entrega',     show: v.showDelivery },
-      { k: 'pool'     as TabKey, icon: 'fa-layer-group',        label: this.t('tab_pool')     as string || 'Pool',        show: v.showPool },
-      { k: 'billing'  as TabKey, icon: 'fa-credit-card',        label: this.t('tab_billing')  as string || 'Faturamento', show: true },
-      { k: 'versions' as TabKey, icon: 'fa-code-branch',        label: this.t('tab_versions') as string || 'Versões',     show: v.showVersions },
-    ] as TabDef[]).filter(t => t.show);
+    const tabs: TabDef[] = (
+      [
+        { k: 'basic' as TabKey, icon: 'fa-info-circle', label: (this.t('tab_basic') as string) || 'Básico', show: true },
+        { k: 'media' as TabKey, icon: 'fa-image', label: (this.t('tab_media') as string) || 'Mídia', show: true },
+        { k: 'delivery' as TabKey, icon: 'fa-cloud-download-alt', label: (this.t('tab_delivery') as string) || 'Entrega', show: v.showDelivery },
+        { k: 'pool' as TabKey, icon: 'fa-layer-group', label: (this.t('tab_pool') as string) || 'Pool', show: v.showPool },
+        { k: 'billing' as TabKey, icon: 'fa-credit-card', label: (this.t('tab_billing') as string) || 'Faturamento', show: true },
+        { k: 'versions' as TabKey, icon: 'fa-code-branch', label: (this.t('tab_versions') as string) || 'Versões', show: v.showVersions },
+      ] as TabDef[]
+    ).filter((t) => t.show);
 
     // Se a aba ativa virou invisível (admin trocou tipo/flag), fallback pra basic
     if (!tabs.find((t) => t.k === this.activeTab)) {
@@ -146,12 +148,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     return (
       <div className="MarketplaceProductModal-tabs" key="tabs">
         {tabs.map((tab) => (
-          <button
-            key={tab.k}
-            type="button"
-            className={this.activeTab === tab.k ? 'active' : ''}
-            onclick={() => (this.activeTab = tab.k)}
-          >
+          <button key={tab.k} type="button" className={this.activeTab === tab.k ? 'active' : ''} onclick={() => (this.activeTab = tab.k)}>
             <i className={`fas ${tab.icon}`} />
             {tab.label}
           </button>
@@ -266,11 +263,7 @@ export default class ProductFormModal extends Modal<Attrs> {
 
         <div className="Form-group">
           <label className="MarketplaceToggle">
-            <input
-              type="checkbox"
-              checked={this.form.active}
-              onchange={(e: Event) => (this.form.active = (e.target as HTMLInputElement).checked)}
-            />
+            <input type="checkbox" checked={this.form.active} onchange={(e: Event) => (this.form.active = (e.target as HTMLInputElement).checked)} />
             <span className="MarketplaceToggle-track" />
             <span className="MarketplaceToggle-label">
               {this.t('active')}
@@ -350,9 +343,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   renderMedia() {
-    const previewSrc =
-      this.imagePreview ||
-      (this.form.image ? `/assets/marketplace/${this.form.image}` : null);
+    const previewSrc = this.imagePreview || (this.form.image ? `/assets/marketplace/${this.form.image}` : null);
     return (
       <div className="MarketplaceProductModal-panel">
         <h4>{this.t('section_media_title')}</h4>
@@ -364,12 +355,8 @@ export default class ProductFormModal extends Modal<Attrs> {
               <img src={previewSrc} alt="" />
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 600, marginBottom: 4 }}>
-                {this.imageFile ? this.imageFile.name : this.form.image}
-              </div>
-              <small className="helpText">
-                {this.imageFile ? this.formatSize(this.imageFile.size) : this.t('current_image')}
-              </small>
+              <div style={{ fontWeight: 600, marginBottom: 4 }}>{this.imageFile ? this.imageFile.name : this.form.image}</div>
+              <small className="helpText">{this.imageFile ? this.formatSize(this.imageFile.size) : this.t('current_image')}</small>
               <div style={{ marginTop: 10 }}>
                 <Button
                   className="Button Button--text"
@@ -494,7 +481,7 @@ export default class ProductFormModal extends Modal<Attrs> {
         });
         this.form.screenshots = (r as any).data.screenshots;
       } catch {
-        app.alerts.show({ type: 'error' }, this.t('screenshot_upload_error') as any || 'Falha no upload');
+        app.alerts.show({ type: 'error' }, (this.t('screenshot_upload_error') as any) || 'Falha no upload');
       }
     }
     m.redraw();
@@ -503,7 +490,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   async removeScreenshot(filename: string) {
     const productId = this.attrs.product?.id;
     if (!productId) return;
-    if (!window.confirm(this.t('remove_screenshot_confirm') as string || 'Remover esta imagem?')) return;
+    if (!window.confirm((this.t('remove_screenshot_confirm') as string) || 'Remover esta imagem?')) return;
     try {
       const r = await app.request({
         method: 'DELETE',
@@ -513,7 +500,7 @@ export default class ProductFormModal extends Modal<Attrs> {
       this.form.screenshots = (r as any).data.screenshots;
       m.redraw();
     } catch {
-      app.alerts.show({ type: 'error' }, this.t('screenshot_remove_error') as any || 'Falha ao remover');
+      app.alerts.show({ type: 'error' }, (this.t('screenshot_remove_error') as any) || 'Falha ao remover');
     }
   }
 
@@ -542,7 +529,9 @@ export default class ProductFormModal extends Modal<Attrs> {
 
   sanitizePackageSegment(s: string): string {
     // Composer package names: lowercase letters, digits, -, _, .
-    return String(s || '').toLowerCase().replace(/[^a-z0-9\-_.]/g, '');
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\-_.]/g, '');
   }
 
   async loadActivationFields() {
@@ -606,19 +595,16 @@ export default class ProductFormModal extends Modal<Attrs> {
     const fd = new FormData();
     fd.append('file', file);
     try {
-      const resp = await fetch(
-        app.forum.attribute('apiUrl') + `/marketplace/admin/activation-field-image?field_id=${field.id}`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'X-CSRF-Token': (app.session as any).csrfToken },
-          body: fd,
-        }
-      );
+      const resp = await fetch(app.forum.attribute('apiUrl') + `/marketplace/admin/activation-field-image?field_id=${field.id}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-CSRF-Token': (app.session as any).csrfToken },
+        body: fd,
+      });
       if (!resp.ok) throw new Error('upload_failed');
       const result = await resp.json();
       field.instruction_image_path = result.data.instruction_image_path;
-      field.instruction_image_url  = result.data.instruction_image_url;
+      field.instruction_image_url = result.data.instruction_image_url;
       app.alerts.show({ type: 'success' }, this.t('activation_image_uploaded'));
     } catch {
       app.alerts.show({ type: 'error' }, this.t('activation_image_error'));
@@ -667,9 +653,11 @@ export default class ProductFormModal extends Modal<Attrs> {
                 <label className="MpActField-mini-label">{this.t('activation_field_label')}</label>
                 <input
                   className="FormControl"
-                  placeholder={this.t('activation_field_label_placeholder') as string || (this.t('activation_field_label') as string)}
+                  placeholder={(this.t('activation_field_label_placeholder') as string) || (this.t('activation_field_label') as string)}
                   value={f.label || ''}
-                  oninput={(e: InputEvent) => { f.label = (e.target as HTMLInputElement).value; }}
+                  oninput={(e: InputEvent) => {
+                    f.label = (e.target as HTMLInputElement).value;
+                  }}
                 />
               </div>
               <div className="MpActField-type">
@@ -677,7 +665,9 @@ export default class ProductFormModal extends Modal<Attrs> {
                 <select
                   className="FormControl"
                   value={f.type || 'text'}
-                  onchange={(e: Event) => { f.type = (e.target as HTMLSelectElement).value; }}
+                  onchange={(e: Event) => {
+                    f.type = (e.target as HTMLSelectElement).value;
+                  }}
                 >
                   <option value="text">{this.t('activation_field_text')}</option>
                   <option value="textarea">{this.t('activation_field_textarea')}</option>
@@ -686,8 +676,11 @@ export default class ProductFormModal extends Modal<Attrs> {
               <button
                 type="button"
                 className="MpActField-remove"
-                title={this.t('activation_field_remove') as string || 'Remover'}
-                onclick={() => { fields.splice(i, 1); m.redraw(); }}
+                title={(this.t('activation_field_remove') as string) || 'Remover'}
+                onclick={() => {
+                  fields.splice(i, 1);
+                  m.redraw();
+                }}
               >
                 <i className="fas fa-trash" />
               </button>
@@ -698,9 +691,14 @@ export default class ProductFormModal extends Modal<Attrs> {
                 <input
                   type="checkbox"
                   checked={!!f.required}
-                  onchange={(e: Event) => { f.required = (e.target as HTMLInputElement).checked; m.redraw(); }}
+                  onchange={(e: Event) => {
+                    f.required = (e.target as HTMLInputElement).checked;
+                    m.redraw();
+                  }}
                 />
-                <span className="MpActChip-icon MpActChip-icon--required"><i className="fas fa-asterisk" /></span>
+                <span className="MpActChip-icon MpActChip-icon--required">
+                  <i className="fas fa-asterisk" />
+                </span>
                 <span className="MpActChip-text">
                   <strong>{this.t('activation_field_required')}</strong>
                   <small>{this.t('activation_field_required_hint') || 'Admin precisa preencher antes de ativar'}</small>
@@ -711,9 +709,14 @@ export default class ProductFormModal extends Modal<Attrs> {
                 <input
                   type="checkbox"
                   checked={!!f.prompt_at_checkout}
-                  onchange={(e: Event) => { f.prompt_at_checkout = (e.target as HTMLInputElement).checked; m.redraw(); }}
+                  onchange={(e: Event) => {
+                    f.prompt_at_checkout = (e.target as HTMLInputElement).checked;
+                    m.redraw();
+                  }}
                 />
-                <span className="MpActChip-icon MpActChip-icon--checkout"><i className="fas fa-shopping-cart" /></span>
+                <span className="MpActChip-icon MpActChip-icon--checkout">
+                  <i className="fas fa-shopping-cart" />
+                </span>
                 <span className="MpActChip-text">
                   <strong>{this.t('activation_field_prompt_checkout') || 'Pedir no checkout'}</strong>
                   <small>{this.t('activation_field_prompt_checkout_hint') || 'Cliente preenche durante a compra (você usa pra ativar)'}</small>
@@ -736,9 +739,13 @@ export default class ProductFormModal extends Modal<Attrs> {
                   </a>
                   <label className="MpActField-manual-replace">
                     {this.actImageUploadingFieldIdx === i ? (
-                      <><i className="fas fa-circle-notch fa-spin" /> {this.t('activation_uploading')}</>
+                      <>
+                        <i className="fas fa-circle-notch fa-spin" /> {this.t('activation_uploading')}
+                      </>
                     ) : (
-                      <><i className="fas fa-sync-alt" /> {this.t('activation_replace_image') || 'Trocar manual'}</>
+                      <>
+                        <i className="fas fa-sync-alt" /> {this.t('activation_replace_image') || 'Trocar manual'}
+                      </>
                     )}
                     <input
                       type="file"
@@ -754,7 +761,9 @@ export default class ProductFormModal extends Modal<Attrs> {
               ) : (
                 <label className={`MpActField-manual-dropzone ${this.actImageUploadingFieldIdx === i ? 'is-uploading' : ''}`}>
                   {this.actImageUploadingFieldIdx === i ? (
-                    <><i className="fas fa-circle-notch fa-spin" /> <span>{this.t('activation_uploading')}</span></>
+                    <>
+                      <i className="fas fa-circle-notch fa-spin" /> <span>{this.t('activation_uploading')}</span>
+                    </>
                   ) : (
                     <>
                       <i className="fas fa-cloud-upload-alt" />
@@ -781,15 +790,14 @@ export default class ProductFormModal extends Modal<Attrs> {
           <button
             type="button"
             className="Button Button--text"
-            onclick={() => { fields.push({ label: '', type: 'text', required: false, prompt_at_checkout: false }); m.redraw(); }}
+            onclick={() => {
+              fields.push({ label: '', type: 'text', required: false, prompt_at_checkout: false });
+              m.redraw();
+            }}
           >
             <i className="fas fa-plus" /> {this.t('activation_add_field')}
           </button>
-          <Button
-            className="Button Button--primary"
-            loading={this.actFieldsSaving}
-            onclick={() => this.saveActivationFieldsNow()}
-          >
+          <Button className="Button Button--primary" loading={this.actFieldsSaving} onclick={() => this.saveActivationFieldsNow()}>
             <i className="fas fa-check" /> {this.t('activation_save_fields')}
           </Button>
         </div>
@@ -811,7 +819,9 @@ export default class ProductFormModal extends Modal<Attrs> {
             </div>
             <div className="MarketplaceDropzone-file-info">
               <div className="name">{this.digitalFile.name}</div>
-              <div className="size">{this.formatSize(this.digitalFile.size)} · {this.t('ready_to_upload')}</div>
+              <div className="size">
+                {this.formatSize(this.digitalFile.size)} · {this.t('ready_to_upload')}
+              </div>
             </div>
             <button type="button" className="remove" onclick={() => (this.digitalFile = null)}>
               <i className="fas fa-times" />
@@ -880,10 +890,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                 if (f) this.digitalFile = f;
               }}
             >
-              <input
-                type="file"
-                onchange={(e: Event) => (this.digitalFile = (e.target as HTMLInputElement).files?.[0] ?? null)}
-              />
+              <input type="file" onchange={(e: Event) => (this.digitalFile = (e.target as HTMLInputElement).files?.[0] ?? null)} />
               <i className="fas fa-file-upload MarketplaceDropzone-icon" />
               <div className="MarketplaceDropzone-title">
                 {this.t('drop_or_click')} <strong>{this.t('choose_file')}</strong>
@@ -909,14 +916,14 @@ export default class ProductFormModal extends Modal<Attrs> {
               <div className="MarketplaceComposerField">
                 <input
                   className="FormControl"
-                  placeholder={this.t('package_vendor_placeholder') || 'vendor' as string}
+                  placeholder={this.t('package_vendor_placeholder') || ('vendor' as string)}
                   value={this.splitPackage().vendor}
                   oninput={(e: InputEvent) => this.setPackageVendor((e.target as HTMLInputElement).value)}
                 />
                 <span className="MarketplaceComposerField-sep">/</span>
                 <input
                   className="FormControl"
-                  placeholder={this.t('package_name_placeholder') || 'nome-do-pacote' as string}
+                  placeholder={this.t('package_name_placeholder') || ('nome-do-pacote' as string)}
                   value={this.splitPackage().name}
                   oninput={(e: InputEvent) => this.setPackageName((e.target as HTMLInputElement).value)}
                 />
@@ -925,7 +932,8 @@ export default class ProductFormModal extends Modal<Attrs> {
                 {this.t('package_name_hint')}
                 {this.form.package_name && (
                   <>
-                    {' '}<strong>({this.form.package_name})</strong>
+                    {' '}
+                    <strong>({this.form.package_name})</strong>
                   </>
                 )}
               </small>
@@ -955,7 +963,9 @@ export default class ProductFormModal extends Modal<Attrs> {
     return (
       <div className="MarketplaceProductModal-panel">
         <h4>{this.t('tab_pool') || 'Pool de arquivos únicos'}</h4>
-        <p className="helpText">{this.t('unique_per_buyer_hint') || 'Cada compra consome 1 arquivo do pool. Ideal para ingressos digitais, códigos serial, chaves únicas.'}</p>
+        <p className="helpText">
+          {this.t('unique_per_buyer_hint') || 'Cada compra consome 1 arquivo do pool. Ideal para ingressos digitais, códigos serial, chaves únicas.'}
+        </p>
 
         <div className="Form-group">
           <label className="MarketplaceToggle">
@@ -981,15 +991,16 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   renderBilling() {
-    const hasYearlyValue = this.form.price_yearly !== null
-                       && this.form.price_yearly !== undefined
-                       && this.form.price_yearly !== '';
+    const hasYearlyValue = this.form.price_yearly !== null && this.form.price_yearly !== undefined && this.form.price_yearly !== '';
     const isRecurring = this.form.billing_cycle && this.form.billing_cycle !== 'one_time';
 
     return (
       <div className="MarketplaceProductModal-panel">
         <h4>{this.t('tab_billing') || 'Faturamento'}</h4>
-        <p className="helpText">{this.t('section_billing_hint') || 'Como o cliente paga: compra única, mensal ou anual. Stripe Prices são criados automaticamente ao salvar.'}</p>
+        <p className="helpText">
+          {this.t('section_billing_hint') ||
+            'Como o cliente paga: compra única, mensal ou anual. Stripe Prices são criados automaticamente ao salvar.'}
+        </p>
 
         <div className="Form-group">
           <label>{this.t('billing_cycle')}</label>
@@ -1104,14 +1115,19 @@ export default class ProductFormModal extends Modal<Attrs> {
                   <strong>{this.t('stripe_price_yearly_linked') || 'Price anual criado no Stripe'}</strong>
                   <code>{this.form.stripe_price_id_yearly}</code>
                 </div>
-                <small className="helpText">{this.t('stripe_price_yearly_auto_hint') || 'Atualiza automático se o preço anual mudar. Assinantes atuais mantêm o valor antigo.'}</small>
+                <small className="helpText">
+                  {this.t('stripe_price_yearly_auto_hint') || 'Atualiza automático se o preço anual mudar. Assinantes atuais mantêm o valor antigo.'}
+                </small>
               </div>
             ) : (
               <div className="MarketplaceAdmin-stripeSync-pending">
                 <i className="fas fa-magic" />
                 <div>
                   <strong>{this.t('stripe_price_yearly_will_create') || 'Price anual será criado ao salvar'}</strong>
-                  <small className="helpText">{this.t('stripe_price_yearly_will_create_hint') || 'Stripe Price recorrente com interval=year e o valor que você definiu acima — sem precisar abrir o dashboard.'}</small>
+                  <small className="helpText">
+                    {this.t('stripe_price_yearly_will_create_hint') ||
+                      'Stripe Price recorrente com interval=year e o valor que você definiu acima — sem precisar abrir o dashboard.'}
+                  </small>
                 </div>
               </div>
             )}
@@ -1125,7 +1141,10 @@ export default class ProductFormModal extends Modal<Attrs> {
                   value={this.form.stripe_price_id_yearly || ''}
                   oninput={(e: InputEvent) => (this.form.stripe_price_id_yearly = (e.target as HTMLInputElement).value)}
                 />
-                <small className="helpText">{this.t('stripe_price_id_yearly_hint_manual') || 'Opcional — cole aqui um Price ID anual já existente no Stripe se quiser reaproveitar.'}</small>
+                <small className="helpText">
+                  {this.t('stripe_price_id_yearly_hint_manual') ||
+                    'Opcional — cole aqui um Price ID anual já existente no Stripe se quiser reaproveitar.'}
+                </small>
               </div>
             </details>
           </div>
@@ -1135,9 +1154,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   renderVersion() {
-    const updatedAt = this.form.version_updated_at
-      ? new Date(this.form.version_updated_at).toLocaleString()
-      : null;
+    const updatedAt = this.form.version_updated_at ? new Date(this.form.version_updated_at).toLocaleString() : null;
 
     if (!this.versionsLoaded && this.attrs.product?.id) this.loadVersions();
 
@@ -1166,7 +1183,11 @@ export default class ProductFormModal extends Modal<Attrs> {
               style={{ maxWidth: 140 }}
             />
           </div>
-          {updatedAt && <small className="helpText">{this.t('version_updated_at')}: {updatedAt}</small>}
+          {updatedAt && (
+            <small className="helpText">
+              {this.t('version_updated_at')}: {updatedAt}
+            </small>
+          )}
         </div>
 
         <div className="Form-group">
@@ -1225,9 +1246,15 @@ export default class ProductFormModal extends Modal<Attrs> {
                           />
                         ) : (
                           <small title={v.changelog || ''}>
-                            {v.changelog
-                              ? (v.changelog.length > 60 ? v.changelog.substring(0, 60) + '…' : v.changelog)
-                              : <em style={{ color: 'var(--mp-muted)' }}>—</em>}
+                            {v.changelog ? (
+                              v.changelog.length > 60 ? (
+                                v.changelog.substring(0, 60) + '…'
+                              ) : (
+                                v.changelog
+                              )
+                            ) : (
+                              <em style={{ color: 'var(--mp-muted)' }}>—</em>
+                            )}
                           </small>
                         )}
                       </td>
@@ -1243,33 +1270,46 @@ export default class ProductFormModal extends Modal<Attrs> {
                       <td>
                         {this.editingVersion === v.version ? (
                           <>
-                            <button type="button" className="Button Button--text"
-                              onclick={() => this.saveVersionEdit(v)}>
+                            <button type="button" className="Button Button--text" onclick={() => this.saveVersionEdit(v)}>
                               <i className="fas fa-check" /> {this.t('save')}
                             </button>
-                            <button type="button" className="Button Button--text"
-                              onclick={() => { this.editingVersion = null; }}>
+                            <button
+                              type="button"
+                              className="Button Button--text"
+                              onclick={() => {
+                                this.editingVersion = null;
+                              }}
+                            >
                               <i className="fas fa-times" />
                             </button>
                           </>
                         ) : (
                           <>
                             {!v.is_current && v.file_path && (
-                              <button type="button" className="Button Button--text"
+                              <button
+                                type="button"
+                                className="Button Button--text"
                                 title={this.t('make_current') as string}
-                                onclick={() => this.makeCurrent(v)}>
+                                onclick={() => this.makeCurrent(v)}
+                              >
                                 <i className="fas fa-star" />
                               </button>
                             )}
-                            <button type="button" className="Button Button--text"
+                            <button
+                              type="button"
+                              className="Button Button--text"
                               title={this.t('edit_changelog') as string}
-                              onclick={() => this.startEditVersion(v)}>
+                              onclick={() => this.startEditVersion(v)}
+                            >
                               <i className="fas fa-pen" />
                             </button>
-                            <button type="button" className="Button Button--text"
+                            <button
+                              type="button"
+                              className="Button Button--text"
                               style={{ color: 'var(--mp-danger)' }}
                               title={this.t('delete_version') as string}
-                              onclick={() => this.deleteVersion(v)}>
+                              onclick={() => this.deleteVersion(v)}
+                            >
                               <i className="fas fa-trash" />
                             </button>
                           </>
@@ -1353,9 +1393,7 @@ export default class ProductFormModal extends Modal<Attrs> {
       <div className="MarketplaceProductModal-footer" key="footer">
         <div className="meta">
           <i className="fas fa-info-circle" />
-          {this.form.type === 'digital'
-            ? this.t('footer_digital')
-            : this.t('footer_physical')}
+          {this.form.type === 'digital' ? this.t('footer_digital') : this.t('footer_physical')}
         </div>
         <div className="actions">
           <Button className="Button" onclick={() => this.hide()}>
@@ -1532,9 +1570,15 @@ export default class ProductFormModal extends Modal<Attrs> {
     return (
       <div className="MpAdmin-pool" style={{ marginTop: 16 }}>
         <div className="MpAdmin-poolStats">
-          <span><strong>{pool?.available ?? '–'}</strong> {this.t('pool_available') || 'disponíveis'}</span>
-          <span><strong>{pool?.claimed ?? '–'}</strong> {this.t('pool_claimed') || 'entregues'}</span>
-          <span><strong>{pool?.total ?? '–'}</strong> {this.t('pool_total') || 'total'}</span>
+          <span>
+            <strong>{pool?.available ?? '–'}</strong> {this.t('pool_available') || 'disponíveis'}
+          </span>
+          <span>
+            <strong>{pool?.claimed ?? '–'}</strong> {this.t('pool_claimed') || 'entregues'}
+          </span>
+          <span>
+            <strong>{pool?.total ?? '–'}</strong> {this.t('pool_total') || 'total'}
+          </span>
         </div>
 
         <div className="MarketplaceDropzone" style={{ marginTop: 12 }}>
@@ -1547,9 +1591,7 @@ export default class ProductFormModal extends Modal<Attrs> {
             }}
           />
           <i className="fas fa-layer-group MarketplaceDropzone-icon" />
-          <div className="MarketplaceDropzone-title">
-            {this.t('pool_drop_or_click') || 'Selecione 1 ou mais arquivos pro pool'}
-          </div>
+          <div className="MarketplaceDropzone-title">{this.t('pool_drop_or_click') || 'Selecione 1 ou mais arquivos pro pool'}</div>
           <div className="MarketplaceDropzone-hint">
             {this.t('pool_dropzone_hint') || 'Cada arquivo será entregue uma única vez. Ex: 100 PDFs, cada um com QR único.'}
           </div>
@@ -1557,12 +1599,10 @@ export default class ProductFormModal extends Modal<Attrs> {
 
         {this.poolFiles.length > 0 && (
           <div className="MpAdmin-poolPending" style={{ marginTop: 8 }}>
-            <span>{this.poolFiles.length} {this.t('files_selected') || 'arquivo(s) selecionado(s)'}</span>
-            <Button
-              className="Button Button--primary"
-              loading={this.poolUploading}
-              onclick={() => this.uploadAssets()}
-            >
+            <span>
+              {this.poolFiles.length} {this.t('files_selected') || 'arquivo(s) selecionado(s)'}
+            </span>
+            <Button className="Button Button--primary" loading={this.poolUploading} onclick={() => this.uploadAssets()}>
               <i className="fas fa-upload" /> {this.t('upload_pool') || 'Enviar pro pool'}
             </Button>
           </div>
@@ -1589,9 +1629,14 @@ export default class ProductFormModal extends Modal<Attrs> {
                   <td>{a.filename}</td>
                   <td>{this.formatSize(a.file_size)}</td>
                   <td>
-                    {a.claimed
-                      ? <span className="MpAdmin-pill MpAdmin-pill--claimed">{this.t('claimed') || 'Entregue'}{a.order_id ? ` #${a.order_id}` : ''}</span>
-                      : <span className="MpAdmin-pill MpAdmin-pill--available">{this.t('available') || 'Disponível'}</span>}
+                    {a.claimed ? (
+                      <span className="MpAdmin-pill MpAdmin-pill--claimed">
+                        {this.t('claimed') || 'Entregue'}
+                        {a.order_id ? ` #${a.order_id}` : ''}
+                      </span>
+                    ) : (
+                      <span className="MpAdmin-pill MpAdmin-pill--available">{this.t('available') || 'Disponível'}</span>
+                    )}
                   </td>
                   <td>{a.claimed_at ? new Date(a.claimed_at).toLocaleString() : '—'}</td>
                   <td>

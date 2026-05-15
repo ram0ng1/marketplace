@@ -35,15 +35,11 @@ export default class MpHoverNavItem extends Component<Attrs> {
     const { href, icon, label, subItems } = vnode.attrs;
     const active = this.isActiveLink(href) || subItems.some((s) => this.isActiveLink(s.href));
     const cls = ['MpHoverNavItem'];
-    if (active)    cls.push('is-active');
+    if (active) cls.push('is-active');
     if (this.open) cls.push('is-open');
 
     return (
-      <div
-        className={cls.join(' ')}
-        onmouseenter={() => this.show()}
-        onmouseleave={() => this.scheduleHide()}
-      >
+      <div className={cls.join(' ')} onmouseenter={() => this.show()} onmouseleave={() => this.scheduleHide()}>
         <a
           className="LinkButton hasIcon MpHoverNavItem-trigger"
           href={href}
@@ -56,12 +52,7 @@ export default class MpHoverNavItem extends Component<Attrs> {
             <span className="Button-labelText">{label}</span>
           </span>
         </a>
-        <ul
-          className="MpHoverNavItem-submenu"
-          role="menu"
-          onmouseenter={() => this.show()}
-          onmouseleave={() => this.scheduleHide()}
-        >
+        <ul className="MpHoverNavItem-submenu" role="menu" onmouseenter={() => this.show()} onmouseleave={() => this.scheduleHide()}>
           {subItems.map((it) => (
             <li key={it.href} role="none">
               <a
@@ -119,7 +110,10 @@ export default class MpHoverNavItem extends Component<Attrs> {
   }
 
   hideNow() {
-    if (this.openTimer) { clearTimeout(this.openTimer); this.openTimer = null; }
+    if (this.openTimer) {
+      clearTimeout(this.openTimer);
+      this.openTimer = null;
+    }
     if (this.closeTimer) {
       clearTimeout(this.closeTimer);
       this.closeTimer = null;

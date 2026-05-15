@@ -42,26 +42,33 @@ export default class OrderDetailPage extends Page {
     this._loadStarted = true;
     const id = m.route.param('id');
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.orders.title')));
-    api('GET', `/marketplace/my/orders/${id}`).then((r) => {
-      this.order = r.data;
-      if (this.order?.reference) {
-        app.setTitle(extractText(app.translator.trans(
-          'ramon-marketplace.forum.order.title_with_ref',
-          { reference: this.order.reference }
-        )) || `Pedido ${this.order.reference}`);
-      }
-      this.loading = false;
-      m.redraw();
-      this.loadRefundRequests(id);
-    }).catch(() => { this.loading = false; m.redraw(); });
+    api('GET', `/marketplace/my/orders/${id}`)
+      .then((r) => {
+        this.order = r.data;
+        if (this.order?.reference) {
+          app.setTitle(
+            extractText(app.translator.trans('ramon-marketplace.forum.order.title_with_ref', { reference: this.order.reference })) ||
+              `Pedido ${this.order.reference}`
+          );
+        }
+        this.loading = false;
+        m.redraw();
+        this.loadRefundRequests(id);
+      })
+      .catch(() => {
+        this.loading = false;
+        m.redraw();
+      });
   }
 
   loadRefundRequests(orderId: string | number) {
     if (!app.forum.attribute('marketplace_refund_requests_enabled')) return;
-    api('GET', `/marketplace/my/refund-requests?order_id=${orderId}`).then((r) => {
-      this.refundRequests = r.data || [];
-      m.redraw();
-    }).catch(() => {});
+    api('GET', `/marketplace/my/refund-requests?order_id=${orderId}`)
+      .then((r) => {
+        this.refundRequests = r.data || [];
+        m.redraw();
+      })
+      .catch(() => {});
   }
 
   /** Calcula se o cliente ainda pode abrir solicitação (janela ativa, sem pendente). */
@@ -93,12 +100,16 @@ export default class OrderDetailPage extends Page {
     });
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.forum.' + k, vars);
+  }
 
   formatDate(iso: string | null | undefined): string {
     if (!iso) return '';
     return new Date(iso).toLocaleDateString('pt-BR', {
-      day: '2-digit', month: 'short', year: 'numeric',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
       timeZone: 'America/Sao_Paulo',
     });
   }
@@ -116,16 +127,27 @@ export default class OrderDetailPage extends Page {
       this._loadStarted = true;
       const id = m.route.param('id');
       app.setTitle(app.translator.trans('ramon-marketplace.forum.orders.title') as string);
-      api('GET', `/marketplace/my/orders/${id}`).then((r) => {
-        this.order = r.data;
-        if (this.order?.reference) {
-          app.setTitle(`Pedido ${this.order.reference}`);
-        }
-        this.loading = false;
-        m.redraw();
-      }).catch(() => { this.loading = false; m.redraw(); });
+      api('GET', `/marketplace/my/orders/${id}`)
+        .then((r) => {
+          this.order = r.data;
+          if (this.order?.reference) {
+            app.setTitle(`Pedido ${this.order.reference}`);
+          }
+          this.loading = false;
+          m.redraw();
+        })
+        .catch(() => {
+          this.loading = false;
+          m.redraw();
+        });
     }
-    if (this.loading) return <div className="MpOrderDetail">{MpNavHelper()}<LoadingIndicator /></div>;
+    if (this.loading)
+      return (
+        <div className="MpOrderDetail">
+          {MpNavHelper()}
+          <LoadingIndicator />
+        </div>
+      );
     if (!this.order) {
       return (
         <div className="MpOrderDetail">
@@ -144,26 +166,26 @@ export default class OrderDetailPage extends Page {
     return (
       <div className="MpOrderDetail">
         {MpNavHelper()}
-        <a
-          href={app.route('marketplace.orders')}
-          config={m.route.link}
-          className="MpOrderDetail-back"
-        >
+        <a href={app.route('marketplace.orders')} config={m.route.link} className="MpOrderDetail-back">
           <i className="fas fa-chevron-left" /> {this.t('order.back') || 'Voltar'}
         </a>
 
         <header className="MpOrderDetail-hero">
           <div className="MpOrderDetail-heroMain">
             <h1>
-              {this.t('order.title') || 'Pedido'}{' '}
-              <span className="ref">#{o.reference}</span>
+              {this.t('order.title') || 'Pedido'} <span className="ref">#{o.reference}</span>
             </h1>
             <div className="MpOrderDetail-heroMeta">
               {o.created_at && (
-                <span><i className="far fa-calendar" /> {this.formatDate(o.created_at)}</span>
+                <span>
+                  <i className="far fa-calendar" /> {this.formatDate(o.created_at)}
+                </span>
               )}
               {o.paid_at && paid && (
-                <span><i className="fas fa-check" /> {this.t('order.paid_on', { date: this.formatDate(o.paid_at) }) || `Pago em ${this.formatDate(o.paid_at)}`}</span>
+                <span>
+                  <i className="fas fa-check" />{' '}
+                  {this.t('order.paid_on', { date: this.formatDate(o.paid_at) }) || `Pago em ${this.formatDate(o.paid_at)}`}
+                </span>
               )}
             </div>
           </div>
@@ -180,9 +202,7 @@ export default class OrderDetailPage extends Page {
           <main className="MpOrderDetail-main">
             <section className="MpOrderDetail-section">
               <h2>{this.t('order.items') || 'Itens do pedido'}</h2>
-              <div className="MpOrderDetail-items">
-                {o.items.map((it: OrderItem) => this.renderItem(it, paid))}
-              </div>
+              <div className="MpOrderDetail-items">{o.items.map((it: OrderItem) => this.renderItem(it, paid))}</div>
             </section>
 
             {(o.full_name || o.address1 || o.email) && (
@@ -190,12 +210,15 @@ export default class OrderDetailPage extends Page {
                 <h2>{this.t('order.billing') || 'Dados do cliente'}</h2>
                 <div className="MpOrderDetail-billing">
                   {o.full_name && <strong>{o.full_name}</strong>}
-                  {o.email   && <div>{o.email}</div>}
-                  {o.phone   && <div>{o.phone}</div>}
+                  {o.email && <div>{o.email}</div>}
+                  {o.phone && <div>{o.phone}</div>}
                   {o.address1 && (
                     <div className="MpOrderDetail-address">
-                      {o.address1}{o.address2 ? ', ' + o.address2 : ''}<br />
-                      {o.city} {o.postcode && ' — ' + o.postcode}<br />
+                      {o.address1}
+                      {o.address2 ? ', ' + o.address2 : ''}
+                      <br />
+                      {o.city} {o.postcode && ' — ' + o.postcode}
+                      <br />
                       {o.country}
                     </div>
                   )}
@@ -248,24 +271,16 @@ export default class OrderDetailPage extends Page {
           <ul className="MpOrderDetail-refundList">
             {list.map((r) => (
               <li key={r.id} className={`MpOrderDetail-refundItem MpOrderDetail-refundItem--${r.status}`}>
-                <span className={`MpChip MpChip--${r.status}`}>
-                  {this.t('refund_request.status_' + r.status) || r.status}
-                </span>
+                <span className={`MpChip MpChip--${r.status}`}>{this.t('refund_request.status_' + r.status) || r.status}</span>
                 <small>{this.formatDate(r.created_at)}</small>
-                {r.admin_response && (
-                  <p className="MpOrderDetail-refundResponse">{r.admin_response}</p>
-                )}
+                {r.admin_response && <p className="MpOrderDetail-refundResponse">{r.admin_response}</p>}
               </li>
             ))}
           </ul>
         )}
 
         {can.eligible && (
-          <button
-            type="button"
-            className="MpBtn MpBtn--outline MpBtn--block"
-            onclick={() => this.openRefundModal()}
-          >
+          <button type="button" className="MpBtn MpBtn--outline MpBtn--block" onclick={() => this.openRefundModal()}>
             <i className="fas fa-undo-alt" /> {this.t('refund_request.cta') || 'Solicitar reembolso'}
           </button>
         )}
@@ -289,23 +304,23 @@ export default class OrderDetailPage extends Page {
 
     return (
       <div className="MpOrderDetail-item" key={it.id}>
-        <a
-          href={href}
-          config={m.route.link}
-          className="MpOrderDetail-item-head"
-        >
-          <div
-            className="MpOrderDetail-item-icon"
-            style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
-          >
-            {it.product_image
-              ? <img src={`/assets/marketplace/${it.product_image}`} alt="" />
-              : <i className={
-                it.is_service ? 'fas fa-concierge-bell'
-                : it.is_composer ? 'fab fa-php'
-                : it.product_type === 'digital' ? 'fas fa-cloud-download-alt'
-                : 'fas fa-box'
-              } />}
+        <a href={href} config={m.route.link} className="MpOrderDetail-item-head">
+          <div className="MpOrderDetail-item-icon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+            {it.product_image ? (
+              <img src={`/assets/marketplace/${it.product_image}`} alt="" />
+            ) : (
+              <i
+                className={
+                  it.is_service
+                    ? 'fas fa-concierge-bell'
+                    : it.is_composer
+                    ? 'fab fa-php'
+                    : it.product_type === 'digital'
+                    ? 'fas fa-cloud-download-alt'
+                    : 'fas fa-box'
+                }
+              />
+            )}
           </div>
           <div className="MpOrderDetail-item-body">
             <div className="MpOrderDetail-item-name">{it.product_name}</div>
@@ -315,9 +330,7 @@ export default class OrderDetailPage extends Page {
               <span>{formatMoney(it.price)}</span>
             </div>
           </div>
-          <div className="MpOrderDetail-item-price">
-            {formatMoney(it.price * it.quantity)}
-          </div>
+          <div className="MpOrderDetail-item-price">{formatMoney(it.price * it.quantity)}</div>
         </a>
 
         {paid && this.renderItemAction(it)}
@@ -336,11 +349,7 @@ export default class OrderDetailPage extends Page {
               <small>{this.t('order.note_composer_hint') || 'Este produto é instalado via composer require. Não há download ZIP direto.'}</small>
             </div>
           </div>
-          <a
-            href={app.route('marketplace.packages')}
-            config={m.route.link}
-            className="MpBtn MpBtn--primary MpBtn--small"
-          >
+          <a href={app.route('marketplace.packages')} config={m.route.link} className="MpBtn MpBtn--primary MpBtn--small">
             <i className="fas fa-arrow-right" /> {this.t('order.go_packages') || 'Ver em Meus pacotes'}
           </a>
         </div>
@@ -419,12 +428,12 @@ export default class OrderDetailPage extends Page {
                 <i className="fas fa-bolt" />
                 <div>
                   <strong>
-                    {this.t('order.activation_manual_pending_title', { name: it.product_name })
-                     || `Ativação manual de "${it.product_name}" em andamento`}
+                    {this.t('order.activation_manual_pending_title', { name: it.product_name }) ||
+                      `Ativação manual de "${it.product_name}" em andamento`}
                   </strong>
                   <small>
-                    {this.t('order.activation_manual_pending_hint')
-                     || 'Este serviço é ativado manualmente pela nossa equipe. Você receberá um e-mail com os dados de acesso assim que estiver pronto.'}
+                    {this.t('order.activation_manual_pending_hint') ||
+                      'Este serviço é ativado manualmente pela nossa equipe. Você receberá um e-mail com os dados de acesso assim que estiver pronto.'}
                   </small>
                 </div>
               </div>
@@ -455,12 +464,12 @@ export default class OrderDetailPage extends Page {
               <i className="fas fa-bolt" />
               <div>
                 <strong>
-                  {this.t('order.activation_manual_pending_title', { name: it.product_name })
-                   || `Ativação manual de "${it.product_name}" em andamento`}
+                  {this.t('order.activation_manual_pending_title', { name: it.product_name }) ||
+                    `Ativação manual de "${it.product_name}" em andamento`}
                 </strong>
                 <small>
-                  {this.t('order.activation_manual_pending_hint')
-                   || 'Este serviço é ativado manualmente pela nossa equipe. Você receberá um e-mail com os dados de acesso assim que estiver pronto.'}
+                  {this.t('order.activation_manual_pending_hint') ||
+                    'Este serviço é ativado manualmente pela nossa equipe. Você receberá um e-mail com os dados de acesso assim que estiver pronto.'}
                 </small>
               </div>
             </div>
@@ -489,14 +498,16 @@ export default class OrderDetailPage extends Page {
             <i className={isPool ? 'fas fa-ticket-alt' : 'fas fa-cloud-download-alt'} />
             <div>
               <strong>
-                {isPool
-                  ? (this.t('order.note_ticket_title') || 'Ingresso disponível')
-                  : (this.t('order.note_download_title') || 'Download disponível')}
+                {isPool ? this.t('order.note_ticket_title') || 'Ingresso disponível' : this.t('order.note_download_title') || 'Download disponível'}
               </strong>
               <small>
                 {isPool
-                  ? (this.t('order.ticket_unlimited') || 'Acesso ilimitado via QR + link único')
-                  : ((it.download_count ?? 0) + '/' + (it.download_limit === 0 ? '∞' : (it.download_limit ?? 0)) + ' ' + (this.t('order.downloads_used') || 'downloads usados'))}
+                  ? this.t('order.ticket_unlimited') || 'Acesso ilimitado via QR + link único'
+                  : (it.download_count ?? 0) +
+                    '/' +
+                    (it.download_limit === 0 ? '∞' : it.download_limit ?? 0) +
+                    ' ' +
+                    (this.t('order.downloads_used') || 'downloads usados')}
               </small>
             </div>
           </div>

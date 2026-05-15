@@ -62,14 +62,18 @@ export default class MyOrdersPage extends Page {
     m.redraw();
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.my_orders.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.forum.my_orders.' + k, vars);
+  }
 
   formatDate(iso: string | null | undefined): string {
     if (!iso) return '—';
     const d = new Date(iso);
     if (isNaN(d.getTime())) return '—';
     return d.toLocaleDateString('pt-BR', {
-      day: '2-digit', month: 'short', year: 'numeric',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
       timeZone: 'America/Sao_Paulo',
     });
   }
@@ -83,29 +87,30 @@ export default class MyOrdersPage extends Page {
 
   iconFor(it: OrderItem): string {
     if (it.product_type === 'service') return 'fas fa-concierge-bell';
-    if (it.package_name)                return 'fab fa-php';
-    if (it.product_type === 'digital')  return 'fas fa-cloud-download-alt';
+    if (it.package_name) return 'fab fa-php';
+    if (it.product_type === 'digital') return 'fas fa-cloud-download-alt';
     return 'fas fa-box';
   }
 
   filtered(): Order[] {
     let list = this.orders;
-    if (this.filter === 'paid')     list = list.filter((o) => o.payment_status === 'paid');
-    if (this.filter === 'pending')  list = list.filter((o) => o.payment_status === 'pending');
-    if (this.filter === 'cancelled') list = list.filter((o) => o.status === 'cancelled' || o.payment_status === 'cancelled' || o.payment_status === 'refunded');
+    if (this.filter === 'paid') list = list.filter((o) => o.payment_status === 'paid');
+    if (this.filter === 'pending') list = list.filter((o) => o.payment_status === 'pending');
+    if (this.filter === 'cancelled')
+      list = list.filter((o) => o.status === 'cancelled' || o.payment_status === 'cancelled' || o.payment_status === 'refunded');
     const q = this.search.trim().toLowerCase();
     if (q) {
-      list = list.filter((o) =>
-        o.reference.toLowerCase().includes(q)
-        || o.items.some((it) => (it.product_name || '').toLowerCase().includes(q))
-      );
+      list = list.filter((o) => o.reference.toLowerCase().includes(q) || o.items.some((it) => (it.product_name || '').toLowerCase().includes(q)));
     }
     return list;
   }
 
   view() {
     if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
-    if (!this._loadStarted) { this._loadStarted = true; this.load(); }
+    if (!this._loadStarted) {
+      this._loadStarted = true;
+      this.load();
+    }
     const list = this.filtered();
     return (
       <div className="MpOrders">
@@ -125,54 +130,54 @@ export default class MyOrdersPage extends Page {
               <i className="fas fa-search" />
               <input
                 type="text"
-                placeholder={this.t('search_placeholder') as string || 'Buscar por produto ou referência...'}
+                placeholder={(this.t('search_placeholder') as string) || 'Buscar por produto ou referência...'}
                 value={this.search}
-                oninput={(e: InputEvent) => { this.search = (e.target as HTMLInputElement).value; m.redraw(); }}
+                oninput={(e: InputEvent) => {
+                  this.search = (e.target as HTMLInputElement).value;
+                  m.redraw();
+                }}
               />
             </div>
             <div className="MpOrders-filters">
               {[
-                { k: 'all',       label: this.t('filter_all') || 'Todos' },
-                { k: 'paid',      label: this.t('filter_paid') || 'Pagos' },
-                { k: 'pending',   label: this.t('filter_pending') || 'Pendentes' },
+                { k: 'all', label: this.t('filter_all') || 'Todos' },
+                { k: 'paid', label: this.t('filter_paid') || 'Pagos' },
+                { k: 'pending', label: this.t('filter_pending') || 'Pendentes' },
                 { k: 'cancelled', label: this.t('filter_cancelled') || 'Cancelados' },
               ].map((f) => (
                 <button
                   type="button"
                   key={f.k}
                   className={`MpOrders-filter ${this.filter === f.k ? 'is-active' : ''}`}
-                  onclick={() => { this.filter = f.k as any; m.redraw(); }}
+                  onclick={() => {
+                    this.filter = f.k as any;
+                    m.redraw();
+                  }}
                 >
                   {f.label}
                 </button>
               ))}
             </div>
-            <a
-              href={app.route('marketplace.shop')}
-              config={m.route.link}
-              className="MpBtn MpBtn--primary MpOrders-shopBtn"
-            >
+            <a href={app.route('marketplace.shop')} config={m.route.link} className="MpBtn MpBtn--primary MpOrders-shopBtn">
               <i className="fas fa-store" /> {this.t('go_shop') || 'Ir à loja'}
             </a>
           </div>
 
-          {this.loading
-            ? this.renderSkeleton()
-            : list.length === 0
-              ? this.renderEmpty()
-              : (
-                <div className="MpOrders-list">
-                  {list.map((o) => this.renderCard(o))}
-                </div>
-              )}
+          {this.loading ? (
+            this.renderSkeleton()
+          ) : list.length === 0 ? (
+            this.renderEmpty()
+          ) : (
+            <div className="MpOrders-list">{list.map((o) => this.renderCard(o))}</div>
+          )}
         </section>
       </div>
     );
   }
 
   renderCard(o: Order) {
-    const paid      = o.payment_status === 'paid';
-    const pending   = o.payment_status === 'pending';
+    const paid = o.payment_status === 'paid';
+    const pending = o.payment_status === 'pending';
     const cancelled = o.status === 'cancelled' || o.payment_status === 'cancelled' || o.payment_status === 'refunded';
     const statusCls = paid ? 'paid' : pending ? 'pending' : cancelled ? 'cancelled' : 'pending';
 
@@ -190,10 +195,7 @@ export default class MyOrdersPage extends Page {
           </div>
           <div className="MpOrders-cardHead-right">
             {o.payment_method === 'grant' && (
-              <span
-                className="MarketplaceBadge MarketplaceBadge--private"
-                title={this.t('grant_hint') as string || 'Acesso de cortesia'}
-              >
+              <span className="MarketplaceBadge MarketplaceBadge--private" title={(this.t('grant_hint') as string) || 'Acesso de cortesia'}>
                 <i className="fas fa-gift" /> {this.t('grant_label') || 'Cortesia'}
               </span>
             )}
@@ -206,19 +208,13 @@ export default class MyOrdersPage extends Page {
         </div>
 
         {/* Produtos do pedido (linkados individualmente) */}
-        <div className="MpOrders-items">
-          {o.items.map((it) => this.renderItem(it))}
-        </div>
+        <div className="MpOrders-items">{o.items.map((it) => this.renderItem(it))}</div>
 
         <div className="MpOrders-cardFoot">
           <span className="MpOrders-cardFoot-meta">
-            {o.items_count} {o.items_count === 1 ? (this.t('items_singular') || 'item') : (this.t('items_plural') || 'itens')}
+            {o.items_count} {o.items_count === 1 ? this.t('items_singular') || 'item' : this.t('items_plural') || 'itens'}
           </span>
-          <a
-            href={app.route('marketplace.order.detail', { id: o.id })}
-            config={m.route.link}
-            className="MpOrders-cardFoot-link"
-          >
+          <a href={app.route('marketplace.order.detail', { id: o.id })} config={m.route.link} className="MpOrders-cardFoot-link">
             {this.t('view_details') || 'Ver detalhes'} <i className="fas fa-chevron-right" />
           </a>
         </div>
@@ -234,19 +230,9 @@ export default class MyOrdersPage extends Page {
       slug: it.slug,
     });
     return (
-      <a
-        href={href}
-        config={m.route.link}
-        className="MpOrders-item"
-        key={it.id}
-      >
-        <div
-          className="MpOrders-itemIcon"
-          style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
-        >
-          {it.product_image
-            ? <img src={`/assets/marketplace/${it.product_image}`} alt="" />
-            : <i className={this.iconFor(it)} />}
+      <a href={href} config={m.route.link} className="MpOrders-item" key={it.id}>
+        <div className="MpOrders-itemIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+          {it.product_image ? <img src={`/assets/marketplace/${it.product_image}`} alt="" /> : <i className={this.iconFor(it)} />}
         </div>
         <div className="MpOrders-itemBody">
           <div className="MpOrders-itemName">{it.product_name}</div>
@@ -260,9 +246,7 @@ export default class MyOrdersPage extends Page {
             )}
           </div>
         </div>
-        <div className="MpOrders-itemPrice">
-          {formatMoney(it.price * it.quantity)}
-        </div>
+        <div className="MpOrders-itemPrice">{formatMoney(it.price * it.quantity)}</div>
       </a>
     );
   }

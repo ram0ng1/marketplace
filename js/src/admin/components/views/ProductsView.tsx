@@ -9,7 +9,9 @@ import ProductFilesView from './ProductFilesView';
 import PoolView from './PoolView';
 import CategoriesView from './CategoriesView';
 
-interface Attrs { page: any }
+interface Attrs {
+  page: any;
+}
 
 export default class ProductsView {
   attrs!: Attrs;
@@ -65,10 +67,11 @@ export default class ProductsView {
       this.load();
     } catch (e: any) {
       const code = e?.response?.error || 'delete_failed';
-      app.alerts.show({ type: 'error' },
-        app.translator.trans('ramon-marketplace.admin.products.err_' + code,
-          { fallback: app.translator.trans('ramon-marketplace.admin.products.delete_error', { fallback: 'Falha ao remover produto.' }) }
-        )
+      app.alerts.show(
+        { type: 'error' },
+        app.translator.trans('ramon-marketplace.admin.products.err_' + code, {
+          fallback: app.translator.trans('ramon-marketplace.admin.products.delete_error', { fallback: 'Falha ao remover produto.' }),
+        })
       );
     }
   }
@@ -85,8 +88,7 @@ export default class ProductsView {
     try {
       await api('PATCH', `/marketplace/admin/products/${p.id}`, { active: !p.active });
       p.active = !p.active;
-      app.alerts.show({ type: 'success' },
-        app.translator.trans('ramon-marketplace.admin.products.' + (p.active ? 'activated' : 'deactivated')));
+      app.alerts.show({ type: 'success' }, app.translator.trans('ramon-marketplace.admin.products.' + (p.active ? 'activated' : 'deactivated')));
       m.redraw();
     } catch {
       app.alerts.show({ type: 'error' }, app.translator.trans('ramon-marketplace.admin.products.toggle_error'));
@@ -100,15 +102,24 @@ export default class ProductsView {
    */
   renderPriceCell(p: any) {
     const isFree = !!p.is_open_source;
-    if (isFree) return <span className="MarketplaceAdmin-priceCell">{app.translator.trans('ramon-marketplace.admin.products.free') || 'Grátis'}</span>;
+    if (isFree)
+      return <span className="MarketplaceAdmin-priceCell">{app.translator.trans('ramon-marketplace.admin.products.free') || 'Grátis'}</span>;
 
     // Dual: mensal + anual em duas linhas, label discreto
-    if (p.price_yearly !== null && p.price_yearly !== undefined && Number(p.price_yearly) > 0
-        && (p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly')) {
+    if (
+      p.price_yearly !== null &&
+      p.price_yearly !== undefined &&
+      Number(p.price_yearly) > 0 &&
+      (p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly')
+    ) {
       return (
         <div className="MarketplaceAdmin-priceCell MarketplaceAdmin-priceCell--dual">
-          <div><strong>{formatMoney(p.price)}</strong> <small>/mês</small></div>
-          <div><strong>{formatMoney(p.price_yearly)}</strong> <small>/ano</small></div>
+          <div>
+            <strong>{formatMoney(p.price)}</strong> <small>/mês</small>
+          </div>
+          <div>
+            <strong>{formatMoney(p.price_yearly)}</strong> <small>/ano</small>
+          </div>
         </div>
       );
     }
@@ -117,8 +128,7 @@ export default class ProductsView {
     if (p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly') {
       return (
         <span className="MarketplaceAdmin-priceCell">
-          <strong>{formatMoney(p.price)}</strong>{' '}
-          <small>/{p.billing_cycle === 'yearly' ? 'ano' : 'mês'}</small>
+          <strong>{formatMoney(p.price)}</strong> <small>/{p.billing_cycle === 'yearly' ? 'ano' : 'mês'}</small>
         </span>
       );
     }
@@ -139,12 +149,15 @@ export default class ProductsView {
       const avail = Number(p.pool_available) || 0;
       const ratio = total > 0 ? avail / total : 0;
       const critical = total > 0 && ratio < 0.1;
-      const empty    = total === 0;
+      const empty = total === 0;
       return (
-        <span className="MarketplaceAdmin-poolStockCell" style={{
-          color: empty ? 'var(--mp-danger)' : critical ? 'var(--mp-warning)' : 'var(--mp-text)',
-          fontWeight: empty || critical ? 700 : 600,
-        }}>
+        <span
+          className="MarketplaceAdmin-poolStockCell"
+          style={{
+            color: empty ? 'var(--mp-danger)' : critical ? 'var(--mp-warning)' : 'var(--mp-text)',
+            fontWeight: empty || critical ? 700 : 600,
+          }}
+        >
           <strong>{avail}</strong>
           <small style={{ color: 'var(--mp-muted)', marginLeft: 4 }}>/ {total}</small>
         </span>
@@ -167,18 +180,10 @@ export default class ProductsView {
     const t = (k: string) => app.translator.trans('ramon-marketplace.admin.products.' + k);
     return (
       <div className="MpSubNav">
-        <button
-          type="button"
-          class={'MpSubNav-tab ' + (this.subTab === 'products' ? 'is-active' : '')}
-          onclick={() => this.switchSubTab('products')}
-        >
+        <button type="button" class={'MpSubNav-tab ' + (this.subTab === 'products' ? 'is-active' : '')} onclick={() => this.switchSubTab('products')}>
           <i class="fas fa-box" /> {t('subnav_products') || 'Produtos'}
         </button>
-        <button
-          type="button"
-          class={'MpSubNav-tab ' + (this.subTab === 'pool' ? 'is-active' : '')}
-          onclick={() => this.switchSubTab('pool')}
-        >
+        <button type="button" class={'MpSubNav-tab ' + (this.subTab === 'pool' ? 'is-active' : '')} onclick={() => this.switchSubTab('pool')}>
           <i class="fas fa-ticket-alt" /> {t('subnav_pool') || 'Pool'}
         </button>
         <button
@@ -197,7 +202,10 @@ export default class ProductsView {
       return (
         <ProductFilesView
           productId={this.viewingFilesOf}
-          onBack={() => { this.viewingFilesOf = null; this.load(); }}
+          onBack={() => {
+            this.viewingFilesOf = null;
+            this.load();
+          }}
         />
       );
     }
@@ -235,7 +243,10 @@ export default class ProductsView {
                 this.searchTimer = setTimeout(() => this.load(), 250);
               }}
               onkeydown={(e: KeyboardEvent) => {
-                if (e.key === 'Enter') { clearTimeout(this.searchTimer); this.load(); }
+                if (e.key === 'Enter') {
+                  clearTimeout(this.searchTimer);
+                  this.load();
+                }
               }}
             />
             <Button className="Button Button--primary" icon="fas fa-plus" onclick={() => this.openForm(null)}>
@@ -254,7 +265,9 @@ export default class ProductsView {
             </Button>
           </div>
         ) : this.products.length === 0 ? (
-          <p><em>—</em></p>
+          <p>
+            <em>—</em>
+          </p>
         ) : (
           <table className="MarketplaceAdmin-table">
             <thead>
@@ -279,18 +292,19 @@ export default class ProductsView {
                   <td>{this.renderStockCell(p)}</td>
                   <td>
                     <span className={'MarketplaceAdmin-typeTag MarketplaceAdmin-typeTag--' + p.type}>
-                      <i className={
-                        p.type === 'digital'  ? 'fas fa-cloud-download-alt'
-                        : p.type === 'service'  ? 'fas fa-concierge-bell'
-                        : 'fas fa-box'
-                      } />
+                      <i
+                        className={p.type === 'digital' ? 'fas fa-cloud-download-alt' : p.type === 'service' ? 'fas fa-concierge-bell' : 'fas fa-box'}
+                      />
                       {app.translator.trans('ramon-marketplace.admin.types.' + p.type)}
                     </span>
                     {p.unique_per_buyer && (
                       <span
                         className="MarketplaceBadge MarketplaceBadge--pool"
                         style={{ marginLeft: 6 }}
-                        title={app.translator.trans('ramon-marketplace.admin.products.pool_hint') as string || 'Cada compra entrega 1 arquivo único do pool'}
+                        title={
+                          (app.translator.trans('ramon-marketplace.admin.products.pool_hint') as string) ||
+                          'Cada compra entrega 1 arquivo único do pool'
+                        }
                       >
                         <i className="fas fa-ticket-alt" />
                         {app.translator.trans('ramon-marketplace.admin.products.pool_badge') || 'Pool'}
@@ -300,7 +314,9 @@ export default class ProductsView {
                       <span
                         className="MarketplaceBadge MarketplaceBadge--private"
                         style={{ marginLeft: 6 }}
-                        title={app.translator.trans('ramon-marketplace.admin.products.private_hint') as string || 'Acesso por convite ou grant direto'}
+                        title={
+                          (app.translator.trans('ramon-marketplace.admin.products.private_hint') as string) || 'Acesso por convite ou grant direto'
+                        }
                       >
                         <i className="fas fa-lock" />
                         {app.translator.trans('ramon-marketplace.admin.products.private_badge') || 'Privada'}
@@ -311,7 +327,9 @@ export default class ProductsView {
                     <button
                       type="button"
                       className={'MarketplaceAdmin-activeToggle MarketplaceAdmin-activeToggle--' + (p.active ? 'on' : 'off')}
-                      title={app.translator.trans('ramon-marketplace.admin.products.' + (p.active ? 'click_to_deactivate' : 'click_to_activate')) as string}
+                      title={
+                        app.translator.trans('ramon-marketplace.admin.products.' + (p.active ? 'click_to_deactivate' : 'click_to_activate')) as string
+                      }
                       onclick={() => this.toggleActive(p)}
                     >
                       <span className="dot" />
@@ -326,14 +344,16 @@ export default class ProductsView {
                         className="Button Button--icon"
                         icon="fas fa-folder-open"
                         title={app.translator.trans('ramon-marketplace.admin.products.manage_files') as string}
-                        onclick={() => { this.viewingFilesOf = p.id; }}
+                        onclick={() => {
+                          this.viewingFilesOf = p.id;
+                        }}
                       />
                     )}
                     {p.type === 'digital' && p.unique_per_buyer && (
                       <Button
                         className="Button Button--icon"
                         icon="fas fa-ticket-alt"
-                        title={app.translator.trans('ramon-marketplace.admin.products.manage_pool') as string || 'Gerenciar pool'}
+                        title={(app.translator.trans('ramon-marketplace.admin.products.manage_pool') as string) || 'Gerenciar pool'}
                         onclick={() => {
                           m.route.set(app.route('extension', { id: 'ramon-marketplace' }) + '?tab=pool');
                         }}
@@ -343,7 +363,7 @@ export default class ProductsView {
                       <Button
                         className="Button Button--icon"
                         icon="fas fa-user-plus"
-                        title={app.translator.trans('ramon-marketplace.admin.products.manage_invites') as string || 'Convites e acessos'}
+                        title={(app.translator.trans('ramon-marketplace.admin.products.manage_invites') as string) || 'Convites e acessos'}
                         onclick={() => app.modal.show(ProductInvitesModal, { product: p })}
                       />
                     )}

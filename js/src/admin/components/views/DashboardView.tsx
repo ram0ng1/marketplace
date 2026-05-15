@@ -14,10 +14,7 @@ export default class DashboardView {
 
   async loadAll() {
     try {
-      const [s, a] = await Promise.all([
-        api('GET', '/marketplace/admin/stats'),
-        api('GET', '/marketplace/admin/activity'),
-      ]);
+      const [s, a] = await Promise.all([api('GET', '/marketplace/admin/stats'), api('GET', '/marketplace/admin/activity')]);
       this.stats = s.data;
       this.activity = a.data ?? [];
     } catch (e) {
@@ -47,11 +44,17 @@ export default class DashboardView {
           <section className="MarketplaceDash-panel">
             <h3>{app.translator.trans('ramon-marketplace.admin.dashboard.top_products')}</h3>
             <ul className="MarketplaceDash-topProducts">
-              {(s.top_products || []).length === 0 && <li><em>—</em></li>}
+              {(s.top_products || []).length === 0 && (
+                <li>
+                  <em>—</em>
+                </li>
+              )}
               {(s.top_products || []).map((p: any) => (
                 <li key={p.product_id}>
                   <span>{p.product_name}</span>
-                  <strong>{p.qty} × ({formatMoney(p.revenue)})</strong>
+                  <strong>
+                    {p.qty} × ({formatMoney(p.revenue)})
+                  </strong>
                 </li>
               ))}
             </ul>
@@ -59,7 +62,11 @@ export default class DashboardView {
           <section className="MarketplaceDash-panel">
             <h3>{app.translator.trans('ramon-marketplace.admin.dashboard.by_status')}</h3>
             <ul className="MarketplaceDash-status">
-              {Object.entries(s.by_status || {}).length === 0 && <li><em>—</em></li>}
+              {Object.entries(s.by_status || {}).length === 0 && (
+                <li>
+                  <em>—</em>
+                </li>
+              )}
               {Object.entries(s.by_status || {}).map(([k, v]) => (
                 <li key={k}>
                   <span className={`MarketplaceBadge MarketplaceBadge--${String(k).toLowerCase()}`}>{k}</span>
@@ -73,7 +80,9 @@ export default class DashboardView {
         <section className="MarketplaceDash-panel">
           <h3>{app.translator.trans('ramon-marketplace.admin.dashboard.recent_activity')}</h3>
           {this.activity.length === 0 ? (
-            <p><em>—</em></p>
+            <p>
+              <em>—</em>
+            </p>
           ) : (
             <table className="MarketplaceAdmin-table">
               <thead>
@@ -112,9 +121,7 @@ export default class DashboardView {
       <div className="MarketplaceStats-card">
         <i className={'fas ' + icon} />
         <div>
-          <div className="MarketplaceStats-label">
-            {app.translator.trans('ramon-marketplace.admin.dashboard.stats.' + key)}
-          </div>
+          <div className="MarketplaceStats-label">{app.translator.trans('ramon-marketplace.admin.dashboard.stats.' + key)}</div>
           <div className="MarketplaceStats-value">{value}</div>
         </div>
       </div>

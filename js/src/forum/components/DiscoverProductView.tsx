@@ -37,25 +37,25 @@ export default class DiscoverProductView {
     this.attrs = vnode.attrs;
     const p = this.attrs.product;
     if (this.attrs.loading || !p) {
-      return <div className="container"><LoadingIndicator /></div>;
+      return (
+        <div className="container">
+          <LoadingIndicator />
+        </div>
+      );
     }
 
     const isFree = !!p.is_open_source;
     const isRecurring = p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly';
     const outOfStock = p.type === 'physical' && p.stock <= 0;
     const tabs: Array<['overview' | 'reviews' | 'changelog', string]> = [
-      ['overview',  this.t('discover.tab_overview') as string],
-      ['reviews',   this.t('discover.tab_reviews') as string + ` (${this.attrs.reviewMeta?.total ?? 0})`],
+      ['overview', this.t('discover.tab_overview') as string],
+      ['reviews', (this.t('discover.tab_reviews') as string) + ` (${this.attrs.reviewMeta?.total ?? 0})`],
     ];
     if (p.changelog) tabs.push(['changelog', this.t('discover.tab_changelog') as string]);
 
     return (
       <div className="container MarketplaceDiscoverProduct">
-        <a
-          href={app.route('marketplace.shop')}
-          config={m.route.link}
-          className="MarketplaceDiscoverProduct-back"
-        >
+        <a href={app.route('marketplace.shop')} config={m.route.link} className="MarketplaceDiscoverProduct-back">
           <i className="fas fa-chevron-left" /> {this.t('discover.back_to_discover')}
         </a>
 
@@ -82,8 +82,11 @@ export default class DiscoverProductView {
                   </span>
                 )}
                 {isRecurring && (
-                  <span className="Badge Badge--flat Badge--square" title={this.t('discover.subscription') as string}
-                        style={{ background: '#3f88f6', color: '#fff' }}>
+                  <span
+                    className="Badge Badge--flat Badge--square"
+                    title={this.t('discover.subscription') as string}
+                    style={{ background: '#3f88f6', color: '#fff' }}
+                  >
                     <i className="fas fa-sync-alt Badge-icon" />
                   </span>
                 )}
@@ -105,9 +108,7 @@ export default class DiscoverProductView {
               ) : (
                 <>
                   <strong>{formatMoney(p.price)}</strong>
-                  {isRecurring && (
-                    <small>/{p.billing_cycle === 'yearly' ? this.t('discover.per_year') : this.t('discover.per_month')}</small>
-                  )}
+                  {isRecurring && <small>/{p.billing_cycle === 'yearly' ? this.t('discover.per_year') : this.t('discover.per_month')}</small>}
                 </>
               )}
             </div>
@@ -144,9 +145,13 @@ export default class DiscoverProductView {
                 type="button"
                 className="Button Button--link"
                 {...(this.activeTab === key ? { active: 'true' } : {})}
-                onclick={() => { this.activeTab = key; }}
+                onclick={() => {
+                  this.activeTab = key;
+                }}
               >
-                <span className="Button-label"><span className="Button-labelText">{label}</span></span>
+                <span className="Button-label">
+                  <span className="Button-labelText">{label}</span>
+                </span>
               </button>
             ))}
           </div>
@@ -154,9 +159,7 @@ export default class DiscoverProductView {
             <hr className="Tabs-divider" />
 
             {this.activeTab === 'overview' && this.renderOverview(p)}
-            {this.activeTab === 'changelog' && p.changelog && (
-              <pre className="MarketplaceDiscoverProduct-changelog">{p.changelog}</pre>
-            )}
+            {this.activeTab === 'changelog' && p.changelog && <pre className="MarketplaceDiscoverProduct-changelog">{p.changelog}</pre>}
             {this.activeTab === 'reviews' && this.renderReviews()}
           </div>
         </div>
@@ -170,14 +173,14 @@ export default class DiscoverProductView {
         {p.description ? (
           <p className="MarketplaceDiscoverProduct-description">{p.description}</p>
         ) : (
-          <p className="MarketplaceDiscoverProduct-description helpText">
-            {this.t('discover.no_description')}
-          </p>
+          <p className="MarketplaceDiscoverProduct-description helpText">{this.t('discover.no_description')}</p>
         )}
 
         {p.features && (
           <section className="MarketplaceDiscoverProduct-section">
-            <h3><i className="fas fa-star" /> {this.t('product.features')}</h3>
+            <h3>
+              <i className="fas fa-star" /> {this.t('product.features')}
+            </h3>
             <pre>{p.features}</pre>
           </section>
         )}
@@ -186,7 +189,9 @@ export default class DiscoverProductView {
           {p.version && (
             <div>
               <dt>{this.t('product.version')}</dt>
-              <dd><code>{p.version}</code></dd>
+              <dd>
+                <code>{p.version}</code>
+              </dd>
             </div>
           )}
           {p.version_updated_at && (
@@ -198,14 +203,18 @@ export default class DiscoverProductView {
           {p.package_name && (
             <div>
               <dt>Package</dt>
-              <dd><code>{p.package_name}</code></dd>
+              <dd>
+                <code>{p.package_name}</code>
+              </dd>
             </div>
           )}
           <div>
             <dt>{this.t('discover.billing')}</dt>
             <dd>
-              {p.billing_cycle === 'monthly' ? this.t('shop.billing_monthly')
-                : p.billing_cycle === 'yearly' ? this.t('shop.billing_yearly')
+              {p.billing_cycle === 'monthly'
+                ? this.t('shop.billing_monthly')
+                : p.billing_cycle === 'yearly'
+                ? this.t('shop.billing_yearly')
                 : this.t('shop.billing_one_time')}
             </dd>
           </div>
@@ -226,19 +235,13 @@ export default class DiscoverProductView {
             {reviews.map((r: any) => (
               <li key={r.id} className="MarketplaceReview">
                 <div className="MarketplaceReview-avatar">
-                  {r.avatar_url
-                    ? <img src={r.avatar_url} alt="" />
-                    : (r.user_name || '?').charAt(0).toUpperCase()}
+                  {r.avatar_url ? <img src={r.avatar_url} alt="" /> : (r.user_name || '?').charAt(0).toUpperCase()}
                 </div>
                 <div className="MarketplaceReview-content">
                   <div className="MarketplaceReview-header">
                     <strong>{r.user_name}</strong>
                     {this.renderStars(r.rating)}
-                    {r.created_at && (
-                      <span className="MarketplaceReview-date">
-                        {new Date(r.created_at).toLocaleDateString()}
-                      </span>
-                    )}
+                    {r.created_at && <span className="MarketplaceReview-date">{new Date(r.created_at).toLocaleDateString()}</span>}
                   </div>
                   {r.comment && <p className="MarketplaceReview-body">{r.comment}</p>}
                 </div>
@@ -263,11 +266,7 @@ export default class DiscoverProductView {
         <label>{this.t('product.your_rating')}</label>
         <div className="MarketplaceReviewForm-stars">
           {[1, 2, 3, 4, 5].map((n) => (
-            <i
-              key={n}
-              className={`fas fa-star ${this.myRating >= n ? 'active' : ''}`}
-              onclick={() => (this.myRating = n)}
-            />
+            <i key={n} className={`fas fa-star ${this.myRating >= n ? 'active' : ''}`} onclick={() => (this.myRating = n)} />
           ))}
         </div>
         <textarea
@@ -326,9 +325,9 @@ export default class DiscoverProductView {
 
   iconFor(p: any): string {
     const slug = p.category?.slug ?? '';
-    if (slug.includes('theme'))    return 'icon fas fa-palette';
+    if (slug.includes('theme')) return 'icon fas fa-palette';
     if (slug.includes('language')) return 'icon fas fa-language';
-    if (p.type === 'digital')      return 'icon fas fa-box-open';
+    if (p.type === 'digital') return 'icon fas fa-box-open';
     return 'icon fas fa-box';
   }
 }

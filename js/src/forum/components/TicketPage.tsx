@@ -33,7 +33,10 @@ export default class TicketPage extends Page {
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    if (!loginGuard()) { this.loading = false; return; }
+    if (!loginGuard()) {
+      this.loading = false;
+      return;
+    }
     this.load();
   }
 
@@ -42,7 +45,9 @@ export default class TicketPage extends Page {
     if (this.autoRefreshTimer) clearTimeout(this.autoRefreshTimer);
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.ticket.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.forum.ticket.' + k, vars);
+  }
 
   async load() {
     this.loading = true;
@@ -121,7 +126,10 @@ export default class TicketPage extends Page {
       await navigator.clipboard.writeText(this.ticket.asset.download_url);
       this.copied = true;
       m.redraw();
-      setTimeout(() => { this.copied = false; m.redraw(); }, 1600);
+      setTimeout(() => {
+        this.copied = false;
+        m.redraw();
+      }, 1600);
     } catch (e) {
       // Clipboard pode falhar por permissão (HTTP, iframe sandbox, etc).
       // Loga pra debug e mostra alerta dizendo pra cliente copiar manualmente.
@@ -143,7 +151,9 @@ export default class TicketPage extends Page {
     if (this.loading) {
       return (
         <div className="MarketplacePage">
-          <div className="container"><LoadingIndicator /></div>
+          <div className="container">
+            <LoadingIndicator />
+          </div>
         </div>
       );
     }
@@ -157,10 +167,10 @@ export default class TicketPage extends Page {
               <h2>{this.t('error_title') || 'Não foi possível carregar o ingresso'}</h2>
               <p>
                 {this.error === 'asset_not_ready'
-                  ? (this.t('asset_not_ready') || 'O ingresso ainda está sendo gerado. Tente em alguns segundos.')
+                  ? this.t('asset_not_ready') || 'O ingresso ainda está sendo gerado. Tente em alguns segundos.'
                   : this.error === 'permission_denied'
-                  ? (this.t('not_yours') || 'Esse ingresso não é seu.')
-                  : (this.t('error_generic') || 'Erro inesperado.')}
+                  ? this.t('not_yours') || 'Esse ingresso não é seu.'
+                  : this.t('error_generic') || 'Erro inesperado.'}
               </p>
               <a className="MpBtn MpBtn--primary" href={app.forum.attribute('baseUrl') + '/my/orders'}>
                 <i className="fas fa-arrow-left" /> {this.t('back_to_orders') || 'Voltar pros pedidos'}
@@ -191,9 +201,13 @@ export default class TicketPage extends Page {
               </a>
               <h1>{t.product_name}</h1>
               <p className="MpTicket-meta">
-                <span><i className="fas fa-receipt" /> {t.order_ref}</span>
+                <span>
+                  <i className="fas fa-receipt" /> {t.order_ref}
+                </span>
                 {claimedAt && (
-                  <span><i className="fas fa-calendar" /> {claimedAt.toLocaleString()}</span>
+                  <span>
+                    <i className="fas fa-calendar" /> {claimedAt.toLocaleString()}
+                  </span>
                 )}
               </p>
             </div>
@@ -208,15 +222,18 @@ export default class TicketPage extends Page {
                     <div>
                       <strong>
                         {this.secondsLeft > 0
-                          ? (this.t('expires_in', { time: this.formatCountdown() }) as any || `Link válido por ${this.formatCountdown()}`)
-                          : (this.t('expired') as any || 'Link expirado — regenerando…')}
+                          ? (this.t('expires_in', { time: this.formatCountdown() }) as any) || `Link válido por ${this.formatCountdown()}`
+                          : (this.t('expired') as any) || 'Link expirado — regenerando…'}
                       </strong>
-                      <small>{this.t('expiry_hint') || 'Por segurança, o link é regenerado periodicamente — sempre que você abrir esta página, gera um QR novo.'}</small>
+                      <small>
+                        {this.t('expiry_hint') ||
+                          'Por segurança, o link é regenerado periodicamente — sempre que você abrir esta página, gera um QR novo.'}
+                      </small>
                     </div>
                     <button
                       type="button"
                       className="MpTicket-refreshBtn"
-                      title={this.t('refresh') as string || 'Gerar novo link'}
+                      title={(this.t('refresh') as string) || 'Gerar novo link'}
                       onclick={() => this.load()}
                     >
                       <i className="fas fa-sync-alt" />
@@ -226,7 +243,9 @@ export default class TicketPage extends Page {
 
                 <div className="MpTicket-qrWrap">
                   {this.qrLoading ? (
-                    <div className="MpTicket-qrLoading"><LoadingIndicator /></div>
+                    <div className="MpTicket-qrLoading">
+                      <LoadingIndicator />
+                    </div>
                   ) : this.qrDataUrl ? (
                     <>
                       <img src={this.qrDataUrl} alt="QR code" className="MpTicket-qrImg" />
@@ -254,23 +273,12 @@ export default class TicketPage extends Page {
                 </div>
 
                 <div className="MpTicket-actions">
-                  <a
-                    className="MpBtn MpBtn--info MpBtn--block"
-                    href={t.asset.download_url}
-                    target="_blank"
-                    rel="noopener"
-                  >
+                  <a className="MpBtn MpBtn--info MpBtn--block" href={t.asset.download_url} target="_blank" rel="noopener">
                     <i className="fas fa-download" /> {this.t('download') || 'Baixar documento'}
                   </a>
-                  <button
-                    type="button"
-                    className="MpBtn MpBtn--ghost MpBtn--block"
-                    onclick={() => this.copyLink()}
-                  >
+                  <button type="button" className="MpBtn MpBtn--ghost MpBtn--block" onclick={() => this.copyLink()}>
                     <i className={this.copied ? 'fas fa-check' : 'fas fa-link'} />
-                    {this.copied
-                      ? (this.t('copied') || 'Link copiado')
-                      : (this.t('copy_link') || 'Copiar link')}
+                    {this.copied ? this.t('copied') || 'Link copiado' : this.t('copy_link') || 'Copiar link'}
                   </button>
                 </div>
 

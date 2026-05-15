@@ -72,10 +72,7 @@ export default class PackagesPage extends Page {
     this.loading = true;
     m.redraw();
     try {
-      const [p, t] = await Promise.all([
-        api('GET', '/marketplace/my/packages'),
-        api('GET', '/marketplace/my/tokens'),
-      ]);
+      const [p, t] = await Promise.all([api('GET', '/marketplace/my/packages'), api('GET', '/marketplace/my/tokens')]);
       this.packages = p.data ?? [];
       this.tokens = t.data ?? [];
     } catch {
@@ -86,7 +83,9 @@ export default class PackagesPage extends Page {
     m.redraw();
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.packages.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.forum.packages.' + k, vars);
+  }
 
   get repositoryUrl(): string {
     const forumUrl = app.forum.attribute('baseUrl') || window.location.origin;
@@ -101,10 +100,7 @@ export default class PackagesPage extends Page {
   filteredPackages(): Package[] {
     const q = this.search.trim().toLowerCase();
     if (!q) return this.packages;
-    return this.packages.filter((p) =>
-      p.package_name.toLowerCase().includes(q)
-      || p.product_name.toLowerCase().includes(q)
-    );
+    return this.packages.filter((p) => p.package_name.toLowerCase().includes(q) || p.product_name.toLowerCase().includes(q));
   }
 
   async createToken() {
@@ -167,7 +163,10 @@ export default class PackagesPage extends Page {
   view() {
     if (this._disabled) return null;
     if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
-    if (!this._loadStarted) { this._loadStarted = true; this.load(); }
+    if (!this._loadStarted) {
+      this._loadStarted = true;
+      this.load();
+    }
     const list = this.filteredPackages();
     const activeToken = this.tokens.find((t) => !t.revoked_at);
     return (
@@ -184,24 +183,29 @@ export default class PackagesPage extends Page {
           <button
             type="button"
             className="MpBtn MpBtn--primary"
-            onclick={() => { this.showSetup = !this.showSetup; m.redraw(); }}
+            onclick={() => {
+              this.showSetup = !this.showSetup;
+              m.redraw();
+            }}
           >
             <i className={`fas ${this.showSetup ? 'fa-times' : 'fa-cog'}`} />{' '}
-            {this.showSetup ? (this.t('hide_setup') || 'Fechar') : (this.t('show_setup') || 'Configurar Composer')}
+            {this.showSetup ? this.t('hide_setup') || 'Fechar' : this.t('show_setup') || 'Configurar Composer'}
           </button>
         </header>
 
         {this.showSetup && this.renderSetup(activeToken)}
 
         <section className="MpComposer-section">
-
           <div className="MpComposer-searchWrap">
             <i className="fas fa-search" />
             <input
               type="text"
               placeholder={this.t('search_placeholder') as string}
               value={this.search}
-              oninput={(e: InputEvent) => { this.search = (e.target as HTMLInputElement).value; m.redraw(); }}
+              oninput={(e: InputEvent) => {
+                this.search = (e.target as HTMLInputElement).value;
+                m.redraw();
+              }}
             />
           </div>
 
@@ -210,9 +214,7 @@ export default class PackagesPage extends Page {
           ) : list.length === 0 ? (
             this.renderEmpty()
           ) : (
-            <div className="MpComposer-grid">
-              {list.map((p) => this.renderCard(p))}
-            </div>
+            <div className="MpComposer-grid">{list.map((p) => this.renderCard(p))}</div>
           )}
         </section>
 
@@ -227,13 +229,8 @@ export default class PackagesPage extends Page {
     return (
       <div className="MpComposer-card" key={p.id}>
         <div className="MpComposer-cardHead">
-          <div
-            className="MpComposer-cardIcon"
-            style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
-          >
-            {p.product_image
-              ? <img src={`/assets/marketplace/${p.product_image}`} alt="" />
-              : <i className="fab fa-php" />}
+          <div className="MpComposer-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+            {p.product_image ? <img src={`/assets/marketplace/${p.product_image}`} alt="" /> : <i className="fab fa-php" />}
           </div>
           <div className="MpComposer-cardMain">
             <h3 className="MpComposer-cardTitle">{p.product_name}</h3>
@@ -265,17 +262,10 @@ export default class PackagesPage extends Page {
         {p.license_key && !revoked && (
           <div className="MpComposer-license">
             <i className="fas fa-key" />
-            <code
-              onclick={() => this.copy(p.license_key!)}
-              title={this.t('copy_license') as string}
-            >
+            <code onclick={() => this.copy(p.license_key!)} title={this.t('copy_license') as string}>
               {p.license_key}
             </code>
-            <button
-              type="button"
-              className="MpBtn MpBtn--ghost MpBtn--tiny"
-              onclick={() => this.copy(p.license_key!)}
-            >
+            <button type="button" className="MpBtn MpBtn--ghost MpBtn--tiny" onclick={() => this.copy(p.license_key!)}>
               <i className="fas fa-copy" />
             </button>
           </div>
@@ -288,11 +278,7 @@ export default class PackagesPage extends Page {
               <span>{this.t('license_revoked_hint') || 'Chave revogada pelo administrador.'}</span>
             </div>
             {p.can_regenerate && (
-              <button
-                type="button"
-                className="MpBtn MpBtn--primary MpBtn--small"
-                onclick={() => this.regenerateLicense(p)}
-              >
+              <button type="button" className="MpBtn MpBtn--primary MpBtn--small" onclick={() => this.regenerateLicense(p)}>
                 <i className="fas fa-sync-alt" /> {this.t('regenerate') || 'Gerar nova chave'}
               </button>
             )}
@@ -300,7 +286,9 @@ export default class PackagesPage extends Page {
         )}
 
         <div className="MpComposer-cardFoot">
-          <span><i className="fas fa-receipt" /> {p.order_reference}</span>
+          <span>
+            <i className="fas fa-receipt" /> {p.order_reference}
+          </span>
           {p.package_name && (
             <span className="MpComposer-cardFoot-meta">
               <i className="fab fa-php" /> via Composer
@@ -369,19 +357,18 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
           <div>
             <strong>{this.t('setup_em_title') || 'Prefere usar o Flarum Extension Manager?'}</strong>
             <p>
-              {this.t('setup_em_hint') || 'Você pode registrar este repositório direto no admin do seu Flarum em Extensões → Ajustes (Extension Manager). Cole a URL do repositório e o token abaixo e o EM cuida do composer.json/auth.json automaticamente.'}
+              {this.t('setup_em_hint') ||
+                'Você pode registrar este repositório direto no admin do seu Flarum em Extensões → Ajustes (Extension Manager). Cole a URL do repositório e o token abaixo e o EM cuida do composer.json/auth.json automaticamente.'}
             </p>
           </div>
         </div>
 
         <div className="MpComposer-setupStep">
           <div className="MpComposer-setupStep-head">
-            <strong><span className="MpComposer-stepNum">1</span> {this.t('setup_step1') || 'Registre o repositório (CLI)'}</strong>
-            <button
-              type="button"
-              className="MpBtn MpBtn--ghost MpBtn--small"
-              onclick={() => this.copy(composerCli)}
-            >
+            <strong>
+              <span className="MpComposer-stepNum">1</span> {this.t('setup_step1') || 'Registre o repositório (CLI)'}
+            </strong>
+            <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(composerCli)}>
               <i className="fas fa-copy" /> {this.t('copy') || 'Copiar'}
             </button>
           </div>
@@ -391,28 +378,22 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
 
         <div className="MpComposer-setupStep">
           <div className="MpComposer-setupStep-head">
-            <strong><span className="MpComposer-stepNum">2</span> {this.t('setup_step2') || 'Ou edite manualmente'}</strong>
+            <strong>
+              <span className="MpComposer-stepNum">2</span> {this.t('setup_step2') || 'Ou edite manualmente'}
+            </strong>
           </div>
           <div className="MpComposer-setupPair">
             <div>
               <div className="MpComposer-setupSubhead">composer.json</div>
               <pre>{composerJson}</pre>
-              <button
-                type="button"
-                className="MpBtn MpBtn--ghost MpBtn--small"
-                onclick={() => this.copy(composerJson)}
-              >
+              <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(composerJson)}>
                 <i className="fas fa-copy" /> {this.t('copy') || 'Copiar'}
               </button>
             </div>
             <div>
               <div className="MpComposer-setupSubhead">auth.json</div>
               <pre>{authJson}</pre>
-              <button
-                type="button"
-                className="MpBtn MpBtn--ghost MpBtn--small"
-                onclick={() => this.copy(authJson)}
-              >
+              <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(authJson)}>
                 <i className="fas fa-copy" /> {this.t('copy') || 'Copiar'}
               </button>
             </div>
@@ -421,7 +402,9 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
 
         <div className="MpComposer-setupStep">
           <div className="MpComposer-setupStep-head">
-            <strong><span className="MpComposer-stepNum">3</span> {this.t('setup_step3') || 'Instale o pacote'}</strong>
+            <strong>
+              <span className="MpComposer-stepNum">3</span> {this.t('setup_step3') || 'Instale o pacote'}
+            </strong>
           </div>
           <pre>composer require {this.packages[0]?.package_name || 'vendor/pacote'}</pre>
         </div>
@@ -437,7 +420,9 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
       <section className="MpComposer-section">
         <div className="MpComposer-sectionHead">
           <h2>{this.t('tokens') || 'Tokens de acesso'}</h2>
-          <span className="MpComposer-count">{active.length} {this.t('tokens_active') || 'ativos'}</span>
+          <span className="MpComposer-count">
+            {active.length} {this.t('tokens_active') || 'ativos'}
+          </span>
         </div>
         <p className="MpComposer-sectionHint">{this.t('tokens_hint')}</p>
 
@@ -448,17 +433,16 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
               <small>{this.t('new_token_hint')}</small>
             </div>
             <code>{this.lastToken}</code>
-            <button
-              type="button"
-              className="MpBtn MpBtn--primary MpBtn--small"
-              onclick={() => this.copy(this.lastToken!)}
-            >
+            <button type="button" className="MpBtn MpBtn--primary MpBtn--small" onclick={() => this.copy(this.lastToken!)}>
               <i className="fas fa-copy" /> {this.t('copy')}
             </button>
             <button
               type="button"
               className="MpComposer-newToken-close"
-              onclick={() => { this.lastToken = null; m.redraw(); }}
+              onclick={() => {
+                this.lastToken = null;
+                m.redraw();
+              }}
               title={this.t('dismiss') as string}
             >
               <i className="fas fa-times" />
@@ -471,7 +455,10 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
             className="MpComposer-input"
             placeholder={this.t('token_name_placeholder') as string}
             value={this.newName}
-            oninput={(e: InputEvent) => { this.newName = (e.target as HTMLInputElement).value; m.redraw(); }}
+            oninput={(e: InputEvent) => {
+              this.newName = (e.target as HTMLInputElement).value;
+              m.redraw();
+            }}
           />
           <Button className="MpBtn MpBtn--primary" loading={this.creating} onclick={() => this.createToken()}>
             <i className="fas fa-plus" /> {this.t('create_token')}
@@ -491,11 +478,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
                     <i className="fas fa-clock" />{' '}
                     {t.last_used_at ? new Date(t.last_used_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '—'}
                   </small>
-                  <button
-                    type="button"
-                    className="MpBtn MpBtn--ghost MpBtn--small"
-                    onclick={() => this.revokeToken(t.id)}
-                  >
+                  <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.revokeToken(t.id)}>
                     <i className="fas fa-ban" /> {this.t('revoke')}
                   </button>
                 </div>
@@ -514,9 +497,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
                     <strong>{t.name}</strong>
                     <code>{t.preview}</code>
                   </div>
-                  <small>
-                    {t.revoked_at && new Date(t.revoked_at).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}
-                  </small>
+                  <small>{t.revoked_at && new Date(t.revoked_at).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</small>
                 </div>
               ))}
             </div>
@@ -548,11 +529,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
       <div className="MpComposer-empty">
         <i className="fab fa-php" />
         <p>{this.t('empty')}</p>
-        <a
-          href={app.route('marketplace.shop')}
-          config={m.route.link}
-          className="MpBtn MpBtn--primary"
-        >
+        <a href={app.route('marketplace.shop')} config={m.route.link} className="MpBtn MpBtn--primary">
           <i className="fas fa-store" /> {this.t('go_shop') || 'Ir à loja'}
         </a>
       </div>

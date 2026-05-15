@@ -71,23 +71,17 @@ export default class MpRefundRequestModal extends Modal<Attrs> {
         </div>
 
         <div className="MpRefundRequestModal-actions">
-          <button
-            type="button"
-            className="MpBtn MpBtn--ghost"
-            onclick={() => app.modal.close()}
-            disabled={this.submitting}
-          >
+          <button type="button" className="MpBtn MpBtn--ghost" onclick={() => app.modal.close()} disabled={this.submitting}>
             {this.t('cancel')}
           </button>
-          <button
-            type="button"
-            className="MpBtn MpBtn--primary"
-            onclick={() => this.submit()}
-            disabled={this.submitting || tooShort}
-          >
-            {this.submitting
-              ? <i className="fas fa-spinner fa-spin" />
-              : <><i className="fas fa-paper-plane" /> {this.t('submit')}</>}
+          <button type="button" className="MpBtn MpBtn--primary" onclick={() => this.submit()} disabled={this.submitting || tooShort}>
+            {this.submitting ? (
+              <i className="fas fa-spinner fa-spin" />
+            ) : (
+              <>
+                <i className="fas fa-paper-plane" /> {this.t('submit')}
+              </>
+            )}
           </button>
         </div>
       </div>

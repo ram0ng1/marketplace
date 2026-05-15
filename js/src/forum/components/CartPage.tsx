@@ -74,9 +74,7 @@ export default class CartPage extends Page {
           <div className="MpCart-headerTitle">
             <h1>{this.t('cart.title')}</h1>
             <span className="MpCart-count">
-              {state.items.length === 0
-                ? this.t('cart.empty_hint')
-                : this.t('cart.items_count', { count: itemCount })}
+              {state.items.length === 0 ? this.t('cart.empty_hint') : this.t('cart.items_count', { count: itemCount })}
             </span>
           </div>
         </header>
@@ -84,18 +82,10 @@ export default class CartPage extends Page {
         <section className="MpCart-section">
           {state.items.length > 0 && (
             <div className="MpCart-toolbar">
-              <a
-                href={app.route('marketplace.shop')}
-                config={m.route.link}
-                className="MpCart-continueLink"
-              >
+              <a href={app.route('marketplace.shop')} config={m.route.link} className="MpCart-continueLink">
                 <i className="fas fa-arrow-left" /> {this.t('cart.continue') || 'Continuar comprando'}
               </a>
-              <button
-                type="button"
-                className="MpBtn MpBtn--ghost MpCart-clearBtn"
-                onclick={() => this.confirmClear()}
-              >
+              <button type="button" className="MpBtn MpBtn--ghost MpCart-clearBtn" onclick={() => this.confirmClear()}>
                 <i className="fas fa-trash-alt" /> {this.t('cart.clear')}
               </button>
             </div>
@@ -107,20 +97,14 @@ export default class CartPage extends Page {
             <div className="MpCart-empty">
               <i className="fas fa-shopping-cart" />
               <p>{this.t('cart.empty')}</p>
-              <a
-                href={app.route('marketplace.shop')}
-                config={m.route.link}
-                className="MpBtn MpBtn--primary"
-              >
+              <a href={app.route('marketplace.shop')} config={m.route.link} className="MpBtn MpBtn--primary">
                 <i className="fas fa-store" /> {this.t('cart.go_shop')}
               </a>
             </div>
           ) : (
             <div className="MpCart-grid">
               <main className="MpCart-main">
-                <div className="MpCart-items">
-                  {state.items.map((it) => this.renderItem(it))}
-                </div>
+                <div className="MpCart-items">{state.items.map((it) => this.renderItem(it))}</div>
               </main>
 
               <aside className="MpCart-side">
@@ -142,11 +126,7 @@ export default class CartPage extends Page {
                     <strong>{formatMoney(state.totals.total)}</strong>
                   </div>
 
-                  <a
-                    href={app.route('marketplace.checkout')}
-                    config={m.route.link}
-                    className="MpBtn MpBtn--primary MpCart-checkoutBtn"
-                  >
+                  <a href={app.route('marketplace.checkout')} config={m.route.link} className="MpBtn MpBtn--primary MpCart-checkoutBtn">
                     <i className="fas fa-lock" /> {this.t('cart.checkout')}
                   </a>
                 </div>
@@ -165,13 +145,8 @@ export default class CartPage extends Page {
       const color = this.colorFor(b.name || 'x');
       return (
         <div className="MpCart-item MpCart-item--bundle" key={it.id}>
-          <div
-            className="MpCart-item-icon"
-            style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
-          >
-            {b.image
-              ? <img src={`/assets/marketplace/${b.image}`} alt="" />
-              : <i className="fas fa-boxes" />}
+          <div className="MpCart-item-icon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+            {b.image ? <img src={`/assets/marketplace/${b.image}`} alt="" /> : <i className="fas fa-boxes" />}
           </div>
           <div className="MpCart-item-body">
             <div className="MpCart-item-name">
@@ -186,9 +161,7 @@ export default class CartPage extends Page {
                   <i className={p.package_name ? 'fab fa-php' : 'fas fa-cube'} /> {p.name}
                 </span>
               ))}
-              {b.products.length > 3 && (
-                <span className="MpChip">+{b.products.length - 3}</span>
-              )}
+              {b.products.length > 3 && <span className="MpChip">+{b.products.length - 3}</span>}
             </div>
           </div>
           <div className="MpCart-item-qty">
@@ -212,13 +185,9 @@ export default class CartPage extends Page {
     const p = it.product;
     if (!p) return null;
     // Cap por tipo: físico = stock, pool = assets disponíveis, demais = 999
-    const max = p.type === 'physical'
-      ? (p.stock ?? 1)
-      : ((p as any).unique_per_buyer
-          ? Math.max(1, Number((p as any).pool_available ?? 0))
-          : 999);
+    const max = p.type === 'physical' ? p.stock ?? 1 : (p as any).unique_per_buyer ? Math.max(1, Number((p as any).pool_available ?? 0)) : 999;
     const color = this.colorFor(p.name || 'x');
-    const isService  = p.type === 'service';
+    const isService = p.type === 'service';
     const isComposer = !!p.package_name;
     const isRecurring = p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly';
     // Em produtos com dual-billing o cliente escolhe o ciclo no momento do
@@ -234,14 +203,15 @@ export default class CartPage extends Page {
           className="MpCart-item-icon"
           style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
         >
-          {p.image
-            ? <img src={`/assets/marketplace/${p.image}`} alt="" />
-            : <i className={
-              isService  ? 'fas fa-concierge-bell'
-              : isComposer ? 'fab fa-php'
-              : p.type === 'digital' ? 'fas fa-cloud-download-alt'
-              : 'fas fa-box'
-            } />}
+          {p.image ? (
+            <img src={`/assets/marketplace/${p.image}`} alt="" />
+          ) : (
+            <i
+              className={
+                isService ? 'fas fa-concierge-bell' : isComposer ? 'fab fa-php' : p.type === 'digital' ? 'fas fa-cloud-download-alt' : 'fas fa-box'
+              }
+            />
+          )}
         </a>
 
         <div className="MpCart-item-body">
@@ -315,9 +285,7 @@ export default class CartPage extends Page {
           ) : (
             <>
               <strong>{formatMoney(p.price * it.quantity)}</strong>
-              {isRecurring && (
-                <small>/{effectiveCycle === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}</small>
-              )}
+              {isRecurring && <small>/{effectiveCycle === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}</small>}
             </>
           )}
         </div>

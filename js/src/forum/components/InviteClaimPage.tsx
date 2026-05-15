@@ -55,9 +55,7 @@ export default class InviteClaimPage extends Page {
     return (
       <div className="container MpInvitePage">
         {MpNavHelper()}
-        <div className="MpInvitePage-card">
-          {this.loading ? <LoadingIndicator /> : this.renderContent()}
-        </div>
+        <div className="MpInvitePage-card">{this.loading ? <LoadingIndicator /> : this.renderContent()}</div>
       </div>
     );
   }
@@ -85,10 +83,7 @@ export default class InviteClaimPage extends Page {
       <div className="MpInvitePage-content">
         <div className="MpInvitePage-product">
           {product.image ? (
-            <img
-              src={app.forum.attribute('baseUrl') + '/assets/marketplace/' + product.image}
-              alt={product.name}
-            />
+            <img src={app.forum.attribute('baseUrl') + '/assets/marketplace/' + product.image} alt={product.name} />
           ) : (
             <div className="MpInvitePage-productPlaceholder">
               <i className="fas fa-cube" />
@@ -105,13 +100,12 @@ export default class InviteClaimPage extends Page {
             )}
             {(this.invite.trial_days || 0) > 0 && !this.invite.is_comp && (
               <span className="MarketplaceBadge MarketplaceBadge--available" style={{ marginLeft: 6 }}>
-                <i className="fas fa-clock" /> {(this.t('trial_badge', { days: this.invite.trial_days }) as any) || `Trial ${this.invite.trial_days} dias`}
+                <i className="fas fa-clock" />{' '}
+                {(this.t('trial_badge', { days: this.invite.trial_days }) as any) || `Trial ${this.invite.trial_days} dias`}
               </span>
             )}
             <h1>{product.name}</h1>
-            {product.package_name && (
-              <code className="MpInvitePage-package">{product.package_name}</code>
-            )}
+            {product.package_name && <code className="MpInvitePage-package">{product.package_name}</code>}
             {product.description && (
               <p className="MpInvitePage-desc">
                 {String(product.description).slice(0, 280)}
@@ -121,17 +115,13 @@ export default class InviteClaimPage extends Page {
             {!product.is_free && !this.invite.is_comp && (this.invite.trial_days || 0) === 0 && (
               <div className="MpInvitePage-price">
                 <strong>{formatMoney(product.price)}</strong>
-                {product.is_subscription && (
-                  <small>/{product.billing_cycle === 'yearly' ? 'ano' : 'mês'}</small>
-                )}
+                {product.is_subscription && <small>/{product.billing_cycle === 'yearly' ? 'ano' : 'mês'}</small>}
               </div>
             )}
           </div>
         </div>
 
-        <div className="MpInvitePage-actions">
-          {this.renderState(status, alreadyClaimed, product)}
-        </div>
+        <div className="MpInvitePage-actions">{this.renderState(status, alreadyClaimed, product)}</div>
       </div>
     );
   }
@@ -152,16 +142,22 @@ export default class InviteClaimPage extends Page {
     }
 
     if (status === 'expired') {
-      return this.renderError(this.t('expired_title') || 'Convite expirado',
-        this.t('expired_desc') || 'A janela de validade deste convite já passou.');
+      return this.renderError(
+        this.t('expired_title') || 'Convite expirado',
+        this.t('expired_desc') || 'A janela de validade deste convite já passou.'
+      );
     }
     if (status === 'exhausted') {
-      return this.renderError(this.t('exhausted_title') || 'Convite esgotado',
-        this.t('exhausted_desc') || 'Esse convite já foi usado o número máximo de vezes.');
+      return this.renderError(
+        this.t('exhausted_title') || 'Convite esgotado',
+        this.t('exhausted_desc') || 'Esse convite já foi usado o número máximo de vezes.'
+      );
     }
     if (status === 'revoked') {
-      return this.renderError(this.t('revoked_title') || 'Convite revogado',
-        this.t('revoked_desc') || 'Esse convite foi revogado pelo administrador.');
+      return this.renderError(
+        this.t('revoked_title') || 'Convite revogado',
+        this.t('revoked_desc') || 'Esse convite foi revogado pelo administrador.'
+      );
     }
 
     // available
@@ -169,20 +165,12 @@ export default class InviteClaimPage extends Page {
     if (isGuest) {
       return (
         <>
-          <p className="MpInvitePage-msg">
-            {this.t('login_required') || 'Faça login ou crie uma conta para aceitar este convite.'}
-          </p>
+          <p className="MpInvitePage-msg">{this.t('login_required') || 'Faça login ou crie uma conta para aceitar este convite.'}</p>
           <div className="MpInvitePage-buttonRow">
-            <Button
-              className="Button Button--primary"
-              onclick={() => app.modal.show(() => import('flarum/forum/components/LogInModal'))}
-            >
+            <Button className="Button Button--primary" onclick={() => app.modal.show(() => import('flarum/forum/components/LogInModal'))}>
               <i className="fas fa-sign-in-alt" /> {this.t('login') || 'Entrar'}
             </Button>
-            <Button
-              className="Button"
-              onclick={() => app.modal.show(() => import('flarum/forum/components/SignUpModal'))}
-            >
+            <Button className="Button" onclick={() => app.modal.show(() => import('flarum/forum/components/SignUpModal'))}>
               <i className="fas fa-user-plus" /> {this.t('signup') || 'Criar conta'}
             </Button>
           </div>
@@ -195,9 +183,9 @@ export default class InviteClaimPage extends Page {
     //   - trial_days:  Order $0 com licença que expira em N dias
     //   - free:        produto gratuito (Order $0 normal)
     //   - paid:        permissão pra comprar (sem Order ainda)
-    const isComp  = !!this.invite.is_comp;
-    const trial   = (this.invite.trial_days || 0) > 0;
-    const isFree  = !!product.is_free;
+    const isComp = !!this.invite.is_comp;
+    const trial = (this.invite.trial_days || 0) > 0;
+    const isFree = !!product.is_free;
 
     let explainKey: string;
     let acceptKey: string;
@@ -206,37 +194,32 @@ export default class InviteClaimPage extends Page {
 
     if (isComp) {
       explainKey = 'accept_explain_comp';
-      acceptKey  = 'accept_comp';
+      acceptKey = 'accept_comp';
       fallbackExplain = 'Você foi presenteado com esta extensão. Ao aceitar, ela é liberada gratuitamente para você — sem cobrança.';
-      fallbackAccept  = 'Aceitar presente';
+      fallbackAccept = 'Aceitar presente';
     } else if (trial) {
       const days = this.invite.trial_days;
       explainKey = 'accept_explain_trial';
-      acceptKey  = 'accept_trial';
+      acceptKey = 'accept_trial';
       fallbackExplain = `Você ganhou ${days} dia(s) de teste gratuito desta extensão. Após o período, será necessário comprar para continuar usando.`;
-      fallbackAccept  = `Iniciar teste de ${days} dia(s)`;
+      fallbackAccept = `Iniciar teste de ${days} dia(s)`;
     } else if (isFree) {
       explainKey = 'accept_explain_free';
-      acceptKey  = 'accept_free';
+      acceptKey = 'accept_free';
       fallbackExplain = 'Ao aceitar, você ganha acesso à extensão imediatamente — uma licença será criada para você sem custo.';
-      fallbackAccept  = 'Aceitar convite';
+      fallbackAccept = 'Aceitar convite';
     } else {
       explainKey = 'accept_explain_paid';
-      acceptKey  = 'accept_paid';
-      fallbackExplain = 'Você foi convidado a adquirir esta extensão privada. Ao aceitar, você desbloqueia o acesso para concluir a compra pelo fluxo normal.';
-      fallbackAccept  = 'Aceitar e ir para o checkout';
+      acceptKey = 'accept_paid';
+      fallbackExplain =
+        'Você foi convidado a adquirir esta extensão privada. Ao aceitar, você desbloqueia o acesso para concluir a compra pelo fluxo normal.';
+      fallbackAccept = 'Aceitar e ir para o checkout';
     }
 
     return (
       <>
-        <p className="MpInvitePage-msg">
-          {this.t(explainKey, { days: this.invite.trial_days }) || fallbackExplain}
-        </p>
-        <Button
-          className="Button Button--primary Button--block"
-          loading={this.claiming}
-          onclick={() => this.claim()}
-        >
+        <p className="MpInvitePage-msg">{this.t(explainKey, { days: this.invite.trial_days }) || fallbackExplain}</p>
+        <Button className="Button Button--primary Button--block" loading={this.claiming} onclick={() => this.claim()}>
           <i className={isComp ? 'fas fa-gift' : trial ? 'fas fa-clock' : 'fas fa-check'} />{' '}
           {this.t(acceptKey, { days: this.invite.trial_days }) || fallbackAccept}
         </Button>
@@ -280,21 +263,17 @@ export default class InviteClaimPage extends Page {
       const mode = r.data.mode;
       let msg: string;
       if (r.data.duplicate) {
-        msg = (r.data.already_purchased
-          ? this.t('claimed_already_purchased')
-          : this.t('claimed_duplicate')) || 'Você já tinha acesso — abrindo a extensão.';
+        msg =
+          (r.data.already_purchased ? this.t('claimed_already_purchased') : this.t('claimed_duplicate')) ||
+          'Você já tinha acesso — abrindo a extensão.';
       } else if (mode === 'comp') {
-        msg = (this.t('claimed_comp') as string)
-          || 'Presente recebido! Acesso vitalício liberado.';
+        msg = (this.t('claimed_comp') as string) || 'Presente recebido! Acesso vitalício liberado.';
       } else if (mode === 'trial') {
-        msg = (this.t('claimed_trial') as string)
-          || 'Trial iniciado! Aproveite o período de teste.';
+        msg = (this.t('claimed_trial') as string) || 'Trial iniciado! Aproveite o período de teste.';
       } else if (mode === 'paid') {
-        msg = (this.t('claimed_paid') as string)
-          || 'Convite aceito! Você já pode comprar a extensão.';
+        msg = (this.t('claimed_paid') as string) || 'Convite aceito! Você já pode comprar a extensão.';
       } else {
-        msg = (this.t('claimed_free') as string)
-          || 'Convite aceito! Acesso liberado.';
+        msg = (this.t('claimed_free') as string) || 'Convite aceito! Acesso liberado.';
       }
       app.alerts.show({ type: 'success' }, msg);
       // Hard redirect: garante que SPA recarregue session/orders e o produto
@@ -304,12 +283,12 @@ export default class InviteClaimPage extends Page {
       const code = e?.response?.error || 'claim_failed';
       const msgKey = 'error_' + code;
       const fallback: Record<string, string> = {
-        expired:             'Convite expirado.',
-        exhausted:           'Convite esgotado.',
-        revoked:             'Convite revogado.',
-        not_found:           'Convite não encontrado.',
+        expired: 'Convite expirado.',
+        exhausted: 'Convite esgotado.',
+        revoked: 'Convite revogado.',
+        not_found: 'Convite não encontrado.',
         product_unavailable: 'Produto indisponível.',
-        claim_failed:        'Não foi possível aceitar o convite. Tente novamente.',
+        claim_failed: 'Não foi possível aceitar o convite. Tente novamente.',
       };
       app.alerts.show({ type: 'error' }, this.t(msgKey) || fallback[code] || fallback.claim_failed);
       // Recarrega o preview pra refletir o estado novo (ex: status virou exhausted)

@@ -40,7 +40,9 @@ export default class CouponsView {
     return app.translator.trans('ramon-marketplace.admin.coupons.' + k, vars);
   }
 
-  oninit() { this.load(); }
+  oninit() {
+    this.load();
+  }
 
   async load() {
     this.loading = true;
@@ -120,7 +122,9 @@ export default class CouponsView {
   formatDate(iso: string | null): string {
     if (!iso) return '—';
     return new Date(iso).toLocaleDateString('pt-BR', {
-      day: '2-digit', month: 'short', year: 'numeric',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
     });
   }
 
@@ -128,11 +132,10 @@ export default class CouponsView {
   previewText(): string {
     const v = this.draft.discount_value;
     if (this.draft.discount_type === 'percent') {
-      return this.t('preview_percent', { value: v }) as any || `${v}% de desconto no subtotal`;
+      return (this.t('preview_percent', { value: v }) as any) || `${v}% de desconto no subtotal`;
     }
     const symbol = app.data.settings?.['marketplace.currency_symbol'] || 'R$';
-    return this.t('preview_fixed', { value: `${symbol} ${v.toFixed(2)}` }) as any
-      || `${symbol} ${v.toFixed(2)} de desconto no subtotal`;
+    return (this.t('preview_fixed', { value: `${symbol} ${v.toFixed(2)}` }) as any) || `${symbol} ${v.toFixed(2)} de desconto no subtotal`;
   }
 
   view() {
@@ -142,13 +145,17 @@ export default class CouponsView {
           <div>
             <h2>{this.t('title') || 'Cupons de desconto'}</h2>
             <p className="MarketplaceAdmin-help">
-              {this.t('help') || 'Cupons sincronizam com o Stripe automaticamente — funcionam em pedidos one-time E em assinaturas (zera só a primeira fatura quando duration=once).'}
+              {this.t('help') ||
+                'Cupons sincronizam com o Stripe automaticamente — funcionam em pedidos one-time E em assinaturas (zera só a primeira fatura quando duration=once).'}
             </p>
           </div>
           {!this.showForm && (
             <Button
               className="Button Button--primary"
-              onclick={() => { this.showForm = true; this.resetDraft(); }}
+              onclick={() => {
+                this.showForm = true;
+                this.resetDraft();
+              }}
             >
               <i className="fas fa-plus" /> {this.t('new') || 'Novo cupom'}
             </Button>
@@ -157,11 +164,7 @@ export default class CouponsView {
 
         {this.showForm && this.renderForm()}
 
-        {this.loading
-          ? <LoadingIndicator />
-          : this.coupons.length === 0
-            ? this.renderEmpty()
-            : this.renderTable()}
+        {this.loading ? <LoadingIndicator /> : this.coupons.length === 0 ? this.renderEmpty() : this.renderTable()}
       </div>
     );
   }
@@ -170,12 +173,16 @@ export default class CouponsView {
     return (
       <div className="MpAdminForm">
         <div className="MpAdminForm-head">
-          <h3><i className="fas fa-ticket-alt" /> {this.t('new_title') || 'Novo cupom'}</h3>
+          <h3>
+            <i className="fas fa-ticket-alt" /> {this.t('new_title') || 'Novo cupom'}
+          </h3>
           <button
             type="button"
             className="MpAdminForm-close"
-            onclick={() => { this.showForm = false; }}
-            title={this.t('close') as string || 'Fechar'}
+            onclick={() => {
+              this.showForm = false;
+            }}
+            title={(this.t('close') as string) || 'Fechar'}
           >
             <i className="fas fa-times" />
           </button>
@@ -191,18 +198,17 @@ export default class CouponsView {
             <label>{this.t('field_code') || 'Código do cupom'}</label>
             <input
               className="FormControl"
-              placeholder={this.t('placeholder_code') as string || 'ex.: BEMVINDO10, BLACKFRIDAY'}
+              placeholder={(this.t('placeholder_code') as string) || 'ex.: BEMVINDO10, BLACKFRIDAY'}
               value={this.draft.code}
               maxLength="60"
               oninput={(e: InputEvent) => {
-                this.draft.code = (e.target as HTMLInputElement).value
-                  .toUpperCase()
-                  .replace(/[^A-Z0-9_-]/g, '');
+                this.draft.code = (e.target as HTMLInputElement).value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
               }}
             />
             <small className="MpAdminForm-hint">
               <i className="fas fa-info-circle" />
-              {this.t('hint_code') || 'Apenas letras maiúsculas, números, hífen e underline. 3-60 caracteres. É o que o cliente vai digitar no checkout.'}
+              {this.t('hint_code') ||
+                'Apenas letras maiúsculas, números, hífen e underline. 3-60 caracteres. É o que o cliente vai digitar no checkout.'}
             </small>
           </div>
         </fieldset>
@@ -219,23 +225,21 @@ export default class CouponsView {
               <select
                 className="FormControl"
                 value={this.draft.discount_type}
-                onchange={(e: Event) => { this.draft.discount_type = (e.target as HTMLSelectElement).value as any; }}
+                onchange={(e: Event) => {
+                  this.draft.discount_type = (e.target as HTMLSelectElement).value as any;
+                }}
               >
                 <option value="percent">{this.t('type_percent') || 'Percentual (%)'}</option>
                 <option value="fixed">{this.t('type_fixed') || 'Valor fixo'}</option>
               </select>
               <small className="MpAdminForm-hint">
                 {this.draft.discount_type === 'percent'
-                  ? (this.t('hint_percent') || 'Aplica X% de desconto sobre o subtotal.')
-                  : (this.t('hint_fixed') || 'Subtrai um valor fixo do subtotal (na moeda da loja).')}
+                  ? this.t('hint_percent') || 'Aplica X% de desconto sobre o subtotal.'
+                  : this.t('hint_fixed') || 'Subtrai um valor fixo do subtotal (na moeda da loja).'}
               </small>
             </div>
             <div className="MpAdminForm-field">
-              <label>
-                {this.draft.discount_type === 'percent'
-                  ? (this.t('field_percent') || 'Percentual')
-                  : (this.t('field_amount') || 'Valor')}
-              </label>
+              <label>{this.draft.discount_type === 'percent' ? this.t('field_percent') || 'Percentual' : this.t('field_amount') || 'Valor'}</label>
               <div className="MpAdminForm-inputUnit">
                 <input
                   className="FormControl"
@@ -245,9 +249,11 @@ export default class CouponsView {
                   max={this.draft.discount_type === 'percent' ? '100' : undefined}
                   placeholder={this.draft.discount_type === 'percent' ? '10' : '50.00'}
                   value={this.draft.discount_value}
-                  oninput={(e: InputEvent) => { this.draft.discount_value = Number((e.target as HTMLInputElement).value); }}
+                  oninput={(e: InputEvent) => {
+                    this.draft.discount_value = Number((e.target as HTMLInputElement).value);
+                  }}
                 />
-                <span>{this.draft.discount_type === 'percent' ? '%' : (app.data.settings?.['marketplace.currency_symbol'] || 'R$')}</span>
+                <span>{this.draft.discount_type === 'percent' ? '%' : app.data.settings?.['marketplace.currency_symbol'] || 'R$'}</span>
               </div>
             </div>
           </div>
@@ -274,7 +280,9 @@ export default class CouponsView {
                 min="0"
                 placeholder="0"
                 value={this.draft.max_redemptions}
-                oninput={(e: InputEvent) => { this.draft.max_redemptions = Number((e.target as HTMLInputElement).value); }}
+                oninput={(e: InputEvent) => {
+                  this.draft.max_redemptions = Number((e.target as HTMLInputElement).value);
+                }}
               />
               <small className="MpAdminForm-hint">
                 <i className="fas fa-info-circle" />
@@ -286,7 +294,9 @@ export default class CouponsView {
                 <input
                   type="checkbox"
                   checked={this.draft.new_users_only}
-                  onchange={(e: Event) => { this.draft.new_users_only = (e.target as HTMLInputElement).checked; }}
+                  onchange={(e: Event) => {
+                    this.draft.new_users_only = (e.target as HTMLInputElement).checked;
+                  }}
                 />
                 <strong>{this.t('field_new_users') || 'Apenas novos usuários'}</strong>
               </label>
@@ -312,7 +322,9 @@ export default class CouponsView {
                 className="FormControl"
                 type="datetime-local"
                 value={this.draft.starts_at}
-                oninput={(e: InputEvent) => { this.draft.starts_at = (e.target as HTMLInputElement).value; }}
+                oninput={(e: InputEvent) => {
+                  this.draft.starts_at = (e.target as HTMLInputElement).value;
+                }}
               />
               <small className="MpAdminForm-hint">{this.t('hint_starts') || 'Vazio = vale desde já.'}</small>
             </div>
@@ -322,7 +334,9 @@ export default class CouponsView {
                 className="FormControl"
                 type="datetime-local"
                 value={this.draft.expires_at}
-                oninput={(e: InputEvent) => { this.draft.expires_at = (e.target as HTMLInputElement).value; }}
+                oninput={(e: InputEvent) => {
+                  this.draft.expires_at = (e.target as HTMLInputElement).value;
+                }}
               />
               <small className="MpAdminForm-hint">{this.t('hint_expires') || 'Vazio = sem prazo de expiração.'}</small>
             </div>
@@ -333,16 +347,14 @@ export default class CouponsView {
         <div className="MpAdminForm-foot">
           <Button
             className="Button"
-            onclick={() => { this.showForm = false; }}
+            onclick={() => {
+              this.showForm = false;
+            }}
             disabled={this.creating}
           >
             {this.t('cancel') || 'Cancelar'}
           </Button>
-          <Button
-            className="Button Button--primary"
-            loading={this.creating}
-            onclick={() => this.create()}
-          >
+          <Button className="Button Button--primary" loading={this.creating} onclick={() => this.create()}>
             <i className="fas fa-check" /> {this.t('create') || 'Criar cupom'}
           </Button>
         </div>
@@ -368,19 +380,36 @@ export default class CouponsView {
         <tbody>
           {this.coupons.map((c) => (
             <tr key={c.id}>
-              <td><code className="MpAdmin-code">{c.code}</code></td>
-              <td><strong>{this.formatValue(c)}</strong></td>
-              <td>{c.times_redeemed}{c.max_redemptions > 0 ? ` / ${c.max_redemptions}` : ''}</td>
+              <td>
+                <code className="MpAdmin-code">{c.code}</code>
+              </td>
+              <td>
+                <strong>{this.formatValue(c)}</strong>
+              </td>
+              <td>
+                {c.times_redeemed}
+                {c.max_redemptions > 0 ? ` / ${c.max_redemptions}` : ''}
+              </td>
               <td>
                 {c.new_users_only && (
-                  <span className="MarketplaceAdmin-chip"><i className="fas fa-user-plus" /> {this.t('chip_new') || 'Novos usuários'}</span>
+                  <span className="MarketplaceAdmin-chip">
+                    <i className="fas fa-user-plus" /> {this.t('chip_new') || 'Novos usuários'}
+                  </span>
                 )}
               </td>
-              <td>{this.formatDate(c.starts_at)} → {this.formatDate(c.expires_at)}</td>
               <td>
-                {c.stripe_coupon_id
-                  ? <span className="MarketplaceAdmin-chip MarketplaceAdmin-chip--ok"><i className="fas fa-check" /> OK</span>
-                  : <span className="MarketplaceAdmin-chip MarketplaceAdmin-chip--warn"><i className="fas fa-exclamation-triangle" /> —</span>}
+                {this.formatDate(c.starts_at)} → {this.formatDate(c.expires_at)}
+              </td>
+              <td>
+                {c.stripe_coupon_id ? (
+                  <span className="MarketplaceAdmin-chip MarketplaceAdmin-chip--ok">
+                    <i className="fas fa-check" /> OK
+                  </span>
+                ) : (
+                  <span className="MarketplaceAdmin-chip MarketplaceAdmin-chip--warn">
+                    <i className="fas fa-exclamation-triangle" /> —
+                  </span>
+                )}
               </td>
               <td>
                 <label className="MarketplaceAdmin-switch">
@@ -389,12 +418,7 @@ export default class CouponsView {
                 </label>
               </td>
               <td>
-                <button
-                  type="button"
-                  className="Button Button--link"
-                  title={this.t('delete') as string}
-                  onclick={() => this.remove(c)}
-                >
+                <button type="button" className="Button Button--link" title={this.t('delete') as string} onclick={() => this.remove(c)}>
                   <i className="fas fa-trash" />
                 </button>
               </td>
@@ -410,10 +434,16 @@ export default class CouponsView {
       <div className="MpAdmin-empty">
         <i className="fas fa-ticket-alt" />
         <h3>{this.t('empty_title') || 'Nenhum cupom ainda'}</h3>
-        <p>{this.t('empty_hint') || 'Crie seu primeiro cupom para oferecer descontos no checkout. Os cupons são sincronizados com o Stripe automaticamente.'}</p>
+        <p>
+          {this.t('empty_hint') ||
+            'Crie seu primeiro cupom para oferecer descontos no checkout. Os cupons são sincronizados com o Stripe automaticamente.'}
+        </p>
         <Button
           className="Button Button--primary"
-          onclick={() => { this.showForm = true; this.resetDraft(); }}
+          onclick={() => {
+            this.showForm = true;
+            this.resetDraft();
+          }}
         >
           <i className="fas fa-plus" /> {this.t('create_first') || 'Criar primeiro cupom'}
         </Button>
