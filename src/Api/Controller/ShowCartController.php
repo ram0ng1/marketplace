@@ -63,9 +63,13 @@ class ShowCartController implements RequestHandlerInterface
         ]);
 
         if ($scope['session_key']) {
+            // HttpOnly + Secure (quando HTTPS) — mesmo padrão de
+            // AddCartItemController. Ver F-009 do audit.
+            $secure = $request->getUri()->getScheme() === 'https' ? '; Secure' : '';
             $response = $response->withAddedHeader(
                 'Set-Cookie',
-                'marketplace_cart=' . $scope['session_key'] . '; Path=/; Max-Age=2592000; SameSite=Lax'
+                'marketplace_cart=' . $scope['session_key']
+                . '; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly' . $secure
             );
         }
 
