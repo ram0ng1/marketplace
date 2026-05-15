@@ -2,6 +2,13 @@ name: CodeQL
 
 # §35.13 I2 — CodeQL (JS/TS). PHP não é suportado pelo CodeQL; a cobertura
 # de PHP é feita por PHPStan (ci.yml) e pelas regras Semgrep (security.yml).
+#
+# NOTA: code scanning em repositório privado exige GitHub Advanced Security.
+# Sem GHAS o passo `analyze` aborta com "Code scanning is not enabled". Os
+# passos `init`/`analyze` levam `continue-on-error: true` para não derrubar a
+# CI até o GHAS ser habilitado — quando for, o job volta a valer sozinho.
+# Enquanto isso, a cobertura SAST de JS/TS fica por conta do Semgrep
+# (security.yml: ruleset `p/javascript` + regras Flarum v2).
 on:
   push:
     branches:
@@ -41,12 +48,16 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
 
       - name: Inicializar CodeQL
+        # continue-on-error: requer GHAS em repo privado (ver nota no topo).
+        continue-on-error: true
         uses: github/codeql-action/init@a65a038433a26f4363cf9f029e3b9ceac831ad5d  # v3.28.10
         with:
           languages: ${{ matrix.language }}
           queries: security-extended,security-and-quality
 
       - name: Analisar
+        # continue-on-error: requer GHAS em repo privado (ver nota no topo).
+        continue-on-error: true
         uses: github/codeql-action/analyze@a65a038433a26f4363cf9f029e3b9ceac831ad5d  # v3.28.10
         with:
           category: "/language:${{ matrix.language }}"

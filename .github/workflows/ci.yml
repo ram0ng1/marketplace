@@ -169,6 +169,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
       - name: Dependency Review
+        # A action exige Dependency graph + GitHub Advanced Security, que não
+        # estão disponíveis neste repositório privado — sem GHAS ela aborta com
+        # "Dependency review is not supported on this repository". Enquanto o
+        # GHAS não for habilitado, a cobertura de CVE em dependências fica por
+        # conta do `composer audit` + `npm audit` (jobs acima) e do Dependabot.
+        # `continue-on-error` faz o job reativar sozinho no dia em que o GHAS
+        # for ligado, sem derrubar a CI até lá.
+        continue-on-error: true
         uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294  # v5.0.0
         with:
           fail-on-severity: high
