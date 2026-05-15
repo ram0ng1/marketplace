@@ -539,7 +539,7 @@ export default class SettingsView {
             if (newMode === oldMode) return;
 
             const secretStream = this.setting('marketplace.stripe_secret_key');
-            const altStream    = this.setting('marketplace.stripe_secret_key_alt');
+            const altStream = this.setting('marketplace.stripe_secret_key_alt');
             const currentSecret = (secretStream() || '').toString();
 
             // Só prompta backup se o secret atual parece a key do modo
@@ -547,8 +547,7 @@ export default class SettingsView {
             // (campo vazio, ou já contendo a key do modo novo — admin
             // colou antes de trocar o dropdown), pula direto.
             const looksLikeOldModeKey =
-              (oldMode === 'test' && /^sk_test_/.test(currentSecret)) ||
-              (oldMode === 'live' && /^sk_live_/.test(currentSecret));
+              (oldMode === 'test' && /^sk_test_/.test(currentSecret)) || (oldMode === 'live' && /^sk_live_/.test(currentSecret));
 
             if (looksLikeOldModeKey) {
               const msg =
@@ -559,7 +558,7 @@ export default class SettingsView {
                 `Você está trocando o modo Stripe de ${oldMode} para ${newMode}.\n\n` +
                   `A chave atual será preservada como backup (para que reembolsos de pagamentos feitos em ${oldMode} ainda funcionem) e o campo "Secret key" será limpo para você colar a nova chave de ${newMode}.\n\n` +
                   `Continuar?`;
-              if (! window.confirm(msg)) {
+              if (!window.confirm(msg)) {
                 // Cancela: volta o select pro modo antigo.
                 target.value = oldMode;
                 return;

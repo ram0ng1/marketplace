@@ -1,5 +1,10 @@
 # Marketplace para Flarum v2 — `ramon/marketplace`
 
+[![CI](https://github.com/ram0ng1/marketplace/actions/workflows/ci.yml/badge.svg)](https://github.com/ram0ng1/marketplace/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/ram0ng1/marketplace/actions/workflows/codeql.yml/badge.svg)](https://github.com/ram0ng1/marketplace/actions/workflows/codeql.yml)
+[![Security Scan](https://github.com/ram0ng1/marketplace/actions/workflows/security.yml/badge.svg)](https://github.com/ram0ng1/marketplace/actions/workflows/security.yml)
+[![Release](https://github.com/ram0ng1/marketplace/actions/workflows/release-management.yml/badge.svg)](https://github.com/ram0ng1/marketplace/actions/workflows/release-management.yml)
+
 > **⚠️ Software privado e proprietário.** Esta extensão **não é open source**.
 > Veja [LICENSE.md](LICENSE.md). Uso restrito ao titular da licença e aos clientes
 > autorizados por escrito por Ramon Guilherme. Distribuição, redistribuição ou
@@ -549,6 +554,42 @@ Schedule automático (via `php flarum schedule:run` no cron):
   entre Stripe paid e webhook → refund automático + notificação.
 
 Reportar vulnerabilidades: **ramon@ramonguilherme.com.br** (privadamente).
+
+---
+
+## CI/CD & automações
+
+Workflows de **qualidade e segurança** (status no topo do README):
+
+- **CI** — lint PHP 8.2/8.3/8.4 + composer validate + prettier check + webpack build
+  em cada push/PR.
+- **CodeQL** — análise estática JS/TS com query set `security-extended`, semanal.
+- **Security Scan** — varredura adicional de dependências e configurações.
+- **Release Workflow** — detecta bump de versão em `composer.json` no `main`,
+  publica release no GitHub, posta no fórum.
+
+Workflows **de automação operacional** (sem badge de status — rodam silenciosamente):
+
+[![PR Labeler](https://github.com/ram0ng1/marketplace/actions/workflows/pr-labeler.yml/badge.svg)](https://github.com/ram0ng1/marketplace/actions/workflows/pr-labeler.yml)
+[![Sync Branches](https://github.com/ram0ng1/marketplace/actions/workflows/sync-branches.yml/badge.svg)](https://github.com/ram0ng1/marketplace/actions/workflows/sync-branches.yml)
+[![Cleanup Releases](https://github.com/ram0ng1/marketplace/actions/workflows/cleanup-releases.yml/badge.svg)](https://github.com/ram0ng1/marketplace/actions/workflows/cleanup-releases.yml)
+[![Publish to Flarum](https://github.com/ram0ng1/marketplace/actions/workflows/publish-to-flarum.yml/badge.svg)](https://github.com/ram0ng1/marketplace/actions/workflows/publish-to-flarum.yml)
+
+- **PR Labeler** — aplica label automaticamente baseado no prefixo da branch
+  (`feat/*`, `fix/*`, `deps/*`, …). Drives the changelog grouping.
+- **Sync Branches** — quando `main` avança, mescla em todas as branches ativas
+  (exceto `copilot/*`); pula em conflito.
+- **Cleanup Releases** — mantém apenas as últimas 5 releases (dispatch manual).
+- **Publish to Flarum** — posta release notes na thread configurada do fórum
+  (`FLARUM_DISCUSSION_ID`).
+
+Segredos necessários (Settings → Secrets and variables → Actions):
+
+| Nome | Tipo | Usado por |
+|---|---|---|
+| `GITHUB_TOKEN` | (auto) | todos |
+| `FLARUM_API_KEY` | Secret | `release-management`, `publish-to-flarum` |
+| `FLARUM_DISCUSSION_ID` | Variable | `release-management`, `publish-to-flarum` |
 
 ---
 
