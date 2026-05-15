@@ -5,6 +5,8 @@ namespace Ramon\Marketplace\Service;
 use Carbon\Carbon;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
+use Illuminate\Database\ConnectionInterface;
+use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\CouponRedemption;
 use Ramon\Marketplace\Order;
@@ -25,6 +27,8 @@ class CouponService
     public function __construct(
         protected SettingsRepositoryInterface $settings,
         protected CurrencyFormatter $currency,
+        protected ConnectionInterface $db,
+        protected LoggerInterface $logger,
     ) {}
 
     protected function stripeConfigured(): bool
@@ -121,6 +125,13 @@ class CouponService
     /**
      * Grava o uso do cupom no pedido e incrementa counter. Deve ser chamado
      * quando o pedido vira "paid" (webhook ou free order).
+     *
+     * Race-safe: o incremento de `times_redeemed` é feito via UPDATE atômico
+     * com guarda `times_redeemed < max_redemptions`, em vez do antigo
+     * read-modify-write (`$coupon->increment(...)` sem WHERE) que permitia
+     * dois webhooks concorrentes passarem do limite (CLAUDE.md §38.4). A
+     * idempotência por order continua via `exists()` — webhook retry com o
+     * mesmo `order_id` é no-op.
      */
     public function recordRedemption(Coupon $coupon, Order $order): void
     {
@@ -130,16 +141,40 @@ class CouponService
             ->exists();
         if ($exists) return;
 
-        CouponRedemption::create([
-            'coupon_id'       => $coupon->id,
-            'order_id'        => $order->id,
-            'user_id'         => $order->user_id,
-            // Defensive: order pode vir in-memory sem discount_total set
-            // (column tem default 0 no DB, mas o objeto carrega null) — daí
-            // caímos no cálculo direto via coupon + subtotal como fallback.
-            'discount_amount' => (float) ($order->discount_total
-                ?? $coupon->calculateDiscount((float) ($order->subtotal ?? 0))),
-        ]);
-        $coupon->increment('times_redeemed');
+        $this->db->transaction(function () use ($coupon, $order) {
+            // Atomic guard: só incrementa se ainda há slot livre (ou ilimitado).
+            // $affected = 0 quando race perdeu (counter já estava no teto):
+            // o cliente PAGOU com desconto aplicado (validado no resolve()),
+            // então registramos o redemption mesmo assim — mas sem inflar o
+            // counter. Admin verá `redemptions.count > times_redeemed`, que é
+            // o sinal correto de "race detectada" e dispara a auditoria.
+            $affected = $this->db->table('marketplace_coupons')
+                ->where('id', $coupon->id)
+                ->where(function ($q) {
+                    $q->where('max_redemptions', 0)
+                      ->orWhereColumn('times_redeemed', '<', 'max_redemptions');
+                })
+                ->update(['times_redeemed' => $this->db->raw('times_redeemed + 1')]);
+
+            if ($affected === 0 && $coupon->max_redemptions > 0) {
+                $this->logger->warning('[marketplace] coupon overshoot under race', [
+                    'coupon_id'        => $coupon->id,
+                    'order_id'         => $order->id,
+                    'max_redemptions'  => $coupon->max_redemptions,
+                    'times_redeemed'   => $coupon->times_redeemed,
+                ]);
+            }
+
+            CouponRedemption::create([
+                'coupon_id'       => $coupon->id,
+                'order_id'        => $order->id,
+                'user_id'         => $order->user_id,
+                // Defensive: order pode vir in-memory sem discount_total set
+                // (column tem default 0 no DB, mas o objeto carrega null) — daí
+                // caímos no cálculo direto via coupon + subtotal como fallback.
+                'discount_amount' => (float) ($order->discount_total
+                    ?? $coupon->calculateDiscount((float) ($order->subtotal ?? 0))),
+            ]);
+        });
     }
 }
