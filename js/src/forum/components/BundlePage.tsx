@@ -4,6 +4,7 @@ import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
 import { api } from '../../common/utils/api';
 import { cartStore } from '../../common/utils/cartStore';
+import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
 import { MpNavHelper } from './MpNavHelper';
@@ -79,6 +80,8 @@ export default class BundlePage extends Page {
     if (this.addedTimer) clearTimeout(this.addedTimer);
     try {
       await cartStore.addBundle(this.bundle.id, 1);
+      // Cart-icon bump no header (botão já tem feedback via addedRecently).
+      cartAddFeedback.success(null);
       this.addedRecently = true;
       this.addedTimer = setTimeout(() => {
         this.addedRecently = false;
