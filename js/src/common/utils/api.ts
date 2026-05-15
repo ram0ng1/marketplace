@@ -17,9 +17,7 @@ export function api(method: string, path: string, body?: any): Promise<any> {
   // app.forum só fica populado depois de app.boot() — initializers podem
   // tentar chamar api() antes disso (ex: cart boot best-effort). Resolve
   // apiUrl com fallback relativo pra evitar `Cannot read 'attribute' of undefined`.
-  const apiUrl = (app && app.forum && typeof app.forum.attribute === 'function')
-    ? app.forum.attribute('apiUrl')
-    : '/api';
+  const apiUrl = app && app.forum && typeof app.forum.attribute === 'function' ? app.forum.attribute('apiUrl') : '/api';
   return app
     .request({
       method,

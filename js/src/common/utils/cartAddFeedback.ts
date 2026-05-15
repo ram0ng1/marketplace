@@ -48,8 +48,7 @@ export const cartAddFeedback = {
     // pro document — mas o caller só dispara desse path no forum side.
     const root = document.querySelector<HTMLElement>('#header-secondary') || document;
     const cartIcon =
-      root.querySelector<HTMLElement>('.CartDropdown .Button-icon')
-      || root.querySelector<HTMLElement>('.CartDropdown i.fa-shopping-cart');
+      root.querySelector<HTMLElement>('.CartDropdown .Button-icon') || root.querySelector<HTMLElement>('.CartDropdown i.fa-shopping-cart');
     if (cartIcon) restart(cartIcon, CART_ICON_CLASS, CART_ICON_DURATION_MS);
   },
 };
