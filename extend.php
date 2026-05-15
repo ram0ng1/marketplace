@@ -53,6 +53,17 @@ $composerEnabled = (function (): bool {
     }
 })();
 
+// GDPR integration: registra MarketplaceUserData se o flarum/gdpr estiver
+// instalado. Sem isso, "Exportar meus dados" do gdpr sai incompleto — orders,
+// subscriptions, telemetry e logs ficam de fora (violação de GDPR right of
+// access — CLAUDE.md §38.11). Gate `class_exists` mantém o extend.php carregável
+// quando o admin remover o pacote gdpr depois.
+$gdprExtenders = [];
+if (class_exists(\Flarum\Gdpr\Extend\UserData::class)) {
+    $gdprExtenders[] = (new \Flarum\Gdpr\Extend\UserData())
+        ->addType(Gdpr\MarketplaceUserData::class);
+}
+
 // Monta o frontend do forum com APENAS a rota do shop configurada.
 // Se admin definiu /loja, /shop deixa de existir (404).
 $forumFrontend = (new Extend\Frontend('forum'))
@@ -68,7 +79,7 @@ if ($composerEnabled) {
     $forumFrontend = $forumFrontend->route('/my/packages', 'marketplace.packages');
 }
 
-return [
+return array_merge($gdprExtenders, [
     (new Extend\ServiceProvider())
         ->register(MarketplaceServiceProvider::class),
 
@@ -407,4 +418,4 @@ return [
             // recria sob demanda.
             $event->dailyAt('03:00')->withoutOverlapping();
         }),
-];
+]);

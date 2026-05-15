@@ -264,10 +264,21 @@ class StripeCheckout
      * arquivo pra entregar, então devolvemos o dinheiro automaticamente.
      *
      * $amount: em unidade monetária (ex: 9.90). Convertido pro cent na hora.
+     * $idempotencyKey: passado ao Stripe via Request Options para dedupe
+     *   no lado deles. Crítico para refunds parciais — Stripe permite
+     *   stacking de refunds parciais sucessivos, então retry de rede com a
+     *   mesma intent + amount duplicaria o refund sem essa chave. Use algo
+     *   estável e único por solicitação (ex.: "refund-request-{$id}",
+     *   "pool-refund-order-item-{$id}"); reutilizar a chave faz Stripe
+     *   retornar o refund original em vez de criar outro (CLAUDE.md §38.7).
      * Retorna o ID do refund no Stripe, ou null em caso de erro.
      */
-    public function refundPaymentIntent(string $paymentIntentId, ?float $amount = null, string $reason = 'requested_by_customer'): ?string
-    {
+    public function refundPaymentIntent(
+        string $paymentIntentId,
+        ?float $amount = null,
+        string $reason = 'requested_by_customer',
+        ?string $idempotencyKey = null,
+    ): ?string {
         $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
         if ($secret === '') return null;
         $client = new \Stripe\StripeClient(['api_key' => $secret, 'stripe_version' => self::STRIPE_API_VERSION]);
@@ -279,17 +290,23 @@ class StripeCheckout
         if ($amount !== null) {
             $params['amount'] = $this->currency->toStripeAmount($amount);
         }
+        $opts = $idempotencyKey !== null && $idempotencyKey !== ''
+            ? ['idempotency_key' => $idempotencyKey]
+            : [];
 
         try {
-            $refund = $client->refunds->create($params);
+            $refund = $client->refunds->create($params, $opts);
             return $refund->id ?? null;
         } catch (\Throwable $e) {
-            // Tenta com a alt key (caso intent seja do modo anterior)
+            // Tenta com a alt key (caso intent seja do modo anterior).
+            // Atenção: a alt-key roda em UMA CONTA Stripe diferente, então
+            // o namespace de idempotency_key é independente — reutilizar a
+            // chave aqui é seguro e DESEJÁVEL (mesma semântica do retry).
             $alt = $this->alternateSecretKey();
             if ($alt !== '' && $alt !== $secret) {
                 try {
                     $altClient = new \Stripe\StripeClient(['api_key' => $alt, 'stripe_version' => self::STRIPE_API_VERSION]);
-                    $refund = $altClient->refunds->create($params);
+                    $refund = $altClient->refunds->create($params, $opts);
                     return $refund->id ?? null;
                 } catch (\Throwable $altE) {
                     // Log explícito da segunda tentativa pra não perder contexto

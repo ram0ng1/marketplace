@@ -53,8 +53,29 @@ class ReactivateMySubscriptionController implements RequestHandlerInterface
         } else {
             try {
                 $stripeSub = $this->stripe->reactivateSubscription($sub->stripe_subscription_id);
+                $remoteStatus = (string) ($stripeSub->status ?? '');
+                $validStatuses = [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES];
+
+                // Só sincronizamos local quando o status remoto retornado é
+                // realmente reativável. Se o Stripe acabou retornando
+                // `canceled` / `incomplete_expired` / `unpaid` entre o nosso
+                // pre-check e a chamada de update (race), NÃO gravamos
+                // `cancel_at_period_end=false` — isso geraria drift onde o
+                // local mostra "ativa" e o remoto está terminado.
+                // (CLAUDE.md §38.8 — Stripe é source of truth.)
+                if (! in_array($remoteStatus, $validStatuses, true)) {
+                    $this->logger->warning('[marketplace] reactivate: stripe returned non-reactivatable status', [
+                        'subscription_id' => $sub->id,
+                        'stripe_status'   => $remoteStatus,
+                    ]);
+                    return new JsonResponse([
+                        'error'  => 'stripe_state_invalid',
+                        'status' => $remoteStatus,
+                    ], 409);
+                }
+
                 $sub->cancel_at_period_end = false;
-                $sub->status = $stripeSub->status ?? $sub->status;
+                $sub->status = $remoteStatus;
                 $sub->save();
             } catch (\Throwable $e) {
                 $this->logger->warning('[marketplace] reactivate subscription failed: '.$e->getMessage());
