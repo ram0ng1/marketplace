@@ -527,8 +527,8 @@ export default class BundlesView {
                   {draftDiscount > 0
                     ? `${this.formatMoney(draftDiscount)} (${draftDiscountPct}%)`
                     : draftDiscount < 0
-                    ? this.t('preview_overprice') || 'Preço acima da soma — confira'
-                    : '—'}
+                      ? this.t('preview_overprice') || 'Preço acima da soma — confira'
+                      : '—'}
                 </strong>
               </div>
             </div>

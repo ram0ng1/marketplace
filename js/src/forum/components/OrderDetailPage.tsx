@@ -314,10 +314,10 @@ export default class OrderDetailPage extends Page {
                   it.is_service
                     ? 'fas fa-concierge-bell'
                     : it.is_composer
-                    ? 'fab fa-php'
-                    : it.product_type === 'digital'
-                    ? 'fas fa-cloud-download-alt'
-                    : 'fas fa-box'
+                      ? 'fab fa-php'
+                      : it.product_type === 'digital'
+                        ? 'fas fa-cloud-download-alt'
+                        : 'fas fa-box'
                 }
               />
             )}
@@ -505,7 +505,7 @@ export default class OrderDetailPage extends Page {
                   ? this.t('order.ticket_unlimited') || 'Acesso ilimitado via QR + link único'
                   : (it.download_count ?? 0) +
                     '/' +
-                    (it.download_limit === 0 ? '∞' : it.download_limit ?? 0) +
+                    (it.download_limit === 0 ? '∞' : (it.download_limit ?? 0)) +
                     ' ' +
                     (this.t('order.downloads_used') || 'downloads usados')}
               </small>

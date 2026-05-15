@@ -214,8 +214,8 @@ export default class DiscoverProductView {
               {p.billing_cycle === 'monthly'
                 ? this.t('shop.billing_monthly')
                 : p.billing_cycle === 'yearly'
-                ? this.t('shop.billing_yearly')
-                : this.t('shop.billing_one_time')}
+                  ? this.t('shop.billing_yearly')
+                  : this.t('shop.billing_one_time')}
             </dd>
           </div>
         </aside>

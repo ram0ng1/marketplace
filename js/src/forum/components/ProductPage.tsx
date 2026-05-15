@@ -535,10 +535,10 @@ export default class ProductPage extends Page {
         {outOfStock
           ? this.t('shop.out_of_stock')
           : added
-          ? this.t('shop.added_to_cart') || 'Adicionado ao carrinho'
-          : isRecurring
-          ? this.t('product.subscribe') || 'Assinar agora'
-          : this.t('product.add_to_cart')}
+            ? this.t('shop.added_to_cart') || 'Adicionado ao carrinho'
+            : isRecurring
+              ? this.t('product.subscribe') || 'Assinar agora'
+              : this.t('product.add_to_cart')}
       </Button>
     );
   }
