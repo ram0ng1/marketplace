@@ -22,8 +22,13 @@ export default class SettingsView {
 
   async resyncStripe() {
     if (this.resyncing) return;
-    if (!window.confirm(app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_confirm') as string
-        || 'Re-sincronizar Stripe? Os IDs salvos serão substituídos por novos criados na conta atual. Útil ao trocar de test/live.')) return;
+    if (
+      !window.confirm(
+        (app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_confirm') as string) ||
+          'Re-sincronizar Stripe? Os IDs salvos serão substituídos por novos criados na conta atual. Útil ao trocar de test/live.'
+      )
+    )
+      return;
     this.resyncing = true;
     m.redraw();
     try {
@@ -40,7 +45,7 @@ export default class SettingsView {
       );
     } catch (e: any) {
       const code = e?.response?.error || 'stripe_resync_error';
-      app.alerts.show({ type: 'error' }, app.translator.trans('ramon-marketplace.admin.settings.' + code) as any || code);
+      app.alerts.show({ type: 'error' }, (app.translator.trans('ramon-marketplace.admin.settings.' + code) as any) || code);
     } finally {
       this.resyncing = false;
       m.redraw();
@@ -70,16 +75,24 @@ export default class SettingsView {
                 this.setting('marketplace.shop_path')(v || '/shop');
               }}
             />
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.shop_path_hint')}
-            </p>
+            <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.shop_path_hint')}</p>
           </div>
 
-          <h4 style={{ margin: '20px 0 8px', fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--mp-muted)' }}>
+          <h4
+            style={{
+              margin: '20px 0 8px',
+              fontSize: 13,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+              color: 'var(--mp-muted)',
+            }}
+          >
             {app.translator.trans('ramon-marketplace.admin.settings.shop_types_title') || 'Tipos de produto disponíveis'}
           </h4>
           <p className="helpText" style={{ marginTop: 0, marginBottom: 12 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.shop_types_hint') || 'Desligue os tipos que você não vende. Produtos do tipo desabilitado somem da loja, do checkout e da página de detalhe.'}
+            {app.translator.trans('ramon-marketplace.admin.settings.shop_types_hint') ||
+              'Desligue os tipos que você não vende. Produtos do tipo desabilitado somem da loja, do checkout e da página de detalhe.'}
           </p>
 
           {(['physical', 'digital', 'composer', 'pool'] as const).map((kind) => (
@@ -88,9 +101,7 @@ export default class SettingsView {
                 <input
                   type="checkbox"
                   checked={this.setting('marketplace.' + kind + '_enabled')() === '1'}
-                  onchange={(e: Event) =>
-                    this.setting('marketplace.' + kind + '_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')
-                  }
+                  onchange={(e: Event) => this.setting('marketplace.' + kind + '_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
                 />
                 <span className="MarketplaceToggle-track" />
                 <span className="MarketplaceToggle-label">
@@ -118,14 +129,13 @@ export default class SettingsView {
             {app.translator.trans('ramon-marketplace.admin.settings.fx_section') || 'Currency conversion'}
           </h4>
           <p className="helpText">
-            {app.translator.trans('ramon-marketplace.admin.settings.fx_section_hint')
-              || 'Customers viewing the forum in English see prices in USD. The store still charges in the configured currency.'}
+            {app.translator.trans('ramon-marketplace.admin.settings.fx_section_hint') ||
+              'Customers viewing the forum in English see prices in USD. The store still charges in the configured currency.'}
           </p>
           <div className="Form-group">
             {this.field('marketplace.fx_usd', 'fx_usd', 'number')}
             <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.fx_usd_hint')
-                || '1 BRL = X USD. Update periodically.'}
+              {app.translator.trans('ramon-marketplace.admin.settings.fx_usd_hint') || '1 BRL = X USD. Update periodically.'}
             </p>
           </div>
         </section>
@@ -145,9 +155,7 @@ export default class SettingsView {
               <input
                 type="checkbox"
                 checked={this.setting('marketplace.stripe_enabled')() === '1'}
-                onchange={(e: Event) =>
-                  this.setting('marketplace.stripe_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')
-                }
+                onchange={(e: Event) => this.setting('marketplace.stripe_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
               />{' '}
               {app.translator.trans('ramon-marketplace.admin.settings.stripe_enabled')}
             </label>
@@ -163,18 +171,13 @@ export default class SettingsView {
           </p>
 
           <div className="Form-group" style={{ marginTop: 16 }}>
-            <button
-              type="button"
-              className="Button"
-              disabled={(this as any).resyncing}
-              onclick={() => (this as any).resyncStripe()}
-            >
+            <button type="button" className="Button" disabled={(this as any).resyncing} onclick={() => (this as any).resyncStripe()}>
               <i className={(this as any).resyncing ? 'fas fa-circle-notch fa-spin' : 'fas fa-sync-alt'} />{' '}
               {app.translator.trans('ramon-marketplace.admin.settings.stripe_resync') || 'Re-sincronizar Stripe'}
             </button>
             <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_hint')
-                || 'Recria os Stripe Products + Prices de TODOS os produtos recorrentes na conta Stripe atual. Use após trocar de modo test → live (ou vice-versa) para que os IDs antigos não causem erro "No such price". Assinantes existentes mantêm o Price antigo até upgrade/downgrade.'}
+              {app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_hint') ||
+                'Recria os Stripe Products + Prices de TODOS os produtos recorrentes na conta Stripe atual. Use após trocar de modo test → live (ou vice-versa) para que os IDs antigos não causem erro "No such price". Assinantes existentes mantêm o Price antigo até upgrade/downgrade.'}
             </p>
           </div>
 
@@ -184,39 +187,46 @@ export default class SettingsView {
               <input
                 type="checkbox"
                 checked={this.setting('marketplace.stripe_fee_passthrough')() === '1'}
-                onchange={(e: Event) =>
-                  this.setting('marketplace.stripe_fee_passthrough')((e.target as HTMLInputElement).checked ? '1' : '0')
-                }
+                onchange={(e: Event) => this.setting('marketplace.stripe_fee_passthrough')((e.target as HTMLInputElement).checked ? '1' : '0')}
               />{' '}
               {app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_passthrough') || 'Repassar taxa de processamento ao cliente'}
             </label>
             <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_passthrough_hint') || 'Adiciona uma linha "Taxa de processamento" no checkout, calculada via gross-up para que você receba o valor cheio. Cobre a taxa que o Stripe deduz da sua conta.'}
+              {app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_passthrough_hint') ||
+                'Adiciona uma linha "Taxa de processamento" no checkout, calculada via gross-up para que você receba o valor cheio. Cobre a taxa que o Stripe deduz da sua conta.'}
             </p>
           </div>
           {this.field('marketplace.stripe_fee_percent', 'stripe_fee_percent')}
-          <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_percent_hint') || 'Percentual da taxa Stripe (ex.: 3.99 para 3.99% no BR; 2.9 para 2.9% global). Confira na sua dashboard.'}</p>
+          <p className="helpText">
+            {app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_percent_hint') ||
+              'Percentual da taxa Stripe (ex.: 3.99 para 3.99% no BR; 2.9 para 2.9% global). Confira na sua dashboard.'}
+          </p>
           {this.field('marketplace.stripe_fee_fixed', 'stripe_fee_fixed')}
-          <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_fixed_hint') || 'Valor fixo cobrado por transação (ex.: 0.40 BR; 0.30 USD).'}</p>
+          <p className="helpText">
+            {app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_fixed_hint') ||
+              'Valor fixo cobrado por transação (ex.: 0.40 BR; 0.30 USD).'}
+          </p>
         </section>
 
         <section className="MarketplaceSettings-section">
           <h3>{app.translator.trans('ramon-marketplace.admin.settings.emails') || 'E-mails automáticos'}</h3>
           <p className="helpText">
-            {app.translator.trans('ramon-marketplace.admin.settings.emails_hint') || 'Usa o sistema de e-mail do Flarum (configurado em "E-mail" no admin do Flarum). Disparos diários são feitos via cron — configure php flarum schedule:run no servidor.'}
+            {app.translator.trans('ramon-marketplace.admin.settings.emails_hint') ||
+              'Usa o sistema de e-mail do Flarum (configurado em "E-mail" no admin do Flarum). Disparos diários são feitos via cron — configure php flarum schedule:run no servidor.'}
           </p>
           <div className="Form-group">
             <label>
               <input
                 type="checkbox"
                 checked={this.setting('marketplace.email_renewal_enabled')() === '1'}
-                onchange={(e: Event) =>
-                  this.setting('marketplace.email_renewal_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')
-                }
+                onchange={(e: Event) => this.setting('marketplace.email_renewal_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
               />{' '}
               {app.translator.trans('ramon-marketplace.admin.settings.email_renewal_enabled') || 'Lembrete de renovação'}
             </label>
-            <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.email_renewal_hint') || 'Manda lembrete de renovação X dias antes da próxima cobrança.'}</p>
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.email_renewal_hint') ||
+                'Manda lembrete de renovação X dias antes da próxima cobrança.'}
+            </p>
           </div>
           {this.field('marketplace.email_renewal_days_before', 'email_renewal_days_before')}
           <div className="Form-group">
@@ -224,26 +234,28 @@ export default class SettingsView {
               <input
                 type="checkbox"
                 checked={this.setting('marketplace.email_expired_enabled')() === '1'}
-                onchange={(e: Event) =>
-                  this.setting('marketplace.email_expired_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')
-                }
+                onchange={(e: Event) => this.setting('marketplace.email_expired_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
               />{' '}
               {app.translator.trans('ramon-marketplace.admin.settings.email_expired_enabled') || 'Aviso de assinatura expirada'}
             </label>
-            <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.email_expired_hint') || 'Avisa o cliente quando a assinatura é cancelada/expira (após falha de pagamento ou fim do período).'}</p>
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.email_expired_hint') ||
+                'Avisa o cliente quando a assinatura é cancelada/expira (após falha de pagamento ou fim do período).'}
+            </p>
           </div>
           <div className="Form-group">
             <label>
               <input
                 type="checkbox"
                 checked={this.setting('marketplace.email_welcome_enabled')() === '1'}
-                onchange={(e: Event) =>
-                  this.setting('marketplace.email_welcome_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')
-                }
+                onchange={(e: Event) => this.setting('marketplace.email_welcome_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
               />{' '}
               {app.translator.trans('ramon-marketplace.admin.settings.email_welcome_enabled') || 'E-mail de boas-vindas'}
             </label>
-            <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.email_welcome_hint') || 'Manda e-mail de boas-vindas após o primeiro pedido pago.'}</p>
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.email_welcome_hint') ||
+                'Manda e-mail de boas-vindas após o primeiro pedido pago.'}
+            </p>
           </div>
         </section>
 
@@ -254,16 +266,14 @@ export default class SettingsView {
               <input
                 type="checkbox"
                 checked={this.setting('marketplace.auto_create_user')() === '1'}
-                onchange={(e: Event) =>
-                  this.setting('marketplace.auto_create_user')((e.target as HTMLInputElement).checked ? '1' : '0')
-                }
+                onchange={(e: Event) => this.setting('marketplace.auto_create_user')((e.target as HTMLInputElement).checked ? '1' : '0')}
               />
               <span className="MarketplaceToggle-track" />
               <span className="MarketplaceToggle-label">
                 {app.translator.trans('ramon-marketplace.admin.settings.auto_create_user') || 'Criar conta automaticamente ao comprar'}
                 <small>
-                  {app.translator.trans('ramon-marketplace.admin.settings.auto_create_user_hint')
-                    || 'Se o comprador não tiver conta no fórum, cria uma automaticamente com o e-mail do checkout. O link para definir a senha é incluído no e-mail de boas-vindas.'}
+                  {app.translator.trans('ramon-marketplace.admin.settings.auto_create_user_hint') ||
+                    'Se o comprador não tiver conta no fórum, cria uma automaticamente com o e-mail do checkout. O link para definir a senha é incluído no e-mail de boas-vindas.'}
                 </small>
               </span>
             </label>
@@ -277,9 +287,7 @@ export default class SettingsView {
               <input
                 type="checkbox"
                 checked={this.setting('marketplace.allow_reviews')() === '1'}
-                onchange={(e: Event) =>
-                  this.setting('marketplace.allow_reviews')((e.target as HTMLInputElement).checked ? '1' : '0')
-                }
+                onchange={(e: Event) => this.setting('marketplace.allow_reviews')((e.target as HTMLInputElement).checked ? '1' : '0')}
               />{' '}
               {app.translator.trans('ramon-marketplace.admin.settings.allow_reviews')}
             </label>
@@ -289,11 +297,7 @@ export default class SettingsView {
               <input
                 type="checkbox"
                 checked={this.setting('marketplace.require_purchase_to_review')() === '1'}
-                onchange={(e: Event) =>
-                  this.setting('marketplace.require_purchase_to_review')(
-                    (e.target as HTMLInputElement).checked ? '1' : '0'
-                  )
-                }
+                onchange={(e: Event) => this.setting('marketplace.require_purchase_to_review')((e.target as HTMLInputElement).checked ? '1' : '0')}
               />{' '}
               {app.translator.trans('ramon-marketplace.admin.settings.require_purchase')}
             </label>
@@ -306,17 +310,15 @@ export default class SettingsView {
             {app.translator.trans('ramon-marketplace.admin.settings.embed') || 'Embed em posts'}
           </h3>
           <p className="helpText" style={{ marginTop: 0 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.embed_hint')
-              || 'Quando alguém cola um link de produto da loja num post, vira um card visual com imagem, preço e descrição (igual Discord faz com YouTube).'}
+            {app.translator.trans('ramon-marketplace.admin.settings.embed_hint') ||
+              'Quando alguém cola um link de produto da loja num post, vira um card visual com imagem, preço e descrição (igual Discord faz com YouTube).'}
           </p>
           <div className="Form-group">
             <label>
               <input
                 type="checkbox"
                 checked={this.setting('marketplace.embed_enabled')() === '1'}
-                onchange={(e: Event) =>
-                  this.setting('marketplace.embed_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')
-                }
+                onchange={(e: Event) => this.setting('marketplace.embed_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
               />{' '}
               {app.translator.trans('ramon-marketplace.admin.settings.embed_enabled') || 'Ativar embed de produtos em posts'}
             </label>
@@ -329,13 +331,12 @@ export default class SettingsView {
             {app.translator.trans('ramon-marketplace.admin.settings.license_protection') || 'Proteção de licenças'}
           </h3>
           <p className="helpText" style={{ marginTop: 0 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.license_protection_hint')
-              || 'Configurações da Camada 5 (multi-domínio + telemetria) e Camada 1 (payload server-side).'}
+            {app.translator.trans('ramon-marketplace.admin.settings.license_protection_hint') ||
+              'Configurações da Camada 5 (multi-domínio + telemetria) e Camada 1 (payload server-side).'}
           </p>
 
           <div className="Form-group">
-            <label>{app.translator.trans('ramon-marketplace.admin.settings.license_max_domains')
-              || 'Domínios autorizados por licença'}</label>
+            <label>{app.translator.trans('ramon-marketplace.admin.settings.license_max_domains') || 'Domínios autorizados por licença'}</label>
             <input
               className="FormControl"
               type="number"
@@ -349,14 +350,15 @@ export default class SettingsView {
               }}
             />
             <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.license_max_domains_hint')
-                || 'Quantos domínios diferentes a mesma chave pode autorizar (default 3 = cobre dev + staging + prod). Acima disso, /license/check rejeita e o admin é alertado.'}
+              {app.translator.trans('ramon-marketplace.admin.settings.license_max_domains_hint') ||
+                'Quantos domínios diferentes a mesma chave pode autorizar (default 3 = cobre dev + staging + prod). Acima disso, /license/check rejeita e o admin é alertado.'}
             </p>
           </div>
 
           <div className="Form-group">
-            <label>{app.translator.trans('ramon-marketplace.admin.settings.license_suspicious_window_h')
-              || 'Janela de detecção de vazamento (horas)'}</label>
+            <label>
+              {app.translator.trans('ramon-marketplace.admin.settings.license_suspicious_window_h') || 'Janela de detecção de vazamento (horas)'}
+            </label>
             <input
               className="FormControl"
               type="number"
@@ -370,14 +372,13 @@ export default class SettingsView {
               }}
             />
             <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.license_suspicious_window_h_hint')
-                || 'Se mais domínios novos surgirem que o limite acima nessa janela, a licença é marcada como "suspeita" no painel.'}
+              {app.translator.trans('ramon-marketplace.admin.settings.license_suspicious_window_h_hint') ||
+                'Se mais domínios novos surgirem que o limite acima nessa janela, a licença é marcada como "suspeita" no painel.'}
             </p>
           </div>
 
           <div className="Form-group">
-            <label>{app.translator.trans('ramon-marketplace.admin.settings.license_payload_ttl')
-              || 'TTL do payload server-side (segundos)'}</label>
+            <label>{app.translator.trans('ramon-marketplace.admin.settings.license_payload_ttl') || 'TTL do payload server-side (segundos)'}</label>
             <input
               className="FormControl"
               type="number"
@@ -391,8 +392,8 @@ export default class SettingsView {
               }}
             />
             <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.license_payload_ttl_hint')
-                || 'Por quanto tempo o payload assinado é válido. Mínimo 5 min, máximo 24 h. Menor = revoga mais rápido; maior = menos chamadas ao servidor.'}
+              {app.translator.trans('ramon-marketplace.admin.settings.license_payload_ttl_hint') ||
+                'Por quanto tempo o payload assinado é válido. Mínimo 5 min, máximo 24 h. Menor = revoga mais rápido; maior = menos chamadas ao servidor.'}
             </p>
           </div>
 
@@ -401,24 +402,18 @@ export default class SettingsView {
               <input
                 type="checkbox"
                 checked={this.setting('marketplace.allow_self_regenerate')() === '1'}
-                onchange={(e: Event) =>
-                  this.setting('marketplace.allow_self_regenerate')(
-                    (e.target as HTMLInputElement).checked ? '1' : '0'
-                  )
-                }
+                onchange={(e: Event) => this.setting('marketplace.allow_self_regenerate')((e.target as HTMLInputElement).checked ? '1' : '0')}
               />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.allow_self_regenerate')
-                || 'Permitir cliente regenerar a própria chave'}
+              {app.translator.trans('ramon-marketplace.admin.settings.allow_self_regenerate') || 'Permitir cliente regenerar a própria chave'}
             </label>
             <p className="helpText" style={{ marginTop: 6 }}>
-              {app.translator.trans('ramon-marketplace.admin.settings.allow_self_regenerate_hint')
-                || 'Quando desligado, o botão "Regenerar chave" some do /my/ — toda rotação de chave precisa passar pelo suporte. Revogações manuais ("Revogar" no painel) já bloqueiam regenerate independente desse toggle.'}
+              {app.translator.trans('ramon-marketplace.admin.settings.allow_self_regenerate_hint') ||
+                'Quando desligado, o botão "Regenerar chave" some do /my/ — toda rotação de chave precisa passar pelo suporte. Revogações manuais ("Revogar" no painel) já bloqueiam regenerate independente desse toggle.'}
             </p>
           </div>
 
           <div className="Form-group">
-            <label>{app.translator.trans('ramon-marketplace.admin.settings.ticket_link_ttl')
-              || 'TTL do link de ingresso (segundos)'}</label>
+            <label>{app.translator.trans('ramon-marketplace.admin.settings.ticket_link_ttl') || 'TTL do link de ingresso (segundos)'}</label>
             <input
               className="FormControl"
               type="number"
@@ -432,8 +427,8 @@ export default class SettingsView {
               }}
             />
             <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.ticket_link_ttl_hint')
-                || 'Validade do link assinado de download de asset pool (QR code). Regenerado a cada visita ao /my/ticket — link antigo expira para não vazar via screenshot. Mín. 60s, máx. 1h. Default 360s (6 min).'}
+              {app.translator.trans('ramon-marketplace.admin.settings.ticket_link_ttl_hint') ||
+                'Validade do link assinado de download de asset pool (QR code). Regenerado a cada visita ao /my/ticket — link antigo expira para não vazar via screenshot. Mín. 60s, máx. 1h. Default 360s (6 min).'}
             </p>
           </div>
         </section>
@@ -444,8 +439,8 @@ export default class SettingsView {
             {app.translator.trans('ramon-marketplace.admin.settings.refund_requests') || 'Solicitações de reembolso'}
           </h3>
           <p className="helpText" style={{ marginTop: 0 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.refund_requests_hint')
-              || 'Permite que o cliente abra solicitações de reembolso pelo painel /my/orders. Avalie cada caso manualmente — produto digital geralmente não é reembolsado.'}
+            {app.translator.trans('ramon-marketplace.admin.settings.refund_requests_hint') ||
+              'Permite que o cliente abra solicitações de reembolso pelo painel /my/orders. Avalie cada caso manualmente — produto digital geralmente não é reembolsado.'}
           </p>
 
           <div className="Form-group">
@@ -453,20 +448,16 @@ export default class SettingsView {
               <input
                 type="checkbox"
                 checked={this.setting('marketplace.refund_requests_enabled')() === '1'}
-                onchange={(e: Event) =>
-                  this.setting('marketplace.refund_requests_enabled')(
-                    (e.target as HTMLInputElement).checked ? '1' : '0'
-                  )
-                }
+                onchange={(e: Event) => this.setting('marketplace.refund_requests_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
               />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.refund_requests_enabled')
-                || 'Ativar painel de solicitações de reembolso'}
+              {app.translator.trans('ramon-marketplace.admin.settings.refund_requests_enabled') || 'Ativar painel de solicitações de reembolso'}
             </label>
           </div>
 
           <div className="Form-group">
-            <label>{app.translator.trans('ramon-marketplace.admin.settings.refund_request_window_days')
-              || 'Janela para solicitar (dias após pagamento)'}</label>
+            <label>
+              {app.translator.trans('ramon-marketplace.admin.settings.refund_request_window_days') || 'Janela para solicitar (dias após pagamento)'}
+            </label>
             <input
               className="FormControl"
               type="number"
@@ -480,8 +471,8 @@ export default class SettingsView {
               }}
             />
             <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.refund_request_window_days_hint')
-                || 'Após esse prazo a partir do paid_at, o botão "Solicitar reembolso" desaparece para o cliente.'}
+              {app.translator.trans('ramon-marketplace.admin.settings.refund_request_window_days_hint') ||
+                'Após esse prazo a partir do paid_at, o botão "Solicitar reembolso" desaparece para o cliente.'}
             </p>
           </div>
         </section>
@@ -504,11 +495,7 @@ export default class SettingsView {
     return (
       <div className="Form-group">
         <label>{app.translator.trans('ramon-marketplace.admin.settings.' + label)}</label>
-        <select
-          className="FormControl"
-          value={this.setting(key)()}
-          onchange={(e: Event) => this.setting(key)((e.target as HTMLSelectElement).value)}
-        >
+        <select className="FormControl" value={this.setting(key)()} onchange={(e: Event) => this.setting(key)((e.target as HTMLSelectElement).value)}>
           {options.map((o) => (
             <option key={o}>{o}</option>
           ))}

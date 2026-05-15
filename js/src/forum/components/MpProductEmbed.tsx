@@ -79,11 +79,7 @@ export default class MpProductEmbed {
         }}
       >
         <div className="MpEmbed-thumb">
-          {meta.image_url ? (
-            <img src={meta.image_url} alt="" loading="lazy" />
-          ) : (
-            <i className={t.icon} />
-          )}
+          {meta.image_url ? <img src={meta.image_url} alt="" loading="lazy" /> : <i className={t.icon} />}
           <span className="MpEmbed-typeBadge" title={typeLabel}>
             <i className={t.icon} />
           </span>
@@ -107,9 +103,7 @@ export default class MpProductEmbed {
 
           <div className="MpEmbed-name">{meta.name}</div>
 
-          {meta.description && (
-            <p className="MpEmbed-desc">{meta.description}</p>
-          )}
+          {meta.description && <p className="MpEmbed-desc">{meta.description}</p>}
 
           <div className="MpEmbed-foot">
             <span className="MpEmbed-price">
@@ -117,9 +111,11 @@ export default class MpProductEmbed {
                 <span className="MpEmbed-free">{tt('free')}</span>
               ) : meta.dual_billing && meta.price_yearly ? (
                 <>
-                  <strong>{formatMoney(meta.price ?? 0)}</strong><small>{tt('per_month')}</small>
+                  <strong>{formatMoney(meta.price ?? 0)}</strong>
+                  <small>{tt('per_month')}</small>
                   <span className="MpEmbed-dot">·</span>
-                  <strong>{formatMoney(meta.price_yearly)}</strong><small>{tt('per_year')}</small>
+                  <strong>{formatMoney(meta.price_yearly)}</strong>
+                  <small>{tt('per_year')}</small>
                 </>
               ) : (
                 <>

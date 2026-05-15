@@ -5,7 +5,9 @@ import { api } from '../../../common/utils/api';
 
 declare const m: any;
 
-interface Attrs { page: any }
+interface Attrs {
+  page: any;
+}
 
 export default class SubscriptionsView {
   subs: any[] = [];
@@ -31,8 +33,8 @@ export default class SubscriptionsView {
       started_at: '',
       current_period_end: '',
       cancel_at_period_end: false,
-      sync_stripe: true,             // Cria Customer + Subscription no Stripe
-      charge_next_cycle_only: true,  // trial_end = period_end (não cobra agora)
+      sync_stripe: true, // Cria Customer + Subscription no Stripe
+      charge_next_cycle_only: true, // trial_end = period_end (não cobra agora)
       send_email: true,
     };
   }
@@ -49,7 +51,9 @@ export default class SubscriptionsView {
         .filter((p) => p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly')
         .map((p) => ({ id: p.id, name: p.name, billing_cycle: p.billing_cycle }));
       m.redraw();
-    } catch { /* silent */ }
+    } catch {
+      /* silent */
+    }
   }
 
   async searchUsers() {
@@ -93,13 +97,17 @@ export default class SubscriptionsView {
 
       // Múltiplas mensagens — uma por aspecto. Erro Stripe vira warning.
       if (this.draft.sync_stripe && stripeError) {
-        app.alerts.show({ type: 'warning' },
-          (this.t('manual_stripe_failed') as any || 'Assinatura criada localmente, mas Stripe falhou: ') + stripeError);
+        app.alerts.show(
+          { type: 'warning' },
+          ((this.t('manual_stripe_failed') as any) || 'Assinatura criada localmente, mas Stripe falhou: ') + stripeError
+        );
       } else if (this.draft.sync_stripe && stripeSynced) {
-        app.alerts.show({ type: 'success' },
+        app.alerts.show(
+          { type: 'success' },
           this.draft.charge_next_cycle_only
-            ? (this.t('manual_stripe_synced_trial') || 'Assinatura criada no Stripe em modo trial — cliente só será cobrado na próxima renovação')
-            : (this.t('manual_stripe_synced') || 'Assinatura criada e sincronizada no Stripe'));
+            ? this.t('manual_stripe_synced_trial') || 'Assinatura criada no Stripe em modo trial — cliente só será cobrado na próxima renovação'
+            : this.t('manual_stripe_synced') || 'Assinatura criada e sincronizada no Stripe'
+        );
       } else {
         app.alerts.show({ type: 'success' }, this.t('manual_created') || 'Assinatura criada');
       }
@@ -132,14 +140,24 @@ export default class SubscriptionsView {
     m.redraw();
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.admin.subscriptions.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.admin.subscriptions.' + k, vars);
+  }
 
   renderManualForm() {
     return (
       <div className="MpAdminForm">
         <div className="MpAdminForm-head">
-          <h3><i className="fas fa-user-plus" /> {this.t('manual_title') || 'Cadastrar cliente existente'}</h3>
-          <button type="button" className="MpAdminForm-close" onclick={() => { this.showForm = false; }}>
+          <h3>
+            <i className="fas fa-user-plus" /> {this.t('manual_title') || 'Cadastrar cliente existente'}
+          </h3>
+          <button
+            type="button"
+            className="MpAdminForm-close"
+            onclick={() => {
+              this.showForm = false;
+            }}
+          >
             <i className="fas fa-times" />
           </button>
         </div>
@@ -158,7 +176,10 @@ export default class SubscriptionsView {
                 <button
                   type="button"
                   className="Button Button--link"
-                  onclick={() => { this.draft.user_id = 0; this.draft.user_label = ''; }}
+                  onclick={() => {
+                    this.draft.user_id = 0;
+                    this.draft.user_label = '';
+                  }}
                 >
                   <i className="fas fa-times" /> {this.t('change') || 'Trocar'}
                 </button>
@@ -167,7 +188,7 @@ export default class SubscriptionsView {
               <>
                 <input
                   className="FormControl"
-                  placeholder={this.t('manual_placeholder_user') as string || 'Digite username ou email...'}
+                  placeholder={(this.t('manual_placeholder_user') as string) || 'Digite username ou email...'}
                   value={this.userSearch}
                   oninput={(e: InputEvent) => {
                     this.userSearch = (e.target as HTMLInputElement).value;
@@ -214,7 +235,9 @@ export default class SubscriptionsView {
               <select
                 className="FormControl"
                 value={this.draft.product_id}
-                onchange={(e: Event) => { this.draft.product_id = Number((e.target as HTMLSelectElement).value); }}
+                onchange={(e: Event) => {
+                  this.draft.product_id = Number((e.target as HTMLSelectElement).value);
+                }}
               >
                 <option value={0}>{this.t('manual_pick_product') || '— escolha um produto —'}</option>
                 {this.productOpts.map((p) => (
@@ -233,16 +256,16 @@ export default class SubscriptionsView {
               <select
                 className="FormControl"
                 value={this.draft.status}
-                onchange={(e: Event) => { this.draft.status = (e.target as HTMLSelectElement).value; }}
+                onchange={(e: Event) => {
+                  this.draft.status = (e.target as HTMLSelectElement).value;
+                }}
               >
                 <option value="active">active</option>
                 <option value="trialing">trialing</option>
                 <option value="past_due">past_due</option>
                 <option value="canceled">canceled</option>
               </select>
-              <small className="MpAdminForm-hint">
-                {this.t('manual_hint_status') || 'Use "active" para clientes que estão pagando agora.'}
-              </small>
+              <small className="MpAdminForm-hint">{this.t('manual_hint_status') || 'Use "active" para clientes que estão pagando agora.'}</small>
             </div>
           </div>
         </fieldset>
@@ -260,7 +283,9 @@ export default class SubscriptionsView {
                 className="FormControl"
                 type="datetime-local"
                 value={this.draft.started_at}
-                oninput={(e: InputEvent) => { this.draft.started_at = (e.target as HTMLInputElement).value; }}
+                oninput={(e: InputEvent) => {
+                  this.draft.started_at = (e.target as HTMLInputElement).value;
+                }}
               />
               <small className="MpAdminForm-hint">{this.t('manual_hint_started') || 'Vazio = agora.'}</small>
             </div>
@@ -270,9 +295,13 @@ export default class SubscriptionsView {
                 className="FormControl"
                 type="datetime-local"
                 value={this.draft.current_period_end}
-                oninput={(e: InputEvent) => { this.draft.current_period_end = (e.target as HTMLInputElement).value; }}
+                oninput={(e: InputEvent) => {
+                  this.draft.current_period_end = (e.target as HTMLInputElement).value;
+                }}
               />
-              <small className="MpAdminForm-hint">{this.t('manual_hint_period_end') || 'Vazio = +1 mês ou +1 ano (conforme o cycle do produto).'}</small>
+              <small className="MpAdminForm-hint">
+                {this.t('manual_hint_period_end') || 'Vazio = +1 mês ou +1 ano (conforme o cycle do produto).'}
+              </small>
             </div>
           </div>
         </fieldset>
@@ -288,13 +317,16 @@ export default class SubscriptionsView {
               <input
                 type="checkbox"
                 checked={this.draft.sync_stripe}
-                onchange={(e: Event) => { this.draft.sync_stripe = (e.target as HTMLInputElement).checked; }}
+                onchange={(e: Event) => {
+                  this.draft.sync_stripe = (e.target as HTMLInputElement).checked;
+                }}
               />
               <strong>{this.t('manual_field_sync_stripe') || 'Criar assinatura no Stripe automaticamente'}</strong>
             </label>
             <small className="MpAdminForm-hint">
               <i className="fas fa-info-circle" />
-              {this.t('manual_hint_sync_stripe') || 'Cria/encontra o Customer pelo e-mail do cliente e abre uma Subscription no Stripe vinculada ao stripe_price_id do produto. Se desligar, a assinatura fica somente local — você gerencia cobranças por fora.'}
+              {this.t('manual_hint_sync_stripe') ||
+                'Cria/encontra o Customer pelo e-mail do cliente e abre uma Subscription no Stripe vinculada ao stripe_price_id do produto. Se desligar, a assinatura fica somente local — você gerencia cobranças por fora.'}
             </small>
           </div>
 
@@ -304,13 +336,16 @@ export default class SubscriptionsView {
                 type="checkbox"
                 disabled={!this.draft.sync_stripe}
                 checked={this.draft.charge_next_cycle_only}
-                onchange={(e: Event) => { this.draft.charge_next_cycle_only = (e.target as HTMLInputElement).checked; }}
+                onchange={(e: Event) => {
+                  this.draft.charge_next_cycle_only = (e.target as HTMLInputElement).checked;
+                }}
               />
               <strong>{this.t('manual_field_charge_next') || 'Cobrar apenas no próximo ciclo'}</strong>
             </label>
             <small className="MpAdminForm-hint">
               <i className="fas fa-info-circle" />
-              {this.t('manual_hint_charge_next') || 'Recomendado para clientes legados. Stripe cria a sub em estado "trialing" até a próxima renovação — ZERO cobrança imediata. Na data de renovação o cliente é cobrado normalmente. Se desmarcar, Stripe vai tentar cobrar agora (precisa de método de pagamento já vinculado ao Customer).'}
+              {this.t('manual_hint_charge_next') ||
+                'Recomendado para clientes legados. Stripe cria a sub em estado "trialing" até a próxima renovação — ZERO cobrança imediata. Na data de renovação o cliente é cobrado normalmente. Se desmarcar, Stripe vai tentar cobrar agora (precisa de método de pagamento já vinculado ao Customer).'}
             </small>
           </div>
         </fieldset>
@@ -325,19 +360,28 @@ export default class SubscriptionsView {
               <input
                 type="checkbox"
                 checked={this.draft.send_email}
-                onchange={(e: Event) => { this.draft.send_email = (e.target as HTMLInputElement).checked; }}
+                onchange={(e: Event) => {
+                  this.draft.send_email = (e.target as HTMLInputElement).checked;
+                }}
               />
               <strong>{this.t('manual_field_send_email') || 'Enviar e-mail informativo ao cliente'}</strong>
             </label>
             <small className="MpAdminForm-hint">
               <i className="fas fa-info-circle" />
-              {this.t('manual_hint_send_email') || 'Avisa o cliente que a assinatura foi cadastrada, com produto, status e próxima renovação. Útil ao migrar clientes legados.'}
+              {this.t('manual_hint_send_email') ||
+                'Avisa o cliente que a assinatura foi cadastrada, com produto, status e próxima renovação. Útil ao migrar clientes legados.'}
             </small>
           </div>
         </fieldset>
 
         <div className="MpAdminForm-foot">
-          <Button className="Button" onclick={() => { this.showForm = false; }} disabled={this.saving}>
+          <Button
+            className="Button"
+            onclick={() => {
+              this.showForm = false;
+            }}
+            disabled={this.saving}
+          >
             {this.t('cancel') || 'Cancelar'}
           </Button>
           <Button className="Button Button--primary" loading={this.saving} onclick={() => this.saveManual()}>
@@ -377,10 +421,10 @@ export default class SubscriptionsView {
 
     // Confirmação 1 — branch específico do estado.
     const firstMsg = isTerminal
-      ? (this.t('confirm_resurrect') as string
-          || 'A assinatura está CANCELADA. Reativar vai criar uma NOVA assinatura no Stripe vinculada ao mesmo cliente. Isso pode gerar cobrança imediata se houver cartão salvo. Continuar?')
-      : (this.t('confirm_reactivate') as string
-          || 'Reativar a assinatura? O cancelamento agendado será desfeito e ela volta a renovar no fim do ciclo atual.');
+      ? (this.t('confirm_resurrect') as string) ||
+        'A assinatura está CANCELADA. Reativar vai criar uma NOVA assinatura no Stripe vinculada ao mesmo cliente. Isso pode gerar cobrança imediata se houver cartão salvo. Continuar?'
+      : (this.t('confirm_reactivate') as string) ||
+        'Reativar a assinatura? O cancelamento agendado será desfeito e ela volta a renovar no fim do ciclo atual.';
     if (!window.confirm(firstMsg)) return;
 
     let body: any = {};
@@ -389,15 +433,11 @@ export default class SubscriptionsView {
       // adiar a primeira cobrança (recomendado pra clientes que estão
       // sendo "convencidos" a voltar — admin define um período de graça).
       const wantTrial = window.confirm(
-        this.t('confirm_resurrect_trial') as string
-          || 'Definir um período de graça antes da primeira cobrança? OK = sim (você informará a data); Cancelar = cobrar agora se houver cartão.'
+        (this.t('confirm_resurrect_trial') as string) ||
+          'Definir um período de graça antes da primeira cobrança? OK = sim (você informará a data); Cancelar = cobrar agora se houver cartão.'
       );
       if (wantTrial) {
-        const days = window.prompt(
-          this.t('confirm_resurrect_days') as string
-            || 'Quantos dias de graça antes da primeira cobrança? (1-90)',
-          '7'
-        );
+        const days = window.prompt((this.t('confirm_resurrect_days') as string) || 'Quantos dias de graça antes da primeira cobrança? (1-90)', '7');
         const n = Math.max(1, Math.min(90, Number(days) || 0));
         if (n > 0) {
           body.trial_end = Math.floor(Date.now() / 1000) + n * 86400;
@@ -405,8 +445,9 @@ export default class SubscriptionsView {
       }
 
       // Confirmação 3 — destrutiva. Última chance.
-      const finalMsg = this.t('confirm_resurrect_final') as string
-        || 'Última confirmação: criar nova assinatura Stripe agora? Esta ação substitui o registro Stripe antigo e pode cobrar o cliente.';
+      const finalMsg =
+        (this.t('confirm_resurrect_final') as string) ||
+        'Última confirmação: criar nova assinatura Stripe agora? Esta ação substitui o registro Stripe antigo e pode cobrar o cliente.';
       if (!window.confirm(finalMsg)) return;
     }
 
@@ -434,12 +475,13 @@ export default class SubscriptionsView {
           <div className="MarketplaceAdmin-actions">
             <Button
               className="Button Button--primary"
-              onclick={() => { this.showForm = !this.showForm; if (this.showForm) this.draft = this.emptyDraft(); }}
+              onclick={() => {
+                this.showForm = !this.showForm;
+                if (this.showForm) this.draft = this.emptyDraft();
+              }}
             >
               <i className={'fas ' + (this.showForm ? 'fa-times' : 'fa-user-plus')} />{' '}
-              {this.showForm
-                ? (this.t('cancel') || 'Cancelar')
-                : (this.t('register_existing') || 'Cadastrar cliente existente')}
+              {this.showForm ? this.t('cancel') || 'Cancelar' : this.t('register_existing') || 'Cadastrar cliente existente'}
             </Button>
             <select
               className="FormControl"
@@ -467,7 +509,10 @@ export default class SubscriptionsView {
                 this.searchTimer = setTimeout(() => this.load(), 250);
               }}
               onkeydown={(e: KeyboardEvent) => {
-                if (e.key === 'Enter') { clearTimeout(this.searchTimer); this.load(); }
+                if (e.key === 'Enter') {
+                  clearTimeout(this.searchTimer);
+                  this.load();
+                }
               }}
             />
           </div>
@@ -498,17 +543,21 @@ export default class SubscriptionsView {
                   <td>{s.id}</td>
                   <td>
                     <strong>{s.username}</strong>
-                    <br /><small style={{ color: 'var(--mp-muted)' }}>{s.email}</small>
+                    <br />
+                    <small style={{ color: 'var(--mp-muted)' }}>{s.email}</small>
                   </td>
                   <td>
                     <strong>{s.product_name}</strong>
-                    {s.package_name && <><br /><code style={{ fontSize: 11 }}>{s.package_name}</code></>}
+                    {s.package_name && (
+                      <>
+                        <br />
+                        <code style={{ fontSize: 11 }}>{s.package_name}</code>
+                      </>
+                    )}
                   </td>
                   <td>{s.billing_cycle}</td>
                   <td>
-                    <span className={`MarketplaceBadge MarketplaceBadge--${this.statusClass(s.status)}`}>
-                      {s.status}
-                    </span>
+                    <span className={`MarketplaceBadge MarketplaceBadge--${this.statusClass(s.status)}`}>{s.status}</span>
                     {s.cancel_at_period_end && (
                       <>
                         <br />
@@ -516,11 +565,7 @@ export default class SubscriptionsView {
                       </>
                     )}
                   </td>
-                  <td>
-                    {s.current_period_end
-                      ? new Date(s.current_period_end).toLocaleDateString()
-                      : '—'}
-                  </td>
+                  <td>{s.current_period_end ? new Date(s.current_period_end).toLocaleDateString() : '—'}</td>
                   <td>
                     {/* Resume: sub vigente com cancelamento agendado. */}
                     {['active', 'trialing', 'past_due'].includes(s.status) && s.cancel_at_period_end && (
@@ -529,7 +574,7 @@ export default class SubscriptionsView {
                         disabled={this.reactivating === s.id}
                         onclick={() => this.reactivate(s)}
                         style={{ color: 'var(--mp-success)' }}
-                        title={this.t('reactivate_resume_title') as string || 'Desfazer cancelamento agendado'}
+                        title={(this.t('reactivate_resume_title') as string) || 'Desfazer cancelamento agendado'}
                       >
                         <i className={this.reactivating === s.id ? 'fas fa-circle-notch fa-spin' : 'fas fa-redo'} />{' '}
                         {this.t('reactivate') || 'Reativar'}
@@ -542,7 +587,7 @@ export default class SubscriptionsView {
                         disabled={this.reactivating === s.id}
                         onclick={() => this.reactivate(s)}
                         style={{ color: 'var(--mp-warning)' }}
-                        title={this.t('reactivate_resurrect_title') as string || 'Criar nova assinatura no Stripe vinculada ao mesmo cliente'}
+                        title={(this.t('reactivate_resurrect_title') as string) || 'Criar nova assinatura no Stripe vinculada ao mesmo cliente'}
                       >
                         <i className={this.reactivating === s.id ? 'fas fa-circle-notch fa-spin' : 'fas fa-magic'} />{' '}
                         {this.t('resurrect') || 'Reativar (recriar)'}
@@ -571,14 +616,18 @@ export default class SubscriptionsView {
   statusClass(s: string): string {
     switch (s) {
       case 'active':
-      case 'trialing':  return 'paid';
+      case 'trialing':
+        return 'paid';
       case 'past_due':
       case 'unpaid':
-      case 'incomplete': return 'pending';
+      case 'incomplete':
+        return 'pending';
       case 'cancelled':
       case 'canceled':
-      case 'incomplete_expired': return 'cancelled';
-      default: return 'disabled';
+      case 'incomplete_expired':
+        return 'cancelled';
+      default:
+        return 'disabled';
     }
   }
 }

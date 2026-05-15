@@ -35,7 +35,11 @@ const TOTALS_KEY = 'marketplace_cart_totals';
 
 function safeParse<T>(raw: string | null, fallback: T): T {
   if (!raw) return fallback;
-  try { return JSON.parse(raw) as T; } catch { return fallback; }
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
 }
 
 function readUnread(): number {
@@ -43,14 +47,18 @@ function readUnread(): number {
     const v = localStorage.getItem(UNREAD_KEY);
     const n = v ? parseInt(v, 10) : 0;
     return Number.isFinite(n) && n > 0 ? n : 0;
-  } catch { return 0; }
+  } catch {
+    return 0;
+  }
 }
 
 function writeUnread(n: number) {
   try {
     if (n > 0) localStorage.setItem(UNREAD_KEY, String(n));
     else localStorage.removeItem(UNREAD_KEY);
-  } catch { /* storage disabled */ }
+  } catch {
+    /* storage disabled */
+  }
 }
 
 function readTotals(): Totals {
@@ -62,14 +70,18 @@ function readTotals(): Totals {
       total: Number(v.total) || 0,
       count: Number(v.count) || 0,
     };
-  } catch { return { subtotal: 0, shipping: 0, total: 0, count: 0 }; }
+  } catch {
+    return { subtotal: 0, shipping: 0, total: 0, count: 0 };
+  }
 }
 
 function writeTotals(t: Totals) {
   try {
     if ((t.count || 0) > 0) localStorage.setItem(TOTALS_KEY, JSON.stringify(t));
     else localStorage.removeItem(TOTALS_KEY);
-  } catch { /* storage disabled */ }
+  } catch {
+    /* storage disabled */
+  }
 }
 
 const state: CartState = {
@@ -85,7 +97,11 @@ const listeners: Listener[] = [];
 function emit() {
   listeners.forEach((l) => l(state));
   if (typeof m !== 'undefined' && (m as any).redraw) {
-    try { (m as any).redraw(); } catch { /* not in redraw cycle */ }
+    try {
+      (m as any).redraw();
+    } catch {
+      /* not in redraw cycle */
+    }
   }
 }
 

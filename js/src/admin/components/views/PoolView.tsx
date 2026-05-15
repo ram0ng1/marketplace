@@ -6,7 +6,9 @@ import PoolDetailView from './PoolDetailView';
 
 declare const m: any;
 
-interface Attrs { page: any }
+interface Attrs {
+  page: any;
+}
 
 type PoolFilter = 'all' | 'low' | 'empty';
 
@@ -28,7 +30,9 @@ export default class PoolView {
     this.load();
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.admin.pool.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.admin.pool.' + k, vars);
+  }
 
   async load() {
     this.loading = true;
@@ -54,7 +58,7 @@ export default class PoolView {
       const total = Number(p.pool_total ?? 0);
       const avail = Number(p.pool_available ?? 0);
       if (this.filter === 'empty') return total > 0 && avail === 0;
-      if (this.filter === 'low')   return total > 0 && avail > 0 && (avail / total) < 0.1;
+      if (this.filter === 'low') return total > 0 && avail > 0 && avail / total < 0.1;
       return true;
     });
   }
@@ -62,17 +66,17 @@ export default class PoolView {
   totals() {
     let totalProducts = this.rows.length;
     let totalAvailable = 0;
-    let totalClaimed   = 0;
-    let lowCount       = 0;
-    let emptyCount     = 0;
+    let totalClaimed = 0;
+    let lowCount = 0;
+    let emptyCount = 0;
     for (const p of this.rows) {
       const t = Number(p.pool_total ?? 0);
       const a = Number(p.pool_available ?? 0);
       const c = Math.max(0, t - a);
       totalAvailable += a;
-      totalClaimed   += c;
+      totalClaimed += c;
       if (t > 0 && a === 0) emptyCount++;
-      else if (t > 0 && (a / t) < 0.1) lowCount++;
+      else if (t > 0 && a / t < 0.1) lowCount++;
     }
     return { totalProducts, totalAvailable, totalClaimed, lowCount, emptyCount };
   }
@@ -84,7 +88,10 @@ export default class PoolView {
         <PoolDetailView
           productId={this.managingId}
           productName={product?.name ?? ''}
-          onBack={() => { this.managingId = null; this.load(); }}
+          onBack={() => {
+            this.managingId = null;
+            this.load();
+          }}
         />
       );
     }
@@ -96,7 +103,9 @@ export default class PoolView {
       <>
         <div className="MarketplaceAdmin-header">
           <div>
-            <h2><i className="fas fa-ticket-alt" /> {this.t('title') || 'Controle de Pool'}</h2>
+            <h2>
+              <i className="fas fa-ticket-alt" /> {this.t('title') || 'Controle de Pool'}
+            </h2>
             <p className="helpText" style={{ margin: '4px 0 0' }}>
               {this.t('subtitle') || 'Gerencie estoque de arquivos únicos por comprador (ingressos, códigos, chaves serial).'}
             </p>
@@ -105,7 +114,10 @@ export default class PoolView {
             <select
               className="FormControl"
               value={this.filter}
-              onchange={(e: Event) => { this.filter = (e.target as HTMLSelectElement).value as PoolFilter; m.redraw(); }}
+              onchange={(e: Event) => {
+                this.filter = (e.target as HTMLSelectElement).value as PoolFilter;
+                m.redraw();
+              }}
             >
               <option value="all">{this.t('filter_all') || 'Todos'}</option>
               <option value="low">{this.t('filter_low') || 'Estoque baixo'}</option>
@@ -113,7 +125,7 @@ export default class PoolView {
             </select>
             <input
               className="FormControl"
-              placeholder={this.t('search_placeholder') as string || 'Buscar produto...'}
+              placeholder={(this.t('search_placeholder') as string) || 'Buscar produto...'}
               value={this.search}
               oninput={(e: InputEvent) => {
                 this.search = (e.target as HTMLInputElement).value;
@@ -121,7 +133,10 @@ export default class PoolView {
                 this.searchTimer = setTimeout(() => this.load(), 250);
               }}
               onkeydown={(e: KeyboardEvent) => {
-                if (e.key === 'Enter') { clearTimeout(this.searchTimer); this.load(); }
+                if (e.key === 'Enter') {
+                  clearTimeout(this.searchTimer);
+                  this.load();
+                }
               }}
             />
           </div>
@@ -179,9 +194,7 @@ export default class PoolView {
                 <th></th>
               </tr>
             </thead>
-            <tbody>
-              {rows.map((p) => this.renderRow(p))}
-            </tbody>
+            <tbody>{rows.map((p) => this.renderRow(p))}</tbody>
           </table>
         )}
       </>
@@ -194,17 +207,29 @@ export default class PoolView {
     const claimed = Math.max(0, total - avail);
     const ratio = total > 0 ? claimed / total : 0;
     const empty = total > 0 && avail === 0;
-    const low   = total > 0 && !empty && (avail / total) < 0.1;
+    const low = total > 0 && !empty && avail / total < 0.1;
 
     let statusBadge;
     if (total === 0) {
       statusBadge = <span className="MarketplaceBadge MarketplaceBadge--disabled">{this.t('status_no_files') || 'Sem arquivos'}</span>;
     } else if (empty) {
-      statusBadge = <span className="MarketplaceBadge MarketplaceBadge--failed"><i className="fas fa-exclamation-circle" /> {this.t('status_empty') || 'Esgotado'}</span>;
+      statusBadge = (
+        <span className="MarketplaceBadge MarketplaceBadge--failed">
+          <i className="fas fa-exclamation-circle" /> {this.t('status_empty') || 'Esgotado'}
+        </span>
+      );
     } else if (low) {
-      statusBadge = <span className="MarketplaceBadge MarketplaceBadge--past_due"><i className="fas fa-exclamation-triangle" /> {this.t('status_low') || 'Estoque baixo'}</span>;
+      statusBadge = (
+        <span className="MarketplaceBadge MarketplaceBadge--past_due">
+          <i className="fas fa-exclamation-triangle" /> {this.t('status_low') || 'Estoque baixo'}
+        </span>
+      );
     } else {
-      statusBadge = <span className="MarketplaceBadge MarketplaceBadge--paid"><i className="fas fa-check-circle" /> {this.t('status_ok') || 'OK'}</span>;
+      statusBadge = (
+        <span className="MarketplaceBadge MarketplaceBadge--paid">
+          <i className="fas fa-check-circle" /> {this.t('status_ok') || 'OK'}
+        </span>
+      );
     }
 
     return (
@@ -214,11 +239,17 @@ export default class PoolView {
             {p.image ? (
               <img src={`/assets/marketplace/${p.image}`} alt="" />
             ) : (
-              <span className="MpAdmin-poolRowProduct-placeholder"><i className="fas fa-image" /></span>
+              <span className="MpAdmin-poolRowProduct-placeholder">
+                <i className="fas fa-image" />
+              </span>
             )}
             <div>
               <strong>{p.name}</strong>
-              {p.package_name && <small><code>{p.package_name}</code></small>}
+              {p.package_name && (
+                <small>
+                  <code>{p.package_name}</code>
+                </small>
+              )}
             </div>
           </div>
         </td>
@@ -230,10 +261,7 @@ export default class PoolView {
         </td>
         <td>
           <div className="MpAdmin-poolProgress">
-            <div
-              className={'bar ' + (empty ? 'is-full' : low ? 'is-warn' : '')}
-              style={{ width: `${Math.round(ratio * 100)}%` }}
-            />
+            <div className={'bar ' + (empty ? 'is-full' : low ? 'is-warn' : '')} style={{ width: `${Math.round(ratio * 100)}%` }} />
           </div>
           <small style={{ color: 'var(--mp-muted)', fontSize: 11 }}>
             {claimed} {this.t('progress_claimed') || 'entregues'} · {avail} {this.t('progress_left') || 'restantes'}
@@ -244,7 +272,9 @@ export default class PoolView {
           <Button
             className="Button Button--primary"
             icon="fas fa-cog"
-            onclick={() => { this.managingId = p.id; }}
+            onclick={() => {
+              this.managingId = p.id;
+            }}
           >
             {this.t('manage') || 'Gerenciar'}
           </Button>

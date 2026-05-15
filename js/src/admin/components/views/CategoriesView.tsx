@@ -34,7 +34,10 @@ export default class CategoriesView {
       this.load();
     } catch (e: any) {
       const code = e?.response?.error || 'create_failed';
-      app.alerts.show({ type: 'error' }, app.translator.trans('ramon-marketplace.admin.categories.err_' + code, { fallback: 'Falha ao criar categoria.' }));
+      app.alerts.show(
+        { type: 'error' },
+        app.translator.trans('ramon-marketplace.admin.categories.err_' + code, { fallback: 'Falha ao criar categoria.' })
+      );
     }
   }
 
@@ -45,7 +48,10 @@ export default class CategoriesView {
     } catch (e: any) {
       // Antes mostrava "saved" mesmo em falha — agora informa o erro real.
       const code = e?.response?.error || 'update_failed';
-      app.alerts.show({ type: 'error' }, app.translator.trans('ramon-marketplace.admin.categories.err_' + code, { fallback: 'Falha ao salvar categoria.' }));
+      app.alerts.show(
+        { type: 'error' },
+        app.translator.trans('ramon-marketplace.admin.categories.err_' + code, { fallback: 'Falha ao salvar categoria.' })
+      );
     }
   }
 
@@ -71,11 +77,7 @@ export default class CategoriesView {
             value={this.draft.name}
             oninput={(e: InputEvent) => (this.draft.name = (e.target as HTMLInputElement).value)}
           />
-          <select
-            className="FormControl"
-            value={this.draft.type}
-            onchange={(e: Event) => (this.draft.type = (e.target as HTMLSelectElement).value)}
-          >
+          <select className="FormControl" value={this.draft.type} onchange={(e: Event) => (this.draft.type = (e.target as HTMLSelectElement).value)}>
             <option value="physical">physical</option>
             <option value="digital">digital</option>
           </select>
@@ -103,18 +105,10 @@ export default class CategoriesView {
                 <tr key={c.id}>
                   <td>{c.id}</td>
                   <td>
-                    <input
-                      className="FormControl"
-                      value={c.name}
-                      oninput={(e: InputEvent) => (c.name = (e.target as HTMLInputElement).value)}
-                    />
+                    <input className="FormControl" value={c.name} oninput={(e: InputEvent) => (c.name = (e.target as HTMLInputElement).value)} />
                   </td>
                   <td>
-                    <select
-                      className="FormControl"
-                      value={c.type}
-                      onchange={(e: Event) => (c.type = (e.target as HTMLSelectElement).value)}
-                    >
+                    <select className="FormControl" value={c.type} onchange={(e: Event) => (c.type = (e.target as HTMLSelectElement).value)}>
                       <option value="physical">physical</option>
                       <option value="digital">digital</option>
                     </select>

@@ -81,7 +81,9 @@ export default class MyRefundRequestsPage extends Page {
     const d = new Date(iso);
     if (isNaN(d.getTime())) return '—';
     return d.toLocaleDateString('pt-BR', {
-      day: '2-digit', month: 'short', year: 'numeric',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
       timeZone: 'America/Sao_Paulo',
     });
   }
@@ -91,10 +93,8 @@ export default class MyRefundRequestsPage extends Page {
     if (this.filter !== 'all') list = list.filter((i) => i.status === this.filter);
     const q = this.search.trim().toLowerCase();
     if (q) {
-      list = list.filter((i) =>
-        (i.product_name || '').toLowerCase().includes(q)
-        || String(i.order_id).includes(q)
-        || i.reason.toLowerCase().includes(q)
+      list = list.filter(
+        (i) => (i.product_name || '').toLowerCase().includes(q) || String(i.order_id).includes(q) || i.reason.toLowerCase().includes(q)
       );
     }
     return list;
@@ -103,7 +103,10 @@ export default class MyRefundRequestsPage extends Page {
   view() {
     if (this._disabled) return null;
     if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
-    if (!this._loadStarted) { this._loadStarted = true; this.load(); }
+    if (!this._loadStarted) {
+      this._loadStarted = true;
+      this.load();
+    }
 
     const list = this.filtered();
     const counts = {
@@ -130,49 +133,49 @@ export default class MyRefundRequestsPage extends Page {
               <i className="fas fa-search" />
               <input
                 type="text"
-                placeholder={this.t('search_placeholder') as string || 'Buscar por produto, pedido ou motivo...'}
+                placeholder={(this.t('search_placeholder') as string) || 'Buscar por produto, pedido ou motivo...'}
                 value={this.search}
-                oninput={(e: InputEvent) => { this.search = (e.target as HTMLInputElement).value; m.redraw(); }}
+                oninput={(e: InputEvent) => {
+                  this.search = (e.target as HTMLInputElement).value;
+                  m.redraw();
+                }}
               />
             </div>
             <div className="MpRefundRequests-filters">
-              {([
-                { k: 'all',      label: this.t('filter_all') },
-                { k: 'pending',  label: this.t('filter_pending'),  count: counts.pending },
-                { k: 'approved', label: this.t('filter_approved'), count: counts.approved },
-                { k: 'denied',   label: this.t('filter_denied'),   count: counts.denied },
-              ] as const).map((f) => (
+              {(
+                [
+                  { k: 'all', label: this.t('filter_all') },
+                  { k: 'pending', label: this.t('filter_pending'), count: counts.pending },
+                  { k: 'approved', label: this.t('filter_approved'), count: counts.approved },
+                  { k: 'denied', label: this.t('filter_denied'), count: counts.denied },
+                ] as const
+              ).map((f) => (
                 <button
                   type="button"
                   key={f.k}
                   className={`MpRefundRequests-filter ${this.filter === f.k ? 'is-active' : ''}`}
-                  onclick={() => { this.filter = f.k as any; m.redraw(); }}
+                  onclick={() => {
+                    this.filter = f.k as any;
+                    m.redraw();
+                  }}
                 >
                   {f.label}
-                  {(f as any).count !== undefined && (f as any).count > 0 && (
-                    <span className="MpRefundRequests-filterBadge">{(f as any).count}</span>
-                  )}
+                  {(f as any).count !== undefined && (f as any).count > 0 && <span className="MpRefundRequests-filterBadge">{(f as any).count}</span>}
                 </button>
               ))}
             </div>
-            <a
-              href={app.route('marketplace.orders')}
-              config={m.route.link}
-              className="MpBtn MpBtn--outline MpRefundRequests-ordersBtn"
-            >
+            <a href={app.route('marketplace.orders')} config={m.route.link} className="MpBtn MpBtn--outline MpRefundRequests-ordersBtn">
               <i className="fas fa-receipt" /> {this.t('go_orders') || 'Ver pedidos'}
             </a>
           </div>
 
-          {this.loading
-            ? this.renderSkeleton()
-            : list.length === 0
-              ? this.renderEmpty()
-              : (
-                <div className="MpRefundRequests-list">
-                  {list.map((it) => this.renderCard(it))}
-                </div>
-              )}
+          {this.loading ? (
+            this.renderSkeleton()
+          ) : list.length === 0 ? (
+            this.renderEmpty()
+          ) : (
+            <div className="MpRefundRequests-list">{list.map((it) => this.renderCard(it))}</div>
+          )}
         </section>
       </div>
     );
@@ -184,14 +187,8 @@ export default class MyRefundRequestsPage extends Page {
         {/* Head: status + pedido + data + valor (se decidido) */}
         <div className="MpRefundRequests-cardHead">
           <div className="MpRefundRequests-cardHeadLeft">
-            <span className={`MpChip MpChip--${it.status}`}>
-              {this.t('status_' + it.status)}
-            </span>
-            <a
-              href={app.route('marketplace.order.detail', { id: it.order_id })}
-              config={m.route.link}
-              className="MpRefundRequests-cardOrder"
-            >
+            <span className={`MpChip MpChip--${it.status}`}>{this.t('status_' + it.status)}</span>
+            <a href={app.route('marketplace.order.detail', { id: it.order_id })} config={m.route.link} className="MpRefundRequests-cardOrder">
               {this.t('order') || 'Pedido'} #{it.order_id}
             </a>
           </div>
@@ -239,19 +236,15 @@ export default class MyRefundRequestsPage extends Page {
         <i className="fas fa-undo-alt" />
         <h3>
           {this.filter === 'all'
-            ? (this.t('empty_all_title') || 'Sem solicitações de reembolso')
-            : (this.t('empty_filter_title') || 'Nenhuma solicitação neste filtro')}
+            ? this.t('empty_all_title') || 'Sem solicitações de reembolso'
+            : this.t('empty_filter_title') || 'Nenhuma solicitação neste filtro'}
         </h3>
         <p>
           {this.filter === 'all'
-            ? (this.t('empty_all') || 'Você ainda não solicitou nenhum reembolso. Quando precisar, abra uma solicitação a partir do detalhe do pedido.')
-            : (this.t('empty_filter') || 'Tente outro filtro acima.')}
+            ? this.t('empty_all') || 'Você ainda não solicitou nenhum reembolso. Quando precisar, abra uma solicitação a partir do detalhe do pedido.'
+            : this.t('empty_filter') || 'Tente outro filtro acima.'}
         </p>
-        <a
-          href={app.route('marketplace.orders')}
-          config={m.route.link}
-          className="MpBtn MpBtn--primary"
-        >
+        <a href={app.route('marketplace.orders')} config={m.route.link} className="MpBtn MpBtn--primary">
           <i className="fas fa-receipt" /> {this.t('go_orders') || 'Ver meus pedidos'}
         </a>
       </div>

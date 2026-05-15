@@ -4,7 +4,9 @@ import { api } from '../../../common/utils/api';
 
 declare const m: any;
 
-interface Attrs { page: any }
+interface Attrs {
+  page: any;
+}
 
 type License = {
   scope: 'subscription' | 'one_time';
@@ -54,8 +56,7 @@ type TelemetryRow = {
 };
 
 // Formata data no fuso America/Sao_Paulo (UTC-3)
-const formatSp = (iso: string) =>
-  new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+const formatSp = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
 export default class LicensesView {
   licenses: License[] = [];
@@ -76,14 +77,19 @@ export default class LicensesView {
   // Criação manual
   creating = false;
   createForm: { user_id: string; product_id: string; expires_at: string; note: string } = {
-    user_id: '', product_id: '', expires_at: '', note: ''
+    user_id: '',
+    product_id: '',
+    expires_at: '',
+    note: '',
   };
   showCreate = false;
 
   // Verificação em tempo real
   checking = false;
 
-  oninit() { this.load(); }
+  oninit() {
+    this.load();
+  }
 
   async load() {
     this.loading = true;
@@ -94,7 +100,7 @@ export default class LicensesView {
     if (this.onlySuspicious) params.set('only_suspicious', '1');
     const r = await api('GET', '/marketplace/admin/licenses?' + params.toString());
     this.licenses = r.data ?? [];
-    this.config   = r.config ?? this.config;
+    this.config = r.config ?? this.config;
     this.loading = false;
     m.redraw();
   }
@@ -107,7 +113,7 @@ export default class LicensesView {
     m.redraw();
     try {
       const r = await api('GET', `/marketplace/admin/licenses/by-key/${encodeURIComponent(key)}`);
-      this.drilldownDomains   = r.data?.domains   ?? [];
+      this.drilldownDomains = r.data?.domains ?? [];
       this.drilldownTelemetry = r.data?.telemetry ?? [];
     } catch {
       this.drilldownDomains = [];
@@ -155,10 +161,10 @@ export default class LicensesView {
 
   async removeDomain(domain: LicenseDomain) {
     if (!this.drilldownKey) return;
-    if (!window.confirm(this.t('confirm_remove_domain', { domain: domain.domain }) as string || `Remover ${domain.domain}?`)) return;
+    if (!window.confirm((this.t('confirm_remove_domain', { domain: domain.domain }) as string) || `Remover ${domain.domain}?`)) return;
     try {
       await api('DELETE', `/marketplace/admin/licenses/by-key/${encodeURIComponent(this.drilldownKey)}/domains/${domain.id}`);
-      this.drilldownDomains = this.drilldownDomains.filter(d => d.id !== domain.id);
+      this.drilldownDomains = this.drilldownDomains.filter((d) => d.id !== domain.id);
       this.load();
       m.redraw();
     } catch {
@@ -166,7 +172,9 @@ export default class LicensesView {
     }
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.admin.licenses.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.admin.licenses.' + k, vars);
+  }
 
   async toggle(lic: License) {
     const willRevoke = !lic.license_revoked_at;
@@ -178,11 +186,9 @@ export default class LicensesView {
       });
       lic.license_revoked_at = r.data.revoked ? new Date().toISOString() : null;
       lic.active = !r.data.revoked && lic.display_status !== 'cancelled';
-      lic.display_status = r.data.revoked ? 'revoked' : (lic.scope === 'subscription' ? (lic.stripe_status || 'active') : 'active');
+      lic.display_status = r.data.revoked ? 'revoked' : lic.scope === 'subscription' ? lic.stripe_status || 'active' : 'active';
       const pushed = r.data.pushed;
-      const msgKey = willRevoke
-        ? (pushed === true ? 'revoked_pushed' : (pushed === false ? 'revoked_no_push' : 'revoked'))
-        : 'reactivated';
+      const msgKey = willRevoke ? (pushed === true ? 'revoked_pushed' : pushed === false ? 'revoked_no_push' : 'revoked') : 'reactivated';
       app.alerts.show({ type: 'success' }, this.t(msgKey));
     } catch {
       app.alerts.show({ type: 'error' }, this.t('error'));
@@ -213,10 +219,7 @@ export default class LicensesView {
     try {
       const r = await api('POST', '/marketplace/admin/licenses/check-now');
       const d = r.data;
-      app.alerts.show(
-        { type: d.failed > 0 ? 'warning' : 'success' },
-        this.t('check_now_result', d) as any
-      );
+      app.alerts.show({ type: d.failed > 0 ? 'warning' : 'success' }, this.t('check_now_result', d) as any);
       await this.load();
     } catch {
       app.alerts.show({ type: 'error' }, this.t('check_now_error'));
@@ -248,12 +251,12 @@ export default class LicensesView {
     this.creating = true;
     try {
       const r = await api('POST', '/marketplace/admin/licenses', {
-        user_id:    uid,
+        user_id: uid,
         product_id: pid,
         expires_at: this.createForm.expires_at || null,
-        note:       this.createForm.note || null,
+        note: this.createForm.note || null,
       });
-      app.alerts.show({ type: 'success' }, (this.t('created_with_key', { key: r.data.license_key }) as any));
+      app.alerts.show({ type: 'success' }, this.t('created_with_key', { key: r.data.license_key }) as any);
       this.showCreate = false;
       await this.load();
     } catch (e: any) {
@@ -276,21 +279,11 @@ export default class LicensesView {
         <div className="MarketplaceAdmin-header">
           <h2>{this.t('title')}</h2>
           <div className="MarketplaceAdmin-actions">
-            <button
-              type="button"
-              className="Button Button--primary"
-              onclick={() => this.openCreate()}
-            >
+            <button type="button" className="Button Button--primary" onclick={() => this.openCreate()}>
               <i className="fas fa-plus" /> {this.t('create_manual')}
             </button>
-            <button
-              type="button"
-              className="Button"
-              disabled={this.checking}
-              onclick={() => this.checkNow()}
-            >
-              <i className={this.checking ? 'fas fa-circle-notch fa-spin' : 'fas fa-sync-alt'} />{' '}
-              {this.t('check_now')}
+            <button type="button" className="Button" disabled={this.checking} onclick={() => this.checkNow()}>
+              <i className={this.checking ? 'fas fa-circle-notch fa-spin' : 'fas fa-sync-alt'} /> {this.t('check_now')}
             </button>
             <label className="MpLicSuspiciousToggle" title={this.t('only_suspicious_hint') as string}>
               <input
@@ -330,7 +323,10 @@ export default class LicensesView {
                 this.searchTimer = setTimeout(() => this.load(), 250);
               }}
               onkeydown={(e: KeyboardEvent) => {
-                if (e.key === 'Enter') { clearTimeout(this.searchTimer); this.load(); }
+                if (e.key === 'Enter') {
+                  clearTimeout(this.searchTimer);
+                  this.load();
+                }
               }}
             />
           </div>
@@ -372,7 +368,12 @@ export default class LicensesView {
                     <br />
                     <small style={{ color: 'var(--mp-muted)' }}>
                       {l.product_name} · {l.scope === 'subscription' ? this.t('sub') : this.t('one_time')}
-                      {l.manual && <> · <em>{this.t('manual')}</em></>}
+                      {l.manual && (
+                        <>
+                          {' '}
+                          · <em>{this.t('manual')}</em>
+                        </>
+                      )}
                     </small>
                   </td>
                   <td>
@@ -389,19 +390,24 @@ export default class LicensesView {
                       type="button"
                       className="Button Button--text MpLicDomainCell"
                       onclick={() => this.openDrilldown(l.license_key)}
-                      title={this.t('open_drilldown') as string || 'Ver domínios + telemetria'}
+                      title={(this.t('open_drilldown') as string) || 'Ver domínios + telemetria'}
                     >
                       <i className="fas fa-globe" />
-                      <span className={
-                        'MpLicDomainCell-count'
-                        + (l.is_suspicious ? ' is-suspicious' : '')
-                        + ((l.domains_count ?? 0) >= this.config.max_domains ? ' is-full' : '')
-                      }>
+                      <span
+                        className={
+                          'MpLicDomainCell-count' +
+                          (l.is_suspicious ? ' is-suspicious' : '') +
+                          ((l.domains_count ?? 0) >= this.config.max_domains ? ' is-full' : '')
+                        }
+                      >
                         {l.domains_count ?? 0}/{this.config.max_domains}
                       </span>
                       {l.is_suspicious && (
-                        <i className="fas fa-exclamation-triangle" style={{ color: '#ef4444', marginLeft: 4 }}
-                           title={this.t('suspicious_hint') as string || 'Vazamento detectado'} />
+                        <i
+                          className="fas fa-exclamation-triangle"
+                          style={{ color: '#ef4444', marginLeft: 4 }}
+                          title={(this.t('suspicious_hint') as string) || 'Vazamento detectado'}
+                        />
                       )}
                       {!!l.domains_blocked && (
                         <small style={{ color: 'var(--mp-muted)', marginLeft: 6 }}>
@@ -412,18 +418,14 @@ export default class LicensesView {
                   </td>
                   <td>
                     {l.last_checked_at ? (
-                      <small title={formatSp(l.last_checked_at)}>
-                        {this.relativeTime(l.last_checked_at)}
-                      </small>
+                      <small title={formatSp(l.last_checked_at)}>{this.relativeTime(l.last_checked_at)}</small>
                     ) : (
                       <small style={{ color: 'var(--mp-warning)' }}>{this.t('never')}</small>
                     )}
                   </td>
                   <td>
                     <span className={'MarketplaceBadge MarketplaceBadge--' + this.statusClass(l)}>
-                      {l.license_revoked_at
-                        ? this.t('st_revoked')
-                        : (l.display_status ? (this.t('st_' + l.display_status) || l.display_status) : '—')}
+                      {l.license_revoked_at ? this.t('st_revoked') : l.display_status ? this.t('st_' + l.display_status) || l.display_status : '—'}
                     </span>
                   </td>
                   <td>
@@ -434,9 +436,13 @@ export default class LicensesView {
                       onclick={() => this.toggle(l)}
                     >
                       {l.license_revoked_at ? (
-                        <><i className="fas fa-check-circle" /> {this.t('reactivate')}</>
+                        <>
+                          <i className="fas fa-check-circle" /> {this.t('reactivate')}
+                        </>
                       ) : (
-                        <><i className="fas fa-ban" /> {this.t('revoke')}</>
+                        <>
+                          <i className="fas fa-ban" /> {this.t('revoke')}
+                        </>
                       )}
                     </button>
                   </td>
@@ -454,14 +460,16 @@ export default class LicensesView {
   /** Painel modal lateral: detalhes de uma licença (domínios + telemetria). */
   renderDrilldown() {
     return (
-      <div className="MpLicDrilldown" onclick={(e: Event) => {
-        if ((e.target as HTMLElement).classList.contains('MpLicDrilldown')) this.closeDrilldown();
-      }}>
+      <div
+        className="MpLicDrilldown"
+        onclick={(e: Event) => {
+          if ((e.target as HTMLElement).classList.contains('MpLicDrilldown')) this.closeDrilldown();
+        }}
+      >
         <div className="MpLicDrilldown-panel">
           <header className="MpLicDrilldown-head">
             <h3>
-              <i className="fas fa-key" /> {this.t('drilldown_title') || 'Licença'}{' '}
-              <code>{this.drilldownKey?.substring(0, 12)}…</code>
+              <i className="fas fa-key" /> {this.t('drilldown_title') || 'Licença'} <code>{this.drilldownKey?.substring(0, 12)}…</code>
             </h3>
             <button type="button" className="Button Button--icon" onclick={() => this.closeDrilldown()}>
               <i className="fas fa-times" />
@@ -475,18 +483,27 @@ export default class LicensesView {
               {/* Domínios autorizados */}
               <section className="MpLicDrilldown-section">
                 <h4>
-                  <i className="fas fa-globe" /> {this.t('domains') || 'Domínios autorizados'}
-                  {' '}<small>({this.drilldownDomains.filter(d => !d.blocked).length}/{this.config.max_domains})</small>
+                  <i className="fas fa-globe" /> {this.t('domains') || 'Domínios autorizados'}{' '}
+                  <small>
+                    ({this.drilldownDomains.filter((d) => !d.blocked).length}/{this.config.max_domains})
+                  </small>
                 </h4>
 
                 <div className="MpLicDrilldown-add">
                   <input
                     type="text"
                     className="FormControl"
-                    placeholder={this.t('domain_placeholder') as string || 'site.com'}
+                    placeholder={(this.t('domain_placeholder') as string) || 'site.com'}
                     value={this.newDomainInput}
-                    oninput={(e: InputEvent) => { this.newDomainInput = (e.target as HTMLInputElement).value; }}
-                    onkeydown={(e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); this.addDomain(); } }}
+                    oninput={(e: InputEvent) => {
+                      this.newDomainInput = (e.target as HTMLInputElement).value;
+                    }}
+                    onkeydown={(e: KeyboardEvent) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.addDomain();
+                      }
+                    }}
                   />
                   <button type="button" className="Button Button--primary" onclick={() => this.addDomain()}>
                     <i className="fas fa-plus" /> {this.t('add_domain') || 'Adicionar'}
@@ -507,25 +524,34 @@ export default class LicensesView {
                       </tr>
                     </thead>
                     <tbody>
-                      {this.drilldownDomains.map(d => (
+                      {this.drilldownDomains.map((d) => (
                         <tr key={d.id} style={{ opacity: d.blocked ? 0.5 : 1 }}>
                           <td>
                             <strong>{d.domain}</strong>
-                            {d.blocked && <span className="MarketplaceBadge MarketplaceBadge--disabled" style={{ marginLeft: 6 }}>BLOQUEADO</span>}
+                            {d.blocked && (
+                              <span className="MarketplaceBadge MarketplaceBadge--disabled" style={{ marginLeft: 6 }}>
+                                BLOQUEADO
+                              </span>
+                            )}
                           </td>
                           <td>
-                            <span className={'MarketplaceBadge MarketplaceBadge--' + (d.source === 'admin' ? 'paid' : 'pending')}>
-                              {d.source}
-                            </span>
+                            <span className={'MarketplaceBadge MarketplaceBadge--' + (d.source === 'admin' ? 'paid' : 'pending')}>{d.source}</span>
                           </td>
                           <td>{d.check_count}</td>
-                          <td><small>{d.last_seen_at ? formatSp(d.last_seen_at) : '—'}</small></td>
+                          <td>
+                            <small>{d.last_seen_at ? formatSp(d.last_seen_at) : '—'}</small>
+                          </td>
                           <td style={{ whiteSpace: 'nowrap' }}>
                             <button type="button" className="Button Button--text" onclick={() => this.toggleDomain(d)}>
                               <i className={d.blocked ? 'fas fa-unlock' : 'fas fa-ban'} />{' '}
-                              {d.blocked ? (this.t('unblock') || 'Desbloquear') : (this.t('block') || 'Bloquear')}
+                              {d.blocked ? this.t('unblock') || 'Desbloquear' : this.t('block') || 'Bloquear'}
                             </button>
-                            <button type="button" className="Button Button--text" style={{ color: 'var(--mp-danger)' }} onclick={() => this.removeDomain(d)}>
+                            <button
+                              type="button"
+                              className="Button Button--text"
+                              style={{ color: 'var(--mp-danger)' }}
+                              onclick={() => this.removeDomain(d)}
+                            >
                               <i className="fas fa-trash" />
                             </button>
                           </td>
@@ -539,8 +565,7 @@ export default class LicensesView {
               {/* Telemetria — últimas 48h */}
               <section className="MpLicDrilldown-section">
                 <h4>
-                  <i className="fas fa-stream" /> {this.t('telemetry') || 'Telemetria (48h)'}
-                  {' '}<small>({this.drilldownTelemetry.length})</small>
+                  <i className="fas fa-stream" /> {this.t('telemetry') || 'Telemetria (48h)'} <small>({this.drilldownTelemetry.length})</small>
                 </h4>
                 {this.drilldownTelemetry.length === 0 ? (
                   <p className="helpText">{this.t('no_telemetry') || 'Sem registros recentes.'}</p>
@@ -556,12 +581,22 @@ export default class LicensesView {
                       </tr>
                     </thead>
                     <tbody>
-                      {this.drilldownTelemetry.map(t => (
+                      {this.drilldownTelemetry.map((t) => (
                         <tr key={t.id}>
-                          <td><small>{t.recorded_at ? formatSp(t.recorded_at) : '—'}</small></td>
-                          <td><small>{t.domain || '—'}</small></td>
-                          <td><small>{t.ip || '—'}</small></td>
-                          <td><small>php {t.php_version || '?'} / flarum {t.flarum_version || '?'}</small></td>
+                          <td>
+                            <small>{t.recorded_at ? formatSp(t.recorded_at) : '—'}</small>
+                          </td>
+                          <td>
+                            <small>{t.domain || '—'}</small>
+                          </td>
+                          <td>
+                            <small>{t.ip || '—'}</small>
+                          </td>
+                          <td>
+                            <small>
+                              php {t.php_version || '?'} / flarum {t.flarum_version || '?'}
+                            </small>
+                          </td>
                           <td>
                             <span className={'MarketplaceBadge MarketplaceBadge--' + (t.result === 'ok' ? 'paid' : 'pending')}>
                               {t.result || '—'}
@@ -583,17 +618,10 @@ export default class LicensesView {
   renderCreateModal() {
     return (
       <div className="MarketplaceAdmin-modalBackdrop" onclick={() => this.closeCreate()}>
-        <div
-          className="MarketplaceAdmin-modal"
-          onclick={(e: Event) => e.stopPropagation()}
-        >
+        <div className="MarketplaceAdmin-modal" onclick={(e: Event) => e.stopPropagation()}>
           <header>
             <h3>{this.t('create_manual_title')}</h3>
-            <button
-              type="button"
-              className="Button Button--text"
-              onclick={() => this.closeCreate()}
-            >
+            <button type="button" className="Button Button--text" onclick={() => this.closeCreate()}>
               <i className="fas fa-times" />
             </button>
           </header>
@@ -644,21 +672,11 @@ export default class LicensesView {
           </div>
 
           <footer>
-            <button
-              type="button"
-              className="Button"
-              onclick={() => this.closeCreate()}
-            >
+            <button type="button" className="Button" onclick={() => this.closeCreate()}>
               {this.t('cancel')}
             </button>
-            <button
-              type="button"
-              className="Button Button--primary"
-              disabled={this.creating}
-              onclick={() => this.submitCreate()}
-            >
-              {this.creating ? <i className="fas fa-circle-notch fa-spin" /> : <i className="fas fa-check" />}{' '}
-              {this.t('create')}
+            <button type="button" className="Button Button--primary" disabled={this.creating} onclick={() => this.submitCreate()}>
+              {this.creating ? <i className="fas fa-circle-notch fa-spin" /> : <i className="fas fa-check" />} {this.t('create')}
             </button>
           </footer>
         </div>
@@ -671,11 +689,14 @@ export default class LicensesView {
     switch (l.display_status) {
       case 'active':
       case 'trialing':
-      case 'paid':     return 'paid';
+      case 'paid':
+        return 'paid';
       case 'past_due':
       case 'not_paid':
-      case 'incomplete': return 'pending';
-      default: return 'cancelled';
+      case 'incomplete':
+        return 'pending';
+      default:
+        return 'cancelled';
     }
   }
 
