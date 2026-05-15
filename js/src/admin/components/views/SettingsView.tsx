@@ -160,10 +160,9 @@ export default class SettingsView {
               {app.translator.trans('ramon-marketplace.admin.settings.stripe_enabled')}
             </label>
           </div>
-          {this.select('marketplace.stripe_mode', 'stripe_mode', ['test', 'live'])}
+          {this.stripeModeSelect()}
           {this.field('marketplace.stripe_publishable_key', 'stripe_publishable_key')}
           {this.field('marketplace.stripe_secret_key', 'stripe_secret_key', 'password')}
-          {this.field('marketplace.stripe_secret_key_alt', 'stripe_secret_key_alt', 'password')}
           {this.field('marketplace.stripe_webhook_secret', 'stripe_webhook_secret', 'password')}
           <p className="helpText">
             {app.translator.trans('ramon-marketplace.admin.settings.webhook_url')}:{' '}
@@ -500,6 +499,109 @@ export default class SettingsView {
             <option key={o}>{o}</option>
           ))}
         </select>
+      </div>
+    );
+  }
+
+  /**
+   * Dropdown de Stripe mode (test/live) com detecção automática de troca.
+   *
+   * Comportamento ao alternar:
+   *   1. Captura o secret atual ANTES de aplicar a troca — esse valor é a
+   *      key do modo que estamos saindo (test, se vai pra live; vice-versa).
+   *   2. Pergunta ao admin se quer (a) preservar essa key como BACKUP em
+   *      `stripe_secret_key_alt` (refunds de pagamentos do modo antigo
+   *      continuam funcionando via StripeCheckout::refundPaymentIntent
+   *      que tem fallback pra alt key) e (b) sincronizar produtos pra
+   *      conta nova depois.
+   *   3. Se confirmado: salva alt-key, limpa o secret-key field (admin
+   *      precisa colar a nova key), aplica a troca de modo, e oferece
+   *      rodar o resync imediatamente.
+   *   4. Se cancelado: reverte o dropdown (não troca o modo).
+   *
+   * O campo "Alternate secret key (previous mode)" foi REMOVIDO da UI —
+   * ele agora é gerenciado automaticamente nessa transição. O valor
+   * persistido segue lá no DB, só não fica exposto na tela.
+   */
+  stripeModeSelect() {
+    const setting = this.setting('marketplace.stripe_mode');
+    const currentMode = setting() || 'test';
+    return (
+      <div className="Form-group">
+        <label>{app.translator.trans('ramon-marketplace.admin.settings.stripe_mode')}</label>
+        <select
+          className="FormControl"
+          value={currentMode}
+          onchange={(e: Event) => {
+            const target = e.target as HTMLSelectElement;
+            const newMode = target.value;
+            const oldMode = currentMode;
+            if (newMode === oldMode) return;
+
+            const secretStream = this.setting('marketplace.stripe_secret_key');
+            const altStream = this.setting('marketplace.stripe_secret_key_alt');
+            const currentSecret = (secretStream() || '').toString();
+
+            // Só prompta backup se o secret atual parece a key do modo
+            // que estamos saindo (sk_test_* vs sk_live_*). Caso contrário
+            // (campo vazio, ou já contendo a key do modo novo — admin
+            // colou antes de trocar o dropdown), pula direto.
+            const looksLikeOldModeKey =
+              (oldMode === 'test' && /^sk_test_/.test(currentSecret)) || (oldMode === 'live' && /^sk_live_/.test(currentSecret));
+
+            if (looksLikeOldModeKey) {
+              const msg =
+                (app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_switch_confirm', {
+                  from: oldMode,
+                  to: newMode,
+                }) as string) ||
+                `Você está trocando o modo Stripe de ${oldMode} para ${newMode}.\n\n` +
+                  `A chave atual será preservada como backup (para que reembolsos de pagamentos feitos em ${oldMode} ainda funcionem) e o campo "Secret key" será limpo para você colar a nova chave de ${newMode}.\n\n` +
+                  `Continuar?`;
+              if (!window.confirm(msg)) {
+                // Cancela: volta o select pro modo antigo.
+                target.value = oldMode;
+                return;
+              }
+              altStream(currentSecret);
+              secretStream('');
+              // Limpa também a publishable + webhook secret — são por-modo
+              // e admin vai colar as novas. Não mexe na publishable_key_alt
+              // (não existe) — a publishable é pública, não precisa backup.
+              this.setting('marketplace.stripe_publishable_key')('');
+              this.setting('marketplace.stripe_webhook_secret')('');
+            }
+
+            // Aplica a troca de modo no stream do setting.
+            setting(newMode);
+            m.redraw();
+
+            // Pós-troca: oferece rodar o resync agora. Útil só se admin
+            // já estava completo no modo antigo (e portanto tem produtos
+            // recorrentes que precisam ser recriados no Stripe novo).
+            // O resync só roda DE VERDADE depois do admin colar a key nova
+            // e clicar em "Salvar" — antes disso o backend não tem como
+            // autenticar contra o Stripe. Por isso só mostramos um aviso.
+            if (looksLikeOldModeKey) {
+              setTimeout(() => {
+                app.alerts.show(
+                  { type: 'info', dismissible: true },
+                  (app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_switch_done', {
+                    to: newMode,
+                  }) as any) ||
+                    `Modo trocado para ${newMode}. Cole a nova chave secreta, salve e depois clique em "Re-sincronizar Stripe" para recriar os produtos na conta nova.`
+                );
+              }, 50);
+            }
+          }}
+        >
+          <option value="test">test</option>
+          <option value="live">live</option>
+        </select>
+        <p className="helpText">
+          {app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_hint') ||
+            'Ao trocar de modo, a chave atual é preservada automaticamente como backup (para reembolsos de pagamentos antigos). Depois de trocar, cole a chave nova e clique em "Re-sincronizar Stripe".'}
+        </p>
       </div>
     );
   }

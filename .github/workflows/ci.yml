@@ -157,27 +157,32 @@ jobs:
         working-directory: js
         run: npm audit --audit-level=high
 
-  # §35.13 I1 — bloqueia PRs que introduzam dependências com CVEs conhecidos.
-  dependency-review:
-    name: Dependency Review
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
-      - name: Dependency Review
-        # A action exige Dependency graph + GitHub Advanced Security, que não
-        # estão disponíveis neste repositório privado — sem GHAS ela aborta com
-        # "Dependency review is not supported on this repository". Enquanto o
-        # GHAS não for habilitado, a cobertura de CVE em dependências fica por
-        # conta do `composer audit` + `npm audit` (jobs acima) e do Dependabot.
-        # `continue-on-error` faz o job reativar sozinho no dia em que o GHAS
-        # for ligado, sem derrubar a CI até lá.
-        continue-on-error: true
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294  # v5.0.0
-        with:
-          fail-on-severity: high
-          comment-summary-in-pr: on-failure
+# §35.13 I1 — dependency-review-action REMOVIDO deste workflow.
+#
+# A action `actions/dependency-review-action` exige Dependency graph + GitHub
+# Advanced Security (GHAS). GHAS é um add-on PAGO do GitHub Enterprise; em repos
+# privados sem GHAS a action aborta com "Dependency review is not supported on
+# this repository" e suja o histórico de cada PR com falha falsa-positiva.
+#
+# Cobertura equivalente JÁ ativa neste repo (sem custo adicional):
+#   • `composer audit --locked` (job php) — Packagist advisories
+#   • `npm audit --audit-level=high` (job js) — npm advisories
+#   • Dependabot (.github/dependabot.yml) — PRs automáticos pra bumps de CVE
+#
+# Para re-habilitar quando comprar GHAS:
+#   1. Settings → Code security → Enable Dependency graph + Advanced Security
+#   2. Restaurar o job abaixo (template):
+#
+#   dependency-review:
+#     name: Dependency Review
+#     runs-on: ubuntu-latest
+#     if: github.event_name == 'pull_request'
+#     permissions:
+#       contents: read
+#       pull-requests: write
+#     steps:
+#       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+#       - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294  # v5.0.0
+#         with:
+#           fail-on-severity: high
+#           comment-summary-in-pr: on-failure

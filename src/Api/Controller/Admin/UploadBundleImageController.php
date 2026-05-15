@@ -32,7 +32,13 @@ class UploadBundleImageController extends AbstractAdminController
         if ($file->getError() !== UPLOAD_ERR_OK) {
             return new JsonResponse(['error' => 'upload_failed', 'code' => $file->getError()], 422);
         }
-        if ($file->getSize() > self::MAX_BYTES) {
+        // PSR-7 permite size null (transfer chunked sem Content-Length).
+        // Sem o null-check, `null > MAX_BYTES` é false e o cap é bypassado
+        // (F-007). Os sibling controllers (UploadProductImageController,
+        // UploadActivationImageController) já fazem essa checagem — mantém
+        // o pipeline simétrico.
+        $size = $file->getSize();
+        if ($size === null || $size <= 0 || $size > self::MAX_BYTES) {
             return new JsonResponse(['error' => 'file_too_large', 'max_bytes' => self::MAX_BYTES], 422);
         }
 

@@ -98,27 +98,34 @@ class ComposerAuth
     }
 
     /**
-     * Tenta inferir o domínio do cliente Composer. Sources (em ordem):
-     *   - Cabeçalho `X-MP-Domain` enviado pelo nosso composer plugin (se houver)
-     *   - User-Agent do Composer (geralmente NÃO traz, mas alguns wrappers sim)
-     *   - Host header (sempre o nosso próprio domínio — fallback inútil)
-     *   - REMOTE_ADDR (IP) — usado só pra distinguir, NÃO bloqueia
+     * Tenta inferir o domínio do cliente Composer.
      *
-     * Para bind robusto, recomendamos que o cliente configure no
-     * composer.json a env `COMPOSER_AUTH` + header customizado via
-     * `auth.json`. Ou usamos o IP como proxy (menos preciso mas
-     * funcional pra detectar uso em servidor totalmente diferente).
+     * Por que NÃO usamos o IP como fallback (F-003):
+     *   IP-bind é um anti-padrão. Clientes legítimos rodam atrás de CDNs,
+     *   NAT residencial dinâmico, IPv4/IPv6 dual-stack, e proxies de CI —
+     *   o IP muda a cada `composer update`. O bind acaba locking out o
+     *   dono legítimo a cada troca, enquanto um atacante que rouba o token
+     *   só precisa fazer a PRIMEIRA chamada (TOCTOU): ele fixa o token no
+     *   próprio IP, e o dono original fica permanentemente rejeitado sem
+     *   intervenção manual do admin.
+     *
+     * Por isso só fazemos bind quando existe um identificador estável e
+     * deliberado:
+     *   - `X-MP-Domain` — header explícito do plugin Composer do marketplace
+     *     (recomendado, configurável no composer.json via auth.json)
+     *
+     * Sem esse header, retornamos string vazia → checkAndBindDomain
+     * trata como "sem domínio detectado" e libera a chamada sem fixar
+     * binding. O token continua sendo um secret bearer protegido por
+     * hash em DB; a defesa primária é a posse do token + rate limit, não
+     * uma fixação por IP que é mais um obstáculo de UX do que de segurança.
      */
     protected static function detectDomain(ServerRequestInterface $request): string
     {
         $custom = $request->getHeaderLine('X-MP-Domain');
         if ($custom) return strtolower(trim($custom));
 
-        // Composer envia "Composer/2.x.y (Linux; PHP 8.x.y; cURL ...)" sem
-        // domínio — fallback é o IP REAL (via proxy-aware), que serve pra
-        // detectar mudança de servidor mesmo sem identificador explícito.
-        $ip = ClientIp::resolve($request);
-        return ($ip && $ip !== 'unknown') ? 'ip:' . $ip : '';
+        return '';
     }
 
     protected static function isDevDomain(string $domain): bool

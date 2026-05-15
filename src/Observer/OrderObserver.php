@@ -106,11 +106,21 @@ class OrderObserver
         //    Subscription ficam invisíveis em /my/subscriptions — o cliente
         //    "perde" o serviço da vista. Idempotente: pula se já existe
         //    Subscription pra esse order_id+product_id (caso webhook do
-        //    Stripe tenha criado primeiro). Status inicial reflete o estado
-        //    de ativação manual: pending até admin ativar; active caso o
-        //    produto não exija ativação manual.
+        //    Stripe tenha criado primeiro).
+        //
+        //    Anti-drift (F-014): para um produto recorrente, a fonte da
+        //    verdade é o Stripe (§38.8 do CLAUDE.md). Se o pedido NÃO tem
+        //    `stripe_session_id`, ele foi pago por fora (admin manual,
+        //    grátis, offline) e não há ciclo Stripe pra acompanhar reembolso/
+        //    cancelamento. Nesses casos a Subscription nasce com status
+        //    `incomplete` (não conta em ACTIVE_STATUSES → não libera licença)
+        //    e exige que o admin chame CreateManualSubscriptionController
+        //    explicitamente pra ativar. Caminho Stripe permanece intacto:
+        //    quando o webhook cria a Subscription, ela já vem com o status
+        //    correto vindo do Stripe.
         try {
             $order->loadMissing('items.product');
+            $hasStripe = ! empty($order->stripe_session_id);
             foreach ($order->items as $it) {
                 $product = $it->product;
                 if (! $product) continue;
@@ -131,11 +141,18 @@ class OrderObserver
                     ? $now->copy()->addYear()
                     : $now->copy()->addMonth();
 
+                // Status inicial:
+                //  - manual_activation pendente → 'incomplete' (admin ativa depois)
+                //  - sem Stripe session → 'incomplete' (admin precisa ativar
+                //    explicitamente via CreateManualSubscriptionController)
+                //  - com Stripe session → 'active' (caminho normal)
+                $initialStatus = ($isManualPending || ! $hasStripe) ? 'incomplete' : 'active';
+
                 Subscription::create([
                     'user_id'              => $order->user_id,
                     'product_id'           => $product->id,
                     'order_id'             => $order->id,
-                    'status'               => $isManualPending ? 'incomplete' : 'active',
+                    'status'               => $initialStatus,
                     'started_at'           => $now,
                     'current_period_start' => $now,
                     'current_period_end'   => $periodEnd,

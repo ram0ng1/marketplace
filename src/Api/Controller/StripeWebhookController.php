@@ -36,7 +36,8 @@ class StripeWebhookController implements RequestHandlerInterface
     protected function recordCouponIfAny(Order $order): void
     {
         if (! $order->coupon_code) return;
-        $coupon = Coupon::whereRaw('UPPER(code) = ?', [strtoupper($order->coupon_code)])->first();
+        // F-018: códigos guardados em upper, lookup pelo índice unique.
+        $coupon = Coupon::where('code', strtoupper($order->coupon_code))->first();
         if ($coupon) $this->coupons->recordRedemption($coupon, $order);
     }
 
@@ -128,8 +129,15 @@ class StripeWebhookController implements RequestHandlerInterface
         //   ficam FORA da transação: claim já tem sua própria tx, provision é
         //   idempotente por email, email é best-effort.
         $result = $this->db->transaction(function () use ($event, $session, $ref, $sessionId) {
-            $order = Order::when($ref, fn ($q) => $q->where('reference', $ref))
-                ->orWhere('stripe_session_id', $sessionId)
+            // Disjunção agrupada explicitamente — sem o `where(function...)`
+            // wrapping, qualquer `where()` adicionado depois desta linha
+            // anexaria via AND/OR ambíguo (precedência implícita
+            // `whereA AND whereB OR whereC` em vez do desejado
+            // `whereA AND (whereB OR whereC)`). Ver F-012 do audit.
+            $order = Order::where(function ($q) use ($ref, $sessionId) {
+                $q->when($ref, fn ($qq) => $qq->where('reference', $ref))
+                  ->orWhere('stripe_session_id', $sessionId);
+            })
                 ->lockForUpdate()
                 ->first();
             if (! $order || $order->last_webhook_event_id === $event->id) {

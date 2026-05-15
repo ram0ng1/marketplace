@@ -4,8 +4,9 @@ name: Security Scan
 #   1. Rulesets genéricos do Semgrep (PHP, OWASP, secrets, JS).
 #   2. Regras específicas de Flarum v2 (.github/semgrep/flarum-v2.yaml) —
 #      derivadas do playbook de segurança CLAUDE.md (§2–§37).
-# Audits de dependência ficam no ci.yml (composer audit, npm audit,
-# dependency-review). CodeQL (JS/TS) fica no codeql.yml.
+# Audits de dependência ficam no ci.yml (composer audit, npm audit).
+# `actions/dependency-review-action` foi removido — exige GHAS pago em repo
+# privado; vide comentário em ci.yml. CodeQL (JS/TS) fica no codeql.yml.
 on:
   push:
     branches:
