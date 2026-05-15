@@ -30,10 +30,10 @@ export default class CheckoutPage extends Page {
   couponError = '';
   couponLoading = false;
   // Activation fields preenchidos pelo cliente no checkout
-  actFieldsByProduct: any[] = [];      // [{ product_id, product_name, fields: [...] }]
+  actFieldsByProduct: any[] = []; // [{ product_id, product_name, fields: [...] }]
   actFieldsLoaded = false;
   actFieldsLoadedKey = '';
-  actValueMap: Record<number, string> = {};  // field_id → value
+  actValueMap: Record<number, string> = {}; // field_id → value
   actManualOpen: { url: string; label: string } | null = null;
 
   async applyCoupon() {
@@ -52,7 +52,7 @@ export default class CheckoutPage extends Page {
     } catch (e: any) {
       const err = e?.response?.error ?? 'error';
       this.couponApplied = null;
-      this.couponError = this.t('coupon.' + err) as any || this.t('coupon.error') as any || 'Cupom inválido';
+      this.couponError = (this.t('coupon.' + err) as any) || (this.t('coupon.error') as any) || 'Cupom inválido';
     } finally {
       this.couponLoading = false;
       m.redraw();
@@ -86,7 +86,9 @@ export default class CheckoutPage extends Page {
         // achando que tudo está OK quando na verdade backend não respondeu).
         app.alerts.show(
           { type: 'error', dismissible: true } as any,
-          extractText(app.translator.trans('ramon-marketplace.forum.checkout.load_error', { fallback: 'Falha ao carregar carrinho. Recarregue a página.' }))
+          extractText(
+            app.translator.trans('ramon-marketplace.forum.checkout.load_error', { fallback: 'Falha ao carregar carrinho. Recarregue a página.' })
+          )
         );
       });
   }
@@ -142,9 +144,7 @@ export default class CheckoutPage extends Page {
     // totals.stripe_fee — somamos pra refletir o que o Stripe vai cobrar
     // de fato em cada renovação.
     const stripeFee = Number(state.totals?.stripe_fee ?? 0);
-    const subPrice = subItem
-      ? formatMoney(((subItem.product?.price ?? 0) * subItem.quantity) + stripeFee)
-      : '';
+    const subPrice = subItem ? formatMoney((subItem.product?.price ?? 0) * subItem.quantity + stripeFee) : '';
 
     return (
       <div className="MpCheckout">
@@ -153,11 +153,7 @@ export default class CheckoutPage extends Page {
           <div className="MpCheckout-headerTitle">
             <h1>{this.t('checkout.title')}</h1>
           </div>
-          <a
-            href={app.route('marketplace.cart')}
-            config={m.route.link}
-            className="MpBtn MpBtn--ghost"
-          >
+          <a href={app.route('marketplace.cart')} config={m.route.link} className="MpBtn MpBtn--ghost">
             <i className="fas fa-chevron-left" /> {this.t('checkout.back_to_cart') || 'Voltar ao carrinho'}
           </a>
         </header>
@@ -168,11 +164,7 @@ export default class CheckoutPage extends Page {
           <div className="MpCheckout-empty">
             <i className="fas fa-shopping-cart" />
             <p>{this.t('cart.empty')}</p>
-            <a
-              href={app.route('marketplace.shop')}
-              config={m.route.link}
-              className="MpBtn MpBtn--primary"
-            >
+            <a href={app.route('marketplace.shop')} config={m.route.link} className="MpBtn MpBtn--primary">
               <i className="fas fa-store" /> {this.t('cart.go_shop') || 'Ir à loja'}
             </a>
           </div>
@@ -234,17 +226,14 @@ export default class CheckoutPage extends Page {
               <div className="MpCheckout-summary">
                 <h3>{this.t('checkout.summary')}</h3>
 
-                <ul className="MpCheckout-summary-items">
-                  {state.items.map((it) => this.renderSummaryItem(it))}
-                </ul>
+                <ul className="MpCheckout-summary-items">{state.items.map((it) => this.renderSummaryItem(it))}</ul>
 
                 {/* Input de cupom */}
                 <div className="MpCheckout-coupon">
                   {this.couponApplied ? (
                     <div className="MpCheckout-coupon-applied">
                       <div>
-                        <i className="fas fa-check-circle" />{' '}
-                        <strong>{this.couponApplied.code}</strong>
+                        <i className="fas fa-check-circle" /> <strong>{this.couponApplied.code}</strong>
                         <small>− {formatMoney(this.couponApplied.discount_amount)}</small>
                       </div>
                       <button
@@ -261,10 +250,17 @@ export default class CheckoutPage extends Page {
                       <input
                         type="text"
                         className="MpCheckout-input"
-                        placeholder={this.t('coupon.placeholder') as string || 'Código do cupom'}
+                        placeholder={(this.t('coupon.placeholder') as string) || 'Código do cupom'}
                         value={this.couponInput}
-                        oninput={(e: InputEvent) => { this.couponInput = (e.target as HTMLInputElement).value.toUpperCase(); }}
-                        onkeydown={(e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); this.applyCoupon(); } }}
+                        oninput={(e: InputEvent) => {
+                          this.couponInput = (e.target as HTMLInputElement).value.toUpperCase();
+                        }}
+                        onkeydown={(e: KeyboardEvent) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            this.applyCoupon();
+                          }
+                        }}
                       />
                       <button
                         type="button"
@@ -272,9 +268,7 @@ export default class CheckoutPage extends Page {
                         disabled={!this.couponInput.trim() || this.couponLoading}
                         onclick={() => this.applyCoupon()}
                       >
-                        {this.couponLoading
-                          ? <i className="fas fa-circle-notch fa-spin" />
-                          : (this.t('coupon.apply') || 'Aplicar')}
+                        {this.couponLoading ? <i className="fas fa-circle-notch fa-spin" /> : this.t('coupon.apply') || 'Aplicar'}
                       </button>
                     </div>
                   )}
@@ -304,7 +298,7 @@ export default class CheckoutPage extends Page {
                   )}
                   {(state.totals as any).stripe_fee > 0 && (
                     <div className="MpCheckout-summary-row">
-                      <span title={this.t('checkout.fee_hint') as string || 'Taxa de processamento'}>
+                      <span title={(this.t('checkout.fee_hint') as string) || 'Taxa de processamento'}>
                         {this.t('checkout.processing_fee') || 'Taxa de processamento'}
                         <i className="fas fa-info-circle MpCheckout-feeInfo" />
                       </span>
@@ -331,11 +325,7 @@ export default class CheckoutPage extends Page {
                   </div>
                 )}
 
-                <Button
-                  type="submit"
-                  className="MpBtn MpBtn--primary MpCheckout-payBtn"
-                  loading={this.submitting}
-                >
+                <Button type="submit" className="MpBtn MpBtn--primary MpCheckout-payBtn" loading={this.submitting}>
                   {/*
                     Pedido grátis (todos itens open-source ou cupom 100%):
                     botão diz "Finalizar" — não há cartão envolvido.
@@ -343,14 +333,22 @@ export default class CheckoutPage extends Page {
                     "Pagar com cartão" (one-time).
                   */}
                   {(() => {
-                    const allFree = state.items.length > 0
-                      && state.items.every((i: any) => i.product?.is_open_source || (i.product?.price ?? 0) === 0);
+                    const allFree =
+                      state.items.length > 0 && state.items.every((i: any) => i.product?.is_open_source || (i.product?.price ?? 0) === 0);
                     const finalTotal = Math.max(0, state.totals.total - (this.couponApplied?.discount_amount ?? 0));
                     const isFree = allFree || finalTotal <= 0;
                     if (isFree) {
-                      return <><i className="fas fa-check" />{' '}{this.t('checkout.finish') || 'Finalizar'}</>;
+                      return (
+                        <>
+                          <i className="fas fa-check" /> {this.t('checkout.finish') || 'Finalizar'}
+                        </>
+                      );
                     }
-                    return <><i className="fas fa-lock" />{' '}{subCycle ? this.t('checkout.subscribe') : this.t('checkout.pay')}</>;
+                    return (
+                      <>
+                        <i className="fas fa-lock" /> {subCycle ? this.t('checkout.subscribe') : this.t('checkout.pay')}
+                      </>
+                    );
                   })()}
                 </Button>
 
@@ -370,21 +368,20 @@ export default class CheckoutPage extends Page {
     // Ciclo efetivo: se o cliente escolheu mensal/anual em produto dual,
     // selected_cycle vence o billing_cycle default do produto.
     const cycle = it.selected_cycle || p?.billing_cycle || 'one_time';
-    const cycleLabel = cycle === 'monthly'
-      ? (this.t('checkout.cycle_monthly') || 'Mensal')
-      : cycle === 'yearly'
-        ? (this.t('checkout.cycle_yearly') || 'Anual')
-        : (this.t('checkout.cycle_one_time') || 'Único');
+    const cycleLabel =
+      cycle === 'monthly'
+        ? this.t('checkout.cycle_monthly') || 'Mensal'
+        : cycle === 'yearly'
+        ? this.t('checkout.cycle_yearly') || 'Anual'
+        : this.t('checkout.cycle_one_time') || 'Único';
     const cycleIcon = cycle === 'one_time' ? 'fas fa-shopping-bag' : 'fas fa-sync-alt';
-    const cycleCls  = cycle === 'one_time' ? '' : 'MpChip--sub';
+    const cycleCls = cycle === 'one_time' ? '' : 'MpChip--sub';
     const isService = p?.type === 'service';
 
     return (
       <li key={it.id} className="MpCheckout-summary-item">
         <div className="MpCheckout-summary-item-img">
-          {p?.image
-            ? <img src={`/assets/marketplace/${p.image}`} alt="" />
-            : <i className={isService ? 'fas fa-concierge-bell' : 'fas fa-cube'} />}
+          {p?.image ? <img src={`/assets/marketplace/${p.image}`} alt="" /> : <i className={isService ? 'fas fa-concierge-bell' : 'fas fa-cube'} />}
         </div>
         <div className="MpCheckout-summary-item-body">
           <div className="MpCheckout-summary-item-name">{p?.name}</div>
@@ -400,9 +397,7 @@ export default class CheckoutPage extends Page {
             {it.quantity > 1 && <small>× {it.quantity}</small>}
           </div>
         </div>
-        <div className="MpCheckout-summary-item-price">
-          {formatMoney((p?.price ?? 0) * it.quantity)}
-        </div>
+        <div className="MpCheckout-summary-item-price">{formatMoney((p?.price ?? 0) * it.quantity)}</div>
       </li>
     );
   }
@@ -440,8 +435,8 @@ export default class CheckoutPage extends Page {
           <h2>{this.t('checkout.activation_title') || 'Configuração do serviço'}</h2>
         </header>
         <p className="MpCheckout-section-hint">
-          <i className="fas fa-info-circle" />
-          {' '}{this.t('checkout.activation_hint') || 'Estes dados serão usados pelo administrador para ativar seu serviço após o pagamento.'}
+          <i className="fas fa-info-circle" />{' '}
+          {this.t('checkout.activation_hint') || 'Estes dados serão usados pelo administrador para ativar seu serviço após o pagamento.'}
         </p>
         {this.actFieldsByProduct.map((group: any) => (
           <div className="MpCheckout-actGroup" key={group.product_id}>
@@ -455,12 +450,15 @@ export default class CheckoutPage extends Page {
                   {f.label}
                   {f.required && <span className="MpCheckout-req">*</span>}
                   {f.instruction_image_url && (
-                    <span className="MpTooltip" data-tooltip={this.t('checkout.activation_manual') as string || 'Ver manual'}>
+                    <span className="MpTooltip" data-tooltip={(this.t('checkout.activation_manual') as string) || 'Ver manual'}>
                       <button
                         type="button"
                         className="MpCheckout-actField-manualBtn"
-                        aria-label={this.t('checkout.activation_manual') as string || 'Ver manual'}
-                        onclick={() => { this.actManualOpen = { url: f.instruction_image_url, label: f.label }; m.redraw(); }}
+                        aria-label={(this.t('checkout.activation_manual') as string) || 'Ver manual'}
+                        onclick={() => {
+                          this.actManualOpen = { url: f.instruction_image_url, label: f.label };
+                          m.redraw();
+                        }}
                       >
                         <i className="fas fa-book-open" />
                       </button>
@@ -473,7 +471,9 @@ export default class CheckoutPage extends Page {
                     rows="3"
                     required={f.required}
                     value={this.actValueMap[f.id] ?? ''}
-                    oninput={(e: InputEvent) => { this.actValueMap[f.id] = (e.target as HTMLTextAreaElement).value; }}
+                    oninput={(e: InputEvent) => {
+                      this.actValueMap[f.id] = (e.target as HTMLTextAreaElement).value;
+                    }}
                   />
                 ) : (
                   <input
@@ -481,7 +481,9 @@ export default class CheckoutPage extends Page {
                     className="MpCheckout-input"
                     required={f.required}
                     value={this.actValueMap[f.id] ?? ''}
-                    oninput={(e: InputEvent) => { this.actValueMap[f.id] = (e.target as HTMLInputElement).value; }}
+                    oninput={(e: InputEvent) => {
+                      this.actValueMap[f.id] = (e.target as HTMLInputElement).value;
+                    }}
                   />
                 )}
               </div>
@@ -495,29 +497,32 @@ export default class CheckoutPage extends Page {
 
   renderManualModal() {
     const m2 = this.actManualOpen!;
-    const close = () => { this.actManualOpen = null; m.redraw(); };
+    const close = () => {
+      this.actManualOpen = null;
+      m.redraw();
+    };
     return (
       <div
         className="MpLightbox"
         onclick={close}
-        onkeydown={(e: KeyboardEvent) => { if (e.key === 'Escape') close(); }}
+        onkeydown={(e: KeyboardEvent) => {
+          if (e.key === 'Escape') close();
+        }}
         tabindex="0"
         oncreate={(vnode: any) => vnode.dom.focus()}
       >
         <button
           type="button"
           className="MpLightbox-close"
-          onclick={(e: Event) => { e.stopPropagation(); close(); }}
-          title={this.t('checkout.activation_manual_close') as string || 'Fechar'}
+          onclick={(e: Event) => {
+            e.stopPropagation();
+            close();
+          }}
+          title={(this.t('checkout.activation_manual_close') as string) || 'Fechar'}
         >
           <i className="fas fa-times" />
         </button>
-        <img
-          className="MpLightbox-img"
-          src={m2.url}
-          alt={m2.label}
-          onclick={(e: Event) => e.stopPropagation()}
-        />
+        <img className="MpLightbox-img" src={m2.url} alt={m2.label} onclick={(e: Event) => e.stopPropagation()} />
         <div className="MpLightbox-counter">
           <i className="fas fa-book-open" /> {m2.label}
         </div>
@@ -560,8 +565,8 @@ export default class CheckoutPage extends Page {
       if (err === 'already_owned' && Array.isArray(e?.response?.duplicates)) {
         app.alerts.show(
           { type: 'warning' },
-          (this.t('checkout.error.already_owned_list', { items: e.response.duplicates.join(', ') })
-            || ('Você já possui: ' + e.response.duplicates.join(', '))) as any
+          (this.t('checkout.error.already_owned_list', { items: e.response.duplicates.join(', ') }) ||
+            'Você já possui: ' + e.response.duplicates.join(', ')) as any
         );
       } else {
         app.alerts.show(

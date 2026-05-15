@@ -54,14 +54,18 @@ export default class DownloadsPage extends Page {
     }
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.downloads.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.forum.downloads.' + k, vars);
+  }
 
   formatDate(iso: string | null | undefined): string {
     if (!iso) return '—';
     const d = new Date(iso);
     if (isNaN(d.getTime())) return '—';
     return d.toLocaleDateString('pt-BR', {
-      day: '2-digit', month: 'short', year: 'numeric',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
       timeZone: 'America/Sao_Paulo',
     });
   }
@@ -69,10 +73,7 @@ export default class DownloadsPage extends Page {
   filtered(): DownloadItem[] {
     const q = this.search.trim().toLowerCase();
     if (!q) return this.items;
-    return this.items.filter((it) =>
-      it.product_name.toLowerCase().includes(q)
-      || (it.order_reference ?? '').toLowerCase().includes(q)
-    );
+    return this.items.filter((it) => it.product_name.toLowerCase().includes(q) || (it.order_reference ?? '').toLowerCase().includes(q));
   }
 
   colorFor(name: string): string {
@@ -109,29 +110,26 @@ export default class DownloadsPage extends Page {
                 type="text"
                 placeholder={this.t('search_placeholder') as string}
                 value={this.search}
-                oninput={(e: InputEvent) => { this.search = (e.target as HTMLInputElement).value; m.redraw(); }}
+                oninput={(e: InputEvent) => {
+                  this.search = (e.target as HTMLInputElement).value;
+                  m.redraw();
+                }}
               />
             </div>
-            <a
-              href={app.route('marketplace.shop')}
-              config={m.route.link}
-              className="MpBtn MpBtn--primary MpDownloads-shopBtn"
-            >
+            <a href={app.route('marketplace.shop')} config={m.route.link} className="MpBtn MpBtn--primary MpDownloads-shopBtn">
               <i className="fas fa-store" /> {this.t('go_shop') || 'Ir à loja'}
             </a>
           </div>
 
-          {this.loading
-            ? this.renderSkeleton()
-            : this.error
-              ? this.renderError()
-              : list.length === 0
-                ? this.renderEmpty()
-                : (
-                  <div className="MpDownloads-grid">
-                    {list.map((it) => this.renderCard(it))}
-                  </div>
-                )}
+          {this.loading ? (
+            this.renderSkeleton()
+          ) : this.error ? (
+            this.renderError()
+          ) : list.length === 0 ? (
+            this.renderEmpty()
+          ) : (
+            <div className="MpDownloads-grid">{list.map((it) => this.renderCard(it))}</div>
+          )}
         </section>
       </div>
     );
@@ -139,21 +137,16 @@ export default class DownloadsPage extends Page {
 
   renderCard(it: DownloadItem) {
     const limit = Number(it.download_limit) || 0;
-    const used  = Number(it.download_count) || 0;
-    const pct   = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
+    const used = Number(it.download_count) || 0;
+    const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
     const color = this.colorFor(it.product_name);
-    const date  = it.purchased_at || it.created_at;
+    const date = it.purchased_at || it.created_at;
 
     return (
       <div className="MpDownloads-card" key={it.id}>
         <div className="MpDownloads-cardHead">
-          <div
-            className="MpDownloads-cardIcon"
-            style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
-          >
-            {it.product_image
-              ? <img src={`/assets/marketplace/${it.product_image}`} alt="" />
-              : <i className="fas fa-file-archive" />}
+          <div className="MpDownloads-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+            {it.product_image ? <img src={`/assets/marketplace/${it.product_image}`} alt="" /> : <i className="fas fa-file-archive" />}
           </div>
           <div className="MpDownloads-cardMain">
             <h3 className="MpDownloads-cardTitle">{it.product_name}</h3>
@@ -178,7 +171,7 @@ export default class DownloadsPage extends Page {
                   e.preventDefault();
                   m.route.set('/my/ticket/' + it.id);
                 }}
-                title={this.t('view_ticket') as string || 'Abrir ingresso'}
+                title={(this.t('view_ticket') as string) || 'Abrir ingresso'}
               >
                 <i className="fas fa-ticket-alt" /> {this.t('view_ticket') || 'Abrir ingresso'}
               </a>
@@ -251,7 +244,10 @@ export default class DownloadsPage extends Page {
         <button
           type="button"
           className="MpBtn MpBtn--primary"
-          onclick={() => { this._loadStarted = false; this.load(); }}
+          onclick={() => {
+            this._loadStarted = false;
+            this.load();
+          }}
         >
           <i className="fas fa-sync-alt" /> {this.t('retry', { fallback: 'Tentar novamente' })}
         </button>
@@ -264,11 +260,7 @@ export default class DownloadsPage extends Page {
       <div className="MpDownloads-empty">
         <i className="fas fa-cloud-download-alt" />
         <p>{this.t('empty')}</p>
-        <a
-          href={app.route('marketplace.shop')}
-          config={m.route.link}
-          className="MpBtn MpBtn--primary"
-        >
+        <a href={app.route('marketplace.shop')} config={m.route.link} className="MpBtn MpBtn--primary">
           <i className="fas fa-store" /> {this.t('go_shop') || 'Ir à loja'}
         </a>
       </div>

@@ -65,19 +65,19 @@ app.initializers.add('ramon-marketplace', () => {
   }
 
   // Register routes — somente o path configurado; sem legacy.
-  app.routes['marketplace.shop']          = { path: shopPath,                     component: ShopPage };
+  app.routes['marketplace.shop'] = { path: shopPath, component: ShopPage };
   app.routes['marketplace.shop.category'] = { path: shopPath + '/category/:slug', component: ShopPage };
   app.routes['marketplace.extension'] = { path: '/extension/:vendor/:name', component: ProductPage };
-  app.routes['marketplace.item']      = { path: '/item/:slug',              component: ProductPage };
+  app.routes['marketplace.item'] = { path: '/item/:slug', component: ProductPage };
   // Legacy — redireciona para URL canônica (/extension ou /item)
-  app.routes['marketplace.product']   = { path: '/product/:id',             component: ProductPage };
+  app.routes['marketplace.product'] = { path: '/product/:id', component: ProductPage };
   app.routes['marketplace.cart'] = { path: '/cart', component: CartPage };
   app.routes['marketplace.checkout'] = { path: '/checkout', component: CheckoutPage };
   app.routes['marketplace.checkout.success'] = { path: '/checkout/success/:id', component: CheckoutSuccessPage };
   app.routes['marketplace.orders'] = { path: '/my/orders', component: MyOrdersPage };
   app.routes['marketplace.order.detail'] = { path: '/my/orders/:id', component: OrderDetailPage };
   app.routes['marketplace.downloads'] = { path: '/my/downloads', component: DownloadsPage };
-  app.routes['marketplace.ticket']    = { path: '/my/ticket/:id', component: TicketPage };
+  app.routes['marketplace.ticket'] = { path: '/my/ticket/:id', component: TicketPage };
   app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
   app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
   app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
@@ -86,8 +86,8 @@ app.initializers.add('ramon-marketplace', () => {
   // retorna 404 direto). Componente faz redirect defensivo se algum
   // cliente bater nessa rota com setting off (cache antigo, etc).
   app.routes['marketplace.refund_requests'] = { path: '/my/refund-requests', component: MyRefundRequestsPage };
-  app.routes['marketplace.bundle']  = { path: '/bundle/:slug',   component: BundlePage };
-  app.routes['marketplace.invite']  = { path: '/invite/marketplace/:token', component: InviteClaimPage };
+  app.routes['marketplace.bundle'] = { path: '/bundle/:slug', component: BundlePage };
+  app.routes['marketplace.invite'] = { path: '/invite/marketplace/:token', component: InviteClaimPage };
 
   // ── Helpers: construção dos items do marketplace ────────────────────
   // Filosofia: poluir ao mínimo a nav principal. "Loja" é link direto
@@ -115,15 +115,15 @@ app.initializers.add('ramon-marketplace', () => {
         subItems={[
           // Marketplace (hub) sempre primeiro — atalho rápido para a
           // página resumo do usuário (/my/marketplace).
-          { href: app.route('marketplace.account'),       icon: 'fas fa-th-large',        label: t('dashboard') || 'Marketplace' },
-          { href: app.route('marketplace.shop'),          icon: 'fas fa-store',           label: t('shop') },
-          { href: app.route('marketplace.cart'),          icon: 'fas fa-shopping-cart',   label: t('cart') || 'Carrinho', onclick: cartPulse().onclick },
-          { href: app.route('marketplace.orders'),        icon: 'fas fa-receipt',         label: t('my_orders') },
-          { href: app.route('marketplace.downloads'),     icon: 'fas fa-download',        label: t('my_downloads') },
+          { href: app.route('marketplace.account'), icon: 'fas fa-th-large', label: t('dashboard') || 'Marketplace' },
+          { href: app.route('marketplace.shop'), icon: 'fas fa-store', label: t('shop') },
+          { href: app.route('marketplace.cart'), icon: 'fas fa-shopping-cart', label: t('cart') || 'Carrinho', onclick: cartPulse().onclick },
+          { href: app.route('marketplace.orders'), icon: 'fas fa-receipt', label: t('my_orders') },
+          { href: app.route('marketplace.downloads'), icon: 'fas fa-download', label: t('my_downloads') },
           ...(app.forum?.attribute('marketplace_composer_enabled')
-            ? [{ href: app.route('marketplace.packages'),  icon: 'fab fa-php',             label: t('my_packages') }]
+            ? [{ href: app.route('marketplace.packages'), icon: 'fab fa-php', label: t('my_packages') }]
             : []),
-          { href: app.route('marketplace.subscriptions'), icon: 'fas fa-sync-alt',        label: t('my_subscriptions') },
+          { href: app.route('marketplace.subscriptions'), icon: 'fas fa-sync-alt', label: t('my_subscriptions') },
           ...(app.forum?.attribute('marketplace_refund_requests_enabled')
             ? [{ href: app.route('marketplace.refund_requests'), icon: 'fas fa-undo-alt', label: t('my_refund_requests') || 'Reembolsos' }]
             : []),
@@ -144,11 +144,7 @@ app.initializers.add('ramon-marketplace', () => {
     if (app.session.user) {
       items.add(
         'marketplace-dashboard-mobile',
-        <LinkButton
-          className="MpNav-mobileItem"
-          href={app.route('marketplace.account')}
-          icon="fas fa-th-large"
-        >
+        <LinkButton className="MpNav-mobileItem" href={app.route('marketplace.account')} icon="fas fa-th-large">
           {t('dashboard') || 'Marketplace'}
         </LinkButton>,
         74
@@ -202,36 +198,40 @@ app.initializers.add('ramon-marketplace', () => {
 // label vence. Sem isso, em rotas marketplace o botão mostra sempre
 // "All Discussions" (override do avocado).
 const PATH_LABEL_RULES: Array<[RegExp, string]> = [
-  [/^\/my\/orders(\/|$)/,        'Pedidos'],
-  [/^\/my\/downloads(\/|$)/,     'Downloads'],
-  [/^\/my\/packages(\/|$)/,      'Pacotes'],
+  [/^\/my\/orders(\/|$)/, 'Pedidos'],
+  [/^\/my\/downloads(\/|$)/, 'Downloads'],
+  [/^\/my\/packages(\/|$)/, 'Pacotes'],
   [/^\/my\/subscriptions(\/|$)/, 'Assinaturas'],
-  [/^\/my\/marketplace(\/|$)/,   'Marketplace'],
-  [/^\/cart(\/|$)/,              'Carrinho'],
-  [/^\/checkout\/success/,       'Pedido confirmado'],
-  [/^\/checkout(\/|$)/,          'Checkout'],
-  [/^\/bundle\//,                'Pacote'],
-  [/^\/extension\//,             'Produto'],
-  [/^\/item\//,                  'Produto'],
-  [/^\/product\//,               'Produto'],
-  [/^\/shop(\/|$)/,              'Loja'],
+  [/^\/my\/marketplace(\/|$)/, 'Marketplace'],
+  [/^\/cart(\/|$)/, 'Carrinho'],
+  [/^\/checkout\/success/, 'Pedido confirmado'],
+  [/^\/checkout(\/|$)/, 'Checkout'],
+  [/^\/bundle\//, 'Pacote'],
+  [/^\/extension\//, 'Produto'],
+  [/^\/item\//, 'Produto'],
+  [/^\/product\//, 'Produto'],
+  [/^\/shop(\/|$)/, 'Loja'],
 ];
 
-app.initializers.add('ramon-marketplace-late', () => {
-  extend(IndexSidebar.prototype, 'items', function (items) {
-    const nav: any = items.get('nav');
-    if (! nav?.attrs) return;
+app.initializers.add(
+  'ramon-marketplace-late',
+  () => {
+    extend(IndexSidebar.prototype, 'items', function (items) {
+      const nav: any = items.get('nav');
+      if (!nav?.attrs) return;
 
-    // Path do route Mithril atual (ex.: "/my/orders/25"). Fallback
-    // pro window.location.pathname se m.route ainda não inicializou.
-    const raw = (typeof m !== 'undefined' && m.route?.get?.()) || window.location.pathname || '';
-    const path = String(raw).split('?')[0];
+      // Path do route Mithril atual (ex.: "/my/orders/25"). Fallback
+      // pro window.location.pathname se m.route ainda não inicializou.
+      const raw = (typeof m !== 'undefined' && m.route?.get?.()) || window.location.pathname || '';
+      const path = String(raw).split('?')[0];
 
-    for (const [re, lbl] of PATH_LABEL_RULES) {
-      if (re.test(path)) {
-        nav.attrs.defaultLabel = lbl;
-        return;
+      for (const [re, lbl] of PATH_LABEL_RULES) {
+        if (re.test(path)) {
+          nav.attrs.defaultLabel = lbl;
+          return;
+        }
       }
-    }
-  });
-}, -300);
+    });
+  },
+  -300
+);

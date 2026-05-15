@@ -6,7 +6,9 @@ import { formatMoney } from '../../../common/utils/currency';
 import PackageAccessView from './PackageAccessView';
 import LicensesView from './LicensesView';
 
-interface Attrs { page: any }
+interface Attrs {
+  page: any;
+}
 
 export default class PackagesView {
   attrs!: Attrs;
@@ -51,7 +53,9 @@ export default class PackagesView {
     }
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.admin.packages.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.admin.packages.' + k, vars);
+  }
 
   composerUrl(): string {
     return app.forum.attribute('baseUrl').replace(/\/$/, '') + '/api/marketplace/composer';
@@ -76,18 +80,10 @@ export default class PackagesView {
   renderSubNav() {
     return (
       <div className="MpSubNav">
-        <button
-          type="button"
-          class={'MpSubNav-tab ' + (this.subTab === 'packages' ? 'is-active' : '')}
-          onclick={() => this.switchSubTab('packages')}
-        >
+        <button type="button" class={'MpSubNav-tab ' + (this.subTab === 'packages' ? 'is-active' : '')} onclick={() => this.switchSubTab('packages')}>
           <i class="fab fa-php" /> {this.t('subnav_packages') || 'Pacotes'}
         </button>
-        <button
-          type="button"
-          class={'MpSubNav-tab ' + (this.subTab === 'licenses' ? 'is-active' : '')}
-          onclick={() => this.switchSubTab('licenses')}
-        >
+        <button type="button" class={'MpSubNav-tab ' + (this.subTab === 'licenses' ? 'is-active' : '')} onclick={() => this.switchSubTab('licenses')}>
           <i class="fas fa-key" /> {this.t('subnav_licenses') || 'Licenças'}
         </button>
       </div>
@@ -101,7 +97,10 @@ export default class PackagesView {
           productId={this.showing.id}
           productName={this.showing.product_name}
           packageName={this.showing.package_name}
-          onBack={() => { this.showing = null; this.load(); }}
+          onBack={() => {
+            this.showing = null;
+            this.load();
+          }}
         />
       );
     }
@@ -145,7 +144,10 @@ export default class PackagesView {
                 this.searchTimer = setTimeout(() => this.load(), 250);
               }}
               onkeydown={(e: KeyboardEvent) => {
-                if (e.key === 'Enter') { clearTimeout(this.searchTimer); this.load(); }
+                if (e.key === 'Enter') {
+                  clearTimeout(this.searchTimer);
+                  this.load();
+                }
               }}
             />
           </div>
@@ -215,9 +217,7 @@ export default class PackagesView {
                     </span>
                   </td>
                   <td>{formatMoney(p.price)}</td>
-                  <td>
-                    {p.version ? <code style={{ fontSize: 11 }}>{p.version}</code> : '—'}
-                  </td>
+                  <td>{p.version ? <code style={{ fontSize: 11 }}>{p.version}</code> : '—'}</td>
                   <td>
                     {p.billing_cycle === 'one_time' ? (
                       '—'
@@ -235,12 +235,7 @@ export default class PackagesView {
                   <td>{p.one_time_buyers || '—'}</td>
                   <td>{p.one_time_revenue > 0 ? formatMoney(p.one_time_revenue) : '—'}</td>
                   <td>
-                    <button
-                      type="button"
-                      className="Button Button--text"
-                      onclick={() => (this.showing = p)}
-                      title={this.t('view_access') as string}
-                    >
+                    <button type="button" className="Button Button--text" onclick={() => (this.showing = p)} title={this.t('view_access') as string}>
                       <i className="fas fa-users" /> {this.t('view_access')}
                     </button>
                     <button
@@ -263,17 +258,22 @@ export default class PackagesView {
 
   cycleLabel(c: string): string {
     switch (c) {
-      case 'monthly': return this.t('billing_monthly') as string || 'Mensal';
-      case 'yearly':  return this.t('billing_yearly')  as string || 'Anual';
-      default:        return this.t('billing_one_time') as string || 'Única';
+      case 'monthly':
+        return (this.t('billing_monthly') as string) || 'Mensal';
+      case 'yearly':
+        return (this.t('billing_yearly') as string) || 'Anual';
+      default:
+        return (this.t('billing_one_time') as string) || 'Única';
     }
   }
 
   cycleClass(c: string): string {
     switch (c) {
       case 'monthly':
-      case 'yearly':   return 'digital';
-      default:         return 'physical';
+      case 'yearly':
+        return 'digital';
+      default:
+        return 'physical';
     }
   }
 }

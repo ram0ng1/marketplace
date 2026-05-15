@@ -38,7 +38,7 @@ export default class ProductFilesView {
   newFile: File | null = null;
   uploading = false;
   uploadStage: 'idle' | 'uploading' | 'processing' | 'done' = 'idle';
-  uploadProgress = 0;     // 0-100
+  uploadProgress = 0; // 0-100
   lastProcessing: any = null;
   dragOver = false;
 
@@ -51,7 +51,9 @@ export default class ProductFilesView {
     this.load();
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.admin.files.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.admin.files.' + k, vars);
+  }
 
   async load() {
     this.loading = true;
@@ -64,7 +66,7 @@ export default class ProductFilesView {
       this.product = (p.data ?? []).find((x: any) => x.id === this.attrs.productId);
       this.versions = v.data ?? [];
       // Pré-preenche próxima versão se vazio
-      if (! this.newVersion && this.versions.length > 0) {
+      if (!this.newVersion && this.versions.length > 0) {
         this.newVersion = this.suggestNextVersion(this.versions[0].version);
       }
     } finally {
@@ -133,8 +135,11 @@ export default class ProductFilesView {
         };
         xhr.onload = () => {
           if (xhr.status >= 200 && xhr.status < 300) {
-            try { resolve(JSON.parse(xhr.responseText || '{}')); }
-            catch { reject(new Error('invalid_response')); }
+            try {
+              resolve(JSON.parse(xhr.responseText || '{}'));
+            } catch {
+              reject(new Error('invalid_response'));
+            }
           } else {
             reject(new Error(xhr.responseText || 'upload_failed_' + xhr.status));
           }
@@ -152,9 +157,10 @@ export default class ProductFilesView {
       let msg = this.t('uploaded') as any;
       if (proc) {
         const parts: string[] = [];
-        if (proc.license_injected) parts.push(this.t('license_injected') as any || 'licença injetada');
-        if (proc.obfuscated_count) parts.push((this.t('obfuscated_n', { n: proc.obfuscated_count }) as any) || `${proc.obfuscated_count} PHP ofuscados`);
-        if (proc.normalized) parts.push(this.t('paths_normalized') as any || 'paths normalizados');
+        if (proc.license_injected) parts.push((this.t('license_injected') as any) || 'licença injetada');
+        if (proc.obfuscated_count)
+          parts.push((this.t('obfuscated_n', { n: proc.obfuscated_count }) as any) || `${proc.obfuscated_count} PHP ofuscados`);
+        if (proc.normalized) parts.push((this.t('paths_normalized') as any) || 'paths normalizados');
         if (parts.length) msg = msg + ' — ' + parts.join(', ');
       }
       app.alerts.show({ type: 'success' }, msg);
@@ -191,7 +197,9 @@ export default class ProductFilesView {
 
   async saveEdit(v: Version) {
     try {
-      await api('PATCH', `/marketplace/admin/products/${this.attrs.productId}/versions/${encodeURIComponent(v.version)}`, { changelog: this.editingChangelog });
+      await api('PATCH', `/marketplace/admin/products/${this.attrs.productId}/versions/${encodeURIComponent(v.version)}`, {
+        changelog: this.editingChangelog,
+      });
       v.changelog = this.editingChangelog;
       this.editingVersion = null;
       app.alerts.show({ type: 'success' }, this.t('saved'));
@@ -228,9 +236,10 @@ export default class ProductFilesView {
    */
   downloadVersion(v: Version, obfuscated = false) {
     const params = obfuscated ? '?obfuscated=1' : '';
-    const url = app.forum.attribute('apiUrl')
-      + `/marketplace/admin/products/${this.attrs.productId}/versions/${encodeURIComponent(v.version)}/download`
-      + params;
+    const url =
+      app.forum.attribute('apiUrl') +
+      `/marketplace/admin/products/${this.attrs.productId}/versions/${encodeURIComponent(v.version)}/download` +
+      params;
     const win = window.open(url, '_blank');
     if (!win) window.location.href = url;
   }
@@ -248,9 +257,9 @@ export default class ProductFilesView {
 
   renderProgress() {
     const stages: Array<['uploading' | 'processing' | 'done', string, string]> = [
-      ['uploading',  'fa-cloud-upload-alt',     this.t('stage_uploading')  as any || 'Enviando arquivo'],
-      ['processing', 'fa-cogs',                 this.t('stage_processing') as any || 'Analisando ZIP & injetando licença'],
-      ['done',       'fa-check-circle',         this.t('stage_done')       as any || 'Concluído'],
+      ['uploading', 'fa-cloud-upload-alt', (this.t('stage_uploading') as any) || 'Enviando arquivo'],
+      ['processing', 'fa-cogs', (this.t('stage_processing') as any) || 'Analisando ZIP & injetando licença'],
+      ['done', 'fa-check-circle', (this.t('stage_done') as any) || 'Concluído'],
     ];
     const currentIdx = stages.findIndex(([s]) => s === this.uploadStage);
 
@@ -277,7 +286,9 @@ export default class ProductFilesView {
         )}
         {this.uploadStage === 'processing' && (
           <small className="MpUploadProgress-hint">
-            <i className="fas fa-info-circle" /> {this.t('processing_hint') || 'Extraindo arquivos, normalizando paths, injetando validador de licença e ofuscando código PHP. Pode levar alguns segundos em ZIPs maiores.'}
+            <i className="fas fa-info-circle" />{' '}
+            {this.t('processing_hint') ||
+              'Extraindo arquivos, normalizando paths, injetando validador de licença e ofuscando código PHP. Pode levar alguns segundos em ZIPs maiores.'}
           </small>
         )}
       </div>
@@ -299,11 +310,7 @@ export default class ProductFilesView {
       <div className="MpFiles">
         {/* Breadcrumb compacto Stripe-style: "← Produtos · Nome do produto" */}
         {this.attrs.onBack && (
-          <button
-            type="button"
-            className="MpFiles-back"
-            onclick={() => this.attrs.onBack?.()}
-          >
+          <button type="button" className="MpFiles-back" onclick={() => this.attrs.onBack?.()}>
             <i className="fas fa-arrow-left" /> {this.t('back') || 'Voltar'}
           </button>
         )}
@@ -314,16 +321,15 @@ export default class ProductFilesView {
             <p className="MpFiles-subtitle">
               {this.product.name}
               {this.product.package_name && (
-                <> <span className="MpFiles-sep">·</span> <code>{this.product.package_name}</code></>
+                <>
+                  {' '}
+                  <span className="MpFiles-sep">·</span> <code>{this.product.package_name}</code>
+                </>
               )}
             </p>
           </div>
           {this.versions.length > 0 && (
-            <button
-              type="button"
-              className="MpFiles-dangerLink"
-              onclick={() => this.deleteAllFiles()}
-            >
+            <button type="button" className="MpFiles-dangerLink" onclick={() => this.deleteAllFiles()}>
               <i className="fas fa-trash" /> {this.t('delete_all')}
             </button>
           )}
@@ -346,7 +352,9 @@ export default class ProductFilesView {
         <div className="MpCard-body">
           <div className="MpFiles-formGrid">
             <div className="Form-group">
-              <label>{this.t('version')} <span className="MpFiles-req">*</span></label>
+              <label>
+                {this.t('version')} <span className="MpFiles-req">*</span>
+              </label>
               <input
                 className="FormControl"
                 placeholder="1.0.0"
@@ -381,7 +389,10 @@ export default class ProductFilesView {
 
           <div
             className={'MpFiles-drop ' + (this.dragOver ? 'is-dragover ' : '') + (this.newFile ? 'has-file' : '')}
-            ondragover={(e: DragEvent) => { e.preventDefault(); this.dragOver = true; }}
+            ondragover={(e: DragEvent) => {
+              e.preventDefault();
+              this.dragOver = true;
+            }}
             ondragleave={() => (this.dragOver = false)}
             ondrop={(e: DragEvent) => {
               e.preventDefault();
@@ -397,7 +408,9 @@ export default class ProductFilesView {
             />
             {this.newFile ? (
               <div className="MpFiles-drop-file">
-                <div className="MpFiles-drop-icon"><i className="fas fa-file-archive" /></div>
+                <div className="MpFiles-drop-icon">
+                  <i className="fas fa-file-archive" />
+                </div>
                 <div className="MpFiles-drop-meta">
                   <strong>{this.newFile.name}</strong>
                   <small>{this.formatSize(this.newFile.size)}</small>
@@ -406,16 +419,24 @@ export default class ProductFilesView {
                   type="button"
                   className="MpFiles-drop-remove"
                   title={this.t('clear') as string}
-                  onclick={(e: Event) => { e.stopPropagation(); this.newFile = null; m.redraw(); }}
+                  onclick={(e: Event) => {
+                    e.stopPropagation();
+                    this.newFile = null;
+                    m.redraw();
+                  }}
                 >
                   <i className="fas fa-times" />
                 </button>
               </div>
             ) : (
               <div className="MpFiles-drop-empty">
-                <div className="MpFiles-drop-icon"><i className="fas fa-cloud-upload-alt" /></div>
+                <div className="MpFiles-drop-icon">
+                  <i className="fas fa-cloud-upload-alt" />
+                </div>
                 <div className="MpFiles-drop-text">
-                  <strong>{this.t('drop_or_click') || 'Arraste um ZIP ou'} <u>{this.t('choose_file') || 'escolha um arquivo'}</u></strong>
+                  <strong>
+                    {this.t('drop_or_click') || 'Arraste um ZIP ou'} <u>{this.t('choose_file') || 'escolha um arquivo'}</u>
+                  </strong>
                   <small>{this.t('file_hint') || 'ZIP contendo composer.json na raiz'}</small>
                 </div>
               </div>
@@ -472,17 +493,17 @@ export default class ProductFilesView {
                   <td>
                     <span className="MpFiles-version">
                       <code>{v.version}</code>
-                      {v.is_current && (
-                        <span className="MarketplaceBadge MarketplaceBadge--active">
-                          {this.t('current') || 'atual'}
-                        </span>
-                      )}
+                      {v.is_current && <span className="MarketplaceBadge MarketplaceBadge--active">{this.t('current') || 'atual'}</span>}
                     </span>
                   </td>
                   <td>
-                    {v.released_at ? new Date(v.released_at).toLocaleDateString('pt-BR', {
-                      day: '2-digit', month: 'short', year: 'numeric',
-                    }) : '—'}
+                    {v.released_at
+                      ? new Date(v.released_at).toLocaleDateString('pt-BR', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : '—'}
                   </td>
                   <td>
                     {v.file_path ? (
@@ -490,9 +511,7 @@ export default class ProductFilesView {
                         <i className="fas fa-file-archive" /> {this.formatSize(v.file_size)}
                       </span>
                     ) : (
-                      <span className="MarketplaceBadge MarketplaceBadge--warning">
-                        {this.t('no_file') || 'sem arquivo'}
-                      </span>
+                      <span className="MarketplaceBadge MarketplaceBadge--warning">{this.t('no_file') || 'sem arquivo'}</span>
                     )}
                   </td>
                   <td class="is-wrap">
@@ -515,10 +534,22 @@ export default class ProductFilesView {
                     <div className="MpFiles-actions">
                       {this.editingVersion === v.version ? (
                         <>
-                          <button type="button" className="MpIconBtn MpIconBtn--success" title={this.t('save') as string || 'Salvar'} onclick={() => this.saveEdit(v)}>
+                          <button
+                            type="button"
+                            className="MpIconBtn MpIconBtn--success"
+                            title={(this.t('save') as string) || 'Salvar'}
+                            onclick={() => this.saveEdit(v)}
+                          >
                             <i className="fas fa-check" />
                           </button>
-                          <button type="button" className="MpIconBtn" title={this.t('cancel') as string || 'Cancelar'} onclick={() => { this.editingVersion = null; }}>
+                          <button
+                            type="button"
+                            className="MpIconBtn"
+                            title={(this.t('cancel') as string) || 'Cancelar'}
+                            onclick={() => {
+                              this.editingVersion = null;
+                            }}
+                          >
                             <i className="fas fa-times" />
                           </button>
                         </>
@@ -529,7 +560,7 @@ export default class ProductFilesView {
                               <button
                                 type="button"
                                 className="MpIconBtn"
-                                title={this.t('download') as string || 'Baixar ZIP original'}
+                                title={(this.t('download') as string) || 'Baixar ZIP original'}
                                 onclick={() => this.downloadVersion(v, false)}
                               >
                                 <i className="fas fa-download" />
@@ -537,7 +568,7 @@ export default class ProductFilesView {
                               <button
                                 type="button"
                                 className="MpIconBtn"
-                                title={this.t('download_obfuscated') as string || 'Baixar versão ofuscada (preview do cliente)'}
+                                title={(this.t('download_obfuscated') as string) || 'Baixar versão ofuscada (preview do cliente)'}
                                 onclick={() => this.downloadVersion(v, true)}
                               >
                                 <i className="fas fa-shield-alt" />
@@ -545,14 +576,29 @@ export default class ProductFilesView {
                             </>
                           )}
                           {!v.is_current && v.file_path && (
-                            <button type="button" className="MpIconBtn" title={this.t('make_current') as string || 'Tornar versão atual'} onclick={() => this.makeCurrent(v)}>
+                            <button
+                              type="button"
+                              className="MpIconBtn"
+                              title={(this.t('make_current') as string) || 'Tornar versão atual'}
+                              onclick={() => this.makeCurrent(v)}
+                            >
                               <i className="fas fa-star" />
                             </button>
                           )}
-                          <button type="button" className="MpIconBtn" title={this.t('edit') as string || 'Editar changelog'} onclick={() => this.startEdit(v)}>
+                          <button
+                            type="button"
+                            className="MpIconBtn"
+                            title={(this.t('edit') as string) || 'Editar changelog'}
+                            onclick={() => this.startEdit(v)}
+                          >
                             <i className="fas fa-pen" />
                           </button>
-                          <button type="button" className="MpIconBtn MpIconBtn--danger" title={this.t('delete') as string || 'Excluir versão'} onclick={() => this.deleteVersion(v)}>
+                          <button
+                            type="button"
+                            className="MpIconBtn MpIconBtn--danger"
+                            title={(this.t('delete') as string) || 'Excluir versão'}
+                            onclick={() => this.deleteVersion(v)}
+                          >
                             <i className="fas fa-trash" />
                           </button>
                         </>

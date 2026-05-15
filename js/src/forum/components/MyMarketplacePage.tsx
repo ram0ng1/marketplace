@@ -58,28 +58,24 @@ export default class MyMarketplacePage extends Page {
         api('GET', '/marketplace/my/downloads').catch(() => ({ data: [] })),
         api('GET', '/marketplace/my/packages').catch(() => ({ data: [] })),
         api('GET', '/marketplace/my/subscriptions').catch(() => ({ data: [] })),
-        refundsEnabled
-          ? api('GET', '/marketplace/my/refund-requests').catch(() => ({ data: [] }))
-          : Promise.resolve({ data: [] }),
+        refundsEnabled ? api('GET', '/marketplace/my/refund-requests').catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
       ]);
 
       const orderList = orders.data ?? [];
-      const active = (subs.data ?? []).filter((s: any) =>
-        ['active', 'trialing', 'past_due'].includes(s.status)
-      );
+      const active = (subs.data ?? []).filter((s: any) => ['active', 'trialing', 'past_due'].includes(s.status));
       const refundList = refunds.data ?? [];
 
       this.stats = {
-        orders_count:            orderList.length,
-        downloads_count:         (downloads.data ?? []).length,
-        packages_count:          (packages.data ?? []).length,
-        subscriptions_count:     (subs.data ?? []).length,
-        subscriptions_active:    active.length,
-        refund_requests_count:   refundList.length,
+        orders_count: orderList.length,
+        downloads_count: (downloads.data ?? []).length,
+        packages_count: (packages.data ?? []).length,
+        subscriptions_count: (subs.data ?? []).length,
+        subscriptions_active: active.length,
+        refund_requests_count: refundList.length,
         refund_requests_pending: refundList.filter((r: any) => r.status === 'pending').length,
-        last_order_total:        orderList[0]?.total ?? null,
-        last_order_date:         orderList[0]?.created_at ?? null,
-        last_order_reference:    orderList[0]?.reference ?? null,
+        last_order_total: orderList[0]?.total ?? null,
+        last_order_date: orderList[0]?.created_at ?? null,
+        last_order_reference: orderList[0]?.reference ?? null,
       };
     } finally {
       this.loading = false;
@@ -96,7 +92,9 @@ export default class MyMarketplacePage extends Page {
     const d = new Date(iso);
     if (isNaN(d.getTime())) return '—';
     return d.toLocaleDateString('pt-BR', {
-      day: '2-digit', month: 'short', year: 'numeric',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
       timeZone: 'America/Sao_Paulo',
     });
   }
@@ -114,9 +112,7 @@ export default class MyMarketplacePage extends Page {
         <header className="MpAccount-header">
           <div className="MpAccount-headerTitle">
             <h1>{this.t('title') || 'Minha conta do marketplace'}</h1>
-            <span className="MpAccount-count">
-              {app.session.user?.displayName() ?? ''}
-            </span>
+            <span className="MpAccount-count">{app.session.user?.displayName() ?? ''}</span>
           </div>
         </header>
 
@@ -142,15 +138,16 @@ export default class MyMarketplacePage extends Page {
               href: app.route('marketplace.downloads'),
             })}
 
-            {!!app.forum.attribute('marketplace_composer_enabled') && this.renderCard({
-              icon: 'fab fa-php',
-              color: '#8b5cf6',
-              title: this.t('packages_title') || 'Pacotes Composer',
-              desc: this.t('packages_desc') || 'Credenciais e pacotes prontos para composer require.',
-              value: this.stats.packages_count,
-              valueLabel: this.t('packages_label') || 'pacotes',
-              href: app.route('marketplace.packages'),
-            })}
+            {!!app.forum.attribute('marketplace_composer_enabled') &&
+              this.renderCard({
+                icon: 'fab fa-php',
+                color: '#8b5cf6',
+                title: this.t('packages_title') || 'Pacotes Composer',
+                desc: this.t('packages_desc') || 'Credenciais e pacotes prontos para composer require.',
+                value: this.stats.packages_count,
+                valueLabel: this.t('packages_label') || 'pacotes',
+                href: app.route('marketplace.packages'),
+              })}
 
             {this.renderCard({
               icon: 'fas fa-sync-alt',
@@ -160,38 +157,33 @@ export default class MyMarketplacePage extends Page {
               value: this.stats.subscriptions_active,
               valueLabel: this.t('subs_label') || 'ativas',
               href: app.route('marketplace.subscriptions'),
-              hint: this.stats.subscriptions_count > this.stats.subscriptions_active
-                ? ((this.stats.subscriptions_count - this.stats.subscriptions_active) + ' ' + (this.t('subs_hint_cancelled') || 'canceladas'))
-                : undefined,
+              hint:
+                this.stats.subscriptions_count > this.stats.subscriptions_active
+                  ? this.stats.subscriptions_count - this.stats.subscriptions_active + ' ' + (this.t('subs_hint_cancelled') || 'canceladas')
+                  : undefined,
             })}
 
-            {!!app.forum.attribute('marketplace_refund_requests_enabled') && this.renderCard({
-              icon: 'fas fa-undo-alt',
-              color: '#ef4444',
-              title: this.t('refunds_title') || 'Reembolsos',
-              desc: this.t('refunds_desc') || 'Acompanhe suas solicitações de reembolso.',
-              value: this.stats.refund_requests_count,
-              valueLabel: this.t('refunds_label') || 'solicitações',
-              href: app.route('marketplace.refund_requests'),
-              hint: this.stats.refund_requests_pending > 0
-                ? (this.stats.refund_requests_pending + ' ' + (this.t('refunds_hint_pending') || 'em análise'))
-                : undefined,
-            })}
+            {!!app.forum.attribute('marketplace_refund_requests_enabled') &&
+              this.renderCard({
+                icon: 'fas fa-undo-alt',
+                color: '#ef4444',
+                title: this.t('refunds_title') || 'Reembolsos',
+                desc: this.t('refunds_desc') || 'Acompanhe suas solicitações de reembolso.',
+                value: this.stats.refund_requests_count,
+                valueLabel: this.t('refunds_label') || 'solicitações',
+                href: app.route('marketplace.refund_requests'),
+                hint:
+                  this.stats.refund_requests_pending > 0
+                    ? this.stats.refund_requests_pending + ' ' + (this.t('refunds_hint_pending') || 'em análise')
+                    : undefined,
+              })}
           </div>
 
           <div className="MpAccount-shortcuts">
-            <a
-              href={app.route('marketplace.shop')}
-              config={m.route.link}
-              className="MpBtn MpBtn--primary"
-            >
+            <a href={app.route('marketplace.shop')} config={m.route.link} className="MpBtn MpBtn--primary">
               <i className="fas fa-store" /> {this.t('go_shop') || 'Ir à loja'}
             </a>
-            <a
-              href={app.route('marketplace.cart')}
-              config={m.route.link}
-              className="MpBtn MpBtn--outline"
-            >
+            <a href={app.route('marketplace.cart')} config={m.route.link} className="MpBtn MpBtn--outline">
               <i className="fas fa-shopping-cart" /> {this.t('go_cart') || 'Carrinho'}
             </a>
           </div>
@@ -200,26 +192,10 @@ export default class MyMarketplacePage extends Page {
     );
   }
 
-  renderCard(cfg: {
-    icon: string;
-    color: string;
-    title: any;
-    desc: any;
-    value: number;
-    valueLabel: any;
-    href: string;
-    hint?: string;
-  }) {
+  renderCard(cfg: { icon: string; color: string; title: any; desc: any; value: number; valueLabel: any; href: string; hint?: string }) {
     return (
-      <a
-        href={cfg.href}
-        config={m.route.link}
-        className="MpAccount-card"
-      >
-        <div
-          className="MpAccount-cardIcon"
-          style={{ '--mp-icon-bg': cfg.color + '1f', '--mp-icon-fg': cfg.color } as any}
-        >
+      <a href={cfg.href} config={m.route.link} className="MpAccount-card">
+        <div className="MpAccount-cardIcon" style={{ '--mp-icon-bg': cfg.color + '1f', '--mp-icon-fg': cfg.color } as any}>
           <i className={cfg.icon} />
         </div>
         <div className="MpAccount-cardBody">

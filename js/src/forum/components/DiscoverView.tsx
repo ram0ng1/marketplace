@@ -83,7 +83,9 @@ export default class DiscoverView {
       const r = await api('GET', '/marketplace/bundles');
       this.bundles = r.data ?? [];
       m.redraw();
-    } catch {/* silent */}
+    } catch {
+      /* silent */
+    }
   }
 
   async addBundle(bundle: Bundle) {
@@ -92,9 +94,9 @@ export default class DiscoverView {
     m.redraw();
     try {
       await cartStore.addBundle(bundle.id);
-      app.alerts.show({ type: 'success' }, this.t('bundle_added') as any || `Bundle "${bundle.name}" adicionado ao carrinho`);
+      app.alerts.show({ type: 'success' }, (this.t('bundle_added') as any) || `Bundle "${bundle.name}" adicionado ao carrinho`);
     } catch (e: any) {
-      app.alerts.show({ type: 'error' }, this.t('bundle_add_error') as any || 'Erro ao adicionar bundle');
+      app.alerts.show({ type: 'error' }, (this.t('bundle_add_error') as any) || 'Erro ao adicionar bundle');
     } finally {
       this.addingBundleId = null;
       m.redraw();
@@ -114,7 +116,9 @@ export default class DiscoverView {
       const r = await api('GET', '/marketplace/categories');
       this.categories = r.data ?? [];
       m.redraw();
-    } catch {/* silent */}
+    } catch {
+      /* silent */
+    }
   }
 
   async fetch(reset = false) {
@@ -133,7 +137,7 @@ export default class DiscoverView {
     // NÃO força type=digital — o backend já esconde physical se a setting estiver off,
     // então deixamos `digital` + `service` aparecerem juntos no Discover.
     params.set('sort', this.sort);
-    params.set('limit',  String(this.perPage));
+    params.set('limit', String(this.perPage));
     params.set('offset', String(this.offset));
 
     try {
@@ -174,20 +178,10 @@ export default class DiscoverView {
     const color = this.colorFor(b.name);
 
     return (
-      <a
-        href={app.route('marketplace.bundle', { slug: b.slug })}
-        config={m.route.link}
-        className="MpShop-card MpShop-card--bundle"
-        key={b.id}
-      >
+      <a href={app.route('marketplace.bundle', { slug: b.slug })} config={m.route.link} className="MpShop-card MpShop-card--bundle" key={b.id}>
         <div className="MpShop-cardHead">
-          <div
-            className="MpShop-cardIcon"
-            style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
-          >
-            {b.image
-              ? <img src={`/assets/marketplace/${b.image}`} alt="" />
-              : <i className="fas fa-boxes" />}
+          <div className="MpShop-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+            {b.image ? <img src={`/assets/marketplace/${b.image}`} alt="" /> : <i className="fas fa-boxes" />}
           </div>
           <div className="MpShop-cardMain">
             <h3 className="MpShop-cardTitle">{b.name}</h3>
@@ -204,24 +198,23 @@ export default class DiscoverView {
                 <i className="fas fa-cubes" /> {b.products.length}
               </span>
               {savings > 0 && (
-                <span className="MpChip MpChip--list" title={this.t('bundle_list_price') as string || 'Preço de lista'}>
+                <span className="MpChip MpChip--list" title={(this.t('bundle_list_price') as string) || 'Preço de lista'}>
                   <s>{formatMoney(b.products_total)}</s>
                 </span>
               )}
             </div>
           </div>
-          <div className="MpShop-priceBtn">
-            {formatMoney(b.price)}
-          </div>
+          <div className="MpShop-priceBtn">{formatMoney(b.price)}</div>
         </div>
 
-        <p className="MpShop-cardDesc">
-          {b.description || this.t('bundle_default_desc') || 'Pacote com vários produtos juntos.'}
-        </p>
+        <p className="MpShop-cardDesc">{b.description || this.t('bundle_default_desc') || 'Pacote com vários produtos juntos.'}</p>
 
         <div className="MpShop-cardFoot">
           <span className="MpShop-cardCategory">
-            {b.products.slice(0, 3).map((p) => p.name).join(' · ')}
+            {b.products
+              .slice(0, 3)
+              .map((p) => p.name)
+              .join(' · ')}
             {b.products.length > 3 && ` +${b.products.length - 3}`}
           </span>
           <span className="MpShop-cardDetails">
@@ -243,8 +236,7 @@ export default class DiscoverView {
   renderSection() {
     // Total de itens (soma de quantidades, não só linhas)
     const cart = cartStore.get();
-    const totalInCart = cart.totals?.count
-      ?? cart.items.reduce((sum, it) => sum + (it.quantity || 0), 0);
+    const totalInCart = cart.totals?.count ?? cart.items.reduce((sum, it) => sum + (it.quantity || 0), 0);
     return (
       <section className="MpShop-section">
         {/* Barra de ferramentas: busca + ordenação + carrinho juntos */}
@@ -262,19 +254,14 @@ export default class DiscoverView {
             />
           </div>
           {this.renderSortButton()}
-          <a
-            href={app.route('marketplace.cart')}
-            config={m.route.link}
-            className="MpBtn MpBtn--primary MpShop-cartBtn"
-            {...cartPulse()}
-          >
+          <a href={app.route('marketplace.cart')} config={m.route.link} className="MpBtn MpBtn--primary MpShop-cartBtn" {...cartPulse()}>
             <i className="fas fa-shopping-cart" /> {this.t('cart')} ({totalInCart})
           </a>
         </div>
 
         {this.loading ? (
           this.renderSkeleton()
-        ) : (this.products.length === 0 && this.bundles.length === 0) ? (
+        ) : this.products.length === 0 && this.bundles.length === 0 ? (
           this.renderEmpty()
         ) : (
           <>
@@ -287,15 +274,14 @@ export default class DiscoverView {
             </div>
             {this.hasMore && (
               <div className="MpShop-loadMoreWrap">
-                <button
-                  type="button"
-                  className="MpBtn MpBtn--outline"
-                  disabled={this.loadingMore}
-                  onclick={() => this.fetch(false)}
-                >
-                  {this.loadingMore
-                    ? <i className="fas fa-circle-notch fa-spin" />
-                    : <><i className="fas fa-plus" /> {this.t('load_more') || 'Carregar mais'}</>}
+                <button type="button" className="MpBtn MpBtn--outline" disabled={this.loadingMore} onclick={() => this.fetch(false)}>
+                  {this.loadingMore ? (
+                    <i className="fas fa-circle-notch fa-spin" />
+                  ) : (
+                    <>
+                      <i className="fas fa-plus" /> {this.t('load_more') || 'Carregar mais'}
+                    </>
+                  )}
                 </button>
               </div>
             )}
@@ -307,10 +293,10 @@ export default class DiscoverView {
 
   renderSortButton() {
     const sortLabels: Record<string, string> = {
-      newest:     this.t('sort_newest')     as any || 'Mais recentes',
-      price_asc:  this.t('sort_price_asc')  as any || 'Menor preço',
-      price_desc: this.t('sort_price_desc') as any || 'Maior preço',
-      name:       this.t('sort_name')       as any || 'Nome',
+      newest: (this.t('sort_newest') as any) || 'Mais recentes',
+      price_asc: (this.t('sort_price_asc') as any) || 'Menor preço',
+      price_desc: (this.t('sort_price_desc') as any) || 'Maior preço',
+      name: (this.t('sort_name') as any) || 'Nome',
     };
     return (
       <div className="MpShop-sortWrap">
@@ -323,7 +309,9 @@ export default class DiscoverView {
           }}
         >
           {Object.entries(sortLabels).map(([k, label]) => (
-            <option key={k} value={k}>{label}</option>
+            <option key={k} value={k}>
+              {label}
+            </option>
           ))}
         </select>
       </div>
@@ -340,26 +328,13 @@ export default class DiscoverView {
     // Pool unique_per_buyer também é re-comprável por design (cada compra
     // entrega um arquivo novo do pool), então NUNCA mostramos badge owned.
     const owned = !!p.already_owned && p.type !== 'physical' && !p.unique_per_buyer;
-    const priceLabel = isFree
-      ? (this.t('free') || 'Grátis')
-      : formatMoney(p.price);
+    const priceLabel = isFree ? this.t('free') || 'Grátis' : formatMoney(p.price);
 
     return (
-      <a
-        href={productUrl(p)}
-        config={m.route.link}
-        className="MpShop-card"
-        key={p.id}
-      >
+      <a href={productUrl(p)} config={m.route.link} className="MpShop-card" key={p.id}>
         <div className="MpShop-cardHead">
-          <div
-            className="MpShop-cardIcon"
-            style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
-          >
-            {p.image
-              ? <img src={`/assets/marketplace/${p.image}`} alt="" />
-              : <i className={this.iconFor(p)} />
-            }
+          <div className="MpShop-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+            {p.image ? <img src={`/assets/marketplace/${p.image}`} alt="" /> : <i className={this.iconFor(p)} />}
           </div>
           <div className="MpShop-cardMain">
             <h3 className="MpShop-cardTitle">{p.name}</h3>
@@ -368,13 +343,21 @@ export default class DiscoverView {
           {/* Preço: dual-billing mostra mensal + anual em duas linhas; senão, valor único. */}
           {!isFree && p.price_yearly && Number(p.price_yearly) > 0 ? (
             <div className="MpShop-priceBtn MpShop-priceBtn--dual">
-              <div>{formatMoney(p.price)}<small>/{this.t('per_month_short') || 'mês'}</small></div>
-              <div>{formatMoney(p.price_yearly)}<small>/{this.t('per_year_short') || 'ano'}</small></div>
+              <div>
+                {formatMoney(p.price)}
+                <small>/{this.t('per_month_short') || 'mês'}</small>
+              </div>
+              <div>
+                {formatMoney(p.price_yearly)}
+                <small>/{this.t('per_year_short') || 'ano'}</small>
+              </div>
             </div>
           ) : (
             <div className="MpShop-priceBtn">
               {priceLabel}
-              {isRecurring && !isFree && <small>/{p.billing_cycle === 'yearly' ? (this.t('per_year_short') || 'ano') : (this.t('per_month_short') || 'mês')}</small>}
+              {isRecurring && !isFree && (
+                <small>/{p.billing_cycle === 'yearly' ? this.t('per_year_short') || 'ano' : this.t('per_month_short') || 'mês'}</small>
+              )}
             </div>
           )}
           {owned && (
@@ -388,14 +371,10 @@ export default class DiscoverView {
           )}
         </div>
 
-        <p className="MpShop-cardDesc">
-          {p.description || this.t('no_description') || 'Sem descrição disponível.'}
-        </p>
+        <p className="MpShop-cardDesc">{p.description || this.t('no_description') || 'Sem descrição disponível.'}</p>
 
         <div className="MpShop-cardFoot">
-          <span className="MpShop-cardCategory">
-            {p.category?.name || (p.package_name ? p.package_name : '')}
-          </span>
+          <span className="MpShop-cardCategory">{p.category?.name || (p.package_name ? p.package_name : '')}</span>
           <span className="MpShop-cardDetails">
             {this.t('details') || 'Ver detalhes'} <i className="fas fa-chevron-right" />
           </span>
@@ -412,19 +391,18 @@ export default class DiscoverView {
     // Se o produto oferece os dois ciclos (price_yearly preenchido), mostra
     // "Mensal × Anual" pra deixar claro que o cliente escolhe — em vez do
     // valor fixo do billing_cycle padrão.
-    const hasDual = p.price_yearly != null && Number(p.price_yearly) > 0
-                    && (p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly');
+    const hasDual = p.price_yearly != null && Number(p.price_yearly) > 0 && (p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly');
     if (hasDual) {
-      chips.push({ icon: 'fas fa-sync-alt', label: this.t('monthly_or_yearly') as any || 'Mensal × Anual', cls: 'MpChip--sub' });
+      chips.push({ icon: 'fas fa-sync-alt', label: (this.t('monthly_or_yearly') as any) || 'Mensal × Anual', cls: 'MpChip--sub' });
     } else if (p.billing_cycle === 'monthly') {
-      chips.push({ icon: 'fas fa-sync-alt', label: this.t('monthly') as any || 'Mensal', cls: 'MpChip--sub' });
+      chips.push({ icon: 'fas fa-sync-alt', label: (this.t('monthly') as any) || 'Mensal', cls: 'MpChip--sub' });
     } else if (p.billing_cycle === 'yearly') {
-      chips.push({ icon: 'fas fa-sync-alt', label: this.t('yearly') as any || 'Anual', cls: 'MpChip--sub' });
+      chips.push({ icon: 'fas fa-sync-alt', label: (this.t('yearly') as any) || 'Anual', cls: 'MpChip--sub' });
     }
 
-    if (p.type === 'service')           chips.push({ icon: 'fas fa-concierge-bell', label: this.t('service') as any || 'Serviço', cls: 'MpChip--ot' });
-    if (p.package_name)                 chips.push({ icon: 'fab fa-php',      label: 'Composer',                                cls: 'MpChip--ot' });
-    if (p.is_open_source)               chips.push({ icon: 'fas fa-code',     label: this.t('oss') as any || 'Open source',     cls: 'MpChip--sub' });
+    if (p.type === 'service') chips.push({ icon: 'fas fa-concierge-bell', label: (this.t('service') as any) || 'Serviço', cls: 'MpChip--ot' });
+    if (p.package_name) chips.push({ icon: 'fab fa-php', label: 'Composer', cls: 'MpChip--ot' });
+    if (p.is_open_source) chips.push({ icon: 'fas fa-code', label: (this.t('oss') as any) || 'Open source', cls: 'MpChip--sub' });
     // Pool unique_per_buyer: mostra "X restantes" quando o pool está
     // limitado/baixo. Inspira urgência (efeito "últimas unidades") sem
     // poluir cards com pool grande.
@@ -433,12 +411,13 @@ export default class DiscoverView {
       // Strings vivem em forum.shop.* (compartilhadas com ProductPage),
       // por isso path completo aqui — o t() da DiscoverView prefixa com
       // forum.discover.* e devolveria a key bruta.
-      const label = left > 0
-        ? (app.translator.trans('ramon-marketplace.forum.shop.pool_left', { count: left }) as any || `${left} restantes`)
-        : (app.translator.trans('ramon-marketplace.forum.shop.pool_sold_out') as any || 'Esgotado');
+      const label =
+        left > 0
+          ? (app.translator.trans('ramon-marketplace.forum.shop.pool_left', { count: left }) as any) || `${left} restantes`
+          : (app.translator.trans('ramon-marketplace.forum.shop.pool_sold_out') as any) || 'Esgotado';
       chips.push({ icon: 'fas fa-ticket-alt', label, cls: 'MpChip--pool' });
     }
-    if (p.rating > 0)                   chips.push({ icon: 'fas fa-star',     label: Number(p.rating).toFixed(1) });
+    if (p.rating > 0) chips.push({ icon: 'fas fa-star', label: Number(p.rating).toFixed(1) });
 
     if (chips.length === 0) return null;
     return (
@@ -484,7 +463,7 @@ export default class DiscoverView {
   iconFor(p: Product): string {
     if (p.package_name) return 'fab fa-php';
     const slug = p.category?.slug ?? '';
-    if (slug.includes('theme'))    return 'fas fa-palette';
+    if (slug.includes('theme')) return 'fas fa-palette';
     if (slug.includes('language')) return 'fas fa-language';
     return 'fas fa-cloud-download-alt';
   }

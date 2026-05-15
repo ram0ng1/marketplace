@@ -13,11 +13,7 @@ import app from 'flarum/common/app';
  *
  * Não afeta callers existentes — só adiciona observabilidade.
  */
-export function api(
-  method: string,
-  path: string,
-  body?: any,
-): Promise<any> {
+export function api(method: string, path: string, body?: any): Promise<any> {
   return app
     .request({
       method,

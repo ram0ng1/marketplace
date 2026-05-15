@@ -89,16 +89,15 @@ export default class BundlesView {
     return app.translator.trans('ramon-marketplace.admin.bundles.' + k, vars);
   }
 
-  oninit() { this.load(); }
+  oninit() {
+    this.load();
+  }
 
   async load() {
     this.loading = true;
     m.redraw();
     try {
-      const [b, p] = await Promise.all([
-        api('GET', '/marketplace/admin/bundles'),
-        api('GET', '/marketplace/admin/products'),
-      ]);
+      const [b, p] = await Promise.all([api('GET', '/marketplace/admin/bundles'), api('GET', '/marketplace/admin/products')]);
       this.bundles = b.data ?? [];
       this.productOpts = ((p.data ?? []) as any[])
         .filter((x: any) => !x.billing_cycle || x.billing_cycle === 'one_time')
@@ -149,11 +148,7 @@ export default class BundlesView {
       if (bundleId && this.pendingFile) {
         await this.uploadImage(bundleId, this.pendingFile);
       }
-      app.alerts.show({ type: 'success' },
-        this.editingId
-          ? (this.t('updated') || 'Bundle atualizado')
-          : (this.t('created') || 'Bundle criado')
-      );
+      app.alerts.show({ type: 'success' }, this.editingId ? this.t('updated') || 'Bundle atualizado' : this.t('created') || 'Bundle criado');
       this.draft = this.emptyDraft();
       this.pendingFile = null;
       this.editingId = null;
@@ -184,7 +179,11 @@ export default class BundlesView {
   }
 
   onFileSelect(file: File | null) {
-    if (!file) { this.pendingFile = null; this.draft.image = ''; return; }
+    if (!file) {
+      this.pendingFile = null;
+      this.draft.image = '';
+      return;
+    }
     if (!/^image\//.test(file.type)) {
       app.alerts.show({ type: 'error' }, this.t('invalid_image') || 'Selecione uma imagem (jpg, png, gif, webp)');
       return;
@@ -230,16 +229,16 @@ export default class BundlesView {
    */
   renderHiddenWarning(reasons: string[]) {
     const labels: Record<string, string> = {
-      bundle_inactive:    this.t('hidden_bundle_inactive') as string || 'Bundle marcado como inativo',
-      physical_disabled:  this.t('hidden_physical_disabled') as string || 'Físico desativado',
-      digital_disabled:   this.t('hidden_digital_disabled') as string || 'Digital desativado',
-      pool_disabled:      this.t('hidden_pool_disabled') as string || 'Pool desativado',
-      composer_disabled:  this.t('hidden_composer_disabled') as string || 'Composer desativado',
-      product_inactive:   this.t('hidden_product_inactive') as string || 'Produto inativo',
+      bundle_inactive: (this.t('hidden_bundle_inactive') as string) || 'Bundle marcado como inativo',
+      physical_disabled: (this.t('hidden_physical_disabled') as string) || 'Físico desativado',
+      digital_disabled: (this.t('hidden_digital_disabled') as string) || 'Digital desativado',
+      pool_disabled: (this.t('hidden_pool_disabled') as string) || 'Pool desativado',
+      composer_disabled: (this.t('hidden_composer_disabled') as string) || 'Composer desativado',
+      product_inactive: (this.t('hidden_product_inactive') as string) || 'Produto inativo',
     };
 
     return (
-      <div className="MpBundleHidden" title={this.t('hidden_in_shop_hint') as string || 'Não aparece na loja'}>
+      <div className="MpBundleHidden" title={(this.t('hidden_in_shop_hint') as string) || 'Não aparece na loja'}>
         <i className="fas fa-eye-slash" />
         <div>
           <strong>{this.t('hidden_in_shop') || 'Oculto na loja'}</strong>
@@ -247,7 +246,12 @@ export default class BundlesView {
             {reasons.map((r) => {
               const [kind, name] = r.split(':');
               const label = labels[kind] || kind;
-              return <li key={r}>{label}{name ? ` — ${name}` : ''}</li>;
+              return (
+                <li key={r}>
+                  {label}
+                  {name ? ` — ${name}` : ''}
+                </li>
+              );
             })}
           </ul>
         </div>
@@ -262,14 +266,12 @@ export default class BundlesView {
           <div>
             <h2>{this.t('title') || 'Pacotes (bundles)'}</h2>
             <p className="MarketplaceAdmin-help">
-              {this.t('help') || 'Combine 2 ou mais produtos one-time num pacote vendido por preço único. No checkout, o preço é rateado proporcionalmente entre os produtos do pacote.'}
+              {this.t('help') ||
+                'Combine 2 ou mais produtos one-time num pacote vendido por preço único. No checkout, o preço é rateado proporcionalmente entre os produtos do pacote.'}
             </p>
           </div>
           {!this.showForm && (
-            <Button
-              className="Button Button--primary"
-              onclick={() => this.startCreate()}
-            >
+            <Button className="Button Button--primary" onclick={() => this.startCreate()}>
               <i className="fas fa-plus" /> {this.t('new') || 'Novo pacote'}
             </Button>
           )}
@@ -277,11 +279,7 @@ export default class BundlesView {
 
         {this.showForm && this.renderForm()}
 
-        {this.loading
-          ? <LoadingIndicator />
-          : this.bundles.length === 0
-            ? this.renderEmpty()
-            : this.renderTable()}
+        {this.loading ? <LoadingIndicator /> : this.bundles.length === 0 ? this.renderEmpty() : this.renderTable()}
       </div>
     );
   }
@@ -293,23 +291,21 @@ export default class BundlesView {
       return s + (p?.price ?? 0) * it.quantity;
     }, 0);
     const draftDiscount = draftListSum - this.draft.price;
-    const draftDiscountPct = draftListSum > 0
-      ? Math.round((draftDiscount / draftListSum) * 100)
-      : 0;
+    const draftDiscountPct = draftListSum > 0 ? Math.round((draftDiscount / draftListSum) * 100) : 0;
 
     return (
       <div className="MpAdminForm">
         <div className="MpAdminForm-head">
           <h3>
-            <i className="fas fa-boxes" />{' '}
-            {this.editingId
-              ? (this.t('edit_title') || 'Editar pacote')
-              : (this.t('new_title') || 'Novo pacote')}
+            <i className="fas fa-boxes" /> {this.editingId ? this.t('edit_title') || 'Editar pacote' : this.t('new_title') || 'Novo pacote'}
           </h3>
           <button
             type="button"
             className="MpAdminForm-close"
-            onclick={() => { this.showForm = false; this.editingId = null; }}
+            onclick={() => {
+              this.showForm = false;
+              this.editingId = null;
+            }}
           >
             <i className="fas fa-times" />
           </button>
@@ -325,10 +321,12 @@ export default class BundlesView {
             <label>{this.t('field_name') || 'Nome do pacote'}</label>
             <input
               className="FormControl"
-              placeholder={this.t('placeholder_name') as string || 'ex.: Pacote Starter, Combo Premium'}
+              placeholder={(this.t('placeholder_name') as string) || 'ex.: Pacote Starter, Combo Premium'}
               value={this.draft.name}
               maxLength="180"
-              oninput={(e: InputEvent) => { this.draft.name = (e.target as HTMLInputElement).value; }}
+              oninput={(e: InputEvent) => {
+                this.draft.name = (e.target as HTMLInputElement).value;
+              }}
             />
             <small className="MpAdminForm-hint">
               <i className="fas fa-info-circle" />
@@ -340,9 +338,11 @@ export default class BundlesView {
             <textarea
               className="FormControl"
               rows="2"
-              placeholder={this.t('placeholder_description') as string || 'Linha curta explicando o que o cliente recebe ao comprar este pacote.'}
+              placeholder={(this.t('placeholder_description') as string) || 'Linha curta explicando o que o cliente recebe ao comprar este pacote.'}
               value={this.draft.description}
-              oninput={(e: InputEvent) => { this.draft.description = (e.target as HTMLTextAreaElement).value; }}
+              oninput={(e: InputEvent) => {
+                this.draft.description = (e.target as HTMLTextAreaElement).value;
+              }}
             />
           </div>
         </fieldset>
@@ -362,7 +362,9 @@ export default class BundlesView {
             <select
               className="FormControl"
               value={this.selectedProduct}
-              onchange={(e: Event) => { this.selectedProduct = Number((e.target as HTMLSelectElement).value); }}
+              onchange={(e: Event) => {
+                this.selectedProduct = Number((e.target as HTMLSelectElement).value);
+              }}
             >
               <option value={0}>{this.t('pick_product') || '— escolha um produto para adicionar —'}</option>
               {this.productOpts
@@ -376,7 +378,10 @@ export default class BundlesView {
             <Button
               className="Button"
               disabled={!this.selectedProduct}
-              onclick={() => { this.addProductToDraft(); m.redraw(); }}
+              onclick={() => {
+                this.addProductToDraft();
+                m.redraw();
+              }}
             >
               <i className="fas fa-plus" /> {this.t('add_product') || 'Adicionar'}
             </Button>
@@ -413,7 +418,7 @@ export default class BundlesView {
                     <button
                       type="button"
                       className="MpAdminForm-bundleList-remove"
-                      title={this.t('remove') as string || 'Remover'}
+                      title={(this.t('remove') as string) || 'Remover'}
                       onclick={() => {
                         this.draft.products = this.draft.products.filter((x) => x.product_id !== bp.product_id);
                         m.redraw();
@@ -445,13 +450,16 @@ export default class BundlesView {
                   step="0.01"
                   placeholder="0.00"
                   value={this.draft.price}
-                  oninput={(e: InputEvent) => { this.draft.price = Number((e.target as HTMLInputElement).value); }}
+                  oninput={(e: InputEvent) => {
+                    this.draft.price = Number((e.target as HTMLInputElement).value);
+                  }}
                 />
                 <span>{app.data.settings?.['marketplace.currency_symbol'] || 'R$'}</span>
               </div>
               <small className="MpAdminForm-hint">
                 <i className="fas fa-info-circle" />
-                {this.t('hint_price') || 'O cliente paga este valor uma única vez. O Stripe recebe N line items com preços rateados proporcionalmente.'}
+                {this.t('hint_price') ||
+                  'O cliente paga este valor uma única vez. O Stripe recebe N line items com preços rateados proporcionalmente.'}
               </small>
             </div>
             <div className="MpAdminForm-field">
@@ -460,16 +468,20 @@ export default class BundlesView {
                 {this.draft.image ? (
                   <div className="MpAdminForm-uploader-preview">
                     <img
-                      src={this.draft.image.startsWith('blob:') || this.draft.image.startsWith('http')
-                        ? this.draft.image
-                        : `/assets/marketplace/${this.draft.image}`}
+                      src={
+                        this.draft.image.startsWith('blob:') || this.draft.image.startsWith('http')
+                          ? this.draft.image
+                          : `/assets/marketplace/${this.draft.image}`
+                      }
                       alt=""
                     />
                     <button
                       type="button"
                       className="MpAdminForm-uploader-remove"
-                      title={this.t('remove_image') as string || 'Remover imagem'}
-                      onclick={() => { this.onFileSelect(null); }}
+                      title={(this.t('remove_image') as string) || 'Remover imagem'}
+                      onclick={() => {
+                        this.onFileSelect(null);
+                      }}
                     >
                       <i className="fas fa-times" />
                     </button>
@@ -491,7 +503,9 @@ export default class BundlesView {
                   </label>
                 )}
               </div>
-              <small className="MpAdminForm-hint">{this.t('hint_image') || 'Imagem mostrada no card e na página do pacote. Vazio = ícone padrão.'}</small>
+              <small className="MpAdminForm-hint">
+                {this.t('hint_image') || 'Imagem mostrada no card e na página do pacote. Vazio = ícone padrão.'}
+              </small>
             </div>
           </div>
 
@@ -513,8 +527,8 @@ export default class BundlesView {
                   {draftDiscount > 0
                     ? `${this.formatMoney(draftDiscount)} (${draftDiscountPct}%)`
                     : draftDiscount < 0
-                      ? this.t('preview_overprice') || 'Preço acima da soma — confira'
-                      : '—'}
+                    ? this.t('preview_overprice') || 'Preço acima da soma — confira'
+                    : '—'}
                 </strong>
               </div>
             </div>
@@ -535,25 +549,27 @@ export default class BundlesView {
               type="number"
               placeholder="0"
               value={this.draft.sort_order}
-              oninput={(e: InputEvent) => { this.draft.sort_order = Number((e.target as HTMLInputElement).value); }}
+              oninput={(e: InputEvent) => {
+                this.draft.sort_order = Number((e.target as HTMLInputElement).value);
+              }}
             />
             <small className="MpAdminForm-hint">{this.t('hint_sort') || 'Menor número aparece primeiro na seção de pacotes da loja.'}</small>
           </div>
         </fieldset>
 
         <div className="MpAdminForm-foot">
-          <Button className="Button" onclick={() => { this.showForm = false; this.editingId = null; }} disabled={this.creating}>
+          <Button
+            className="Button"
+            onclick={() => {
+              this.showForm = false;
+              this.editingId = null;
+            }}
+            disabled={this.creating}
+          >
             {this.t('cancel') || 'Cancelar'}
           </Button>
-          <Button
-            className="Button Button--primary"
-            loading={this.creating}
-            onclick={() => this.save()}
-          >
-            <i className="fas fa-check" />{' '}
-            {this.editingId
-              ? (this.t('save') || 'Salvar alterações')
-              : (this.t('create') || 'Criar pacote')}
+          <Button className="Button Button--primary" loading={this.creating} onclick={() => this.save()}>
+            <i className="fas fa-check" /> {this.editingId ? this.t('save') || 'Salvar alterações' : this.t('create') || 'Criar pacote'}
           </Button>
         </div>
       </div>
@@ -582,7 +598,9 @@ export default class BundlesView {
               <tr key={b.id} class={b.hidden_in_shop ? 'MpBundleRow--hidden' : ''}>
                 <td>
                   <strong>{b.name}</strong>
-                  <div><code className="MpAdmin-code">{b.slug}</code></div>
+                  <div>
+                    <code className="MpAdmin-code">{b.slug}</code>
+                  </div>
                   {b.hidden_in_shop && this.renderHiddenWarning(b.hidden_reasons || [])}
                 </td>
                 <td>
@@ -595,13 +613,17 @@ export default class BundlesView {
                   </ul>
                 </td>
                 <td>{this.formatMoney(b.products_total)}</td>
-                <td><strong>{this.formatMoney(b.price)}</strong></td>
+                <td>
+                  <strong>{this.formatMoney(b.price)}</strong>
+                </td>
                 <td>
                   {savings > 0 ? (
                     <span className="MarketplaceAdmin-chip MarketplaceAdmin-chip--ok">
                       {this.formatMoney(savings)} · {pct}%
                     </span>
-                  ) : '—'}
+                  ) : (
+                    '—'
+                  )}
                 </td>
                 <td>
                   <label className="MarketplaceAdmin-switch">
@@ -613,7 +635,7 @@ export default class BundlesView {
                   <button
                     type="button"
                     className="Button Button--link"
-                    title={this.t('edit') as string || 'Editar'}
+                    title={(this.t('edit') as string) || 'Editar'}
                     onclick={() => this.startEdit(b)}
                   >
                     <i className="fas fa-pen" />
@@ -621,7 +643,7 @@ export default class BundlesView {
                   <button
                     type="button"
                     className="Button Button--link"
-                    title={this.t('delete') as string || 'Excluir'}
+                    title={(this.t('delete') as string) || 'Excluir'}
                     onclick={() => this.remove(b)}
                   >
                     <i className="fas fa-trash" />
@@ -641,10 +663,7 @@ export default class BundlesView {
         <i className="fas fa-boxes" />
         <h3>{this.t('empty_title') || 'Nenhum pacote ainda'}</h3>
         <p>{this.t('empty_hint') || 'Crie pacotes combinando 2 ou mais produtos com preço único — ótimo pra "combos" e bundles promocionais.'}</p>
-        <Button
-          className="Button Button--primary"
-          onclick={() => this.startCreate()}
-        >
+        <Button className="Button Button--primary" onclick={() => this.startCreate()}>
           <i className="fas fa-plus" /> {this.t('create_first') || 'Criar primeiro pacote'}
         </Button>
       </div>

@@ -10,11 +10,7 @@ declare const m: any;
 const cache = new Map<string, any>();
 
 /** Padrões de URL que valem a pena testar (evita fetch em qualquer link). */
-const PATH_PATTERNS = [
-  /^\/extension\/[a-z][a-z0-9_.-]*\/[a-z][a-z0-9_.-]*\/?$/i,
-  /^\/item\/[a-z0-9-]+\/?$/i,
-  /^\/product\/\d+\/?$/i,
-];
+const PATH_PATTERNS = [/^\/extension\/[a-z][a-z0-9_.-]*\/[a-z][a-z0-9_.-]*\/?$/i, /^\/item\/[a-z0-9-]+\/?$/i, /^\/product\/\d+\/?$/i];
 
 function isProductUrl(url: string): boolean {
   try {
@@ -55,17 +51,17 @@ async function fetchMeta(url: string): Promise<any> {
  * Não modifica o link original — apenas adiciona o card abaixo.
  */
 export async function scanAndEmbed(container: HTMLElement): Promise<void> {
-  if (! app.forum.attribute('marketplace_embed_enabled')) return;
+  if (!app.forum.attribute('marketplace_embed_enabled')) return;
 
   const links = container.querySelectorAll<HTMLAnchorElement>('a[href]');
   for (const a of Array.from(links)) {
     if (a.dataset.mpEmbedded) continue;
     const href = a.getAttribute('href');
-    if (! href || ! isProductUrl(href)) continue;
+    if (!href || !isProductUrl(href)) continue;
 
     a.dataset.mpEmbedded = 'pending';
     const meta = await fetchMeta(href);
-    if (! meta?.found) {
+    if (!meta?.found) {
       a.dataset.mpEmbedded = 'no';
       continue;
     }

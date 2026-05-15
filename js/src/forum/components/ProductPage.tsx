@@ -54,8 +54,7 @@ export default class ProductPage extends Page {
 
   async reactivateSubscription(p: any) {
     if (this.reactivating || !p.existing_subscription_id) return;
-    if (!window.confirm(this.t('product.confirm_reactivate') as string
-        || 'Reativar a assinatura? Ela vai voltar a renovar normalmente.')) return;
+    if (!window.confirm((this.t('product.confirm_reactivate') as string) || 'Reativar a assinatura? Ela vai voltar a renovar normalmente.')) return;
     this.reactivating = true;
     m.redraw();
     try {
@@ -121,14 +120,14 @@ export default class ProductPage extends Page {
     this.loading = true;
     m.redraw();
     const vendor = m.route.param('vendor');
-    const name   = m.route.param('name');
-    const slug   = m.route.param('slug');
-    const id     = m.route.param('id');
+    const name = m.route.param('name');
+    const slug = m.route.param('slug');
+    const id = m.route.param('id');
 
     let endpoint: string;
-    if (vendor && name)  endpoint = `/marketplace/products/${vendor}/${name}`;
-    else if (slug)       endpoint = `/marketplace/items/${slug}`;
-    else                 endpoint = `/marketplace/products/${id}`;
+    if (vendor && name) endpoint = `/marketplace/products/${vendor}/${name}`;
+    else if (slug) endpoint = `/marketplace/items/${slug}`;
+    else endpoint = `/marketplace/products/${id}`;
 
     try {
       const r = await api('GET', endpoint);
@@ -148,7 +147,7 @@ export default class ProductPage extends Page {
       // Sempre normaliza para URL canônica (pretty URL) quando chegou
       // via /product/:id ou quando a identificação pode ser melhorada.
       const canonical = this.canonicalUrl(this.product);
-      const current   = m.route.get();
+      const current = m.route.get();
       if (canonical && current && !current.startsWith(canonical)) {
         m.route.set(canonical, null, { replace: true });
         return;
@@ -196,16 +195,18 @@ export default class ProductPage extends Page {
   iconFor(p: any): string {
     if (p.package_name) return 'fab fa-php';
     const slug = p.category?.slug ?? '';
-    if (slug.includes('theme'))    return 'fas fa-palette';
+    if (slug.includes('theme')) return 'fas fa-palette';
     if (slug.includes('language')) return 'fas fa-language';
-    if (p.type === 'digital')      return 'fas fa-cloud-download-alt';
+    if (p.type === 'digital') return 'fas fa-cloud-download-alt';
     return 'fas fa-box';
   }
 
   formatDate(iso: string | null | undefined): string {
     if (!iso) return '';
     return new Date(iso).toLocaleDateString('pt-BR', {
-      day: '2-digit', month: 'short', year: 'numeric',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
       timeZone: 'America/Sao_Paulo',
     });
   }
@@ -216,13 +217,18 @@ export default class ProductPage extends Page {
     // cliente — caso contrário mantém o billing_cycle do produto.
     const cycle = p.has_dual_billing ? this.selectedCycle : p.billing_cycle;
     if (cycle === 'monthly') return this.t('shop.billing_monthly') as string;
-    if (cycle === 'yearly')  return this.t('shop.billing_yearly')  as string;
+    if (cycle === 'yearly') return this.t('shop.billing_yearly') as string;
     return this.t('shop.billing_one_time') as string;
   }
 
   view() {
     if (this.loading) {
-      return <div className="MpProduct">{MpNavHelper()}<LoadingIndicator /></div>;
+      return (
+        <div className="MpProduct">
+          {MpNavHelper()}
+          <LoadingIndicator />
+        </div>
+      );
     }
     if (!this.product) {
       return (
@@ -242,34 +248,22 @@ export default class ProductPage extends Page {
     const isRecurring = p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly';
     const isPool = !!p.unique_per_buyer;
     const poolAvail = Number(p.pool_available ?? 0);
-    const outOfStock = (p.type === 'physical' && p.stock <= 0)
-                    || (isPool && poolAvail <= 0);
+    const outOfStock = (p.type === 'physical' && p.stock <= 0) || (isPool && poolAvail <= 0);
     const isComposer = !!p.package_name;
 
     return (
       <div className="MpProduct">
         {MpNavHelper()}
         {/* Back */}
-        <a
-          href={app.route('marketplace.shop')}
-          config={m.route.link}
-          className="MpProduct-back"
-        >
+        <a href={app.route('marketplace.shop')} config={m.route.link} className="MpProduct-back">
           <i className="fas fa-chevron-left" /> {this.t('product.back_to_store') || 'Voltar à loja'}
         </a>
 
         {/* Hero */}
         <section className="MpProduct-hero">
           <div className="MpProduct-heroLeft">
-            <div
-              className="MpProduct-heroIcon"
-              style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
-            >
-              {p.image ? (
-                <img src={`/assets/marketplace/${p.image}`} alt={p.name} />
-              ) : (
-                <i className={this.iconFor(p)} />
-              )}
+            <div className="MpProduct-heroIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+              {p.image ? <img src={`/assets/marketplace/${p.image}`} alt={p.name} /> : <i className={this.iconFor(p)} />}
             </div>
             <div className="MpProduct-heroMeta">
               <h1 className="MpProduct-title">{p.name}</h1>
@@ -298,20 +292,20 @@ export default class ProductPage extends Page {
                     </span>
                   )}
                   {p.visibility === 'private' && (
-                    <span
-                      className="MpChip MpChip--private"
-                      data-tooltip={this.t('shop.private_hint') as any || 'Acesso restrito por convite'}
-                    >
+                    <span className="MpChip MpChip--private" data-tooltip={(this.t('shop.private_hint') as any) || 'Acesso restrito por convite'}>
                       <i className="fas fa-lock" />
-                      {this.t('shop.private_label') as any || 'Privada'}
+                      {(this.t('shop.private_label') as any) || 'Privada'}
                     </span>
                   )}
                   {p.unique_per_buyer && (
-                    <span className="MpChip MpChip--pool" data-tooltip={this.t('shop.pool_hint') as any || 'Cada compra entrega 1 arquivo único do pool'}>
+                    <span
+                      className="MpChip MpChip--pool"
+                      data-tooltip={(this.t('shop.pool_hint') as any) || 'Cada compra entrega 1 arquivo único do pool'}
+                    >
                       <i className="fas fa-ticket-alt" />
                       {(p.pool_available ?? 0) > 0
-                        ? ((this.t('shop.pool_left', { count: p.pool_available }) as any) || `${p.pool_available} restantes`)
-                        : (this.t('shop.pool_sold_out') as any || 'Esgotado')}
+                        ? (this.t('shop.pool_left', { count: p.pool_available }) as any) || `${p.pool_available} restantes`
+                        : (this.t('shop.pool_sold_out') as any) || 'Esgotado'}
                     </span>
                   )}
                   {p.rating > 0 && (
@@ -346,61 +340,79 @@ export default class ProductPage extends Page {
             {/* Seletor mensal × anual — só aparece quando o produto tem
                 ambos preços configurados (admin marcou "ciclo dual"). */}
             {p.has_dual_billing && !p.already_subscribed && (
-              <div className="MpProduct-cycleSwitch" role="radiogroup" aria-label={this.t('shop.choose_billing') as string || 'Escolha o ciclo'}>
+              <div className="MpProduct-cycleSwitch" role="radiogroup" aria-label={(this.t('shop.choose_billing') as string) || 'Escolha o ciclo'}>
                 <button
                   type="button"
                   role="radio"
                   aria-checked={this.selectedCycle === 'monthly'}
                   className={this.selectedCycle === 'monthly' ? 'is-active' : ''}
-                  onclick={() => { this.selectedCycle = 'monthly'; m.redraw(); }}
+                  onclick={() => {
+                    this.selectedCycle = 'monthly';
+                    m.redraw();
+                  }}
                 >
                   {this.t('shop.cycle_monthly') || 'Mensal'}
-                  <small>{formatMoney(p.price)}/{this.t('shop.per_month_short') || 'mês'}</small>
+                  <small>
+                    {formatMoney(p.price)}/{this.t('shop.per_month_short') || 'mês'}
+                  </small>
                 </button>
                 <button
                   type="button"
                   role="radio"
                   aria-checked={this.selectedCycle === 'yearly'}
                   className={this.selectedCycle === 'yearly' ? 'is-active' : ''}
-                  onclick={() => { this.selectedCycle = 'yearly'; m.redraw(); }}
+                  onclick={() => {
+                    this.selectedCycle = 'yearly';
+                    m.redraw();
+                  }}
                 >
                   {this.t('shop.cycle_yearly') || 'Anual'}
-                  <small>{formatMoney(p.price_yearly)}/{this.t('shop.per_year_short') || 'ano'}</small>
+                  <small>
+                    {formatMoney(p.price_yearly)}/{this.t('shop.per_year_short') || 'ano'}
+                  </small>
                 </button>
               </div>
             )}
-            {(p.type === 'physical' || isPool) && !outOfStock && (() => {
-              const cap = isPool ? poolAvail : p.stock;
-              return (
-                <div className="MpProduct-qty">
-                  <button
-                    type="button"
-                    disabled={this.qty <= 1}
-                    onclick={() => { this.qty = Math.max(1, this.qty - 1); m.redraw(); }}
-                  >
-                    <i className="fas fa-minus" />
-                  </button>
-                  <input
-                    type="number"
-                    min="1"
-                    max={cap}
-                    value={this.qty}
-                    oninput={(e: InputEvent) => {
-                      const v = Number((e.target as HTMLInputElement).value) || 1;
-                      this.qty = Math.max(1, Math.min(cap, v));
-                      m.redraw();
-                    }}
-                  />
-                  <button
-                    type="button"
-                    disabled={this.qty >= cap}
-                    onclick={() => { this.qty = Math.min(cap, this.qty + 1); m.redraw(); }}
-                  >
-                    <i className="fas fa-plus" />
-                  </button>
-                </div>
-              );
-            })()}
+            {(p.type === 'physical' || isPool) &&
+              !outOfStock &&
+              (() => {
+                const cap = isPool ? poolAvail : p.stock;
+                return (
+                  <div className="MpProduct-qty">
+                    <button
+                      type="button"
+                      disabled={this.qty <= 1}
+                      onclick={() => {
+                        this.qty = Math.max(1, this.qty - 1);
+                        m.redraw();
+                      }}
+                    >
+                      <i className="fas fa-minus" />
+                    </button>
+                    <input
+                      type="number"
+                      min="1"
+                      max={cap}
+                      value={this.qty}
+                      oninput={(e: InputEvent) => {
+                        const v = Number((e.target as HTMLInputElement).value) || 1;
+                        this.qty = Math.max(1, Math.min(cap, v));
+                        m.redraw();
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={this.qty >= cap}
+                      onclick={() => {
+                        this.qty = Math.min(cap, this.qty + 1);
+                        m.redraw();
+                      }}
+                    >
+                      <i className="fas fa-plus" />
+                    </button>
+                  </div>
+                );
+              })()}
             {this.renderBuyButton(p, isRecurring, outOfStock)}
           </div>
         </section>
@@ -415,11 +427,7 @@ export default class ProductPage extends Page {
                 <small>{this.t('product.composer_hint') || 'Entregue via composer require — sem download ZIP direto.'}</small>
               </div>
             </div>
-            <button
-              type="button"
-              className="MpBtn MpBtn--ghost MpBtn--small"
-              onclick={() => this.copy(`composer require ${p.package_name}`)}
-            >
+            <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(`composer require ${p.package_name}`)}>
               <code>composer require {p.package_name}</code>
               <i className="fas fa-copy" />
             </button>
@@ -459,13 +467,14 @@ export default class ProductPage extends Page {
         // pra ficar curto e claro. Se vier null, fallback pra mensagem genérica.
         const endsAt = p.subscription_period_end
           ? new Date(p.subscription_period_end).toLocaleDateString(undefined, {
-              day: '2-digit', month: 'short', year: 'numeric',
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
             })
           : null;
         const msg = endsAt
-          ? (this.t('product.subscription_cancelling_until', { date: endsAt })
-              || `Assinatura cancelada. Acesso até ${endsAt}.`)
-          : (this.t('product.subscription_cancelling') || 'Assinatura cancelada — acesso até o fim do ciclo.');
+          ? this.t('product.subscription_cancelling_until', { date: endsAt }) || `Assinatura cancelada. Acesso até ${endsAt}.`
+          : this.t('product.subscription_cancelling') || 'Assinatura cancelada — acesso até o fim do ciclo.';
         return (
           <div className="MpProduct-cancelling">
             <button
@@ -484,19 +493,13 @@ export default class ProductPage extends Page {
 
       // Texto diferenciado: assinatura recorrente VS serviço (sem cobrança
       // dual via Stripe Subs). Tooltip mantém a frase completa.
-      const subLabel = p.type === 'service'
-        ? (this.t('product.service_active') || 'Serviço ativo')
-        : (this.t('product.subscription_active') || 'Assinatura ativa');
+      const subLabel =
+        p.type === 'service' ? this.t('product.service_active') || 'Serviço ativo' : this.t('product.subscription_active') || 'Assinatura ativa';
       const href = p.existing_subscription_id
         ? app.route('marketplace.subscriptions') + '#sub-' + p.existing_subscription_id
         : app.route('marketplace.subscriptions');
       return (
-        <a
-          href={href}
-          config={m.route.link}
-          className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn"
-          title={subLabel as string}
-        >
+        <a href={href} config={m.route.link} className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn" title={subLabel as string}>
           <i className="fas fa-check-circle" />
           {subLabel}
         </a>
@@ -511,19 +514,10 @@ export default class ProductPage extends Page {
     if (p.already_owned && p.type !== 'physical' && !p.unique_per_buyer) {
       // Service one-time (sem subscription) também mostra "Serviço ativo"
       // — é um acesso único concedido e o cliente já tem.
-      const ownedLabel = p.type === 'service'
-        ? (this.t('product.service_active') || 'Serviço ativo')
-        : (this.t('product.already_owned') || 'Já possui');
-      const href = p.existing_order_id
-        ? app.route('marketplace.order.detail', { id: p.existing_order_id })
-        : app.route('marketplace.orders');
+      const ownedLabel = p.type === 'service' ? this.t('product.service_active') || 'Serviço ativo' : this.t('product.already_owned') || 'Já possui';
+      const href = p.existing_order_id ? app.route('marketplace.order.detail', { id: p.existing_order_id }) : app.route('marketplace.orders');
       return (
-        <a
-          href={href}
-          config={m.route.link}
-          className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn"
-          title={ownedLabel as string}
-        >
+        <a href={href} config={m.route.link} className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn" title={ownedLabel as string}>
           <i className="fas fa-check-circle" />
           {ownedLabel}
         </a>
@@ -534,25 +528,27 @@ export default class ProductPage extends Page {
     return (
       <Button
         className={'MpBtn MpProduct-buyBtn ' + (added ? 'MpBtn--success MpProduct-buyBtn--added' : 'MpBtn--primary')}
-        icon={added ? 'fas fa-check' : (isRecurring ? 'fas fa-sync-alt' : 'fas fa-cart-plus')}
+        icon={added ? 'fas fa-check' : isRecurring ? 'fas fa-sync-alt' : 'fas fa-cart-plus'}
         disabled={outOfStock || added}
         onclick={() => this.addToCart(p.id)}
       >
         {outOfStock
           ? this.t('shop.out_of_stock')
           : added
-            ? (this.t('shop.added_to_cart') || 'Adicionado ao carrinho')
-            : (isRecurring ? this.t('product.subscribe') || 'Assinar agora' : this.t('product.add_to_cart'))}
+          ? this.t('shop.added_to_cart') || 'Adicionado ao carrinho'
+          : isRecurring
+          ? this.t('product.subscribe') || 'Assinar agora'
+          : this.t('product.add_to_cart')}
       </Button>
     );
   }
 
   renderTabs() {
     const tabs: Array<['overview' | 'reviews' | 'changelog', string, boolean]> = [
-      ['overview', this.t('product.tab_overview') as string || 'Overview', true],
+      ['overview', (this.t('product.tab_overview') as string) || 'Overview', true],
     ];
     if (this.product.changelog) {
-      tabs.push(['changelog', this.t('product.tab_changelog') as string || 'Changelog', true]);
+      tabs.push(['changelog', (this.t('product.tab_changelog') as string) || 'Changelog', true]);
     }
     tabs.push(['reviews', `${this.t('product.tab_reviews') || 'Avaliações'} (${this.reviewMeta?.total ?? 0})`, true]);
 
@@ -563,7 +559,10 @@ export default class ProductPage extends Page {
             type="button"
             key={key}
             className={`MpProduct-tab${this.tab === key ? ' is-active' : ''}`}
-            onclick={() => { this.tab = key; m.redraw(); }}
+            onclick={() => {
+              this.tab = key;
+              m.redraw();
+            }}
           >
             {label}
           </button>
@@ -578,7 +577,9 @@ export default class ProductPage extends Page {
         <h2>{this.t('product.tab_overview') || 'Overview'}</h2>
         {p.description ? (
           <div className="MpProduct-prose">
-            {p.description.split(/\n{2,}/).map((para: string, i: number) => <p key={i}>{para}</p>)}
+            {p.description.split(/\n{2,}/).map((para: string, i: number) => (
+              <p key={i}>{para}</p>
+            ))}
           </div>
         ) : (
           <p className="MpProduct-prose helpText">{this.t('product.no_description') || 'Sem descrição disponível.'}</p>
@@ -604,7 +605,7 @@ export default class ProductPage extends Page {
     if (p.unique_per_buyer && shots.length === 0) return null;
     const MAX_THUMBS = 6;
     const visible = shots.slice(0, MAX_THUMBS);
-    const hidden  = Math.max(0, shots.length - MAX_THUMBS);
+    const hidden = Math.max(0, shots.length - MAX_THUMBS);
 
     return (
       <div className="MpProduct-section">
@@ -623,12 +624,13 @@ export default class ProductPage extends Page {
                   type="button"
                   key={s}
                   className="MpProduct-gallery-item"
-                  onclick={(e: Event) => { e.preventDefault(); this.openLightbox(i); }}
+                  onclick={(e: Event) => {
+                    e.preventDefault();
+                    this.openLightbox(i);
+                  }}
                 >
                   <img src={`/assets/marketplace/${s}`} alt="" loading="lazy" />
-                  {isLast && (
-                    <span className="MpProduct-gallery-more">+{hidden}</span>
-                  )}
+                  {isLast && <span className="MpProduct-gallery-more">+{hidden}</span>}
                 </button>
               );
             })}
@@ -667,7 +669,7 @@ export default class ProductPage extends Page {
         onkeydown={(e: KeyboardEvent) => {
           if (e.key === 'Escape') this.closeLightbox();
           if (e.key === 'ArrowRight') this.moveLightbox(1, shots.length);
-          if (e.key === 'ArrowLeft')  this.moveLightbox(-1, shots.length);
+          if (e.key === 'ArrowLeft') this.moveLightbox(-1, shots.length);
         }}
         tabindex="0"
         oncreate={(vnode: any) => vnode.dom.focus()}
@@ -675,7 +677,10 @@ export default class ProductPage extends Page {
         <button
           type="button"
           className="MpLightbox-close"
-          onclick={(e: Event) => { e.stopPropagation(); this.closeLightbox(); }}
+          onclick={(e: Event) => {
+            e.stopPropagation();
+            this.closeLightbox();
+          }}
           title="Fechar"
         >
           <i className="fas fa-times" />
@@ -684,22 +689,23 @@ export default class ProductPage extends Page {
           <button
             type="button"
             className="MpLightbox-nav MpLightbox-nav--prev"
-            onclick={(e: Event) => { e.stopPropagation(); this.moveLightbox(-1, shots.length); }}
+            onclick={(e: Event) => {
+              e.stopPropagation();
+              this.moveLightbox(-1, shots.length);
+            }}
           >
             <i className="fas fa-chevron-left" />
           </button>
         )}
-        <img
-          className="MpLightbox-img"
-          src={src}
-          alt=""
-          onclick={(e: Event) => e.stopPropagation()}
-        />
+        <img className="MpLightbox-img" src={src} alt="" onclick={(e: Event) => e.stopPropagation()} />
         {shots.length > 1 && (
           <button
             type="button"
             className="MpLightbox-nav MpLightbox-nav--next"
-            onclick={(e: Event) => { e.stopPropagation(); this.moveLightbox(1, shots.length); }}
+            onclick={(e: Event) => {
+              e.stopPropagation();
+              this.moveLightbox(1, shots.length);
+            }}
           >
             <i className="fas fa-chevron-right" />
           </button>
@@ -738,9 +744,7 @@ export default class ProductPage extends Page {
           <ul className="MpProduct-reviews">
             {this.reviews.map((r) => (
               <li key={r.id} className="MpProduct-review">
-                <div className="MpProduct-reviewAvatar">
-                  {r.avatar_url ? <img src={r.avatar_url} alt="" /> : r.user_name.charAt(0).toUpperCase()}
-                </div>
+                <div className="MpProduct-reviewAvatar">{r.avatar_url ? <img src={r.avatar_url} alt="" /> : r.user_name.charAt(0).toUpperCase()}</div>
                 <div className="MpProduct-reviewBody">
                   <div className="MpProduct-reviewHead">
                     <strong>{r.user_name}</strong>
@@ -767,17 +771,21 @@ export default class ProductPage extends Page {
       items.push({ icon: 'fas fa-code-branch', label: this.t('product.version') as string, value: <strong>{p.version}</strong> });
     }
     if (p.version_updated_at) {
-      items.push({ icon: 'fas fa-calendar-alt', label: this.t('product.version_updated_at') as string, value: this.formatDate(p.version_updated_at) });
+      items.push({
+        icon: 'fas fa-calendar-alt',
+        label: this.t('product.version_updated_at') as string,
+        value: this.formatDate(p.version_updated_at),
+      });
     }
     items.push({
       icon: 'fas fa-receipt',
-      label: this.t('discover.billing') as string || 'Cobrança',
+      label: (this.t('discover.billing') as string) || 'Cobrança',
       value: this.billingLabel(p),
     });
     if (p.reviews_count > 0 || p.rating > 0) {
       items.push({
         icon: 'fas fa-star',
-        label: this.t('product.rating') as string || 'Avaliação',
+        label: (this.t('product.rating') as string) || 'Avaliação',
         value: (
           <span className="MpProduct-infoRating">
             <strong>{Number(p.rating).toFixed(1)}</strong> ({p.reviews_count})
@@ -788,7 +796,7 @@ export default class ProductPage extends Page {
     if (p.type === 'physical') {
       items.push({
         icon: 'fas fa-boxes',
-        label: this.t('product.stock') as string || 'Estoque',
+        label: (this.t('product.stock') as string) || 'Estoque',
         value: p.stock > 0 ? `${p.stock} ${this.t('product.units') || 'unidades'}` : this.t('shop.out_of_stock'),
       });
     }
@@ -799,7 +807,9 @@ export default class ProductPage extends Page {
         <div className="MpProduct-infoList">
           {items.map((it, i) => (
             <div className="MpProduct-infoRow" key={i}>
-              <div className="MpProduct-infoIcon"><i className={it.icon} /></div>
+              <div className="MpProduct-infoIcon">
+                <i className={it.icon} />
+              </div>
               <div className="MpProduct-infoContent">
                 <span className="MpProduct-infoLabel">{it.label}</span>
                 <span className="MpProduct-infoValue">{it.value}</span>
@@ -814,7 +824,7 @@ export default class ProductPage extends Page {
   renderRequirementsCard(p: any) {
     const reqs: string[] = [];
     if (p.requires_flarum) reqs.push(`Flarum ${p.requires_flarum}`);
-    if (p.requires_php)    reqs.push(`PHP ${p.requires_php}`);
+    if (p.requires_php) reqs.push(`PHP ${p.requires_php}`);
     if (reqs.length === 0 && p.package_name) {
       reqs.push('Flarum 2.0+', 'PHP 8.1+');
     }
@@ -851,7 +861,10 @@ export default class ProductPage extends Page {
             <i
               key={n}
               className={`fas fa-star ${this.myRating >= n ? 'active' : ''}`}
-              onclick={() => { this.myRating = n; m.redraw(); }}
+              onclick={() => {
+                this.myRating = n;
+                m.redraw();
+              }}
             />
           ))}
         </div>
@@ -859,7 +872,10 @@ export default class ProductPage extends Page {
           rows="3"
           placeholder={this.t('product.comment_placeholder') as string}
           value={this.myComment}
-          oninput={(e: InputEvent) => { this.myComment = (e.target as HTMLTextAreaElement).value; m.redraw(); }}
+          oninput={(e: InputEvent) => {
+            this.myComment = (e.target as HTMLTextAreaElement).value;
+            m.redraw();
+          }}
         />
         <Button type="submit" className="MpBtn MpBtn--primary" loading={this.submittingReview}>
           {this.t('product.submit_review')}

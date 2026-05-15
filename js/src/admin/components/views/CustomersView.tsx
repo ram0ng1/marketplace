@@ -38,7 +38,9 @@ export default class CustomersView {
     });
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.admin.customers.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.admin.customers.' + k, vars);
+  }
 
   async openNotifications(userId: number, label: string) {
     this.notifModalUserId = userId;
@@ -67,27 +69,33 @@ export default class CustomersView {
   formatDateTime(iso: string | null): string {
     if (!iso) return '—';
     return new Date(iso).toLocaleString('pt-BR', {
-      day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
       timeZone: 'America/Sao_Paulo',
     });
   }
 
   typeLabel(type: string): string {
     const l: Record<string, string> = {
-      renewal_reminder:     this.t('notif_type_renewal_reminder') as any || 'Lembrete de renovação',
-      subscription_expired: this.t('notif_type_subscription_expired') as any || 'Assinatura expirada',
-      welcome:              this.t('notif_type_welcome') as any || 'Boas-vindas',
-      manual:               this.t('notif_type_manual') as any || 'Manual',
+      renewal_reminder: (this.t('notif_type_renewal_reminder') as any) || 'Lembrete de renovação',
+      subscription_expired: (this.t('notif_type_subscription_expired') as any) || 'Assinatura expirada',
+      welcome: (this.t('notif_type_welcome') as any) || 'Boas-vindas',
+      manual: (this.t('notif_type_manual') as any) || 'Manual',
     };
     return l[type] ?? type;
   }
 
   typeIcon(type: string): string {
-    return {
-      renewal_reminder: 'fas fa-bell',
-      subscription_expired: 'fas fa-times-circle',
-      welcome: 'fas fa-hand-sparkles',
-    }[type] ?? 'fas fa-envelope';
+    return (
+      {
+        renewal_reminder: 'fas fa-bell',
+        subscription_expired: 'fas fa-times-circle',
+        welcome: 'fas fa-hand-sparkles',
+      }[type] ?? 'fas fa-envelope'
+    );
   }
 
   view() {
@@ -97,7 +105,9 @@ export default class CustomersView {
         {this.loading ? (
           <LoadingIndicator />
         ) : this.rows.length === 0 ? (
-          <p><em>—</em></p>
+          <p>
+            <em>—</em>
+          </p>
         ) : (
           <table className="MarketplaceAdmin-table">
             <thead>
@@ -123,7 +133,7 @@ export default class CustomersView {
                       <button
                         type="button"
                         className="Button Button--link"
-                        title={this.t('view_notifications') as string || 'Histórico de notificações'}
+                        title={(this.t('view_notifications') as string) || 'Histórico de notificações'}
                         onclick={() => this.openNotifications(r.user_id, r.name + (r.email ? ` (${r.email})` : ''))}
                       >
                         <i className="fas fa-envelope" /> {this.t('notifications') || 'Notificações'}
@@ -145,20 +155,21 @@ export default class CustomersView {
 
   renderNotificationsModal() {
     return (
-      <div className="MpAdmin-modal" onclick={(e: MouseEvent) => {
-        if (e.target === e.currentTarget) this.closeNotifications();
-      }}>
+      <div
+        className="MpAdmin-modal"
+        onclick={(e: MouseEvent) => {
+          if (e.target === e.currentTarget) this.closeNotifications();
+        }}
+      >
         <div className="MpAdmin-modalCard">
           <div className="MpAdmin-modalHead">
             <div>
-              <h3><i className="fas fa-envelope" /> {this.t('notif_title') || 'Histórico de notificações'}</h3>
+              <h3>
+                <i className="fas fa-envelope" /> {this.t('notif_title') || 'Histórico de notificações'}
+              </h3>
               <small>{this.notifModalUserLabel}</small>
             </div>
-            <button
-              type="button"
-              className="MpAdminForm-close"
-              onclick={() => this.closeNotifications()}
-            >
+            <button type="button" className="MpAdminForm-close" onclick={() => this.closeNotifications()}>
               <i className="fas fa-times" />
             </button>
           </div>
@@ -170,21 +181,24 @@ export default class CustomersView {
               <div className="MpAdmin-empty MpAdmin-empty--inline">
                 <i className="fas fa-inbox" />
                 <h3>{this.t('notif_empty_title') || 'Nenhuma notificação enviada'}</h3>
-                <p>{this.t('notif_empty_hint') || 'Quando o sistema enviar e-mails para este cliente (lembretes, boas-vindas, etc.) eles vão aparecer aqui.'}</p>
+                <p>
+                  {this.t('notif_empty_hint') ||
+                    'Quando o sistema enviar e-mails para este cliente (lembretes, boas-vindas, etc.) eles vão aparecer aqui.'}
+                </p>
               </div>
             ) : (
               <ul className="MpAdmin-notifList">
                 {this.notifications.map((n) => {
                   const expanded = this.notifExpandedId === n.id;
                   return (
-                    <li
-                      key={n.id}
-                      className={'MpAdmin-notifItem' + (n.status === 'failed' ? ' is-failed' : '') + (expanded ? ' is-expanded' : '')}
-                    >
+                    <li key={n.id} className={'MpAdmin-notifItem' + (n.status === 'failed' ? ' is-failed' : '') + (expanded ? ' is-expanded' : '')}>
                       <button
                         type="button"
                         className="MpAdmin-notifItem-head"
-                        onclick={() => { this.notifExpandedId = expanded ? null : n.id; m.redraw(); }}
+                        onclick={() => {
+                          this.notifExpandedId = expanded ? null : n.id;
+                          m.redraw();
+                        }}
                       >
                         <i className={'MpAdmin-notifItem-icon ' + this.typeIcon(n.type)} />
                         <div className="MpAdmin-notifItem-body">
@@ -217,9 +231,7 @@ export default class CustomersView {
                               <strong>{this.t('notif_error_label') || 'Erro'}:</strong> {n.error}
                             </div>
                           )}
-                          {n.body && (
-                            <pre className="MpAdmin-notifItem-bodyPre">{n.body}</pre>
-                          )}
+                          {n.body && <pre className="MpAdmin-notifItem-bodyPre">{n.body}</pre>}
                         </div>
                       )}
                     </li>
