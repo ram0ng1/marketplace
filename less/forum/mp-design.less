@@ -38,6 +38,88 @@
   animation: mp-cart-pulse 0.6s ease-out;
 }
 
+// ── Add to cart: feedback compõe 3 sinais ─────────────────────────
+//   1. Botão clicado dá uma "batida" (scale 0.95 → 1.04 → 1)
+//   2. Overlay verde com ícone de check aparece sobreposto ao botão
+//      por ~700ms — comunica sucesso no PONTO do clique, antes do
+//      toast aparecer no topo
+//   3. Ícone do carrinho na nav balança (spring bump) — comunica
+//      "o item chegou aqui"
+// O toast (`app.alerts.show`) continua disparando como confirmação
+// textual, mas vira reforço — não mais a única pista visual.
+
+@keyframes mp-add-press {
+  0%   { transform: scale(1); }
+  25%  { transform: scale(0.95); }
+  55%  { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes mp-add-check-in {
+  0%   { opacity: 0; transform: scale(0.4); }
+  20%  { opacity: 1; transform: scale(1.15); }
+  35%  { opacity: 1; transform: scale(1); }
+  78%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+.MpAdd--success {
+  position: relative;
+  animation: mp-add-press 0.9s ease;
+  // Não permite que o overlay vaze pra fora do botão arredondado.
+  overflow: hidden;
+
+  // Camada de sucesso: cobre o botão inteiro com verde + check branco.
+  // pointer-events:none pra não bloquear cliques rápidos sucessivos.
+  &::after {
+    content: '\f00c'; // FontAwesome check
+    font-family: 'Font Awesome 6 Free', 'Font Awesome 5 Free', sans-serif;
+    font-weight: 900;
+    font-size: 1.05em;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: #2ecc71;
+    border-radius: inherit;
+    animation: mp-add-check-in 0.9s ease forwards;
+    pointer-events: none;
+    z-index: 2;
+  }
+}
+
+@keyframes mp-cart-icon-bump {
+  0%   { transform: scale(1)    rotate(0); }
+  25%  { transform: scale(1.25) rotate(-10deg); }
+  50%  { transform: scale(1.15) rotate(8deg); }
+  75%  { transform: scale(1.05) rotate(-3deg); }
+  100% { transform: scale(1)    rotate(0); }
+}
+
+.MpCartIcon--bump {
+  animation: mp-cart-icon-bump 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: center;
+  display: inline-block;
+}
+
+// Reduced motion: troca a animação spring por um fade suave no overlay,
+// mantém o sinal visual sem movimento brusco.
+@media (prefers-reduced-motion: reduce) {
+  .MpAdd--success {
+    animation: none;
+    &::after {
+      animation: none;
+      opacity: 1;
+      transition: opacity 0.6s ease;
+    }
+  }
+  .MpCartIcon--bump {
+    animation: none;
+  }
+}
+
 // ── MpNav-helper (mesma mecânica do AvocadoNav-helper) ────────────
 // Sem o tema Avocado o nav não tem pra onde "escapar" e ficaria em
 // fluxo normal empurrando o conteúdo. Por padrão fica oculto, e só
