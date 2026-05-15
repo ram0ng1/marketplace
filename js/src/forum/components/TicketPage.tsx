@@ -169,8 +169,8 @@ export default class TicketPage extends Page {
                 {this.error === 'asset_not_ready'
                   ? this.t('asset_not_ready') || 'O ingresso ainda está sendo gerado. Tente em alguns segundos.'
                   : this.error === 'permission_denied'
-                  ? this.t('not_yours') || 'Esse ingresso não é seu.'
-                  : this.t('error_generic') || 'Erro inesperado.'}
+                    ? this.t('not_yours') || 'Esse ingresso não é seu.'
+                    : this.t('error_generic') || 'Erro inesperado.'}
               </p>
               <a className="MpBtn MpBtn--primary" href={app.forum.attribute('baseUrl') + '/my/orders'}>
                 <i className="fas fa-arrow-left" /> {this.t('back_to_orders') || 'Voltar pros pedidos'}
