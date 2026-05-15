@@ -28,8 +28,11 @@ class DigitalAsset extends AbstractModel
     ];
 
     protected $casts = [
-        'claimed_at' => 'datetime',
-        'file_size'  => 'int',
+        // FKs como int — DownloadAssetController consulta orderItem via essa FK.
+        'product_id'                 => 'integer',
+        'claimed_by_order_item_id'   => 'integer',
+        'claimed_at'                 => 'datetime',
+        'file_size'                  => 'int',
     ];
 
     public function product(): BelongsTo

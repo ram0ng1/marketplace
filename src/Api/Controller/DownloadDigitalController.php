@@ -35,11 +35,24 @@ class DownloadDigitalController implements RequestHandlerInterface
         $item = OrderItem::with('order', 'product.digital')->find($id);
         if (! $item) throw new RouteNotFoundException();
 
-        if ($item->order->user_id !== $actor->id) {
+        // Comparação strict — casts já tipam user_id como int, mas
+        // double-cast defensivo aqui pra documentar a invariante.
+        if ((int) $item->order->user_id !== (int) $actor->id) {
             throw new PermissionDeniedException();
         }
         if ($item->order->payment_status !== 'paid') {
             return new JsonResponse(['error' => 'payment_required'], 402);
+        }
+        // Defense-in-depth: refund/cancel devolvem 410. Espelha o que o
+        // ComposerDownloadController já fazia (template). Sem isso, order
+        // marcado 'Refunded' mas payment_status ainda 'paid' permite download.
+        if (in_array($item->order->status, ['Cancelled', 'Refunded'], true)) {
+            return new JsonResponse(['error' => 'order_cancelled'], 410);
+        }
+        // License revogada (admin clicou em "Revogar" no item específico,
+        // ou DecideRefundRequest marcou revoked_license=true).
+        if ($item->license_revoked_at !== null) {
+            return new JsonResponse(['error' => 'license_revoked'], 410);
         }
         if ($item->product_type !== 'digital') {
             return new JsonResponse(['error' => 'not_a_digital_product'], 422);
@@ -102,22 +115,27 @@ class DownloadDigitalController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'file_missing'], 500);
         }
 
+        // Sanitização do filename — remove CR/LF (header injection) e
+        // aspas (quebram o atributo quoted). Caracteres não-ASCII são
+        // preservados via filename* (RFC 6266) — também sanitizando o
+        // valor cru antes do rawurlencode (defense-in-depth: rawurlencode
+        // já codifica %0D%0A mas valor original ainda reflete em logs).
+        $safeFilename = preg_replace('/[\r\n"]+/', '', $filename) ?: 'download';
+        $disp = 'attachment; filename="' . $safeFilename . '"; filename*=UTF-8\'\'' . rawurlencode($safeFilename);
+
+        $fh = @fopen($filePath, 'rb');
+        if (! $fh) return new JsonResponse(['error' => 'file_unreadable'], 500);
+
+        // Increment SOMENTE após o arquivo abrir. Se aborto antes disso (HTTP
+        // disconnect, abuse), não consome quota do cliente. Sibling network
+        // attacker não exaure cota com aborts.
         $item->increment('download_count');
         DownloadLog::create([
             'order_item_id' => $item->id,
             'user_id'       => $actor->id,
-            'ip'            => $request->getServerParams()['REMOTE_ADDR'] ?? null,
+            'ip'            => \Ramon\Marketplace\Service\ClientIp::resolve($request),
             'downloaded_at' => Carbon::now(),
         ]);
-
-        // Sanitização do filename — remove CR/LF (header injection) e
-        // aspas (quebram o atributo quoted). Caracteres não-ASCII são
-        // preservados via filename* (RFC 6266) pra suportar acentos.
-        $safe = preg_replace('/[\r\n"]+/', '', $filename) ?: 'download';
-        $disp = 'attachment; filename="' . $safe . '"; filename*=UTF-8\'\'' . rawurlencode($filename);
-
-        $fh = @fopen($filePath, 'rb');
-        if (! $fh) return new JsonResponse(['error' => 'file_unreadable'], 500);
 
         // Headers defensivos: bloqueia MIME-sniffing (PDF/SVG com payload
         // executável), iframes externos, e — pra PDFs — neutraliza JS
@@ -129,6 +147,9 @@ class DownloadDigitalController implements RequestHandlerInterface
             'Cache-Control'          => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options'        => 'SAMEORIGIN',
+            // Download autenticado nunca deve aparecer em SERP — paridade
+            // com o DownloadAssetController.
+            'X-Robots-Tag'           => 'noindex, nofollow',
         ];
         if (strtolower($mime) === 'application/pdf') {
             $headers['Content-Security-Policy'] = 'sandbox';

@@ -37,7 +37,12 @@ use Ramon\Marketplace\Subscription;
  */
 class CheckLicenseController implements RequestHandlerInterface
 {
-    protected const MAX_PER_DAY_PER_KEY = 5;
+    /** Cap diário por licença. Bumpado de 5→48: cliente legítimo após
+     * cache flush (deploy, container restart, php-cache miss) bate
+     * facilmente mais que 5/dia. 48 cobre 2/h, ainda bloqueia abuso. */
+    protected const MAX_PER_DAY_PER_KEY = 48;
+    /** Cap horário por IP. Fixed-window por hora (wallclock-aligned) — não
+     * desliza, atacante não estende a janela indefinidamente. */
     protected const MAX_PER_HOUR_PER_IP = 600;
 
     public function __construct(
@@ -55,14 +60,17 @@ class CheckLicenseController implements RequestHandlerInterface
         $package = trim((string) ($body['package'] ?? ''));
         $domain  = strtolower(trim((string) ($body['domain']  ?? '')));
 
-        // IP via helper que trata proxies (Laragon/Nginx/Cloudflare).
-        // REMOTE_ADDR cru retorna 127.0.0.1 atrás de proxy reverso.
+        // IP via helper que trata proxies (com trust_forwarded_for=1).
+        // Default: $request->getAttribute('ipAddress') que respeita
+        // trustedProxies do Flarum.
         $ip = ClientIp::resolve($request);
         $ua = (string) ($request->getHeaderLine('User-Agent') ?? '');
         $phpVer    = (string) ($body['php_version']    ?? '');
         $flarumVer = (string) ($body['flarum_version'] ?? '');
 
-        // Telemetria (sempre roda, mesmo em rejeições).
+        // Telemetria: NÃO roda em rate-limited (CLAUDE.md §18/§23 — atacante
+        // a 100 req/s enchia a tabela de rows mesmo com 429). Os requests
+        // bloqueados são contados via log estruturado (warning) com sample.
         $logTelemetry = function (string $result) use ($key, $domain, $ip, $ua, $phpVer, $flarumVer, $package) {
             if ($key === '') return;
             $this->domainGuard->recordTelemetry([
@@ -78,10 +86,14 @@ class CheckLicenseController implements RequestHandlerInterface
         };
 
         // ── Rate limit por chave ────────────────────────────────────────
+        // Fixed-window por DIA (wallclock-aligned a 00:00 UTC). TTL não
+        // estendido a cada call — atacante não desliza a janela.
         if ($key !== '') {
-            $keyBucket = 'mp.license.rl.k.' . substr(hash('sha256', $key), 0, 16);
+            $dayWindow = floor(time() / 86400);
+            $keyBucket = 'mp.license.rl.k.' . substr(hash('sha256', $key), 0, 16) . '.' . $dayWindow;
             $keyHits = (int) $this->cache->get($keyBucket, 0);
             if ($keyHits >= self::MAX_PER_DAY_PER_KEY) {
+                // Log com sample 1/dia/chave pra não floodar.
                 $logKey = 'mp.license.rl.k.logged.' . substr(hash('sha256', $key), 0, 16);
                 if (! $this->cache->has($logKey)) {
                     $this->logger->warning('[marketplace] license/check rate-limited (per key)', [
@@ -90,23 +102,36 @@ class CheckLicenseController implements RequestHandlerInterface
                     ]);
                     $this->cache->put($logKey, 1, 86400);
                 }
-                $logTelemetry('rate_limited');
+                // SEM logTelemetry — bloqueia o vetor de telemetry-flood.
+                // SEM increment adicional — counter já está no cap.
                 return new JsonResponse(['error' => 'rate_limited'], 429);
             }
+            // TTL = 86400 só na primeira cravação (depois `add` falha pra
+            // valores existentes; repomos com `put` mas o TTL não estende
+            // porque o KEY tem a janela embutida — quando vira, é uma chave
+            // diferente que começa do zero).
             $this->cache->put($keyBucket, $keyHits + 1, 86400);
         }
 
         // ── Rate limit por IP ───────────────────────────────────────────
-        $ipBucket = 'mp.license.rl.ip.' . substr(hash('sha256', $ip), 0, 16);
+        // Fixed-window POR HORA — mesmo padrão wallclock-aligned.
+        $hourWindow = floor(time() / 3600);
+        $ipBucket = 'mp.license.rl.ip.' . substr(hash('sha256', $ip), 0, 16) . '.' . $hourWindow;
         $ipHits = (int) $this->cache->get($ipBucket, 0);
         if ($ipHits >= self::MAX_PER_HOUR_PER_IP) {
-            $logTelemetry('rate_limited');
             return new JsonResponse(['error' => 'rate_limited'], 429);
         }
         $this->cache->put($ipBucket, $ipHits + 1, 3600);
 
         if ($key === '') {
             return $this->respond(false, 'missing_key');
+        }
+
+        // Package obrigatório — sem ele, o LicensePayloadBuilder geraria
+        // um bundle com binding vazio (CLAUDE.md §3 / F-013/F-023).
+        if ($package === '') {
+            $logTelemetry('missing_package');
+            return $this->respond(false, 'missing_package');
         }
 
         $sub = Subscription::with('product.digital')->where('license_key', $key)->first();

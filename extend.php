@@ -366,6 +366,13 @@ return array_merge($gdprExtenders, [
         // armazenando preço em BRL; o front converte na hora de exibir.
         // Stripe ainda cobra na moeda configurada em marketplace.currency.
         ->default('marketplace.fx_usd',                    '0.20')
+        // Janela de retenção de license_telemetry. Diário, PurgeTelemetryCommand
+        // apaga rows mais velhas que isso (GDPR storage limitation).
+        ->default('marketplace.telemetry_retain_days',     '90')
+        // Confiar em X-Forwarded-For/CF-Connecting-IP/X-Real-IP no
+        // ClientIp::resolve. Default OFF — só liga se trustedProxies do
+        // config.php está configurado corretamente (senão atacante spoofa).
+        ->default('marketplace.trust_forwarded_for',       '0')
         ->serializeToForum('marketplace_store_name',             'marketplace.store_name')
         ->serializeToForum('marketplace_shop_path',              'marketplace.shop_path')
         ->serializeToForum('marketplace_physical_enabled',       'marketplace.physical_enabled', fn ($v) => (bool) $v)
@@ -373,9 +380,13 @@ return array_merge($gdprExtenders, [
         ->serializeToForum('marketplace_pool_enabled',           'marketplace.pool_enabled',     fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_composer_enabled',       'marketplace.composer_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_embed_enabled',          'marketplace.embed_enabled',    fn ($v) => (bool) $v)
-        ->serializeToForum('marketplace_allow_self_regenerate',  'marketplace.allow_self_regenerate', fn ($v) => (bool) $v)
+        // refund_requests_enabled é OK expor — o frontend precisa pra
+        // esconder o link no menu de cliente. allow_self_regenerate e
+        // refund_request_window_days foram MOVIDOS pra checks server-side
+        // (CLAUDE.md §21/§38.4) — não precisam aparecer no bootstrap; o
+        // backend retorna `can_regenerate` e `can_request_refund` per-row
+        // nas listagens de orders/subscriptions.
         ->serializeToForum('marketplace_refund_requests_enabled', 'marketplace.refund_requests_enabled', fn ($v) => (bool) $v)
-        ->serializeToForum('marketplace_refund_request_window_days', 'marketplace.refund_request_window_days', fn ($v) => (int) $v)
         ->serializeToForum('marketplace_currency',               'marketplace.currency')
         ->serializeToForum('marketplace_currency_symbol',        'marketplace.currency_symbol')
         ->serializeToForum('marketplace_currency_position',      'marketplace.currency_position')
@@ -399,6 +410,12 @@ return array_merge($gdprExtenders, [
         ->command(Console\DebugShopPathCommand::class)
         ->command(Console\SendRemindersCommand::class)
         ->command(Console\CleanupZipsCommand::class)
+        ->command(Console\PurgeTelemetryCommand::class)
+        ->schedule(Console\PurgeTelemetryCommand::class, function ($event) {
+            // 04:00 — depois do cleanup de ZIPs. Apaga rows de telemetry
+            // mais velhas que `marketplace.telemetry_retain_days`.
+            $event->dailyAt('04:00')->withoutOverlapping();
+        })
         ->schedule(Console\SyncLicensesCommand::class, function ($event) {
             // Roda a cada hora — antes era every minute, mas pra fluxos
             // de revogação/expiração isso é overkill (Stripe webhook

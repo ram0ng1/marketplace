@@ -14,6 +14,8 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\DigitalAsset;
 use Ramon\Marketplace\DownloadLog;
+use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\Service\ClientIp;
 use Ramon\Marketplace\Service\TicketLinkSigner;
 
 /**
@@ -54,18 +56,10 @@ class DownloadAssetController implements RequestHandlerInterface
         if (! preg_match('/^[a-f0-9]{32,128}$/', $token) || $expires <= 0 || $sig === '') {
             throw new RouteNotFoundException();
         }
-        if (! $this->signer->verify($token, $expires, $sig)) {
-            // Expirado ou sig inválida — link velho ou forjado.
-            return new JsonResponse([
-                'error'   => 'link_expired',
-                'message' => 'Esse link expirou ou é inválido. Volte ao seu ingresso pra gerar um novo.',
-            ], 410);
-        }
 
         // Single-shot por assinatura: a cache key é a SIG (não o token),
         // assim o dono pode gerar URLs novas pelo /my/ticket sem cada
-        // request derrubar a anterior. O TTL é o que falta até o expires
-        // — depois disso o link já é inválido pelo verify acima.
+        // request derrubar a anterior.
         $usedKey = 'mp.asset.used.' . substr($sig, 0, 64);
         if ($this->cache->has($usedKey)) {
             return new JsonResponse([
@@ -79,6 +73,35 @@ class DownloadAssetController implements RequestHandlerInterface
             ->first();
         if (! $asset) throw new RouteNotFoundException();
 
+        // Verify com asset_id binding — sem isso, secret vazado mintaria
+        // URL pra qualquer asset cujo token o atacante conhecesse.
+        // Verify aceita fallback legacy (sem asset_id) — necessário pro
+        // grace de URLs antigas em circulação dentro da TTL.
+        if (! $this->signer->verify($token, $expires, $sig, (int) $asset->id)) {
+            return new JsonResponse([
+                'error'   => 'link_expired',
+                'message' => 'Esse link expirou ou é inválido. Volte ao seu ingresso pra gerar um novo.',
+            ], 410);
+        }
+
+        // Defense-in-depth: refund/cancel/revoke do order_item invalidam o
+        // magic-link mesmo que a TTL ainda esteja viva e o atacante tenha
+        // o QR. Carrega o item separadamente (não via relation eager) pra
+        // pegar `order` e `license_revoked_at`.
+        $orderItem = OrderItem::with('order')->find($asset->claimed_by_order_item_id);
+        if (! $orderItem || ! $orderItem->order) {
+            // Asset claimed por order_item órfão → revogar acesso.
+            throw new RouteNotFoundException();
+        }
+        if (in_array($orderItem->order->status, ['Cancelled', 'Refunded'], true)
+            || $orderItem->order->payment_status !== 'paid'
+            || $orderItem->license_revoked_at !== null) {
+            return new JsonResponse([
+                'error'   => 'access_revoked',
+                'message' => 'Esse ingresso foi revogado.',
+            ], 410);
+        }
+
         $storageDir = $this->paths->storage . '/marketplace/digital-assets';
         $filePath = $storageDir . '/' . basename($asset->path);
         if (! is_file($filePath)) {
@@ -91,18 +114,23 @@ class DownloadAssetController implements RequestHandlerInterface
         DownloadLog::create([
             'order_item_id' => $asset->claimed_by_order_item_id,
             'user_id'       => null, // magic-link, sem sessão
-            'ip'            => $request->getServerParams()['REMOTE_ADDR'] ?? null,
+            'ip'            => ClientIp::resolve($request),
             'downloaded_at' => Carbon::now(),
         ]);
 
         $filename = $asset->filename ?: 'ticket.bin';
-        $mime = $asset->mime_type ?: 'application/octet-stream';
+        // mime_type é gravado pelo UploadAssetController (cliente-controlled
+        // ou finfo). Validamos contra allowlist segura aqui — senão
+        // `text/html` forjado vira XSS armazenado no Content-Type da response
+        // via magic-link. Default = octet-stream que força download genérico.
+        $mime = self::sanitizeMime($asset->mime_type);
 
         $safe = preg_replace('/[\r\n"]+/', '', $filename) ?: 'ticket';
         // inline pra PDFs/imagens (abrem direto no browser/scanner) —
         // attachment força download. Inline funciona melhor pra QR scan
-        // (cai no PDF e o usuário vê na hora).
-        $disp = 'inline; filename="' . $safe . '"; filename*=UTF-8\'\'' . rawurlencode($filename);
+        // (cai no PDF e o usuário vê na hora). Filename* também usa o
+        // valor sanitizado pra evitar refletir CR/LF originais em logs.
+        $disp = 'inline; filename="' . $safe . '"; filename*=UTF-8\'\'' . rawurlencode($safe);
 
         $fh = @fopen($filePath, 'rb');
         if (! $fh) return new JsonResponse(['error' => 'file_unreadable'], 500);
@@ -129,5 +157,25 @@ class DownloadAssetController implements RequestHandlerInterface
             $headers['Content-Security-Policy'] = 'sandbox';
         }
         return (new Response(new Stream($fh), 200, $headers));
+    }
+
+    /**
+     * Allowlist de MIMEs que podem aparecer no Content-Type da response.
+     * Tudo fora da lista cai pra octet-stream (download genérico, browser
+     * não interpreta). Bloqueia text/html, application/javascript,
+     * image/svg+xml e MIMEs spoofados via upload de admin.
+     */
+    protected static function sanitizeMime(?string $mime): string
+    {
+        $mime = strtolower(trim((string) $mime));
+        $safe = [
+            'application/pdf', 'application/zip', 'application/x-zip-compressed',
+            'application/octet-stream', 'application/json', 'application/xml',
+            'image/png', 'image/jpeg', 'image/webp', 'image/gif',
+            'text/plain', 'text/csv',
+            'audio/mpeg', 'audio/wav', 'audio/ogg',
+            'video/mp4', 'video/webm',
+        ];
+        return in_array($mime, $safe, true) ? $mime : 'application/octet-stream';
     }
 }

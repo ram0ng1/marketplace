@@ -3,13 +3,19 @@
 namespace Ramon\Marketplace\Gdpr;
 
 use Flarum\Gdpr\Data\Type;
+use Ramon\Marketplace\ActivationValue;
+use Ramon\Marketplace\CartItem;
 use Ramon\Marketplace\DownloadLog;
 use Ramon\Marketplace\LicenseDomain;
 use Ramon\Marketplace\LicenseTelemetry;
+use Ramon\Marketplace\NotificationLog;
 use Ramon\Marketplace\Order;
+use Ramon\Marketplace\OrderActivation;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\PackageToken;
+use Ramon\Marketplace\ProductGrant;
 use Ramon\Marketplace\RefundRequest;
+use Ramon\Marketplace\Review;
 use Ramon\Marketplace\Subscription;
 
 /**
@@ -180,14 +186,102 @@ class MarketplaceUserData extends Type
             ->values()
             ->toArray();
 
+        // Reviews — texto do usuário (PII de opinião + identity).
+        $reviews = Review::where('user_id', $userId)
+            ->orderBy('created_at')
+            ->get()
+            ->map(fn (Review $r) => [
+                'product_id' => $r->product_id,
+                'rating'     => $r->rating,
+                'comment'    => $r->comment,
+                'approved'   => (bool) $r->approved,
+                'created_at' => $r->created_at?->toIso8601String(),
+            ])
+            ->values()
+            ->toArray();
+
+        // Notificações enviadas — subject/body/email/status. PII de comunicação.
+        $notifications = NotificationLog::where('user_id', $userId)
+            ->orderByDesc('id')
+            ->limit(1000)
+            ->get()
+            ->map(fn (NotificationLog $n) => [
+                'type'         => $n->type,
+                'subject'      => $n->subject,
+                'email'        => $n->email,
+                'status'       => $n->status,
+                'related_type' => $n->related_type,
+                'related_id'   => $n->related_id,
+                'created_at'   => $n->created_at?->toIso8601String(),
+            ])
+            ->values()
+            ->toArray();
+
+        // Manual activations: dados que o cliente preencheu no checkout
+        // (nome de licença, email de contato, custom fields). PII clara.
+        $myOrderIds = Order::where('user_id', $userId)->pluck('id');
+        $activations = $myOrderIds->isNotEmpty()
+            ? OrderActivation::whereIn('order_id', $myOrderIds)
+                ->get()
+                ->map(fn (OrderActivation $a) => [
+                    'order_id'    => $a->order_id,
+                    'status'      => $a->status,
+                    'activated_at'=> $a->activated_at?->toIso8601String(),
+                ])->values()->toArray()
+            : [];
+
+        $activationValues = $myOrderIds->isNotEmpty()
+            ? ActivationValue::whereIn('order_id', $myOrderIds)
+                ->get()
+                ->map(fn (ActivationValue $v) => [
+                    'order_id'  => $v->order_id,
+                    'field_id'  => $v->field_id,
+                    'value'     => $v->value,
+                    'created_at'=> $v->created_at?->toIso8601String(),
+                ])->values()->toArray()
+            : [];
+
+        // Cart items pendentes (cart abandonado mantém PII via session_key).
+        $cartItems = CartItem::where('user_id', $userId)
+            ->get()
+            ->map(fn (CartItem $c) => [
+                'product_id'     => $c->product_id,
+                'bundle_id'      => $c->bundle_id ?? null,
+                'quantity'       => $c->quantity,
+                'selected_cycle' => $c->selected_cycle ?? null,
+                'created_at'     => $c->created_at?->toIso8601String(),
+            ])
+            ->values()
+            ->toArray();
+
+        // Product grants: acesso de cortesia/trial. Cliente pode ver o
+        // que recebeu de graça.
+        $grants = ProductGrant::where('user_id', $userId)
+            ->get()
+            ->map(fn (ProductGrant $g) => [
+                'product_id' => $g->product_id,
+                'source'     => $g->source ?? null,
+                'note'       => $g->note ?? null,
+                'created_at' => $g->created_at?->toIso8601String(),
+                'expires_at' => $g->expires_at?->toIso8601String(),
+            ])
+            ->values()
+            ->toArray();
+
         $payload = [
-            'orders'          => $orders,
-            'subscriptions'   => $subscriptions,
-            'license_domains' => $domains,
-            'license_telemetry' => $telemetry,
-            'downloads'       => $downloads,
-            'tokens'          => $tokens,
-            'refund_requests' => $refundRequests,
+            'orders'             => $orders,
+            'subscriptions'      => $subscriptions,
+            'license_domains'    => $domains,
+            'license_telemetry'  => $telemetry,
+            'downloads'          => $downloads,
+            'tokens'             => $tokens,
+            'refund_requests'    => $refundRequests,
+            'reviews'            => $reviews,
+            'notifications'      => $notifications,
+            'order_activations'  => $activations,
+            'activation_values'  => $activationValues,
+            'cart_items'         => $cartItems,
+            'product_grants'     => $grants,
         ];
 
         return ['marketplace.json' => $this->encodeForExport($payload)];
@@ -242,6 +336,26 @@ class MarketplaceUserData extends Type
                 'bound_domain' => null,
                 'bound_ip'     => null,
             ]);
+
+        // Reviews: scrub do comment mas mantém rating/product_id (sinal
+        // agregado de avaliação não é PII direta).
+        Review::where('user_id', $userId)->update(['comment' => null]);
+
+        // NotificationLog: scrub de email/subject/body (mantém type+status+ids).
+        NotificationLog::where('user_id', $userId)->update([
+            'email'   => $tag,
+            'subject' => null,
+            'body'    => null,
+        ]);
+
+        // ActivationValues: dados free-form preenchidos pelo cliente.
+        $myOrderIds = Order::where('user_id', $userId)->pluck('id');
+        if ($myOrderIds->isNotEmpty()) {
+            ActivationValue::whereIn('order_id', $myOrderIds)->update(['value' => null]);
+        }
+
+        // Cart items: dropa rows pendentes.
+        CartItem::where('user_id', $userId)->delete();
     }
 
     /**
@@ -266,6 +380,10 @@ class MarketplaceUserData extends Type
             'ip', 'first_ip', 'last_ip', 'user_agent',
             'license_domain', 'domain', 'bound_domain', 'bound_ip',
             'stripe_customer_id', 'stripe_payment_intent', 'stripe_session_id',
+            // Adicionados pra cobrir reviews, notificações e manual-activation
+            // values — todos PII free-form do usuário.
+            'comment', 'subject', 'body',
+            'value', 'instruction_image_path',
         ];
     }
 }

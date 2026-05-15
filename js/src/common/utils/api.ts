@@ -14,10 +14,14 @@ import app from 'flarum/common/app';
  * Não afeta callers existentes — só adiciona observabilidade.
  */
 export function api(method: string, path: string, body?: any): Promise<any> {
+  // app.forum só fica populado depois de app.boot() — initializers podem
+  // tentar chamar api() antes disso (ex: cart boot best-effort). Resolve
+  // apiUrl com fallback relativo pra evitar `Cannot read 'attribute' of undefined`.
+  const apiUrl = app && app.forum && typeof app.forum.attribute === 'function' ? app.forum.attribute('apiUrl') : '/api';
   return app
     .request({
       method,
-      url: app.forum.attribute('apiUrl') + path,
+      url: apiUrl + path,
       body,
     })
     .catch((e: any) => {

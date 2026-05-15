@@ -296,15 +296,22 @@ export default class CheckoutPage extends Page {
                       <strong>− {formatMoney(this.couponApplied.discount_amount)}</strong>
                     </div>
                   )}
-                  {(state.totals as any).stripe_fee > 0 && (
-                    <div className="MpCheckout-summary-row">
-                      <span title={(this.t('checkout.fee_hint') as string) || 'Taxa de processamento'}>
-                        {this.t('checkout.processing_fee') || 'Taxa de processamento'}
-                        <i className="fas fa-info-circle MpCheckout-feeInfo" />
-                      </span>
-                      <strong>{formatMoney((state.totals as any).stripe_fee)}</strong>
-                    </div>
-                  )}
+                  {/* stripe_fee é opcional no Totals (presente só quando
+                      stripe_fee_passthrough=1 no admin). Lê via cast tipado
+                      em vez de `as any` pra documentar a shape. */}
+                  {(() => {
+                    const fee = (state.totals as { stripe_fee?: number }).stripe_fee ?? 0;
+                    if (fee <= 0) return null;
+                    return (
+                      <div className="MpCheckout-summary-row">
+                        <span title={(this.t('checkout.fee_hint') as string) || 'Taxa de processamento'}>
+                          {this.t('checkout.processing_fee') || 'Taxa de processamento'}
+                          <i className="fas fa-info-circle MpCheckout-feeInfo" />
+                        </span>
+                        <strong>{formatMoney(fee)}</strong>
+                      </div>
+                    );
+                  })()}
                   <div className="MpCheckout-summary-row MpCheckout-summary-row--total">
                     <span>{this.t('cart.total')}</span>
                     <strong>{formatMoney(Math.max(0, state.totals.total - (this.couponApplied?.discount_amount ?? 0)))}</strong>

@@ -38,4 +38,37 @@ class LicenseTelemetry extends AbstractModel
     {
         return substr(hash('sha256', $key), 0, 16);
     }
+
+    /**
+     * Trunca o IP pra minimização de PII (CLAUDE.md §30 + GDPR Art 5(1)(c)).
+     *  - IPv4 → /24 (último octeto = 0)         ex 8.8.8.8 → 8.8.8.0
+     *  - IPv6 → /48 (primeiros 3 grupos)        ex 2001:db8:1::1234 → 2001:db8:1::
+     *
+     * Aplicado no `LicenseDomainGuard::recordTelemetry` antes do INSERT.
+     * Defesa em profundidade pra dados existentes: caller pode rodar
+     * `php flarum marketplace:redact-telemetry-ips` (ver migration) que
+     * faz UPDATE em rows antigas.
+     */
+    public static function truncateIp(?string $ip): ?string
+    {
+        if (! is_string($ip) || $ip === '') return null;
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $parts = explode('.', $ip);
+            if (count($parts) === 4) {
+                $parts[3] = '0';
+                return implode('.', $parts);
+            }
+        }
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            // Normaliza pra forma expandida via inet_pton/ntop, depois zera bytes
+            // do 7º em diante. Mantém os primeiros 48 bits (3 grupos de 16).
+            $packed = @inet_pton($ip);
+            if ($packed !== false) {
+                $masked = substr($packed, 0, 6) . str_repeat("\x00", 10);
+                $out = @inet_ntop($masked);
+                if (is_string($out)) return $out;
+            }
+        }
+        return null;
+    }
 }

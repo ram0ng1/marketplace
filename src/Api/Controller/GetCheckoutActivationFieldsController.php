@@ -25,7 +25,12 @@ class GetCheckoutActivationFieldsController implements RequestHandlerInterface
         // os IDs no carrinho do client-side. Aceita lista por query (?product_ids=1,2,3)
         // pra evitar acoplar este endpoint ao CartManager.
         $idsParam = (string) ($request->getQueryParams()['product_ids'] ?? '');
-        $ids = array_values(array_filter(array_map('intval', explode(',', $idsParam))));
+        // Cap defensivo de 50 IDs — atacante mandando 100k IDs força
+        // WHERE id IN (...) com cost de planning + scan grande sem retorno.
+        $ids = array_slice(
+            array_values(array_filter(array_map('intval', explode(',', $idsParam)))),
+            0, 50
+        );
         if (empty($ids)) {
             return new JsonResponse(['data' => []]);
         }

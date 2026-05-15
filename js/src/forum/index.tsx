@@ -78,13 +78,15 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.order.detail'] = { path: '/my/orders/:id', component: OrderDetailPage };
   app.routes['marketplace.downloads'] = { path: '/my/downloads', component: DownloadsPage };
   app.routes['marketplace.ticket'] = { path: '/my/ticket/:id', component: TicketPage };
+  // Rotas JS sempre registradas. Tentativa anterior de condicionar a
+  // registração via `app.forum.attribute(...)` quebrava o boot — o
+  // initializer roda ANTES de `app.boot()` popular `app.forum`, então
+  // `app.forum` é undefined nesse ponto. Defesa real fica no componente
+  // (oninit redireciona se feature off) + no backend (rota PHP não
+  // existe se setting=0 → 404 nativo).
   app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
   app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
   app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
-  // Rota JS sempre registrada — a checagem de "desativado" é feita pelo
-  // PHP (frontend route só existe se setting=1; sem ela, o servidor
-  // retorna 404 direto). Componente faz redirect defensivo se algum
-  // cliente bater nessa rota com setting off (cache antigo, etc).
   app.routes['marketplace.refund_requests'] = { path: '/my/refund-requests', component: MyRefundRequestsPage };
   app.routes['marketplace.bundle'] = { path: '/bundle/:slug', component: BundlePage };
   app.routes['marketplace.invite'] = { path: '/invite/marketplace/:token', component: InviteClaimPage };
