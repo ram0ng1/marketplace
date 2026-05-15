@@ -7,6 +7,9 @@ composer.lock
 .claude
 .claudeignore
 
+# Relatórios SAST gerados localmente / pela CI (security.yml).
+*.sarif
+
 # Documentation files
 DESIGN_SYSTEM.md
 Avocado Design System
