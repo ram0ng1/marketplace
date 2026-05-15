@@ -3,6 +3,7 @@ import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
 import { cartStore } from '../../common/utils/cartStore';
+import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
 import { formatMoney } from '../../common/utils/currency';
 
 interface Attrs {
@@ -116,8 +117,10 @@ export default class DiscoverProductView {
               className="Button Button--primary MarketplaceDiscoverProduct-buyBtn"
               icon={isRecurring ? 'fas fa-sync-alt' : 'fas fa-cloud-arrow-down'}
               disabled={outOfStock}
-              onclick={async () => {
+              onclick={async (e: Event) => {
+                const btn = e.currentTarget as HTMLElement;
                 await cartStore.add(p.id, this.qty);
+                cartAddFeedback.success(btn);
                 app.alerts.show({ type: 'success' }, this.t('shop.added_to_cart'));
               }}
             >

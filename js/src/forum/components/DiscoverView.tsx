@@ -4,6 +4,8 @@ import { cartStore } from '../../common/utils/cartStore';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
 import { cartPulse } from '../../common/utils/cartPulse';
+import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
+import MpSortDropdown from './MpSortDropdown';
 
 declare const m: any;
 
@@ -94,6 +96,7 @@ export default class DiscoverView {
     m.redraw();
     try {
       await cartStore.addBundle(bundle.id);
+      cartAddFeedback.success(null);
       app.alerts.show({ type: 'success' }, (this.t('bundle_added') as any) || `Bundle "${bundle.name}" adicionado ao carrinho`);
     } catch (e: any) {
       app.alerts.show({ type: 'error' }, (this.t('bundle_add_error') as any) || 'Erro ao adicionar bundle');
@@ -292,29 +295,23 @@ export default class DiscoverView {
   }
 
   renderSortButton() {
-    const sortLabels: Record<string, string> = {
-      newest: (this.t('sort_newest') as any) || 'Mais recentes',
-      price_asc: (this.t('sort_price_asc') as any) || 'Menor preço',
-      price_desc: (this.t('sort_price_desc') as any) || 'Maior preço',
-      name: (this.t('sort_name') as any) || 'Nome',
-    };
+    // Mantemos o mapa de labels aqui (e não dentro do componente) porque ele
+    // depende do translator do app + dos fallbacks específicos da loja.
+    const sortOptions = [
+      { key: 'newest', label: (this.t('sort_newest') as any) || 'Mais recentes' },
+      { key: 'price_asc', label: (this.t('sort_price_asc') as any) || 'Menor preço' },
+      { key: 'price_desc', label: (this.t('sort_price_desc') as any) || 'Maior preço' },
+      { key: 'name', label: (this.t('sort_name') as any) || 'Nome' },
+    ];
     return (
-      <div className="MpShop-sortWrap">
-        <select
-          className="MpShop-sortSelect"
-          value={this.sort}
-          onchange={(e: Event) => {
-            this.sort = (e.target as HTMLSelectElement).value as any;
-            this.fetch(true);
-          }}
-        >
-          {Object.entries(sortLabels).map(([k, label]) => (
-            <option key={k} value={k}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <MpSortDropdown
+        options={sortOptions}
+        currentKey={this.sort}
+        onChange={(k: string) => {
+          this.sort = k as any;
+          this.fetch(true);
+        }}
+      />
     );
   }
 
