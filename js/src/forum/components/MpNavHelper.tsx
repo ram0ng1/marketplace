@@ -29,8 +29,7 @@ export function MpNavHelper() {
 function isAvocadoActive(): boolean {
   const exts = (app as any).extensions;
   if (exts && (exts['ramon/avocado'] || exts['ramon-avocado'])) return true;
-  if (typeof document !== 'undefined'
-      && document.documentElement.classList.contains('avocado-theme')) {
+  if (typeof document !== 'undefined' && document.documentElement.classList.contains('avocado-theme')) {
     return true;
   }
   return false;

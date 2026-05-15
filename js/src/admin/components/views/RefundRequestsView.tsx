@@ -120,9 +120,7 @@ export default class RefundRequestsView {
         <div className="MarketplaceAdmin-header">
           <h2>
             {this.t('title')}
-            {this.pendingCount > 0 && (
-              <span className="MpRefundAdmin-badge">{this.pendingCount}</span>
-            )}
+            {this.pendingCount > 0 && <span className="MpRefundAdmin-badge">{this.pendingCount}</span>}
           </h2>
           <div className="MarketplaceAdmin-actions">
             <select
@@ -141,16 +139,16 @@ export default class RefundRequestsView {
           </div>
         </div>
 
-        {this.loading
-          ? <LoadingIndicator />
-          : this.items.length === 0
-            ? <div className="MpRefundAdmin-empty">
-                <i className="fas fa-inbox" />
-                <p>{this.t('empty')}</p>
-              </div>
-            : <div className="MpRefundAdmin-list">
-                {this.items.map((it) => this.renderItem(it))}
-              </div>}
+        {this.loading ? (
+          <LoadingIndicator />
+        ) : this.items.length === 0 ? (
+          <div className="MpRefundAdmin-empty">
+            <i className="fas fa-inbox" />
+            <p>{this.t('empty')}</p>
+          </div>
+        ) : (
+          <div className="MpRefundAdmin-list">{this.items.map((it) => this.renderItem(it))}</div>
+        )}
 
         {this.decisionFor && this.renderDecisionPanel()}
       </div>
@@ -162,9 +160,7 @@ export default class RefundRequestsView {
       <div className={`MpRefundCard MpRefundCard--${it.status}`} key={it.id}>
         <div className="MpRefundCard-head">
           <div className="MpRefundCard-headLeft">
-            <span className={`MpChip MpChip--${it.status}`}>
-              {this.t('status_' + it.status)}
-            </span>
+            <span className={`MpChip MpChip--${it.status}`}>{this.t('status_' + it.status)}</span>
             <strong>#{it.order_reference}</strong>
             <span className="MpRefundCard-amount">{formatMoney(it.order_total)}</span>
           </div>
@@ -182,9 +178,7 @@ export default class RefundRequestsView {
           {it.product_name && (
             <div className="MpRefundCard-product">
               <i className="fas fa-box" /> {it.product_name}
-              {it.product_type && (
-                <span className="MpRefundCard-typeChip">{it.product_type}</span>
-              )}
+              {it.product_type && <span className="MpRefundCard-typeChip">{it.product_type}</span>}
             </div>
           )}
 
@@ -202,13 +196,19 @@ export default class RefundRequestsView {
               {it.status === 'approved' && (
                 <div className="MpRefundCard-meta">
                   {it.refund_amount !== null && (
-                    <span><i className="fas fa-dollar-sign" /> {formatMoney(it.refund_amount)}</span>
+                    <span>
+                      <i className="fas fa-dollar-sign" /> {formatMoney(it.refund_amount)}
+                    </span>
                   )}
                   {it.stripe_refund_id && (
-                    <span><i className="fab fa-stripe" /> {it.stripe_refund_id}</span>
+                    <span>
+                      <i className="fab fa-stripe" /> {it.stripe_refund_id}
+                    </span>
                   )}
                   {it.revoked_license && (
-                    <span><i className="fas fa-key" /> {this.t('license_revoked')}</span>
+                    <span>
+                      <i className="fas fa-key" /> {this.t('license_revoked')}
+                    </span>
                   )}
                 </div>
               )}
@@ -246,9 +246,17 @@ export default class RefundRequestsView {
 
           <div className="MpRefundDecision-body">
             <div className="MpRefundDecision-summary">
-              <div><strong>{it.user_name}</strong> · {it.user_email}</div>
-              <div>{this.t('order_total')}: <strong>{formatMoney(it.order_total)}</strong></div>
-              {it.product_name && <div>{this.t('product')}: <strong>{it.product_name}</strong></div>}
+              <div>
+                <strong>{it.user_name}</strong> · {it.user_email}
+              </div>
+              <div>
+                {this.t('order_total')}: <strong>{formatMoney(it.order_total)}</strong>
+              </div>
+              {it.product_name && (
+                <div>
+                  {this.t('product')}: <strong>{it.product_name}</strong>
+                </div>
+              )}
             </div>
 
             <div className="Form-group">
@@ -294,7 +302,9 @@ export default class RefundRequestsView {
                   />{' '}
                   {this.t('trigger_stripe')}
                 </label>
-                <p className="helpText" style={{ marginTop: 4 }}>{this.t('trigger_stripe_hint')}</p>
+                <p className="helpText" style={{ marginTop: 4 }}>
+                  {this.t('trigger_stripe_hint')}
+                </p>
               </div>
 
               <div className="Form-group">
@@ -306,37 +316,28 @@ export default class RefundRequestsView {
                   />{' '}
                   {this.t('revoke_license')}
                 </label>
-                <p className="helpText" style={{ marginTop: 4 }}>{this.t('revoke_license_hint')}</p>
+                <p className="helpText" style={{ marginTop: 4 }}>
+                  {this.t('revoke_license_hint')}
+                </p>
               </div>
             </details>
           </div>
 
           <footer className="MpRefundDecision-foot">
-            <button
-              type="button"
-              className="MpBtn MpBtn--ghost"
-              onclick={() => this.cancelDecision()}
-              disabled={this.acting !== null}
-            >
+            <button type="button" className="MpBtn MpBtn--ghost" onclick={() => this.cancelDecision()} disabled={this.acting !== null}>
               {this.t('cancel')}
             </button>
-            <button
-              type="button"
-              className="MpBtn MpBtn--outline"
-              onclick={() => this.decide('deny')}
-              disabled={this.acting !== null}
-            >
+            <button type="button" className="MpBtn MpBtn--outline" onclick={() => this.decide('deny')} disabled={this.acting !== null}>
               <i className="fas fa-times-circle" /> {this.t('deny')}
             </button>
-            <button
-              type="button"
-              className="MpBtn MpBtn--primary"
-              onclick={() => this.decide('approve')}
-              disabled={this.acting !== null}
-            >
-              {this.acting !== null
-                ? <i className="fas fa-spinner fa-spin" />
-                : <><i className="fas fa-check-circle" /> {this.t('approve')}</>}
+            <button type="button" className="MpBtn MpBtn--primary" onclick={() => this.decide('approve')} disabled={this.acting !== null}>
+              {this.acting !== null ? (
+                <i className="fas fa-spinner fa-spin" />
+              ) : (
+                <>
+                  <i className="fas fa-check-circle" /> {this.t('approve')}
+                </>
+              )}
             </button>
           </footer>
         </div>

@@ -29,20 +29,14 @@ function showLoginModal() {
  * Renderizado na view() das páginas /my/* quando !app.session.user.
  */
 export function renderLoginRequired(shopHref?: string) {
-  const t = (k: string) =>
-    app.translator.trans('ramon-marketplace.forum.login_required.' + k) as string;
+  const t = (k: string) => app.translator.trans('ramon-marketplace.forum.login_required.' + k) as string;
 
   return (
     <div className="MpLoginRequired">
       <i className="fas fa-lock MpLoginRequired-icon" />
       <h2 className="MpLoginRequired-title">{t('title') || 'Faça login para continuar'}</h2>
-      <p className="MpLoginRequired-desc">
-        {t('desc') || 'Você precisa estar logado para acessar esta área.'}
-      </p>
-      <button
-        className="MpBtn MpBtn--primary"
-        onclick={showLoginModal}
-      >
+      <p className="MpLoginRequired-desc">{t('desc') || 'Você precisa estar logado para acessar esta área.'}</p>
+      <button className="MpBtn MpBtn--primary" onclick={showLoginModal}>
         <i className="fas fa-sign-in-alt" /> {t('btn') || 'Entrar'}
       </button>
       {shopHref && (

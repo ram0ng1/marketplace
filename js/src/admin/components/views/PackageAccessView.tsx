@@ -27,12 +27,15 @@ export default class PackageAccessView {
     m.redraw();
   }
 
-  t(k: string) { return app.translator.trans('ramon-marketplace.admin.packages.' + k); }
+  t(k: string) {
+    return app.translator.trans('ramon-marketplace.admin.packages.' + k);
+  }
 
   async cancelSub(subId: number, mode: 'now' | 'end_of_period') {
-    const msg = mode === 'now'
-      ? app.translator.trans('ramon-marketplace.admin.subscriptions.confirm_cancel_now')
-      : app.translator.trans('ramon-marketplace.admin.subscriptions.confirm_cancel_eop');
+    const msg =
+      mode === 'now'
+        ? app.translator.trans('ramon-marketplace.admin.subscriptions.confirm_cancel_now')
+        : app.translator.trans('ramon-marketplace.admin.subscriptions.confirm_cancel_eop');
     if (!window.confirm(msg as string)) return;
     try {
       const r = await api('DELETE', `/marketplace/admin/subscriptions/${subId}`, { mode });
@@ -69,7 +72,9 @@ export default class PackageAccessView {
         </div>
 
         <section style={{ marginBottom: 24 }}>
-          <h3>{this.t('subscriptions_tab')} ({subscriptions.length})</h3>
+          <h3>
+            {this.t('subscriptions_tab')} ({subscriptions.length})
+          </h3>
           {subscriptions.length === 0 ? (
             <p className="helpText">{this.t('no_subs')}</p>
           ) : (
@@ -92,9 +97,7 @@ export default class PackageAccessView {
                       <small style={{ color: 'var(--mp-muted)' }}>{s.email}</small>
                     </td>
                     <td>
-                      <span className={`MarketplaceBadge MarketplaceBadge--${this.statusClass(s.status)}`}>
-                        {s.status}
-                      </span>
+                      <span className={`MarketplaceBadge MarketplaceBadge--${this.statusClass(s.status)}`}>{s.status}</span>
                       {s.cancel_at_period_end && (
                         <small style={{ display: 'block', color: 'var(--mp-warning)', marginTop: 2 }}>
                           {app.translator.trans('ramon-marketplace.admin.subscriptions.ends_after_period')}
@@ -103,19 +106,17 @@ export default class PackageAccessView {
                     </td>
                     <td>{s.started_at ? new Date(s.started_at).toLocaleDateString() : '—'}</td>
                     <td>
-                      {s.ended_at
-                        ? <span style={{ color: 'var(--mp-muted)' }}>{new Date(s.ended_at).toLocaleDateString()}</span>
-                        : s.ends_at
-                          ? new Date(s.ends_at).toLocaleDateString()
-                          : '—'}
+                      {s.ended_at ? (
+                        <span style={{ color: 'var(--mp-muted)' }}>{new Date(s.ended_at).toLocaleDateString()}</span>
+                      ) : s.ends_at ? (
+                        new Date(s.ends_at).toLocaleDateString()
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td>
                       {s.can_cancel && !s.cancel_at_period_end && (
-                        <button
-                          type="button"
-                          className="Button Button--text"
-                          onclick={() => this.cancelSub(s.subscription_id, 'end_of_period')}
-                        >
+                        <button type="button" className="Button Button--text" onclick={() => this.cancelSub(s.subscription_id, 'end_of_period')}>
                           <i className="fas fa-hourglass-end" /> {this.t('cancel_eop')}
                         </button>
                       )}
@@ -138,7 +139,9 @@ export default class PackageAccessView {
         </section>
 
         <section>
-          <h3>{this.t('one_time_tab')} ({one_time.length})</h3>
+          <h3>
+            {this.t('one_time_tab')} ({one_time.length})
+          </h3>
           {one_time.length === 0 ? (
             <p className="helpText">{this.t('no_one_time')}</p>
           ) : (
@@ -158,7 +161,9 @@ export default class PackageAccessView {
                       <br />
                       <small style={{ color: 'var(--mp-muted)' }}>{o.email}</small>
                     </td>
-                    <td><code>{o.order_ref}</code></td>
+                    <td>
+                      <code>{o.order_ref}</code>
+                    </td>
                     <td>{o.started_at ? new Date(o.started_at).toLocaleDateString() : '—'}</td>
                   </tr>
                 ))}
@@ -173,11 +178,14 @@ export default class PackageAccessView {
   statusClass(s: string): string {
     switch (s) {
       case 'active':
-      case 'trialing':  return 'paid';
+      case 'trialing':
+        return 'paid';
       case 'past_due':
       case 'unpaid':
-      case 'incomplete': return 'pending';
-      default: return 'cancelled';
+      case 'incomplete':
+        return 'pending';
+      default:
+        return 'cancelled';
     }
   }
 }

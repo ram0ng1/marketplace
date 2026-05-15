@@ -69,7 +69,9 @@ export default class BundlePage extends Page {
     m.redraw();
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.bundle.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.forum.bundle.' + k, vars);
+  }
 
   async addToCart() {
     if (!this.bundle || this.adding) return;
@@ -88,9 +90,7 @@ export default class BundlePage extends Page {
       // pra mostrar mensagem clara em vez de "erro genérico".
       const raw = (e?.response?.error || '') as string;
       const [code, productName] = raw.split(':');
-      const msg = this.t('error_' + (code || 'generic'), { product: productName || '' })
-        || this.t('add_error')
-        || 'Erro ao adicionar pacote';
+      const msg = this.t('error_' + (code || 'generic'), { product: productName || '' }) || this.t('add_error') || 'Erro ao adicionar pacote';
       app.alerts.show({ type: 'error' }, msg);
     } finally {
       this.adding = false;
@@ -106,15 +106,20 @@ export default class BundlePage extends Page {
   }
 
   iconFor(p: ProductInBundle): string {
-    if (p.type === 'service')   return 'fas fa-concierge-bell';
-    if (p.package_name)         return 'fab fa-php';
-    if (p.type === 'digital')   return 'fas fa-cloud-download-alt';
+    if (p.type === 'service') return 'fas fa-concierge-bell';
+    if (p.package_name) return 'fab fa-php';
+    if (p.type === 'digital') return 'fas fa-cloud-download-alt';
     return 'fas fa-box';
   }
 
   view() {
     if (this.loading) {
-      return <div className="MpBundle">{MpNavHelper()}<LoadingIndicator /></div>;
+      return (
+        <div className="MpBundle">
+          {MpNavHelper()}
+          <LoadingIndicator />
+        </div>
+      );
     }
     if (!this.bundle) {
       return (
@@ -146,13 +151,8 @@ export default class BundlePage extends Page {
 
         {/* Hero do pacote */}
         <header className="MpBundle-hero">
-          <div
-            className="MpBundle-heroIcon"
-            style={{ '--mp-icon-bg': color + '22', '--mp-icon-fg': color } as any}
-          >
-            {b.image
-              ? <img src={`/assets/marketplace/${b.image}`} alt={b.name} />
-              : <i className="fas fa-boxes" />}
+          <div className="MpBundle-heroIcon" style={{ '--mp-icon-bg': color + '22', '--mp-icon-fg': color } as any}>
+            {b.image ? <img src={`/assets/marketplace/${b.image}`} alt={b.name} /> : <i className="fas fa-boxes" />}
           </div>
           <div className="MpBundle-heroBody">
             <div className="MpBundle-heroChips">
@@ -172,9 +172,7 @@ export default class BundlePage extends Page {
             {b.description && <p className="MpBundle-heroDesc">{b.description}</p>}
 
             <div className="MpBundle-heroPrice">
-              {savings > 0 && (
-                <span className="MpBundle-heroPrice-list">{formatMoney(b.products_total)}</span>
-              )}
+              {savings > 0 && <span className="MpBundle-heroPrice-list">{formatMoney(b.products_total)}</span>}
               <strong className="MpBundle-heroPrice-final">{formatMoney(b.price)}</strong>
               {savings > 0 && (
                 <span className="MpBundle-heroPrice-save">
@@ -189,9 +187,15 @@ export default class BundlePage extends Page {
               disabled={this.adding || this.addedRecently}
               onclick={() => this.addToCart()}
             >
-              {this.addedRecently
-                ? <><i className="fas fa-check" /> {this.t('added') || 'Adicionado ao carrinho'}</>
-                : <><i className="fas fa-shopping-cart" /> {this.t('buy') || 'Comprar pacote'}</>}
+              {this.addedRecently ? (
+                <>
+                  <i className="fas fa-check" /> {this.t('added') || 'Adicionado ao carrinho'}
+                </>
+              ) : (
+                <>
+                  <i className="fas fa-shopping-cart" /> {this.t('buy') || 'Comprar pacote'}
+                </>
+              )}
             </button>
           </div>
         </header>
@@ -217,9 +221,7 @@ export default class BundlePage extends Page {
           <h2 className="MpBundle-sectionTitle">
             <i className="fas fa-list" /> {this.t('whats_inside') || 'O que está incluso'}
           </h2>
-          <div className="MpBundle-productGrid">
-            {b.products.map((p) => this.renderProductCard(p))}
-          </div>
+          <div className="MpBundle-productGrid">{b.products.map((p) => this.renderProductCard(p))}</div>
         </section>
       </div>
     );
@@ -228,20 +230,10 @@ export default class BundlePage extends Page {
   renderProductCard(p: ProductInBundle) {
     const color = this.colorFor(p.name);
     return (
-      <a
-        href={productUrl(p as any)}
-        config={m.route.link}
-        className="MpShop-card MpBundle-productCard"
-        key={p.id}
-      >
+      <a href={productUrl(p as any)} config={m.route.link} className="MpShop-card MpBundle-productCard" key={p.id}>
         <div className="MpShop-cardHead">
-          <div
-            className="MpShop-cardIcon"
-            style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
-          >
-            {p.image
-              ? <img src={`/assets/marketplace/${p.image}`} alt="" />
-              : <i className={this.iconFor(p)} />}
+          <div className="MpShop-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+            {p.image ? <img src={`/assets/marketplace/${p.image}`} alt="" /> : <i className={this.iconFor(p)} />}
           </div>
           <div className="MpShop-cardMain">
             <h3 className="MpShop-cardTitle">{p.name}</h3>
@@ -256,16 +248,12 @@ export default class BundlePage extends Page {
                   <i className="fas fa-concierge-bell" /> {this.t('service') || 'Serviço'}
                 </span>
               )}
-              {p.quantity > 1 && (
-                <span className="MpChip">×{p.quantity}</span>
-              )}
+              {p.quantity > 1 && <span className="MpChip">×{p.quantity}</span>}
             </div>
           </div>
           <div className="MpShop-priceBtn">{formatMoney(p.price)}</div>
         </div>
-        <p className="MpShop-cardDesc">
-          {p.description || this.t('no_description') || 'Sem descrição.'}
-        </p>
+        <p className="MpShop-cardDesc">{p.description || this.t('no_description') || 'Sem descrição.'}</p>
         <div className="MpShop-cardFoot">
           <span className="MpShop-cardCategory">{p.category?.name ?? ''}</span>
           <span className="MpShop-cardDetails">

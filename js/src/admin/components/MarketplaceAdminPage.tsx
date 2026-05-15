@@ -44,9 +44,7 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         child = <ProductsView page={this} />;
         break;
       case 'orders':
-        child = m.route.param('order')
-          ? <OrderDetailView page={this} orderId={Number(m.route.param('order'))} />
-          : <OrdersView page={this} />;
+        child = m.route.param('order') ? <OrderDetailView page={this} orderId={Number(m.route.param('order'))} /> : <OrdersView page={this} />;
         break;
       case 'manual-activations':
         child = <ManualActivationsView page={this} />;

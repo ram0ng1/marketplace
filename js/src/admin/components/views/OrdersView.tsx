@@ -52,18 +52,10 @@ export default class OrdersView {
     if (!app.forum.attribute('marketplace_refund_requests_enabled')) return null;
     return (
       <div className="MpSubNav">
-        <button
-          type="button"
-          class={'MpSubNav-tab ' + (this.subTab === 'orders' ? 'is-active' : '')}
-          onclick={() => this.switchSubTab('orders')}
-        >
+        <button type="button" class={'MpSubNav-tab ' + (this.subTab === 'orders' ? 'is-active' : '')} onclick={() => this.switchSubTab('orders')}>
           <i class="fas fa-receipt" /> {app.translator.trans('ramon-marketplace.admin.orders.subnav_orders') || 'Pedidos'}
         </button>
-        <button
-          type="button"
-          class={'MpSubNav-tab ' + (this.subTab === 'refunds' ? 'is-active' : '')}
-          onclick={() => this.switchSubTab('refunds')}
-        >
+        <button type="button" class={'MpSubNav-tab ' + (this.subTab === 'refunds' ? 'is-active' : '')} onclick={() => this.switchSubTab('refunds')}>
           <i class="fas fa-undo-alt" /> {app.translator.trans('ramon-marketplace.admin.orders.subnav_refunds') || 'Reembolsos'}
           {this.refundsBadge > 0 && <span class="MpSubNav-badge">{this.refundsBadge}</span>}
         </button>
@@ -97,7 +89,7 @@ export default class OrdersView {
     // base = path relativo (usado em m.route.set, dentro do SPA)
     // baseAbs = URL absoluta com /admin/ (usada em href, pra middle-click
     // / copy-link funcionar corretamente)
-    const base    = app.route('extension', { id: 'ramon-marketplace' });
+    const base = app.route('extension', { id: 'ramon-marketplace' });
     const baseAbs = app.forum.attribute('baseUrl') + '/admin' + base;
     return (
       <>
@@ -115,7 +107,10 @@ export default class OrdersView {
                 this.searchTimer = setTimeout(() => this.load(), 250);
               }}
               onkeydown={(e: KeyboardEvent) => {
-                if (e.key === 'Enter') { clearTimeout(this.searchTimer); this.load(); }
+                if (e.key === 'Enter') {
+                  clearTimeout(this.searchTimer);
+                  this.load();
+                }
               }}
             />
             <select
@@ -153,7 +148,9 @@ export default class OrdersView {
         {this.loading ? (
           <LoadingIndicator />
         ) : this.orders.length === 0 ? (
-          <p><em>—</em></p>
+          <p>
+            <em>—</em>
+          </p>
         ) : (
           <table className="MarketplaceAdmin-table">
             <thead>
@@ -178,9 +175,7 @@ export default class OrdersView {
                     <span className={`MarketplaceBadge MarketplaceBadge--${o.status.toLowerCase()}`}>{o.status}</span>
                   </td>
                   <td>
-                    <span className={`MarketplaceBadge MarketplaceBadge--${o.payment_status}`}>
-                      {o.payment_status}
-                    </span>
+                    <span className={`MarketplaceBadge MarketplaceBadge--${o.payment_status}`}>{o.payment_status}</span>
                   </td>
                   <td>{formatMoney(o.total)}</td>
                   <td>{new Date(o.created_at).toLocaleString()}</td>

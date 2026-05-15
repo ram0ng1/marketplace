@@ -54,9 +54,7 @@ export default class CheckoutSuccessPage extends Page {
     if (!paid) return null;
     const items = this.order?.items ?? [];
     const hasPackage = items.some((it: any) => it.package_name);
-    const hasSubscription = items.some((it: any) =>
-      it.billing_cycle === 'monthly' || it.billing_cycle === 'yearly'
-    );
+    const hasSubscription = items.some((it: any) => it.billing_cycle === 'monthly' || it.billing_cycle === 'yearly');
     const hasDigital = items.some((it: any) => it.product_type === 'digital' && !it.package_name);
     if (hasPackage || (hasSubscription && items.some((it: any) => it.package_name))) {
       return app.route('marketplace.packages');
@@ -81,7 +79,10 @@ export default class CheckoutSuccessPage extends Page {
   }
 
   stopCountdown() {
-    if (this.redirectTimer) { clearInterval(this.redirectTimer); this.redirectTimer = null; }
+    if (this.redirectTimer) {
+      clearInterval(this.redirectTimer);
+      this.redirectTimer = null;
+    }
   }
 
   cancelRedirect() {
@@ -89,11 +90,18 @@ export default class CheckoutSuccessPage extends Page {
     this.stopCountdown();
   }
 
-  t(k: string, vars?: any) { return app.translator.trans('ramon-marketplace.forum.' + k, vars); }
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.forum.' + k, vars);
+  }
 
   view() {
     if (this.loading) {
-      return <div className="MpSuccess">{MpNavHelper()}<LoadingIndicator /></div>;
+      return (
+        <div className="MpSuccess">
+          {MpNavHelper()}
+          <LoadingIndicator />
+        </div>
+      );
     }
     if (!this.order) {
       return (
@@ -109,21 +117,19 @@ export default class CheckoutSuccessPage extends Page {
 
     const paid = this.order.payment_status === 'paid';
     const items = this.order.items ?? [];
-    const hasDigital      = items.some((it: any) => it.product_type === 'digital' && !it.package_name);
-    const hasPackage      = items.some((it: any) => it.package_name);
+    const hasDigital = items.some((it: any) => it.product_type === 'digital' && !it.package_name);
+    const hasPackage = items.some((it: any) => it.package_name);
     // Serviços com ativação MANUAL — destacados separadamente para deixar
     // claro ao cliente que NÃO é automático (vai esperar o admin processar).
     // Filtro só por flag manual_activation (já vem true só pra serviços
     // configurados como manual no backend); evita falsos negativos por
     // product_type snapshot defasado.
-    const manualServices  = items.filter((it: any) => Boolean(it.manual_activation));
-    const autoServices    = items.filter((it: any) => it.product_type === 'service' && !it.manual_activation);
+    const manualServices = items.filter((it: any) => Boolean(it.manual_activation));
+    const autoServices = items.filter((it: any) => it.product_type === 'service' && !it.manual_activation);
     // Assinaturas: mostra o card "active" só pras que NÃO são manuais.
     // Para assinatura+manual, o card de manual já cobre o aviso e o card
     // verde de "active" iria contradizer (ainda não está realmente liberado).
-    const subItems = items.filter((it: any) =>
-      (it.billing_cycle === 'monthly' || it.billing_cycle === 'yearly') && !it.manual_activation
-    );
+    const subItems = items.filter((it: any) => (it.billing_cycle === 'monthly' || it.billing_cycle === 'yearly') && !it.manual_activation);
     const hasSubscription = subItems.length > 0;
 
     return (
@@ -133,11 +139,11 @@ export default class CheckoutSuccessPage extends Page {
 
         {paid && (
           <div className="MpSuccess-steps">
-            {hasPackage           && this.renderStepComposer(items)}
-            {hasDigital           && this.renderStepDownloads(items)}
+            {hasPackage && this.renderStepComposer(items)}
+            {hasDigital && this.renderStepDownloads(items)}
             {manualServices.length > 0 && this.renderStepManualService(manualServices)}
-            {autoServices.length   > 0 && this.renderStepService(autoServices)}
-            {hasSubscription      && this.renderStepSubscription(subItems)}
+            {autoServices.length > 0 && this.renderStepService(autoServices)}
+            {hasSubscription && this.renderStepSubscription(subItems)}
           </div>
         )}
 
@@ -157,11 +163,11 @@ export default class CheckoutSuccessPage extends Page {
         <div className="MpSuccess-heroIcon">
           <i className={`fas ${paid ? 'fa-check' : 'fa-hourglass-half'}`} />
         </div>
-        <h1 className="MpSuccess-heroTitle">
-          {paid ? this.t('success.paid_title') : this.t('success.pending_title')}
-        </h1>
+        <h1 className="MpSuccess-heroTitle">{paid ? this.t('success.paid_title') : this.t('success.pending_title')}</h1>
         <p className="MpSuccess-heroSub">
-          {paid ? this.t('success.paid_sub') || 'Pedido confirmado. Veja abaixo os próximos passos.' : this.t('success.pending_sub') || 'Aguardando confirmação de pagamento…'}
+          {paid
+            ? this.t('success.paid_sub') || 'Pedido confirmado. Veja abaixo os próximos passos.'
+            : this.t('success.pending_sub') || 'Aguardando confirmação de pagamento…'}
         </p>
 
         <div className="MpSuccess-meta">
@@ -198,7 +204,9 @@ export default class CheckoutSuccessPage extends Page {
     const pkgItems = items.filter((it: any) => it.package_name);
     return (
       <section className="MpSuccess-step MpSuccess-step--composer">
-        <div className="MpSuccess-step-icon"><i className="fab fa-php" /></div>
+        <div className="MpSuccess-step-icon">
+          <i className="fab fa-php" />
+        </div>
         <div className="MpSuccess-step-body">
           <h3>{this.t('success.step_composer_title') || 'Pacotes Composer'}</h3>
           <p>{this.t('success.step_composer_hint') || 'Configure o repositório Composer no seu Flarum e instale com composer require.'}</p>
@@ -209,12 +217,7 @@ export default class CheckoutSuccessPage extends Page {
               </li>
             ))}
           </ul>
-          <a
-            href={app.route('marketplace.packages')}
-            config={m.route.link}
-            className="MpBtn MpBtn--primary"
-            onclick={() => this.stopCountdown()}
-          >
+          <a href={app.route('marketplace.packages')} config={m.route.link} className="MpBtn MpBtn--primary" onclick={() => this.stopCountdown()}>
             <i className="fas fa-arrow-right" /> {this.t('success.go_packages')}
           </a>
         </div>
@@ -227,7 +230,9 @@ export default class CheckoutSuccessPage extends Page {
     const dItems = items.filter((it: any) => it.product_type === 'digital' && !it.package_name);
     return (
       <section className="MpSuccess-step MpSuccess-step--downloads">
-        <div className="MpSuccess-step-icon"><i className="fas fa-cloud-download-alt" /></div>
+        <div className="MpSuccess-step-icon">
+          <i className="fas fa-cloud-download-alt" />
+        </div>
         <div className="MpSuccess-step-body">
           <h3>{this.t('success.step_downloads_title') || 'Downloads digitais'}</h3>
           <p>{this.t('success.step_downloads_hint') || 'Seus arquivos estão prontos para download. Baixe quando quiser.'}</p>
@@ -238,12 +243,7 @@ export default class CheckoutSuccessPage extends Page {
               </li>
             ))}
           </ul>
-          <a
-            href={app.route('marketplace.downloads')}
-            config={m.route.link}
-            className="MpBtn MpBtn--primary"
-            onclick={() => this.stopCountdown()}
-          >
+          <a href={app.route('marketplace.downloads')} config={m.route.link} className="MpBtn MpBtn--primary" onclick={() => this.stopCountdown()}>
             <i className="fas fa-download" /> {this.t('success.go_downloads')}
           </a>
         </div>
@@ -258,15 +258,17 @@ export default class CheckoutSuccessPage extends Page {
   renderStepManualService(items: any[]) {
     return (
       <section className="MpSuccess-step MpSuccess-step--manual">
-        <div className="MpSuccess-step-icon"><i className="fas fa-bolt" /></div>
+        <div className="MpSuccess-step-icon">
+          <i className="fas fa-bolt" />
+        </div>
         <div className="MpSuccess-step-body">
           <h3>{this.t('success.step_manual_title') || 'Aguardando ativação manual'}</h3>
           <p>
             {items.length === 1
-              ? (this.t('success.step_manual_hint_one', { name: items[0].product_name })
-                 || `A ativação de "${items[0].product_name}" é manual e será processada pela nossa equipe em breve.`)
-              : (this.t('success.step_manual_hint_many')
-                 || 'Os serviços abaixo precisam de ativação manual e serão processados pela nossa equipe em breve.')}
+              ? this.t('success.step_manual_hint_one', { name: items[0].product_name }) ||
+                `A ativação de "${items[0].product_name}" é manual e será processada pela nossa equipe em breve.`
+              : this.t('success.step_manual_hint_many') ||
+                'Os serviços abaixo precisam de ativação manual e serão processados pela nossa equipe em breve.'}
           </p>
           <ul className="MpSuccess-step-list">
             {items.map((it: any) => (
@@ -281,8 +283,8 @@ export default class CheckoutSuccessPage extends Page {
           <div className="MpSuccess-step-note">
             <i className="fas fa-envelope" />
             <span>
-              {this.t('success.step_manual_contact')
-               || 'Você receberá um e-mail assim que a ativação for concluída, com todos os dados de acesso. Também pode acompanhar pela área do pedido.'}
+              {this.t('success.step_manual_contact') ||
+                'Você receberá um e-mail assim que a ativação for concluída, com todos os dados de acesso. Também pode acompanhar pela área do pedido.'}
             </span>
           </div>
           <a
@@ -303,17 +305,23 @@ export default class CheckoutSuccessPage extends Page {
     const sItems = items;
     return (
       <section className="MpSuccess-step MpSuccess-step--service">
-        <div className="MpSuccess-step-icon"><i className="fas fa-concierge-bell" /></div>
+        <div className="MpSuccess-step-icon">
+          <i className="fas fa-concierge-bell" />
+        </div>
         <div className="MpSuccess-step-body">
           <h3>{this.t('success.step_service_title') || 'Serviços contratados'}</h3>
-          <p>{this.t('success.step_service_hint') || 'Seu acesso foi ativado. Entraremos em contato pelo e-mail cadastrado com as instruções de acesso.'}</p>
+          <p>
+            {this.t('success.step_service_hint') ||
+              'Seu acesso foi ativado. Entraremos em contato pelo e-mail cadastrado com as instruções de acesso.'}
+          </p>
           <ul className="MpSuccess-step-list">
             {sItems.map((it: any) => (
               <li key={it.id}>
                 <i className="fas fa-circle-check" /> {it.product_name}
                 {(it.billing_cycle === 'monthly' || it.billing_cycle === 'yearly') && (
                   <span className="MpChip MpChip--sub" style={{ marginLeft: 6 }}>
-                    <i className="fas fa-sync-alt" /> {it.billing_cycle === 'yearly' ? this.t('checkout.cycle_yearly') : this.t('checkout.cycle_monthly')}
+                    <i className="fas fa-sync-alt" />{' '}
+                    {it.billing_cycle === 'yearly' ? this.t('checkout.cycle_yearly') : this.t('checkout.cycle_monthly')}
                   </span>
                 )}
               </li>
@@ -321,7 +329,10 @@ export default class CheckoutSuccessPage extends Page {
           </ul>
           <div className="MpSuccess-step-note">
             <i className="fas fa-envelope" />
-            <span>{this.t('success.step_service_contact') || 'Verifique seu e-mail em instantes. Se não receber em 10 minutos, entre em contato com o suporte.'}</span>
+            <span>
+              {this.t('success.step_service_contact') ||
+                'Verifique seu e-mail em instantes. Se não receber em 10 minutos, entre em contato com o suporte.'}
+            </span>
           </div>
         </div>
       </section>
@@ -332,19 +343,20 @@ export default class CheckoutSuccessPage extends Page {
   renderStepSubscription(items: any[]) {
     // Já recebe lista filtrada (sem manuais) em paid path; defesa em
     // profundidade caso algum caller passe a lista completa.
-    const subItems = items.filter((it: any) =>
-      (it.billing_cycle === 'monthly' || it.billing_cycle === 'yearly') && !it.manual_activation
-    );
+    const subItems = items.filter((it: any) => (it.billing_cycle === 'monthly' || it.billing_cycle === 'yearly') && !it.manual_activation);
     return (
       <section className="MpSuccess-step MpSuccess-step--sub">
-        <div className="MpSuccess-step-icon"><i className="fas fa-sync-alt" /></div>
+        <div className="MpSuccess-step-icon">
+          <i className="fas fa-sync-alt" />
+        </div>
         <div className="MpSuccess-step-body">
           <h3>{this.t('success.step_sub_title') || 'Assinatura ativa'}</h3>
           <p>{this.t('success.step_sub_hint') || 'Você pode gerenciar sua assinatura a qualquer momento em Minhas assinaturas.'}</p>
           <ul className="MpSuccess-step-list">
             {subItems.map((it: any) => (
               <li key={it.id}>
-                <i className="fas fa-circle-check" /> {it.product_name} — <em>{it.billing_cycle === 'yearly' ? this.t('checkout.cycle_yearly') : this.t('checkout.cycle_monthly')}</em>
+                <i className="fas fa-circle-check" /> {it.product_name} —{' '}
+                <em>{it.billing_cycle === 'yearly' ? this.t('checkout.cycle_yearly') : this.t('checkout.cycle_monthly')}</em>
               </li>
             ))}
           </ul>
@@ -376,20 +388,10 @@ export default class CheckoutSuccessPage extends Page {
   renderActions(paid: boolean, hasPackage: boolean, hasDigital: boolean, hasService: boolean) {
     return (
       <footer className="MpSuccess-footer">
-        <a
-          href={app.route('marketplace.orders')}
-          config={m.route.link}
-          className="MpBtn MpBtn--outline"
-          onclick={() => this.cancelRedirect()}
-        >
+        <a href={app.route('marketplace.orders')} config={m.route.link} className="MpBtn MpBtn--outline" onclick={() => this.cancelRedirect()}>
           <i className="fas fa-list-ul" /> {this.t('success.view_orders')}
         </a>
-        <a
-          href={app.route('marketplace.shop')}
-          config={m.route.link}
-          className="MpBtn MpBtn--ghost"
-          onclick={() => this.cancelRedirect()}
-        >
+        <a href={app.route('marketplace.shop')} config={m.route.link} className="MpBtn MpBtn--ghost" onclick={() => this.cancelRedirect()}>
           {this.t('success.continue')} <i className="fas fa-arrow-right" />
         </a>
       </footer>

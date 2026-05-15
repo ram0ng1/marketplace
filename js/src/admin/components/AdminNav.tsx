@@ -2,16 +2,16 @@ import app from 'flarum/admin/app';
 
 export default function AdminNav(current: string) {
   const links: Array<[string, string, string]> = [
-    ['dashboard',  'fas fa-chart-line',    'dashboard'],
-    ['products',   'fas fa-box',           'products'],
-    ['packages',   'fab fa-php',           'packages'],
-    ['orders',     'fas fa-shopping-bag',  'orders'],
-    ['manual-activations', 'fas fa-bolt',  'manual_activations'],
-    ['subscriptions', 'fas fa-sync-alt',   'subscriptions'],
-    ['coupons',    'fas fa-ticket-alt',    'coupons'],
-    ['bundles',    'fas fa-boxes',         'bundles'],
-    ['customers',  'fas fa-users',         'customers'],
-    ['settings',   'fas fa-cog',           'settings'],
+    ['dashboard', 'fas fa-chart-line', 'dashboard'],
+    ['products', 'fas fa-box', 'products'],
+    ['packages', 'fab fa-php', 'packages'],
+    ['orders', 'fas fa-shopping-bag', 'orders'],
+    ['manual-activations', 'fas fa-bolt', 'manual_activations'],
+    ['subscriptions', 'fas fa-sync-alt', 'subscriptions'],
+    ['coupons', 'fas fa-ticket-alt', 'coupons'],
+    ['bundles', 'fas fa-boxes', 'bundles'],
+    ['customers', 'fas fa-users', 'customers'],
+    ['settings', 'fas fa-cog', 'settings'],
   ];
 
   const base = app.route('extension', { id: 'ramon-marketplace' });

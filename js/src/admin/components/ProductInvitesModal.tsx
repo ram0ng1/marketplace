@@ -73,18 +73,10 @@ export default class ProductInvitesModal extends Modal<Attrs> {
   content() {
     return [
       <div className="MarketplaceProductInvitesModal-tabs" key="tabs">
-        <button
-          type="button"
-          class={this.activeTab === 'invites' ? 'active' : ''}
-          onclick={() => (this.activeTab = 'invites')}
-        >
+        <button type="button" class={this.activeTab === 'invites' ? 'active' : ''} onclick={() => (this.activeTab = 'invites')}>
           <i className="fas fa-link" /> {this.t('tab_invites') || 'Links de convite'}
         </button>
-        <button
-          type="button"
-          class={this.activeTab === 'grant' ? 'active' : ''}
-          onclick={() => (this.activeTab = 'grant')}
-        >
+        <button type="button" class={this.activeTab === 'grant' ? 'active' : ''} onclick={() => (this.activeTab = 'grant')}>
           <i className="fas fa-user-plus" /> {this.t('tab_grant') || 'Liberar usuário direto'}
         </button>
       </div>,
@@ -95,8 +87,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
   }
 
   renderInvites() {
-    const isFreeProduct = !!this.attrs.product?.is_open_source
-      || Number(this.attrs.product?.price ?? 0) === 0;
+    const isFreeProduct = !!this.attrs.product?.is_open_source || Number(this.attrs.product?.price ?? 0) === 0;
     return (
       <div>
         <div className="MarketplaceProductInvitesModal-newRow">
@@ -130,11 +121,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
             />
           </div>
           <div className="Form-group" style={{ alignSelf: 'flex-end' }}>
-            <Button
-              className="Button Button--primary"
-              loading={this.creating}
-              onclick={() => this.createInvite()}
-            >
+            <Button className="Button Button--primary" loading={this.creating} onclick={() => this.createInvite()}>
               <i className="fas fa-plus" /> {this.t('create') || 'Gerar convite'}
             </Button>
           </div>
@@ -170,8 +157,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
                 oninput={(e: InputEvent) => (this.formTrialDays = Math.max(0, Math.min(365, Number((e.target as HTMLInputElement).value) || 0)))}
               />
               <small className="helpText">
-                {this.t('trial_days_hint') ||
-                  '0 = sem trial. >0: pedido $0 com licença que expira em N dias; cliente decide comprar depois.'}
+                {this.t('trial_days_hint') || '0 = sem trial. >0: pedido $0 com licença que expira em N dias; cliente decide comprar depois.'}
               </small>
             </div>
           </div>
@@ -180,9 +166,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
         {this.loading ? (
           <LoadingIndicator />
         ) : this.invites.length === 0 ? (
-          <p style={{ color: 'var(--mp-muted)', textAlign: 'center', padding: 24 }}>
-            {this.t('empty') || 'Nenhum convite gerado ainda.'}
-          </p>
+          <p style={{ color: 'var(--mp-muted)', textAlign: 'center', padding: 24 }}>{this.t('empty') || 'Nenhum convite gerado ainda.'}</p>
         ) : (
           <table className="MarketplaceAdmin-table">
             <thead>
@@ -196,9 +180,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
                 <th></th>
               </tr>
             </thead>
-            <tbody>
-              {this.invites.map((i) => this.renderInviteRow(i))}
-            </tbody>
+            <tbody>{this.invites.map((i) => this.renderInviteRow(i))}</tbody>
           </table>
         )}
       </div>
@@ -207,30 +189,29 @@ export default class ProductInvitesModal extends Modal<Attrs> {
 
   renderInviteRow(i: any) {
     const statusLabel: Record<string, string> = {
-      available: this.t('status_available') as string || 'Ativo',
-      expired:   this.t('status_expired')   as string || 'Expirado',
-      exhausted: this.t('status_exhausted') as string || 'Esgotado',
-      revoked:   this.t('status_revoked')   as string || 'Revogado',
+      available: (this.t('status_available') as string) || 'Ativo',
+      expired: (this.t('status_expired') as string) || 'Expirado',
+      exhausted: (this.t('status_exhausted') as string) || 'Esgotado',
+      revoked: (this.t('status_revoked') as string) || 'Revogado',
     };
-    const usesLabel = i.max_uses === 0
-      ? `${i.used_count} / ∞`
-      : `${i.used_count} / ${i.max_uses}`;
+    const usesLabel = i.max_uses === 0 ? `${i.used_count} / ∞` : `${i.used_count} / ${i.max_uses}`;
 
     // Modo do invite: comp ganha de trial; ambos sobrepõem o preço.
     let modeBadge: any = null;
     if (i.comp) {
-      modeBadge = <span className="MarketplaceBadge MarketplaceBadge--private">
-        <i className="fas fa-gift" /> {this.t('mode_comp') || 'Presente'}
-      </span>;
+      modeBadge = (
+        <span className="MarketplaceBadge MarketplaceBadge--private">
+          <i className="fas fa-gift" /> {this.t('mode_comp') || 'Presente'}
+        </span>
+      );
     } else if ((i.trial_days || 0) > 0) {
-      modeBadge = <span className="MarketplaceBadge MarketplaceBadge--available">
-        <i className="fas fa-clock" /> {(this.t('mode_trial', { days: i.trial_days }) as any)
-          || `Trial ${i.trial_days}d`}
-      </span>;
+      modeBadge = (
+        <span className="MarketplaceBadge MarketplaceBadge--available">
+          <i className="fas fa-clock" /> {(this.t('mode_trial', { days: i.trial_days }) as any) || `Trial ${i.trial_days}d`}
+        </span>
+      );
     } else {
-      modeBadge = <span className="MarketplaceBadge MarketplaceBadge--disabled">
-        {this.t('mode_normal') || 'Normal'}
-      </span>;
+      modeBadge = <span className="MarketplaceBadge MarketplaceBadge--disabled">{this.t('mode_normal') || 'Normal'}</span>;
     }
 
     return (
@@ -244,9 +225,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
         </td>
         <td>{modeBadge}</td>
         <td>
-          <span className={'MarketplaceBadge MarketplaceBadge--' + i.status}>
-            {statusLabel[i.status] || i.status}
-          </span>
+          <span className={'MarketplaceBadge MarketplaceBadge--' + i.status}>{statusLabel[i.status] || i.status}</span>
         </td>
         <td>{usesLabel}</td>
         <td>{i.expires_at ? new Date(i.expires_at).toLocaleString() : '—'}</td>
@@ -280,13 +259,11 @@ export default class ProductInvitesModal extends Modal<Attrs> {
     // Hint depende do produto:
     //  - Grátis: cria Order $0 imediato (acesso de cortesia)
     //  - Pago: só registra permissão; cliente compra normal
-    const isFree = !!this.attrs.product?.is_open_source
-      || Number(this.attrs.product?.price ?? 0) === 0;
+    const isFree = !!this.attrs.product?.is_open_source || Number(this.attrs.product?.price ?? 0) === 0;
     const hint = isFree
-      ? (this.t('grant_hint_free') ||
-          'Produto gratuito: o usuário recebe um pedido de cortesia ($0) com licença ativa imediatamente.')
-      : (this.t('grant_hint_paid') ||
-          'Produto pago: o usuário ganha permissão de visualizar e comprar (não recebe de graça). Use "Convite link" se preferir gerar um link compartilhável.');
+      ? this.t('grant_hint_free') || 'Produto gratuito: o usuário recebe um pedido de cortesia ($0) com licença ativa imediatamente.'
+      : this.t('grant_hint_paid') ||
+        'Produto pago: o usuário ganha permissão de visualizar e comprar (não recebe de graça). Use "Convite link" se preferir gerar um link compartilhável.';
     return (
       <div className="MarketplaceProductInvitesModal-grant">
         <p className="helpText">{hint}</p>
@@ -332,12 +309,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
           </div>
         )}
 
-        <Button
-          className="Button Button--primary"
-          loading={this.granting}
-          disabled={!this.grantUsername.trim()}
-          onclick={() => this.grant()}
-        >
+        <Button className="Button Button--primary" loading={this.granting} disabled={!this.grantUsername.trim()} onclick={() => this.grant()}>
           <i className="fas fa-check" /> {this.t('grant_action') || 'Liberar acesso'}
         </Button>
       </div>
@@ -403,17 +375,13 @@ export default class ProductInvitesModal extends Modal<Attrs> {
       if (r.data.duplicate) {
         msg = (this.t('grant_duplicate') as string) || `Usuário ${r.data.username} já tinha acesso.`;
       } else if (mode === 'comp') {
-        msg = (this.t('grant_success_comp') as string)
-          || `Extensão presenteada a ${r.data.username}.`;
+        msg = (this.t('grant_success_comp') as string) || `Extensão presenteada a ${r.data.username}.`;
       } else if (mode === 'trial') {
-        msg = (this.t('grant_success_trial') as string)
-          || `Trial liberado para ${r.data.username}.`;
+        msg = (this.t('grant_success_trial') as string) || `Trial liberado para ${r.data.username}.`;
       } else if (mode === 'paid') {
-        msg = (this.t('grant_success_paid') as string)
-          || `Permissão liberada — ${r.data.username} agora pode comprar.`;
+        msg = (this.t('grant_success_paid') as string) || `Permissão liberada — ${r.data.username} agora pode comprar.`;
       } else {
-        msg = (this.t('grant_success_free') as string)
-          || `Acesso entregue a ${r.data.username}.`;
+        msg = (this.t('grant_success_free') as string) || `Acesso entregue a ${r.data.username}.`;
       }
       app.alerts.show({ type: r.data.duplicate ? 'warning' : 'success' }, msg);
       this.grantUsername = '';

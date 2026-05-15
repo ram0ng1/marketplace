@@ -56,11 +56,7 @@ export default class CartDropdown extends Dropdown {
   }
 
   getMenu() {
-    return (
-      <div className={classList('Dropdown-menu', this.attrs.menuClassName)}>
-        {this.showing && this.getContent()}
-      </div>
-    );
+    return <div className={classList('Dropdown-menu', this.attrs.menuClassName)}>{this.showing && this.getContent()}</div>;
   }
 
   onclick() {
@@ -97,7 +93,9 @@ export default class CartDropdown extends Dropdown {
         <header className="MarketplaceCartDropdown-head">
           <strong>{this.t('cart.title')}</strong>
           <div className="MarketplaceCartDropdown-headMeta">
-            <span>{totals.count} {totals.count === 1 ? this.t('cart.item_one') : this.t('cart.item_many')}</span>
+            <span>
+              {totals.count} {totals.count === 1 ? this.t('cart.item_one') : this.t('cart.item_many')}
+            </span>
             {items.length > 0 && (
               <button
                 type="button"
@@ -119,11 +117,7 @@ export default class CartDropdown extends Dropdown {
           <div className="MarketplaceCartDropdown-empty">
             <i className="fas fa-shopping-cart" />
             <p>{this.t('cart.empty')}</p>
-            <a
-              href={app.route('marketplace.shop')}
-              config={m.route.link}
-              className="Button Button--primary Button--block"
-            >
+            <a href={app.route('marketplace.shop')} config={m.route.link} className="Button Button--primary Button--block">
               {this.t('cart.go_shop')}
             </a>
           </div>
@@ -140,17 +134,17 @@ export default class CartDropdown extends Dropdown {
                     )}
                   </div>
                   <div className="info">
-                    <a
-                      className="name"
-                      href={it.product ? productUrl(it.product) : ''}
-                      config={it.product ? m.route.link : null}
-                    >
+                    <a className="name" href={it.product ? productUrl(it.product) : ''} config={it.product ? m.route.link : null}>
                       {it.product?.name ?? ''}
                     </a>
                     <span className="qty">
-                      {it.product?.is_open_source
-                        ? <>× {it.quantity}</>
-                        : <>{it.quantity} × {formatMoney(it.product?.price ?? 0)}</>}
+                      {it.product?.is_open_source ? (
+                        <>× {it.quantity}</>
+                      ) : (
+                        <>
+                          {it.quantity} × {formatMoney(it.product?.price ?? 0)}
+                        </>
+                      )}
                     </span>
                   </div>
                   <strong className="price">
@@ -161,7 +155,10 @@ export default class CartDropdown extends Dropdown {
                         {formatMoney((it.product?.price ?? 0) * it.quantity)}
                         {(it.product?.billing_cycle === 'monthly' || it.product?.billing_cycle === 'yearly') && (
                           <small style={{ display: 'block', fontSize: 10, color: 'var(--mp-muted)', fontWeight: 500 }}>
-                            /{(it.selected_cycle || it.product.billing_cycle) === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}
+                            /
+                            {(it.selected_cycle || it.product.billing_cycle) === 'yearly'
+                              ? this.t('shop.per_year_short')
+                              : this.t('shop.per_month_short')}
                           </small>
                         )}
                       </>
@@ -189,18 +186,10 @@ export default class CartDropdown extends Dropdown {
                 <strong>{formatMoney(totals.subtotal)}</strong>
               </div>
               <div className="actions">
-                <a
-                  href={app.route('marketplace.cart')}
-                  config={m.route.link}
-                  className="Button Button--block"
-                >
+                <a href={app.route('marketplace.cart')} config={m.route.link} className="Button Button--block">
                   {this.t('cart.view')}
                 </a>
-                <a
-                  href={app.route('marketplace.checkout')}
-                  config={m.route.link}
-                  className="Button Button--primary Button--block"
-                >
+                <a href={app.route('marketplace.checkout')} config={m.route.link} className="Button Button--primary Button--block">
                   <i className="fas fa-lock" /> {this.t('cart.checkout')}
                 </a>
               </div>

@@ -41,8 +41,8 @@ export default class ManualActivationsView {
 
   formatAge(hours: number | null): string {
     if (hours == null) return '—';
-    if (hours < 1)   return this.t('manual_activations.age_now') as string || 'agora';
-    if (hours < 24)  return `${hours}h`;
+    if (hours < 1) return (this.t('manual_activations.age_now') as string) || 'agora';
+    if (hours < 24) return `${hours}h`;
     const days = Math.floor(hours / 24);
     return `${days}d`;
   }
@@ -55,7 +55,7 @@ export default class ManualActivationsView {
   }
 
   view() {
-    const base    = app.route('extension', { id: 'ramon-marketplace' });
+    const base = app.route('extension', { id: 'ramon-marketplace' });
     const baseAbs = app.forum.attribute('baseUrl') + '/admin' + base;
 
     return (
@@ -74,7 +74,12 @@ export default class ManualActivationsView {
           <button
             type="button"
             className={`MpManualAct-tab ${this.status === 'pending' ? 'is-active' : ''}`}
-            onclick={() => { if (this.status !== 'pending') { this.status = 'pending'; this.load(); } }}
+            onclick={() => {
+              if (this.status !== 'pending') {
+                this.status = 'pending';
+                this.load();
+              }
+            }}
           >
             <i className="fas fa-clock" />
             <span>{this.t('manual_activations.tab_pending') || 'Pendentes'}</span>
@@ -83,7 +88,12 @@ export default class ManualActivationsView {
           <button
             type="button"
             className={`MpManualAct-tab ${this.status === 'activated' ? 'is-active' : ''}`}
-            onclick={() => { if (this.status !== 'activated') { this.status = 'activated'; this.load(); } }}
+            onclick={() => {
+              if (this.status !== 'activated') {
+                this.status = 'activated';
+                this.load();
+              }
+            }}
           >
             <i className="fas fa-check-circle" />
             <span>{this.t('manual_activations.tab_activated') || 'Ativados'}</span>
@@ -92,7 +102,12 @@ export default class ManualActivationsView {
           <button
             type="button"
             className={`MpManualAct-tab ${this.status === 'all' ? 'is-active' : ''}`}
-            onclick={() => { if (this.status !== 'all') { this.status = 'all'; this.load(); } }}
+            onclick={() => {
+              if (this.status !== 'all') {
+                this.status = 'all';
+                this.load();
+              }
+            }}
           >
             <i className="fas fa-list" />
             <span>{this.t('manual_activations.tab_all') || 'Todos'}</span>
@@ -100,7 +115,7 @@ export default class ManualActivationsView {
 
           <input
             className="FormControl MpManualAct-search"
-            placeholder={this.t('manual_activations.search') as string || 'Buscar por referência, cliente ou e-mail...'}
+            placeholder={(this.t('manual_activations.search') as string) || 'Buscar por referência, cliente ou e-mail...'}
             value={this.search}
             oninput={(e: InputEvent) => {
               this.search = (e.target as HTMLInputElement).value;
@@ -108,7 +123,10 @@ export default class ManualActivationsView {
               this.searchTimer = setTimeout(() => this.load(), 250);
             }}
             onkeydown={(e: KeyboardEvent) => {
-              if (e.key === 'Enter') { clearTimeout(this.searchTimer); this.load(); }
+              if (e.key === 'Enter') {
+                clearTimeout(this.searchTimer);
+                this.load();
+              }
             }}
           />
         </div>
@@ -120,8 +138,8 @@ export default class ManualActivationsView {
             <i className="fas fa-bolt" />
             <p>
               {this.status === 'pending'
-                ? (this.t('manual_activations.empty_pending') || 'Nenhuma ativação pendente. Tudo em dia! 🎉')
-                : (this.t('manual_activations.empty_generic') || 'Nenhum pedido encontrado nesta categoria.')}
+                ? this.t('manual_activations.empty_pending') || 'Nenhuma ativação pendente. Tudo em dia! 🎉'
+                : this.t('manual_activations.empty_generic') || 'Nenhum pedido encontrado nesta categoria.'}
             </p>
           </div>
         ) : (
@@ -144,7 +162,9 @@ export default class ManualActivationsView {
                 return (
                   <tr key={r.id}>
                     <td>{r.id}</td>
-                    <td><strong>{r.reference}</strong></td>
+                    <td>
+                      <strong>{r.reference}</strong>
+                    </td>
                     <td>
                       <div>{r.customer || '—'}</div>
                       {r.email && <small style={{ color: 'var(--mp-muted)' }}>{r.email}</small>}
@@ -163,8 +183,8 @@ export default class ManualActivationsView {
                       <span className={`MpManualAct-status MpManualAct-status--${isActivated ? 'activated' : 'pending'}`}>
                         <span className="MpManualAct-status-dot" />
                         {isActivated
-                          ? (this.t('manual_activations.status_activated') || 'Ativado')
-                          : (this.t('manual_activations.status_pending') || 'Aguardando')}
+                          ? this.t('manual_activations.status_activated') || 'Ativado'
+                          : this.t('manual_activations.status_pending') || 'Aguardando'}
                       </span>
                     </td>
                     <td>
@@ -177,10 +197,8 @@ export default class ManualActivationsView {
                           m.route.set(base + '?tab=orders&order=' + r.id);
                         }}
                       >
-                        <i className="fas fa-bolt" />
-                        {' '}{isActivated
-                          ? (this.t('manual_activations.action_view') || 'Ver')
-                          : (this.t('manual_activations.action_activate') || 'Ativar')}
+                        <i className="fas fa-bolt" />{' '}
+                        {isActivated ? this.t('manual_activations.action_view') || 'Ver' : this.t('manual_activations.action_activate') || 'Ativar'}
                       </a>
                     </td>
                   </tr>
