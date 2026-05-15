@@ -32,6 +32,9 @@ class CouponService
         $key = $this->settings->get('marketplace.stripe_secret_key');
         if (! $key) return false;
         Stripe::setApiKey($key);
+        // Fixa a mesma versão de API do StripeCheckout — ver a constante lá
+        // para o porquê (bump do SDK ^20 sem mudança de comportamento).
+        Stripe::setApiVersion(StripeCheckout::STRIPE_API_VERSION);
         return true;
     }
 
