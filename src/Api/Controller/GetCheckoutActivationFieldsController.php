@@ -30,11 +30,16 @@ class GetCheckoutActivationFieldsController implements RequestHandlerInterface
             return new JsonResponse(['data' => []]);
         }
 
-        // Filtra: só serviços com manual_activation, e só fields prompt_at_checkout
+        // Filtra: só serviços PÚBLICOS com manual_activation, e só fields
+        // prompt_at_checkout. Sem `visibility=public`, um cliente podia
+        // enumerar produtos privados/unlisted batendo IDs sequenciais e
+        // descobrir nome + labels dos activation fields (vazamento de
+        // estrutura de produtos privados / IDOR — CLAUDE.md §38.10).
         $products = Product::whereIn('id', $ids)
             ->where('type', 'service')
             ->where('manual_activation', true)
             ->where('active', true)
+            ->where('visibility', Product::VISIBILITY_PUBLIC)
             ->get();
 
         if ($products->isEmpty()) {

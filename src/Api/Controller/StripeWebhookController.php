@@ -201,10 +201,16 @@ class StripeWebhookController implements RequestHandlerInterface
         $refundId = null;
         if ($order->stripe_payment_intent && $totalToRefund > 0) {
             try {
+                // Idempotency key estável por order — retry de webhook na
+                // mesma order não duplica o refund (Stripe retorna o original).
+                // Inclui um discriminador "auto-pool" pra não colidir com
+                // refunds manuais via DecideRefundRequestController, que usam
+                // "refund-request-{id}" (CLAUDE.md §38.7).
                 $refundId = $this->stripe->refundPaymentIntent(
                     $order->stripe_payment_intent,
                     $allFailed ? null : $totalToRefund,
-                    'requested_by_customer'
+                    'requested_by_customer',
+                    'auto-pool-refund-order-'.$order->id,
                 );
                 $refunded = (bool) $refundId;
             } catch (\Throwable $e) {
