@@ -73,7 +73,13 @@ class ListProductsController implements RequestHandlerInterface
         });
 
         if (!empty($q['search'])) {
-            $query->where('name', 'like', '%' . $q['search'] . '%');
+            // Escapa wildcards LIKE (%, _) e o próprio escape (\) — sem
+            // isso, busca por "_" casa qualquer nome com 1 char, "%" casa
+            // tudo (F-010). Não é SQLi (Eloquent binda), mas a UX deveria
+            // ser literal-match.
+            $needle = (string) $q['search'];
+            $like   = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $needle) . '%';
+            $query->where('name', 'like', $like);
         }
         if (!empty($q['category'])) {
             $query->where('category_id', (int) $q['category']);

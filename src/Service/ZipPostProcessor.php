@@ -59,23 +59,70 @@ class ZipPostProcessor
         @mkdir($tmpDir, 0775, true);
 
         $zip = new ZipArchive();
-        if ($zip->open($zipPath) !== true) {
+        // CHECKCONS: roda checagens de consistência mais estritas (cabeçalhos
+        // duplicados, EOCD inválido). Em ZIPs maliciosos ajuda a falhar cedo.
+        if ($zip->open($zipPath, ZipArchive::CHECKCONS) !== true) {
             throw new \RuntimeException('Failed to open ZIP for processing');
         }
 
+        // Guards anti zip-bomb / zip-slip / stream-wrapper (F-013).
+        //   - per-entry cap (50 MiB) e total cap (300 MiB) bloqueiam o
+        //     clássico "42.zip" que descomprime pra 4.5 GiB.
+        //   - rejeita entries com null byte ou `://` (stream wrappers tipo
+        //     phar://, php://filter), `..` ou caminho absoluto no nome.
+        //   - normaliza `\` antes de classificar.
+        $entryLimit  = 50  * 1024 * 1024;
+        $totalLimit  = 300 * 1024 * 1024;
+        $totalBytes  = 0;
         $hasBackslash = false;
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $stat = $zip->statIndex($i);
             if (! $stat) {
                 continue;
             }
-            if (strpos($stat['name'], '\\') !== false) {
+            $name = $stat['name'];
+            if (strpos($name, '\\') !== false) {
                 $hasBackslash = true;
-                break;
+                $name = str_replace('\\', '/', $name);
+            }
+            if (str_contains($name, "\0") || str_contains($name, '://')) {
+                $zip->close();
+                throw new \RuntimeException('Refused: stream-wrapper or null in entry name');
+            }
+            if (str_starts_with($name, '/') || str_contains($name, '../') || $name === '..') {
+                $zip->close();
+                throw new \RuntimeException('Refused: zip-slip in entry name: ' . $name);
+            }
+            $size = (int) ($stat['size'] ?? 0);
+            if ($size > $entryLimit) {
+                $zip->close();
+                throw new \RuntimeException('Refused: entry exceeds size limit: ' . $name);
+            }
+            $totalBytes += $size;
+            if ($totalBytes > $totalLimit) {
+                $zip->close();
+                throw new \RuntimeException('Refused: archive total size exceeds limit');
             }
         }
+
         $zip->extractTo($tmpDir);
         $zip->close();
+
+        // Belt-and-braces: após extrair, valida que NENHUM arquivo escapou
+        // de $tmpDir (defende contra builds antigos de libzip onde o
+        // strip de `..` falha). Qualquer arquivo fora → aborta + cleanup.
+        $tmpReal = realpath($tmpDir) ?: $tmpDir;
+        $iter = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($tmpReal, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::SELF_FIRST
+        );
+        foreach ($iter as $f) {
+            $real = realpath($f->getPathname());
+            if ($real === false || ! str_starts_with($real . DIRECTORY_SEPARATOR, $tmpReal . DIRECTORY_SEPARATOR)) {
+                $this->rrmdir($tmpDir);
+                throw new \RuntimeException('Refused: extracted file escaped tmpDir');
+            }
+        }
 
         if ($hasBackslash) {
             $this->normalizeFilesystemPaths($tmpDir);

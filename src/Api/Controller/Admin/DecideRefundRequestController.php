@@ -149,7 +149,12 @@ class DecideRefundRequestController extends AbstractAdminController
                 $sub->license_revoked_at = Carbon::now();
                 $sub->revoked_by_admin = true;
                 $sub->save();
-                $this->notifier->notifyRevoked($sub, 'refunded');
+                // notifyRevokedAll: empurra revoke pra TODOS os domínios
+                // ativados, não só o mais recente. Sem isso, licenças
+                // ativadas em N sites (license_max_domains > 1) deixam
+                // N-1 sites usando a licença até o próximo /check
+                // natural (F-015).
+                $this->notifier->notifyRevokedAll($sub, 'refunded');
             }
 
             // OrderItem (one-time)
@@ -157,7 +162,7 @@ class DecideRefundRequestController extends AbstractAdminController
                 $item->license_revoked_at = Carbon::now();
                 $item->revoked_by_admin = true;
                 $item->save();
-                $this->notifier->notifyRevoked($item, 'refunded');
+                $this->notifier->notifyRevokedAll($item, 'refunded');
             }
         }
     }

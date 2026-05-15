@@ -3,19 +3,61 @@
 namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Http\Exception\RouteNotFoundException;
+use Flarum\Http\RequestUtil;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Order;
 
+/**
+ * Status do pedido após o checkout (polling do CheckoutSuccessPage).
+ *
+ * Autorização: o `id` da rota é sequencial e enumerable, então NÃO basta
+ * conhecer o id. Aceita o caller em uma de três posses:
+ *
+ *   1. Ator autenticado dono do pedido (ou admin) — caminho normal de
+ *      um usuário logado vindo do Stripe redirect.
+ *   2. `?session_id=cs_xxx` casando com `orders.stripe_session_id` —
+ *      capability token vindo do `{CHECKOUT_SESSION_ID}` que o Stripe
+ *      coloca no `success_url` (StripeCheckout::createSession). Cobre o
+ *      checkout convidado: o guest que acabou de pagar tem o session_id
+ *      na URL, mas ninguém mais.
+ *   3. `?reference=…` casando com `orders.reference` (string opaca de 40
+ *      chars já existente no schema) — fallback usado em fluxos sem
+ *      Stripe (ordens grátis, ativação manual).
+ *
+ * Sem nenhuma dessas, devolve 404 (não 403, para não vazar existência).
+ */
 class OrderStatusController implements RequestHandlerInterface
 {
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $id = (int) ($request->getQueryParams()['id'] ?? null);
+        $query  = $request->getQueryParams();
+        $id     = (int) ($query['id'] ?? 0);
+        if ($id <= 0) throw new RouteNotFoundException();
+
         $order = Order::with('items.product')->find($id);
         if (! $order) throw new RouteNotFoundException();
+
+        $actor = RequestUtil::getActor($request);
+        $isOwner = ! $actor->isGuest()
+            && (int) $actor->id === (int) $order->user_id;
+        $isAdmin = ! $actor->isGuest() && $actor->isAdmin();
+
+        $providedSession   = (string) ($query['session_id'] ?? '');
+        $providedReference = (string) ($query['reference']  ?? '');
+
+        $sessionOk = $providedSession   !== ''
+            && is_string($order->stripe_session_id)
+            && hash_equals($order->stripe_session_id, $providedSession);
+        $referenceOk = $providedReference !== ''
+            && is_string($order->reference)
+            && hash_equals($order->reference, $providedReference);
+
+        if (! $isOwner && ! $isAdmin && ! $sessionOk && ! $referenceOk) {
+            throw new RouteNotFoundException();
+        }
 
         return new JsonResponse(['data' => [
             'id'             => $order->id,

@@ -53,9 +53,15 @@ class AddCartItemController implements RequestHandlerInterface
         ], 201);
 
         if ($scope['session_key']) {
+            // HttpOnly: nega leitura do cookie por JS (mitigação contra XSS
+            // de sibling extension lendo o cart-session — F-009).
+            // Secure: só envia em HTTPS quando a request é HTTPS. Em dev
+            // HTTP, omitimos a flag pra cookie continuar funcionando.
+            $secure = $request->getUri()->getScheme() === 'https' ? '; Secure' : '';
             $response = $response->withAddedHeader(
                 'Set-Cookie',
-                'marketplace_cart=' . $scope['session_key'] . '; Path=/; Max-Age=2592000; SameSite=Lax'
+                'marketplace_cart=' . $scope['session_key']
+                . '; Path=/; Max-Age=2592000; SameSite=Lax; HttpOnly' . $secure
             );
         }
         return $response;

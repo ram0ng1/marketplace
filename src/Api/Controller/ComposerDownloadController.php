@@ -148,10 +148,15 @@ class ComposerDownloadController implements RequestHandlerInterface
         // a chave muda (revoga + regenera).
         $licenseKey = $this->resolveLicenseKey($item);
         if ($licenseKey) {
+            // cacheKey passa pelo obfuscator e potencialmente por logs.
+            // Hasheia a license_key antes de chegar lá pra que um eventual
+            // logger->debug('build', ['cacheKey' => ...]) NÃO vaze a chave
+            // em plaintext (F-017). Hash determinístico mantém a chave
+            // de cache estável; flush por mudança de chave continua funcionando.
             $personalized = $this->obfuscator->buildObfuscatedZip(
                 $filePath,
                 $licenseKey,
-                cacheKey: $item->id . '|' . $licenseKey,
+                cacheKey: $item->id . '|' . hash('sha256', $licenseKey),
                 cacheBucket: 'personalized',
             );
             if ($personalized && is_file($personalized)) {

@@ -80,14 +80,16 @@ class LicensePayloadBuilder
         $payload   = json_encode($body, JSON_UNESCAPED_SLASHES);
         $signature = $this->signer->sign($payload);
 
-        // Cache server-side por (key, package, domain). Reduz custo de
-        // assinatura em 95% pra clientes ativos (1 chamada/dia).
+        // Cache server-side por (key_hash, package, domain). Reduz custo
+        // de assinatura em 95% pra clientes ativos (1 chamada/dia).
+        // F-016: a key entra como hash sha256 — o cache não armazena
+        // plaintext de license_key.
         try {
             LicensePayload::updateOrCreate(
                 [
-                    'license_key' => $licenseKey,
-                    'package'     => $package,
-                    'domain'      => $domain,
+                    'license_key_hash' => LicensePayload::hashKey($licenseKey),
+                    'package'          => $package,
+                    'domain'           => $domain,
                 ],
                 [
                     'payload_b64'   => base64_encode($payload),
@@ -118,7 +120,7 @@ class LicensePayloadBuilder
         string $package,
         string $domain
     ): ?array {
-        $cached = LicensePayload::where('license_key', $licenseKey)
+        $cached = LicensePayload::where('license_key_hash', LicensePayload::hashKey($licenseKey))
             ->where('package', $package)
             ->where('domain', $domain)
             ->first();

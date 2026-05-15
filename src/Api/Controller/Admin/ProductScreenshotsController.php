@@ -19,6 +19,9 @@ use Ramon\Marketplace\Product;
 class ProductScreenshotsController extends AbstractAdminController
 {
     public const MAX_SCREENSHOTS = 20;
+    protected const MAX_BYTES     = 5 * 1024 * 1024;
+    protected const ALLOWED_EXTS  = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+    protected const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
     public function __construct(protected Paths $paths) {}
 
@@ -48,10 +51,33 @@ class ProductScreenshotsController extends AbstractAdminController
         if (! $file) {
             return new JsonResponse(['error' => 'no_file'], 422);
         }
+        if ($file->getError() !== UPLOAD_ERR_OK) {
+            return new JsonResponse(['error' => 'upload_failed', 'code' => $file->getError()], 422);
+        }
+
+        // Pipeline simétrico ao dos demais admin image controllers (F-008):
+        // size + extension + MIME real via finfo. Sem essa validação,
+        // admin pode salvar polyglot PNG-XSS / arquivo arbitrário com
+        // extensão de imagem; com X-Content-Type-Options ausente no
+        // static file server, o browser pode fazer sniff e executar.
+        $size = $file->getSize();
+        if ($size === null || $size <= 0 || $size > self::MAX_BYTES) {
+            return new JsonResponse(['error' => 'file_too_large', 'max_bytes' => self::MAX_BYTES], 422);
+        }
 
         $ext = strtolower(pathinfo((string) $file->getClientFilename(), PATHINFO_EXTENSION) ?: 'jpg');
-        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+        if (! in_array($ext, self::ALLOWED_EXTS, true)) {
             return new JsonResponse(['error' => 'invalid_extension'], 422);
+        }
+
+        // MIME real (anti polyglot / extensão renomeada).
+        $stream = $file->getStream();
+        $stream->rewind();
+        $head = $stream->read(8192);
+        $stream->rewind();
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($head) ?: '';
+        if (! in_array($mime, self::ALLOWED_MIMES, true)) {
+            return new JsonResponse(['error' => 'invalid_mime', 'detected' => $mime], 422);
         }
 
         $dir = $this->paths->public . '/assets/marketplace';

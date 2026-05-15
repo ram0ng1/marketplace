@@ -44,6 +44,23 @@ class Coupon extends AbstractModel
         'expires_at'      => 'datetime',
     ];
 
+    /**
+     * Normaliza o `code` para uppercase ANTES de salvar (F-018). Combinado
+     * com a migration que faz UPDATE ...UPPER(code) nos cupons existentes
+     * e o índice unique no `code`, isso permite buscar com
+     * `where('code', strtoupper($input))` em vez de
+     * `whereRaw('UPPER(code) = ?', [...])`, que não usa índice.
+     */
+    protected static function boot(): void
+    {
+        parent::boot();
+        static::saving(function (self $coupon) {
+            if (is_string($coupon->code)) {
+                $coupon->code = strtoupper(trim($coupon->code));
+            }
+        });
+    }
+
     public function redemptions(): HasMany
     {
         return $this->hasMany(CouponRedemption::class, 'coupon_id');

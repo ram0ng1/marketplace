@@ -61,7 +61,16 @@ class ValidateCouponController implements RequestHandlerInterface
         try {
             $coupon = $this->coupons->resolve($code, $actor->isGuest() ? null : $actor);
         } catch (\DomainException $e) {
-            return new JsonResponse(['error' => $e->getMessage()], 422);
+            // Erro único pra cliente — não diferencia `not_found` /
+            // `expired_or_exhausted` / `not_new_user`, que dava ao atacante
+            // um oracle distinguindo "código não existe" de "código existe
+            // mas esgotado" (F-011). A razão real fica no log do servidor
+            // pra debug legítimo.
+            $this->logger->info('[marketplace] coupon validate rejected', [
+                'reason'  => $e->getMessage(),
+                'user_id' => $actor->isGuest() ? null : $actor->id,
+            ]);
+            return new JsonResponse(['error' => 'invalid_or_inapplicable'], 422);
         }
 
         // Subtotal atual do carrinho do usuário (se logado) OU do session cart.
