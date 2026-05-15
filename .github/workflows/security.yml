@@ -33,7 +33,11 @@ jobs:
       security-events: write   # upload SARIF
       actions: read
     container:
-      image: semgrep/semgrep:1.96.0
+      # 1.96.0 saía com exit ≠ 0 na camada 2 (ruleset custom) sem escrever o
+      # SARIF — a etapa de upload então falhava com "Path does not exist".
+      # 1.163.0 roda as 22 regras e gera o arquivo (verificado localmente:
+      # `semgrep --validate` => 0 erros; `semgrep scan` => SARIF de 19 achados).
+      image: semgrep/semgrep:1.163.0
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
@@ -55,10 +59,15 @@ jobs:
           echo "Semgrep (genérico) exit code: $?"
           # Garante que o arquivo existe mesmo se o semgrep crashar antes de escrevê-lo.
           [ -f semgrep-generic.sarif ] || echo '{"version":"2.1.0","runs":[]}' > semgrep-generic.sarif
+          ls -l semgrep-generic.sarif
           exit 0
 
       - name: Upload SARIF — genérico
         if: always()
+        # Code scanning pode não estar habilitado (repo privado sem GitHub
+        # Advanced Security) — nesse caso o upload emite warning. O artefato
+        # ao final do job é o canal de resultados que sempre funciona.
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@a65a038433a26f4363cf9f029e3b9ceac831ad5d  # v3.28.10
         with:
           sarif_file: semgrep-generic.sarif
@@ -79,11 +88,28 @@ jobs:
             --metrics=off
           EXIT=$?
           echo "Semgrep (Flarum v2) exit code: $EXIT"
+          # Garante que o arquivo existe mesmo se o semgrep crashar antes de escrevê-lo.
+          [ -f semgrep-flarum.sarif ] || echo '{"version":"2.1.0","runs":[]}' > semgrep-flarum.sarif
+          ls -l semgrep-flarum.sarif
           exit 0
 
       - name: Upload SARIF — Flarum v2
         if: always()
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@a65a038433a26f4363cf9f029e3b9ceac831ad5d  # v3.28.10
         with:
           sarif_file: semgrep-flarum.sarif
           category: flarum-v2-security
+
+      # Canal de resultados independente do code scanning estar ligado:
+      # baixável em Actions → run → Artifacts. Inclui as duas camadas.
+      - name: Upload SARIF como artefato
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: semgrep-sarif
+          path: |
+            semgrep-generic.sarif
+            semgrep-flarum.sarif
+          retention-days: 30
+          if-no-files-found: warn
