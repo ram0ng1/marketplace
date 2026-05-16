@@ -188,7 +188,14 @@ app.initializers.add('ramon-marketplace', () => {
 
   // Cart load no boot é best-effort — falha aqui só significa contador
   // do dropdown errado, e o usuário pode forçar refresh ao abrir o cart.
-  cartStore.load().catch((e: any) => console.warn('[marketplace cart boot]', e));
+  // Defer para o próximo microtask: `app.session` e `app.forum` só são
+  // populados DEPOIS que `initialize()` (e portanto este initializer)
+  // retorna em `Application.boot()`. Chamar `app.request()` aqui dispara
+  // o config extender de CSRF que lê `this.session.csrfToken` em sessão
+  // ainda undefined → TypeError. O microtask roda após `boot()` terminar.
+  Promise.resolve()
+    .then(() => cartStore.load())
+    .catch((e: any) => console.warn('[marketplace cart boot]', e));
 });
 
 // ─── Initializer com prioridade BAIXA (-300) ──────────────────────────
