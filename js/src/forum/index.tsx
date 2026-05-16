@@ -193,7 +193,9 @@ app.initializers.add('ramon-marketplace', () => {
   // retorna em `Application.boot()`. Chamar `app.request()` aqui dispara
   // o config extender de CSRF que lê `this.session.csrfToken` em sessão
   // ainda undefined → TypeError. O microtask roda após `boot()` terminar.
-  Promise.resolve().then(() => cartStore.load()).catch((e: any) => console.warn('[marketplace cart boot]', e));
+  Promise.resolve()
+    .then(() => cartStore.load())
+    .catch((e: any) => console.warn('[marketplace cart boot]', e));
 });
 
 // ─── Initializer com prioridade BAIXA (-300) ──────────────────────────
