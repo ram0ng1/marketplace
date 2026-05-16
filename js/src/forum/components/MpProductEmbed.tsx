@@ -54,7 +54,7 @@ function resolveType(meta: Meta): TypeMeta {
 }
 
 function tt(k: string): string {
-  return app.translator.trans('ramon-marketplace.forum.embed.' + k) as string;
+  return app.translator.trans('ramon-marketplace.forum.embed.' + k) as unknown as string;
 }
 
 /**
@@ -92,7 +92,7 @@ export default class MpProductEmbed {
           // Ctrl/Cmd/middle-click → comportamento padrão (nova aba)
           if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
           e.preventDefault();
-          app.modal.show(MpProductEmbedModal, { meta });
+          app.modal.show(MpProductEmbedModal as any, { meta });
         }}
       >
         <div className="MpEmbed-thumb">

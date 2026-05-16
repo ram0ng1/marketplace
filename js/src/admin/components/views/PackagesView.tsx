@@ -1,5 +1,7 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
+import EmptyState from '../../../common/components/EmptyState';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
 import { formatMoney } from '../../../common/utils/currency';
@@ -58,7 +60,7 @@ export default class PackagesView {
   }
 
   composerUrl(): string {
-    return app.forum.attribute('baseUrl').replace(/\/$/, '') + '/api/marketplace/composer';
+    return (app.forum.attribute('baseUrl') as string).replace(/\/$/, '') + '/api/marketplace/composer';
   }
 
   copy(text: string) {
@@ -136,7 +138,7 @@ export default class PackagesView {
             </select>
             <input
               className="FormControl"
-              placeholder={this.t('search') as string}
+              placeholder={this.t('search') as unknown as string}
               value={this.search}
               oninput={(e: InputEvent) => {
                 this.search = (e.target as HTMLInputElement).value;
@@ -164,7 +166,7 @@ export default class PackagesView {
         </div>
 
         {this.loading ? (
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         ) : this.error ? (
           <div className="MarketplaceAdmin-emptyHint">
             <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />
@@ -225,7 +227,7 @@ export default class PackagesView {
                       <>
                         <strong>{p.subs.active}</strong>
                         {p.subs.past_due > 0 && (
-                          <span style={{ color: 'var(--mp-warning)', marginLeft: 4 }} title={this.t('past_due') as string}>
+                          <span style={{ color: 'var(--mp-warning)', marginLeft: 4 }} title={this.t('past_due') as unknown as string}>
                             +{p.subs.past_due}
                           </span>
                         )}
@@ -235,14 +237,14 @@ export default class PackagesView {
                   <td>{p.one_time_buyers || '—'}</td>
                   <td>{p.one_time_revenue > 0 ? formatMoney(p.one_time_revenue) : '—'}</td>
                   <td>
-                    <button type="button" className="Button Button--text" onclick={() => (this.showing = p)} title={this.t('view_access') as string}>
+                    <button type="button" className="Button Button--text" onclick={() => (this.showing = p)} title={this.t('view_access') as unknown as string}>
                       <i className="fas fa-users" /> {this.t('view_access')}
                     </button>
                     <button
                       type="button"
                       className="Button Button--text"
                       onclick={() => this.copy(`composer require ${p.package_name}`)}
-                      title={this.t('copy_require') as string}
+                      title={this.t('copy_require') as unknown as string}
                     >
                       <i className="fas fa-terminal" />
                     </button>
@@ -259,11 +261,11 @@ export default class PackagesView {
   cycleLabel(c: string): string {
     switch (c) {
       case 'monthly':
-        return (this.t('billing_monthly') as string) || 'Mensal';
+        return (this.t('billing_monthly') as unknown as string) || 'Mensal';
       case 'yearly':
-        return (this.t('billing_yearly') as string) || 'Anual';
+        return (this.t('billing_yearly') as unknown as string) || 'Anual';
       default:
-        return (this.t('billing_one_time') as string) || 'Única';
+        return (this.t('billing_one_time') as unknown as string) || 'Única';
     }
   }
 

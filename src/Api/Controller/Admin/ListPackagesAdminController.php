@@ -10,10 +10,6 @@ use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Subscription;
 
-/**
- * Lista todos os produtos configurados como pacote Composer (package_name
- * preenchido), com estatísticas de acesso e receita agregadas.
- */
 class ListPackagesAdminController extends AbstractAdminController
 {
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -43,7 +39,6 @@ class ListPackagesAdminController extends AbstractAdminController
         }
         $ids = $products->pluck('id');
 
-        // Agregados por produto em 2 queries:
         $activeStatuses = [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES];
 
         $subsAgg = Subscription::selectRaw('product_id, status, COUNT(*) as n')

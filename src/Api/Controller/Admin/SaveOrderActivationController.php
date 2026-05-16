@@ -23,7 +23,7 @@ use Ramon\Marketplace\Subscription;
  * Body:
  * {
  *   admin_notes: string,
- *   mark_activated: bool,   // se true: muda status → activated e order.status → Delivered
+ *   mark_activated: bool,
  *   values: [
  *     { field_id: int, label: string, value: string }
  *   ]
@@ -52,10 +52,6 @@ class SaveOrderActivationController extends AbstractAdminController
         }
         $activation->admin_notes = (string) ($body['admin_notes'] ?? '');
 
-        // Detecta a transição pending → activated NESTA chamada (não o estado
-        // final). Sem isso, qualquer save subsequente após "activated" também
-        // dispararia o e-mail de novo. Aqui $activation->status reflete o
-        // valor antigo (ainda não persistimos).
         $justActivated = false;
 
         $rawMark = $body['mark_activated'] ?? false;
@@ -66,7 +62,6 @@ class SaveOrderActivationController extends AbstractAdminController
             $activation->activated_at = Carbon::now();
             $justActivated = true;
 
-            // Marca pedido como entregue
             $order->status       = 'Delivered';
             $order->delivered_at = Carbon::now();
             $order->save();
@@ -74,7 +69,6 @@ class SaveOrderActivationController extends AbstractAdminController
 
         $activation->save();
 
-        // Upsert dos valores dos campos
         $incomingValues = (array) ($body['values'] ?? []);
         $keptValueIds   = [];
 
@@ -83,7 +77,6 @@ class SaveOrderActivationController extends AbstractAdminController
             $label   = trim((string) ($v['label'] ?? ''));
             if (! $label) continue;
 
-            // Tenta reusar o registro existente para esse field_id
             $record = $fieldId
                 ? ActivationValue::where('activation_id', $activation->id)
                     ->where('field_id', $fieldId)
@@ -98,48 +91,28 @@ class SaveOrderActivationController extends AbstractAdminController
             $record->label      = $label;
             $record->value      = (string) ($v['value'] ?? '');
             $record->sort_order = (int) ($v['sort_order'] ?? $i);
-            // image_path: não tocamos aqui — é gerenciado pelo upload controller
             $record->save();
 
             $keptValueIds[] = $record->id;
         }
 
-        // Remove valores que sumiram do payload
         ActivationValue::where('activation_id', $activation->id)
             ->when(! empty($keptValueIds), fn ($q) => $q->whereNotIn('id', $keptValueIds))
             ->delete();
 
         $activation->load('values', 'order');
 
-        // ── Vinculação de user no momento da ativação ────────────────────
-        // Cenário: cliente comprou como guest e/ou admin demorou pra ativar.
-        // Sem user_id, o cliente NÃO consegue ver o pedido em /my/orders e
-        // qualquer Subscription criada pelo Stripe webhook fica órfã (o
-        // upsertSubscriptionFromObject usa $order->user_id como fallback).
-        //
-        // Provisionamos AGORA (idempotente: retorna null se já tem user_id
-        // ou se auto_create_user está desligado). Isso garante que o e-mail
-        // de ativação chegue numa conta utilizável e o pedido apareça na
-        // área do cliente assim que ele logar.
         if ($justActivated) {
             try {
                 if (! $order->user_id) {
                     $this->provisioner->provisionFromOrder($order);
-                    $order->refresh(); // pega o user_id atribuído
+                    $order->refresh();
                 }
-                // Linka qualquer Subscription deste pedido ao user (pode estar
-                // null porque o webhook chegou antes de o user existir).
                 if ($order->user_id) {
                     Subscription::where('order_id', $order->id)
                         ->whereNull('user_id')
                         ->update(['user_id' => $order->user_id]);
                 }
-                // Promove Subscription "incomplete" (criada pelo OrderObserver
-                // como placeholder até a ativação manual) para "active" agora
-                // que o admin liberou. Sem isso, /my/subscriptions filtra fora
-                // (filter "Ativas" só inclui active/trialing/past_due).
-                // Também preenche current_period_start/end se faltar — cobre
-                // subs criadas antes deste fix (NULL → "Renova em DATA" some).
                 $now = Carbon::now();
                 $subs = Subscription::with('product')
                     ->where('order_id', $order->id)
@@ -170,14 +143,8 @@ class SaveOrderActivationController extends AbstractAdminController
             }
         }
 
-        // E-mail ao cliente — só na transição pending→activated, e só APÓS
-        // os values estarem persistidos (caso contrário o corpo iria vazio).
-        // Falha no envio não bloqueia a ativação: o admin já clicou ativar,
-        // o pedido está entregue. A falha vai pro NotificationLog.
         if ($justActivated) {
             try {
-                // Recarrega para garantir que o e-mail tem o order atualizado
-                // (com user_id recém-atribuído).
                 $activation->load('order', 'values');
                 $this->mailer->sendActivationDelivered($activation);
             } catch (\Throwable $e) {

@@ -6,11 +6,6 @@ use Flarum\Console\AbstractCommand;
 use Flarum\Http\UrlGenerator;
 use Flarum\Settings\SettingsRepositoryInterface;
 
-/**
- * php flarum marketplace:debug-shop-path
- * Mostra o shop_path configurado e as rotas geradas — ajuda a debugar
- * quando o admin troca a URL da loja e ela não parece estar funcionando.
- */
 class DebugShopPathCommand extends AbstractCommand
 {
     public function __construct(

@@ -45,8 +45,6 @@ class UpdateOrderStatusController extends AbstractAdminController
         }
         $o->save();
 
-        // Cancelado/refunded → libera assets reservados de volta pro pool.
-        // Só dispara na TRANSIÇÃO (não em re-saves do mesmo status).
         $isNowTerminal = in_array($o->status, ['Cancelled', 'Refunded'], true)
                       || $o->payment_status === 'refunded';
         $wasTerminal = in_array($previousStatus, ['Cancelled', 'Refunded'], true)
@@ -54,13 +52,6 @@ class UpdateOrderStatusController extends AbstractAdminController
         if ($isNowTerminal && ! $wasTerminal) {
             $this->assets->releaseForOrder($o);
 
-            // Cancela Subscriptions associadas (locais E no Stripe). Sem
-            // isso, o Order fica Cancelled mas a sub continua "active" em
-            // /my/subscriptions e em /admin → Subscriptions, e o Stripe
-            // continua cobrando o cliente. Cobre os dois caminhos: locais
-            // (sem stripe_subscription_id) → marca cancelled direto;
-            // Stripe → tenta cancelar via API, fallback marca local mesmo
-            // que a chamada falhe (admin já decidiu encerrar o pedido).
             $now = Carbon::now();
             foreach (Subscription::where('order_id', $o->id)->get() as $sub) {
                 if (in_array($sub->status, ['cancelled', 'incomplete_expired'], true)) continue;

@@ -148,7 +148,7 @@ export default class ShopPage extends Page {
             <input
               className="FormControl"
               type="search"
-              placeholder={t('search_placeholder') as string}
+              placeholder={t('search_placeholder') as unknown as string}
               value={this.search}
               oninput={(e: InputEvent) => {
                 this.search = (e.target as HTMLInputElement).value;
@@ -299,8 +299,8 @@ export default class ShopPage extends Page {
             {p.already_owned && p.type !== 'physical' && (
               <span
                 className="MarketplaceProductCard-badge MarketplaceProductCard-badge--owned"
-                title={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
-                aria-label={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
+                title={app.translator.trans('ramon-marketplace.forum.product.already_owned') as unknown as string}
+                aria-label={app.translator.trans('ramon-marketplace.forum.product.already_owned') as unknown as string}
               >
                 <i className="fas fa-check-circle" />
               </span>
@@ -381,7 +381,7 @@ export default class ShopPage extends Page {
                       { type: 'warning' },
                       app.translator.trans('ramon-marketplace.forum.product.already_owned_alert') || 'Você já possui este produto.'
                     );
-                    this.fetchProducts(true);
+                    this.fetch();
                   } else {
                     app.alerts.show({ type: 'error' }, t('add_error'));
                   }

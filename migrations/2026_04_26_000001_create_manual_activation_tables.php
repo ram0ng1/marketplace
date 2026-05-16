@@ -3,20 +3,8 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
-/**
- * Ativação manual de serviços.
- *
- * - marketplace_products: coluna manual_activation (toggle por produto)
- * - marketplace_activation_fields: campos configuráveis por produto
- *   (ex.: "IP do servidor", "Credenciais", "Guia de acesso")
- * - marketplace_order_activations: dados de ativação por pedido
- *   (notas do admin, status, timestamp da ativação)
- * - marketplace_activation_values: valores preenchidos pelo admin por campo
- *   (texto + caminho opcional de imagem de instrução)
- */
 return [
     'up' => function (Builder $schema) {
-        // ── Coluna no produto ─────────────────────────────────────────────
         if ($schema->hasTable('marketplace_products')
             && ! $schema->hasColumn('marketplace_products', 'manual_activation')) {
             $schema->table('marketplace_products', function (Blueprint $table) {
@@ -24,7 +12,6 @@ return [
             });
         }
 
-        // ── Campos template por produto ───────────────────────────────────
         if (! $schema->hasTable('marketplace_activation_fields')) {
             $schema->create('marketplace_activation_fields', function (Blueprint $table) {
                 $table->id();
@@ -43,7 +30,6 @@ return [
             });
         }
 
-        // ── Ativação por pedido ───────────────────────────────────────────
         if (! $schema->hasTable('marketplace_order_activations')) {
             $schema->create('marketplace_order_activations', function (Blueprint $table) {
                 $table->id();
@@ -62,14 +48,11 @@ return [
             });
         }
 
-        // ── Valores por campo por ativação ────────────────────────────────
         if (! $schema->hasTable('marketplace_activation_values')) {
             $schema->create('marketplace_activation_values', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('activation_id');
-                // nullable: campo pode ter sido deletado depois da ativação
                 $table->unsignedBigInteger('field_id')->nullable();
-                // label denormalizado para preservar histórico
                 $table->string('label', 200);
                 $table->text('value')->nullable();
                 $table->string('image_path', 500)->nullable();

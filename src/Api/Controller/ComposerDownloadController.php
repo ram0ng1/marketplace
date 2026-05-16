@@ -15,13 +15,6 @@ use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Service\LicenseObfuscator;
 use Ramon\Marketplace\Subscription;
 
-/**
- * GET /api/marketplace/composer/download/{orderItem}.zip
- * Serve o ZIP do pacote para o Composer. HTTP Basic auth.
- * Diferente do DownloadDigitalController (usado pela interface humana),
- * este endpoint NÃO incrementa download_count nem aplica download_limit —
- * o Composer baixa várias vezes e não faria sentido contar.
- */
 class ComposerDownloadController implements RequestHandlerInterface
 {
     public function __construct(
@@ -65,8 +58,6 @@ class ComposerDownloadController implements RequestHandlerInterface
             ]);
             return new TextResponse('Payment required', 402);
         }
-        // Defesa em runtime: ordem cancelada/refundada perde acesso mesmo
-        // que o cliente tenha a URL de download cacheada localmente.
         if (in_array($item->order->status, ['Cancelled', 'Refunded'], true)) {
             $this->logger->info('[marketplace] composer download: order cancelled/refunded', [
                 'order_item_id' => $id,
@@ -74,7 +65,6 @@ class ComposerDownloadController implements RequestHandlerInterface
             ]);
             return new TextResponse('Order cancelled', 410);
         }
-        // Item revogado individualmente também perde acesso.
         if ($item->license_revoked_at) {
             $this->logger->info('[marketplace] composer download: item license revoked', [
                 'order_item_id' => $id,
@@ -91,9 +81,6 @@ class ComposerDownloadController implements RequestHandlerInterface
             return new TextResponse('Not a package', 422);
         }
 
-        // Se o produto é assinatura, verifica se o usuário tem uma sub ativa.
-        // Isso garante que clientes com sub cancelada percam acesso mesmo se
-        // tiverem a URL de download cacheada.
         if ($item->product->isSubscription()) {
             $active = Subscription::where('user_id', $token->user_id)
                 ->where('product_id', $item->product_id)
@@ -111,7 +98,6 @@ class ComposerDownloadController implements RequestHandlerInterface
 
         $storageDir = $this->paths->storage . '/marketplace/digital';
 
-        // Se houver ?v=X.Y.Z, tenta servir essa versão específica do histórico
         $requestedVersion = (string) ($request->getQueryParams()['v'] ?? '');
         $filePath = null;
         if ($requestedVersion !== '') {
@@ -122,7 +108,6 @@ class ComposerDownloadController implements RequestHandlerInterface
                 $filePath = $storageDir . '/' . basename($v->file_path);
             }
         }
-        // Fallback: versão corrente do DigitalProduct
         if (! $filePath || ! is_file($filePath)) {
             $current = (string) ($item->product->digital->file_path ?? '');
             $filePath = $current !== '' ? $storageDir . '/' . basename($current) : null;
@@ -139,20 +124,8 @@ class ComposerDownloadController implements RequestHandlerInterface
             return new TextResponse('File missing on server', 500);
         }
 
-        // ── Per-customer license injection + obfuscação ─────────────
-        // Resolve a license_key específica deste cliente (vem da
-        // Subscription ativa OU do OrderItem one-time) e gera um ZIP
-        // personalizado: edita .marketplace/license.php substituindo
-        // {{LICENSE_KEY}} pela chave real, depois ofusca via base64-eval.
-        // Cache por (orderItem, license_key hash) — invalidado quando
-        // a chave muda (revoga + regenera).
         $licenseKey = $this->resolveLicenseKey($item);
         if ($licenseKey) {
-            // cacheKey passa pelo obfuscator e potencialmente por logs.
-            // Hasheia a license_key antes de chegar lá pra que um eventual
-            // logger->debug('build', ['cacheKey' => ...]) NÃO vaze a chave
-            // em plaintext (F-017). Hash determinístico mantém a chave
-            // de cache estável; flush por mudança de chave continua funcionando.
             $personalized = $this->obfuscator->buildObfuscatedZip(
                 $filePath,
                 $licenseKey,
@@ -162,11 +135,6 @@ class ComposerDownloadController implements RequestHandlerInterface
             if ($personalized && is_file($personalized)) {
                 $filePath = $personalized;
 
-                // Camada 5/6: watermark per-cliente. Embute @ext-fp em
-                // arquivos PHP aleatórios — se o ZIP vazar, admin grepa
-                // o fingerprint e identifica de onde veio.
-                // Aplica numa cópia (cache personalizado) — não toca o
-                // ZIP-fonte global.
                 try {
                     $this->zipProcessor->applyWatermark(
                         $personalized,
@@ -195,11 +163,6 @@ class ComposerDownloadController implements RequestHandlerInterface
         ]);
     }
 
-    /**
-     * Resolve a license_key correta pra este download. Para produtos de
-     * assinatura, vem da Subscription ativa do usuário. Para one-time,
-     * vem do próprio OrderItem.
-     */
     protected function resolveLicenseKey(OrderItem $item): ?string
     {
         if ($item->product?->isSubscription()) {
@@ -213,6 +176,4 @@ class ComposerDownloadController implements RequestHandlerInterface
         return $item->license_key;
     }
 
-    // Lógica de obfuscação extraída para o LicenseObfuscator service —
-    // reaproveitada pelo DownloadVersionController do admin pra preview.
 }

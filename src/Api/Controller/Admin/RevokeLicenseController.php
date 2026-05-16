@@ -11,20 +11,6 @@ use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Subscription;
 
-/**
- * PATCH /marketplace/admin/licenses/{scope}/{id}
- * scope = 'subscription' | 'one_time'
- * body: { action: 'revoke' | 'reactivate' | 'unlock_domain' }
- *
- * - revoke:        marca `license_revoked_at = now()` e faz push imediato para
- *                  o Flarum do cliente — a extensão se desativa AGORA, sem
- *                  esperar polling nem cache.
- * - reactivate:    limpa `license_revoked_at`.
- * - unlock_domain: limpa `license_domain`. Próxima chamada de /license/check
- *                  vinda de qualquer servidor refixa o domínio. Use quando o
- *                  cliente está migrando de servidor e não quer revogar +
- *                  reinstalar.
- */
 class RevokeLicenseController extends AbstractAdminController
 {
     public function __construct(protected LicenseNotifier $notifier) {}
@@ -46,9 +32,6 @@ class RevokeLicenseController extends AbstractAdminController
         $pushed = null;
         if ($action === 'revoke') {
             $model->license_revoked_at = Carbon::now();
-            // Marca origem da revogação como manual: bloqueia o cliente de
-            // desfazer via /licenses/.../regenerate. Revogações automáticas
-            // (vencimento, falha de cobrança) NÃO setam essa flag.
             $model->revoked_by_admin = true;
             $model->save();
             $pushed = $this->notifier->notifyRevoked($model, 'revoked');

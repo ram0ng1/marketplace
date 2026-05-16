@@ -27,8 +27,6 @@ class CreateBundleController extends AbstractAdminController
             return new JsonResponse(['error' => 'min_two_products'], 422);
         }
 
-        // Bundles só aceitam one-time (sem assinaturas), pra não conflitar
-        // com a regra "uma sub por checkout" e fluxo de Subscription.
         $productIds = array_map('intval', array_column($items, 'product_id'));
         $products = Product::whereIn('id', $productIds)->get()->keyBy('id');
         foreach ($productIds as $pid) {

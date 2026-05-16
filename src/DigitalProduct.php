@@ -23,6 +23,7 @@ class DigitalProduct extends AbstractModel
     protected $fillable = [
         'product_id', 'file_path', 'original_filename', 'file_size', 'mime_type',
         'download_limit', 'version', 'changelog', 'version_updated_at',
+        'processing_status', 'processing_error',
     ];
 
     protected $casts = [

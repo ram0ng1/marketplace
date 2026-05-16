@@ -19,28 +19,6 @@ use Ramon\Marketplace\ProductInvite;
 use Ramon\Marketplace\Service\OrderFactory;
 use Ramon\Marketplace\Service\ProductOwnership;
 
-/**
- * POST /api/marketplace/invites/{token}/claim
- *
- * Materializa o acesso conforme as flags do invite + preço do produto.
- * Quatro caminhos:
- *
- *   1. Invite COMP (presentear) → Order $0 imediato (independente do preço).
- *      Cliente recebe licença vitalícia de graça.
- *
- *   2. Invite com TRIAL_DAYS → Order $0 com OrderItem.expires_at futuro
- *      + ProductGrant não-expirável. Cliente usa N dias grátis; depois
- *      o SyncLicensesCommand revoga a licença mas o grant continua dando
- *      visibilidade pra ele comprar.
- *
- *   3. Produto GRATUITO (open_source/price=0) → Order $0 imediato.
- *
- *   4. Produto PAGO sem comp/trial → ProductGrant simples. Cliente paga
- *      pelo fluxo normal de checkout.
- *
- * Idempotência em todos: claim 2x do mesmo user retorna sucesso sem
- * incrementar used_count.
- */
 class ClaimProductInviteController implements RequestHandlerInterface
 {
     public function __construct(
@@ -62,7 +40,6 @@ class ClaimProductInviteController implements RequestHandlerInterface
         }
         $tokenHash = ProductInvite::hashToken($token);
 
-        // Pré-check rápido (fora da transação) pra não abrir tx pra token inexistente.
         $exists = ProductInvite::where('token_hash', $tokenHash)->exists();
         if (! $exists) throw new RouteNotFoundException();
 
@@ -83,14 +60,11 @@ class ClaimProductInviteController implements RequestHandlerInterface
                     return ['error' => 'product_unavailable'];
                 }
 
-                // Modo do claim — comp/trial sobrepõem o preço do produto.
                 $isComp  = $invite->isComp();
                 $isTrial = ! $isComp && $invite->hasTrial();
                 $isFree  = ! $isComp && ! $isTrial && $product->isFree();
                 $createsOrder = $isComp || $isTrial || $isFree;
 
-                // Idempotência: já tem ordem ativa? Devolve sem mexer no
-                // counter. Cobre clique duplo, refresh, etc.
                 if ($createsOrder) {
                     $existing = $this->factory->findActiveOrder($actor, $product);
                     if ($existing) {
@@ -104,7 +78,6 @@ class ClaimProductInviteController implements RequestHandlerInterface
                         ];
                     }
                 } else {
-                    // Pago sem comp/trial: já comprou OU já tem grant ativo.
                     if ($this->factory->findActiveOrder($actor, $product)) {
                         return [
                             'order'             => null,
@@ -132,7 +105,6 @@ class ClaimProductInviteController implements RequestHandlerInterface
                     return ['error' => 'exhausted'];
                 }
 
-                // Caminho 1/2/3: cria Order $0 (vitalícia, com trial, ou grátis).
                 if ($createsOrder) {
                     $factoryResult = $this->factory->createGrantOrder(
                         $actor,
@@ -145,10 +117,6 @@ class ClaimProductInviteController implements RequestHandlerInterface
                         $invite->increment('used_count');
                     }
 
-                    // Se for trial, criamos também ProductGrant não-expirável
-                    // pra cliente continuar visualizando após license revogada
-                    // (quando ele decidir comprar de verdade). UNIQUE protege
-                    // de duplicate em race com claim concorrente.
                     if ($isTrial && $factoryResult['created']) {
                         ProductGrant::firstOrCreate(
                             ['product_id' => $product->id, 'user_id' => $actor->id],
@@ -166,7 +134,6 @@ class ClaimProductInviteController implements RequestHandlerInterface
                     ];
                 }
 
-                // Caminho 4: pago sem comp/trial — ProductGrant only.
                 $grant = ProductGrant::create([
                     'product_id' => $product->id,
                     'user_id'    => $actor->id,
@@ -199,7 +166,7 @@ class ClaimProductInviteController implements RequestHandlerInterface
         $product = $result['product'];
 
         return new JsonResponse(['data' => [
-            'mode'              => $result['mode'],          // 'free' | 'comp' | 'trial' | 'paid'
+            'mode'              => $result['mode'],
             'duplicate'         => (bool) $result['duplicate'],
             'already_purchased' => (bool) ($result['already_purchased'] ?? false),
             'product_id'        => $product->id,

@@ -2,6 +2,9 @@ import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
+import Skeleton from '../../../common/components/Skeleton';
+import EmptyState from '../../../common/components/EmptyState';
+import ConfirmModal from '../../../common/components/ConfirmModal';
 
 declare const m: any;
 
@@ -102,15 +105,24 @@ export default class CouponsView {
     }
   }
 
-  async remove(c: Coupon) {
-    if (!window.confirm(this.t('confirm_delete') || 'Deletar cupom?')) return;
-    try {
-      await api('DELETE', `/marketplace/admin/coupons/${c.id}`);
-      this.coupons = this.coupons.filter((x) => x.id !== c.id);
-      m.redraw();
-    } catch {
-      app.alerts.show({ type: 'error' }, this.t('error') || 'Erro');
-    }
+  remove(c: Coupon) {
+    app.modal.show(ConfirmModal as any, {
+      title: (this.t('confirm_delete_title') as unknown as string) || 'Excluir cupom',
+      message:
+        (this.t('confirm_delete') as unknown as string) ||
+        `Excluir o cupom ${c.code}? Esta ação não pode ser desfeita.`,
+      confirmLabel: (this.t('confirm_delete_action') as unknown as string) || 'Excluir',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await api('DELETE', `/marketplace/admin/coupons/${c.id}`);
+          this.coupons = this.coupons.filter((x) => x.id !== c.id);
+          m.redraw();
+        } catch {
+          app.alerts.show({ type: 'error' }, this.t('error') || 'Erro');
+        }
+      },
+    });
   }
 
   formatValue(c: Coupon): string {
@@ -164,7 +176,7 @@ export default class CouponsView {
 
         {this.showForm && this.renderForm()}
 
-        {this.loading ? <LoadingIndicator /> : this.coupons.length === 0 ? this.renderEmpty() : this.renderTable()}
+        {this.loading ? <Skeleton variant="table" rows={5} /> : this.coupons.length === 0 ? this.renderEmpty() : this.renderTable()}
       </div>
     );
   }
@@ -182,7 +194,7 @@ export default class CouponsView {
             onclick={() => {
               this.showForm = false;
             }}
-            title={(this.t('close') as string) || 'Fechar'}
+            title={(this.t('close') as unknown as string) || 'Fechar'}
           >
             <i className="fas fa-times" />
           </button>
@@ -198,7 +210,7 @@ export default class CouponsView {
             <label>{this.t('field_code') || 'Código do cupom'}</label>
             <input
               className="FormControl"
-              placeholder={(this.t('placeholder_code') as string) || 'ex.: BEMVINDO10, BLACKFRIDAY'}
+              placeholder={(this.t('placeholder_code') as unknown as string) || 'ex.: BEMVINDO10, BLACKFRIDAY'}
               value={this.draft.code}
               maxLength="60"
               oninput={(e: InputEvent) => {
@@ -418,7 +430,7 @@ export default class CouponsView {
                 </label>
               </td>
               <td>
-                <button type="button" className="Button Button--link" title={this.t('delete') as string} onclick={() => this.remove(c)}>
+                <button type="button" className="Button Button--link" title={this.t('delete') as unknown as string} onclick={() => this.remove(c)}>
                   <i className="fas fa-trash" />
                 </button>
               </td>
@@ -431,23 +443,22 @@ export default class CouponsView {
 
   renderEmpty() {
     return (
-      <div className="MpAdmin-empty">
-        <i className="fas fa-ticket-alt" />
-        <h3>{this.t('empty_title') || 'Nenhum cupom ainda'}</h3>
-        <p>
-          {this.t('empty_hint') ||
-            'Crie seu primeiro cupom para oferecer descontos no checkout. Os cupons são sincronizados com o Stripe automaticamente.'}
-        </p>
-        <Button
-          className="Button Button--primary"
-          onclick={() => {
+      <EmptyState
+        icon="fa-ticket-alt"
+        title={(this.t('empty_title') as unknown as string) || 'Nenhum cupom ainda'}
+        description={
+          (this.t('empty_hint') as unknown as string) ||
+          'Crie seu primeiro cupom para oferecer descontos no checkout. Os cupons são sincronizados com o Stripe automaticamente.'
+        }
+        cta={{
+          label: (this.t('create_first') as unknown as string) || 'Criar primeiro cupom',
+          icon: 'fa-plus',
+          onclick: () => {
             this.showForm = true;
             this.resetDraft();
-          }}
-        >
-          <i className="fas fa-plus" /> {this.t('create_first') || 'Criar primeiro cupom'}
-        </Button>
-      </div>
+          },
+        }}
+      />
     );
   }
 }

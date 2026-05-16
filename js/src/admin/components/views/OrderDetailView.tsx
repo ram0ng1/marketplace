@@ -1,7 +1,10 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
+import EmptyState from '../../../common/components/EmptyState';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
+import { confirmAsync } from '../../../common/components/confirmAsync';
 import { formatMoney } from '../../../common/utils/currency';
 
 interface Attrs {
@@ -141,7 +144,7 @@ export default class OrderDetailView {
   }
 
   view() {
-    if (this.loading) return <LoadingIndicator />;
+    if (this.loading) return <Skeleton variant="table" rows={5} />;
     if (this.loadError) {
       return (
         <div className="MpAdmin-empty">
@@ -156,7 +159,7 @@ export default class OrderDetailView {
         </div>
       );
     }
-    if (!this.order) return <LoadingIndicator />;
+    if (!this.order) return <Skeleton variant="table" rows={5} />;
     const o = this.order;
     const base = app.route('extension', { id: 'ramon-marketplace' });
     const baseAbs = app.forum.attribute('baseUrl') + '/admin' + base;
@@ -277,7 +280,7 @@ export default class OrderDetailView {
           <div className="MpActPanel-header">
             <h3>{this.t('orders.activation_title')}</h3>
           </div>
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         </div>
       );
     }
@@ -305,7 +308,7 @@ export default class OrderDetailView {
           <textarea
             className="FormControl"
             rows="3"
-            placeholder={this.t('orders.activation_notes_placeholder') as string}
+            placeholder={this.t('orders.activation_notes_placeholder') as unknown as string}
             value={this.actNotes}
             disabled={isActivated}
             oninput={(e: InputEvent) => {
@@ -332,7 +335,7 @@ export default class OrderDetailView {
                     <div className="MpActPanel-field-head">
                       <span className="MpActPanel-field-label">{f.label}</span>
                       {f.required && (
-                        <span className="MpActPanel-field-required" title={this.t('orders.activation_field_required') as string}>
+                        <span className="MpActPanel-field-required" title={this.t('orders.activation_field_required') as unknown as string}>
                           <i className="fas fa-asterisk" />
                         </span>
                       )}
@@ -349,7 +352,7 @@ export default class OrderDetailView {
                         value={this.actValueMap[f.id] ?? ''}
                         readonly={fromCustomer}
                         disabled={!fromCustomer && isActivated}
-                        placeholder={this.t('orders.activation_field_value_placeholder') as string}
+                        placeholder={this.t('orders.activation_field_value_placeholder') as unknown as string}
                         oninput={(e: InputEvent) => {
                           this.actValueMap[f.id] = (e.target as HTMLTextAreaElement).value;
                         }}
@@ -360,7 +363,7 @@ export default class OrderDetailView {
                         value={this.actValueMap[f.id] ?? ''}
                         readonly={fromCustomer}
                         disabled={!fromCustomer && isActivated}
-                        placeholder={this.t('orders.activation_field_value_placeholder') as string}
+                        placeholder={this.t('orders.activation_field_value_placeholder') as unknown as string}
                         oninput={(e: InputEvent) => {
                           this.actValueMap[f.id] = (e.target as HTMLInputElement).value;
                         }}
@@ -425,14 +428,15 @@ export default class OrderDetailView {
   actCancelling = false;
   async cancelOrder() {
     if (this.actCancelling) return;
-    if (
-      !window.confirm(
-        (this.t('orders.cancel_order_confirm') as string) ||
-          'Cancelar este pedido? As assinaturas vinculadas também serão canceladas. Esta ação não pode ser desfeita.'
-      )
-    ) {
-      return;
-    }
+    const ok = await confirmAsync({
+      title: (this.t('orders.cancel_order_title') as unknown as string) || 'Cancelar pedido',
+      message:
+        (this.t('orders.cancel_order_confirm') as unknown as string) ||
+        'Cancelar este pedido? As assinaturas vinculadas também serão canceladas. Esta ação não pode ser desfeita.',
+      confirmLabel: (this.t('orders.cancel_order_action') as unknown as string) || 'Cancelar pedido',
+      danger: true,
+    });
+    if (!ok) return;
     this.actCancelling = true;
     m.redraw();
     try {
@@ -469,9 +473,9 @@ export default class OrderDetailView {
           <button
             type="button"
             className="Button Button--text"
-            title={this.t('orders.download_grant') as string}
+            title={this.t('orders.download_grant') as unknown as string}
             onclick={() => {
-              const n = parseInt(prompt(this.t('orders.download_grant_prompt') as string, '1') || '0', 10);
+              const n = parseInt(prompt(this.t('orders.download_grant_prompt') as unknown as string, '1') || '0', 10);
               if (n > 0) this.adjustDownload(it.id, 'grant', { amount: n });
             }}
           >
@@ -480,9 +484,14 @@ export default class OrderDetailView {
           <button
             type="button"
             className="Button Button--text"
-            title={this.t('orders.download_reset') as string}
-            onclick={() => {
-              if (window.confirm(this.t('orders.download_reset_confirm') as string)) this.adjustDownload(it.id, 'reset');
+            title={this.t('orders.download_reset') as unknown as string}
+            onclick={async () => {
+              const ok = await confirmAsync({
+                title: (this.t('orders.download_reset') as unknown as string) || 'Zerar downloads',
+                message: this.t('orders.download_reset_confirm') as unknown as string,
+                confirmLabel: (this.t('orders.download_reset') as unknown as string) || 'Zerar',
+              });
+              if (ok) this.adjustDownload(it.id, 'reset');
             }}
           >
             <i className="fas fa-undo" /> {this.t('orders.download_reset')}
@@ -492,7 +501,7 @@ export default class OrderDetailView {
               type="button"
               className="Button Button--text"
               onclick={() => {
-                const n = parseInt(prompt(this.t('orders.download_set_prompt') as string, '5') || '0', 10);
+                const n = parseInt(prompt(this.t('orders.download_set_prompt') as unknown as string, '5') || '0', 10);
                 if (n >= 0) this.adjustDownload(it.id, 'set_limit', { limit: n });
               }}
             >
@@ -502,8 +511,13 @@ export default class OrderDetailView {
             <button
               type="button"
               className="Button Button--text"
-              onclick={() => {
-                if (window.confirm(this.t('orders.download_unlimited_confirm') as string)) this.adjustDownload(it.id, 'unlimited');
+              onclick={async () => {
+                const ok = await confirmAsync({
+                  title: (this.t('orders.download_unlimited') as unknown as string) || 'Downloads ilimitados',
+                  message: this.t('orders.download_unlimited_confirm') as unknown as string,
+                  confirmLabel: (this.t('orders.download_unlimited') as unknown as string) || 'Tornar ilimitado',
+                });
+                if (ok) this.adjustDownload(it.id, 'unlimited');
               }}
             >
               <i className="fas fa-infinity" /> {this.t('orders.download_unlimited')}

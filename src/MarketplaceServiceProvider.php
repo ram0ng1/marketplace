@@ -42,10 +42,6 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
 
     public function boot(): void
     {
-        // Observer no Order: dispara claim de assets quando payment_status
-        // vira 'paid', em qualquer caminho (webhook, free, admin manual…).
-        // Sem isso, "estoque fantasma" — assets ficam disponíveis mesmo
-        // após pedido pago se o caminho não chamar claim explicitamente.
         Order::observe($this->container->make(OrderObserver::class));
     }
 }

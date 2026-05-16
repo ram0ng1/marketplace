@@ -9,14 +9,6 @@ use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\ActivationField;
 use Ramon\Marketplace\Product;
 
-/**
- * POST /marketplace/admin/products/{id}/activation-fields
- *
- * Body: { fields: [{ id?, label, type, allow_image, required, sort_order }] }
- *
- * Faz upsert completo: remove campos que não vieram no payload, cria/atualiza
- * os que vieram. Transação implícita via Eloquent.
- */
 class SaveActivationFieldsController extends AbstractAdminController
 {
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -45,14 +37,11 @@ class SaveActivationFieldsController extends AbstractAdminController
             $record->required           = filter_var($f['required'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $record->prompt_at_checkout = filter_var($f['prompt_at_checkout'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $record->sort_order         = (int) ($f['sort_order'] ?? $i);
-            // instruction_image_path é gerenciado pelo upload controller; não tocamos aqui
             $record->save();
 
             $incomingIds[] = $record->id;
         }
 
-        // Remove campos que não vieram no payload (deletados pelo admin) +
-        // limpa as imagens de instrução órfãs em disco.
         $toDelete = ActivationField::where('product_id', $productId)
             ->when(! empty($incomingIds), fn ($q) => $q->whereNotIn('id', $incomingIds))
             ->get();

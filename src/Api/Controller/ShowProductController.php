@@ -44,8 +44,6 @@ class ShowProductController implements RequestHandlerInterface
             throw new RouteNotFoundException();
         }
 
-        // Toggles de feature: admin pode esconder cada tipo da loja pública.
-        // Pool/Composer = subtipos de digital com toggles próprios.
         $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
         $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
         $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
@@ -62,8 +60,6 @@ class ShowProductController implements RequestHandlerInterface
             if (! $isPool && ! $isComposer && ! $digitalEnabled) throw new RouteNotFoundException();
         }
 
-        // Visibilidade: produto privado retorna 404 a quem não tem acesso.
-        // 404 (não 403) por design — não vazamos a existência do produto.
         $actor = RequestUtil::getActor($request);
         if (! $this->ownership->canView($actor, $product)) {
             throw new RouteNotFoundException();
@@ -71,21 +67,9 @@ class ShowProductController implements RequestHandlerInterface
 
         $product->increment('views');
 
-        // Detecta se o usuário logado já tem este produto.
-        //  - Assinatura: `already_subscribed=true` se existe Subscription ativa/grace
-        //  - One-time: `already_owned=true` se existe OrderItem pago e não-reembolsado
-        // O front só precisa saber SE o usuário já tem o produto, não a chave.
-        // A chave fica disponível em /my/orders/{id} e /my/subscriptions
-        // (endpoints que reverificam ownership). Não vazamos aqui pra evitar
-        // que XSS em qualquer outro contexto consiga ler a license_key do
-        // payload deste endpoint público.
-        // Junto do flag, retornamos o ID do pedido/assinatura para o front
-        // poder linkar direto pra /my/orders/{id} ou /my/subscriptions.
-        // Os endpoints de detalhe revalidam ownership (actor.id == user_id),
-        // então expor o ID aqui não vaza acesso — só economiza um clique.
         $alreadySubscribed       = false;
-        $subscriptionCancelling  = false; // true se a sub ainda vigente está com cancelamento agendado
-        $subscriptionPeriodEnd   = null;  // ISO8601 do current_period_end pra exibir na mensagem
+        $subscriptionCancelling  = false;
+        $subscriptionPeriodEnd   = null;
         $alreadyOwned            = false;
         $existingOrderId         = null;
         $existingSubscriptionId  = null;
@@ -116,10 +100,6 @@ class ShowProductController implements RequestHandlerInterface
                         ->where('payment_status', 'paid')
                         ->whereNotIn('status', ['Cancelled', 'Refunded']))
                     ->whereNull('license_revoked_at')
-                    // Exclui items cuja Subscription correspondente foi
-                    // cancelada via /admin → Subscriptions (caminho que não
-                    // toca em Order.status). Sem isso, o badge "já possui"
-                    // continuava aparecendo mesmo com sub cancelled.
                     ->whereDoesntHave('order.subscriptions', fn ($s) => $s
                         ->where('product_id', $product->id)
                         ->where('status', 'cancelled'))

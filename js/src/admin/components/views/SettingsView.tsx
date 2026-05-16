@@ -1,11 +1,73 @@
 import app from 'flarum/admin/app';
 import { api } from '../../../common/utils/api';
+import ConfirmModal from '../../../common/components/ConfirmModal';
 
 declare const m: any;
 
 interface Attrs {
   page: any;
 }
+
+const COMMON_TIMEZONES = [
+  'America/Sao_Paulo',
+  'America/Manaus',
+  'America/Fortaleza',
+  'America/Recife',
+  'America/Belem',
+  'America/Cuiaba',
+  'America/Porto_Velho',
+  'America/Rio_Branco',
+  'America/Noronha',
+  'America/Argentina/Buenos_Aires',
+  'America/Santiago',
+  'America/Bogota',
+  'America/Lima',
+  'America/Mexico_City',
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Los_Angeles',
+  'America/Anchorage',
+  'America/Phoenix',
+  'America/Toronto',
+  'America/Vancouver',
+  'America/Halifax',
+  'America/St_Johns',
+  'Europe/Lisbon',
+  'Europe/London',
+  'Europe/Madrid',
+  'Europe/Paris',
+  'Europe/Berlin',
+  'Europe/Rome',
+  'Europe/Amsterdam',
+  'Europe/Brussels',
+  'Europe/Stockholm',
+  'Europe/Oslo',
+  'Europe/Helsinki',
+  'Europe/Athens',
+  'Europe/Moscow',
+  'Europe/Istanbul',
+  'Africa/Cairo',
+  'Africa/Johannesburg',
+  'Africa/Lagos',
+  'Africa/Nairobi',
+  'Africa/Casablanca',
+  'Asia/Dubai',
+  'Asia/Jerusalem',
+  'Asia/Kolkata',
+  'Asia/Bangkok',
+  'Asia/Hong_Kong',
+  'Asia/Singapore',
+  'Asia/Shanghai',
+  'Asia/Tokyo',
+  'Asia/Seoul',
+  'Asia/Manila',
+  'Australia/Sydney',
+  'Australia/Melbourne',
+  'Australia/Perth',
+  'Pacific/Auckland',
+  'UTC',
+];
 
 export default class SettingsView {
   attrs!: Attrs;
@@ -20,15 +82,22 @@ export default class SettingsView {
     return this.attrs.page.setting(key);
   }
 
-  async resyncStripe() {
+  resyncStripe() {
     if (this.resyncing) return;
-    if (
-      !window.confirm(
-        (app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_confirm') as string) ||
-          'Re-sincronizar Stripe? Os IDs salvos serão substituídos por novos criados na conta atual. Útil ao trocar de test/live.'
-      )
-    )
-      return;
+    app.modal.show(ConfirmModal as any, {
+      title:
+        (app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_confirm_title') as unknown as string) ||
+        'Re-sincronizar Stripe?',
+      message:
+        (app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_confirm') as unknown as string) ||
+        'Os IDs salvos serão substituídos por novos criados na conta atual. Útil ao trocar de test/live.',
+      confirmLabel:
+        (app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_action') as unknown as string) || 'Re-sincronizar',
+      onConfirm: () => this.runResync(),
+    });
+  }
+
+  async runResync() {
     this.resyncing = true;
     m.redraw();
     try {
@@ -76,6 +145,25 @@ export default class SettingsView {
               }}
             />
             <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.shop_path_hint')}</p>
+          </div>
+
+          <div className="Form-group">
+            <label>{app.translator.trans('ramon-marketplace.admin.settings.timezone') || 'Timezone'}</label>
+            <select
+              className="FormControl"
+              value={this.setting('marketplace.timezone')() || 'America/Sao_Paulo'}
+              onchange={(e: Event) => this.setting('marketplace.timezone')((e.target as HTMLSelectElement).value)}
+            >
+              {COMMON_TIMEZONES.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz.replace(/_/g, ' ')}
+                </option>
+              ))}
+            </select>
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.timezone_hint') ||
+                'Fuso usado em horários exibidos no admin e nos comandos console. Não afeta o storage (sempre UTC).'}
+            </p>
           </div>
 
           <h4
@@ -549,50 +637,51 @@ export default class SettingsView {
             const looksLikeOldModeKey =
               (oldMode === 'test' && /^sk_test_/.test(currentSecret)) || (oldMode === 'live' && /^sk_live_/.test(currentSecret));
 
-            if (looksLikeOldModeKey) {
-              const msg =
-                (app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_switch_confirm', {
-                  from: oldMode,
-                  to: newMode,
-                }) as string) ||
-                `Você está trocando o modo Stripe de ${oldMode} para ${newMode}.\n\n` +
-                  `A chave atual será preservada como backup (para que reembolsos de pagamentos feitos em ${oldMode} ainda funcionem) e o campo "Secret key" será limpo para você colar a nova chave de ${newMode}.\n\n` +
-                  `Continuar?`;
-              if (!window.confirm(msg)) {
-                // Cancela: volta o select pro modo antigo.
-                target.value = oldMode;
-                return;
-              }
+            const applyModeChange = () => {
               altStream(currentSecret);
               secretStream('');
-              // Limpa também a publishable + webhook secret — são por-modo
-              // e admin vai colar as novas. Não mexe na publishable_key_alt
-              // (não existe) — a publishable é pública, não precisa backup.
               this.setting('marketplace.stripe_publishable_key')('');
               this.setting('marketplace.stripe_webhook_secret')('');
+              setting(newMode);
+              m.redraw();
+            };
+
+            if (looksLikeOldModeKey) {
+              // Volta o select pro modo antigo até admin confirmar.
+              target.value = oldMode;
+              app.modal.show(ConfirmModal as any, {
+                title:
+                  (app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_switch_title') as unknown as string) ||
+                  'Trocar modo Stripe?',
+                message:
+                  (app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_switch_confirm', {
+                    from: oldMode,
+                    to: newMode,
+                  }) as unknown as string) ||
+                  `Você está trocando o modo Stripe de ${oldMode} para ${newMode}. A chave atual será preservada como backup (para reembolsos do modo ${oldMode}) e o campo "Secret key" será limpo para você colar a nova chave.`,
+                confirmLabel:
+                  (app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_switch_action') as unknown as string) ||
+                  'Trocar para ' + newMode,
+                onConfirm: () => {
+                  applyModeChange();
+                  setTimeout(() => {
+                    app.alerts.show(
+                      { type: 'info', dismissible: true },
+                      (app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_switch_done', {
+                        to: newMode,
+                      }) as any) ||
+                        `Modo trocado para ${newMode}. Cole a nova chave secreta, salve e depois clique em "Re-sincronizar Stripe" para recriar os produtos na conta nova.`
+                    );
+                  }, 50);
+                },
+              });
+              return;
             }
 
-            // Aplica a troca de modo no stream do setting.
+            // Sem chave parecida com o modo antigo — troca direto.
             setting(newMode);
             m.redraw();
 
-            // Pós-troca: oferece rodar o resync agora. Útil só se admin
-            // já estava completo no modo antigo (e portanto tem produtos
-            // recorrentes que precisam ser recriados no Stripe novo).
-            // O resync só roda DE VERDADE depois do admin colar a key nova
-            // e clicar em "Salvar" — antes disso o backend não tem como
-            // autenticar contra o Stripe. Por isso só mostramos um aviso.
-            if (looksLikeOldModeKey) {
-              setTimeout(() => {
-                app.alerts.show(
-                  { type: 'info', dismissible: true },
-                  (app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_switch_done', {
-                    to: newMode,
-                  }) as any) ||
-                    `Modo trocado para ${newMode}. Cole a nova chave secreta, salve e depois clique em "Re-sincronizar Stripe" para recriar os produtos na conta nova.`
-                );
-              }, 50);
-            }
           }}
         >
           <option value="test">test</option>

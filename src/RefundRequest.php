@@ -6,11 +6,6 @@ use Flarum\Database\AbstractModel;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/**
- * Solicitação de reembolso aberta pelo cliente. Avaliada manualmente pelo
- * admin (produto digital geralmente não é reembolsado, mas há casos
- * extremos: cobrança duplicada, produto entregue fora do escopo, etc).
- */
 class RefundRequest extends AbstractModel
 {
     protected $table = 'marketplace_refund_requests';
@@ -25,7 +20,6 @@ class RefundRequest extends AbstractModel
     ];
 
     protected $casts = [
-        // Ownership/admin checks dependem destes serem int-strict.
         'user_id'         => 'integer',
         'order_id'        => 'integer',
         'order_item_id'   => 'integer',

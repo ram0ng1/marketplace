@@ -10,15 +10,6 @@ use Psr\Http\Message\UploadedFileInterface;
 use Ramon\Marketplace\ActivationValue;
 use Ramon\Marketplace\OrderActivation;
 
-/**
- * POST /marketplace/admin/activation/upload-image
- *
- * Query: ?activation_id=&field_id=
- * Body: multipart, campo "file"
- *
- * Salva a imagem em /assets/marketplace/activation/ e vincula ao
- * ActivationValue correspondente (cria o registro se ainda não existir).
- */
 class UploadActivationImageController extends AbstractAdminController
 {
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -36,8 +27,6 @@ class UploadActivationImageController extends AbstractAdminController
             return new JsonResponse(['error' => 'no_file'], 422);
         }
 
-        // getSize() pode ser null em alguns wrappers PSR-7. Trata null
-        // como "tamanho desconhecido" e rejeita pra evitar bypass do limite.
         $size = $file->getSize();
         if ($size === null || $size > 5 * 1024 * 1024) {
             return new JsonResponse(['error' => 'file_too_large'], 422);
@@ -49,7 +38,6 @@ class UploadActivationImageController extends AbstractAdminController
             return new JsonResponse(['error' => 'invalid_extension'], 422);
         }
 
-        // MIME real via head do stream (8KB) — sem tempfile, sem race.
         $stream = $file->getStream();
         $stream->rewind();
         $head = $stream->read(8192);
@@ -68,7 +56,6 @@ class UploadActivationImageController extends AbstractAdminController
         $filename = 'act_' . $activationId . '_f' . ($fieldId ?? 0) . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
         $file->moveTo($destDir . '/' . $filename);
 
-        // Upsert no ActivationValue
         $value = $fieldId
             ? ActivationValue::where('activation_id', $activationId)
                 ->where('field_id', $fieldId)
@@ -84,7 +71,6 @@ class UploadActivationImageController extends AbstractAdminController
             ]);
         }
 
-        // Remove imagem anterior se existir
         if ($value->image_path) {
             $oldPath = public_path('assets/marketplace/activation/' . basename($value->image_path));
             if (file_exists($oldPath)) @unlink($oldPath);

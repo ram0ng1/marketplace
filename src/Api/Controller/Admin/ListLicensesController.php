@@ -11,18 +11,6 @@ use Ramon\Marketplace\Service\LicenseDomainGuard;
 use Ramon\Marketplace\Service\Tz;
 use Ramon\Marketplace\Subscription;
 
-/**
- * Lista todas as licenças emitidas (subscriptions + one-time orders) que têm
- * license_key setada. Cada uma mostra user, produto, lista de domínios
- * autorizados (Camada 5: até N), última verificação, status e flag de
- * vazamento detectado.
- *
- * Paginação SQL + batch eager-load (CLAUDE.md §38.1/§38.2/§38.5). Antes
- * carregava o universo inteiro de licenças + 2 queries por linha
- * (withDomains + detectsLeak). Após N licenses → 2N+2 queries e load
- * de tudo em memória. Agora: paginate(limit,offset) + 1 query agregada
- * pra contagem de domains + cache de leak detection.
- */
 class ListLicensesController extends AbstractAdminController
 {
     /** Status permitidos no filtro — allowlist anti-§10. */
@@ -46,15 +34,12 @@ class ListLicensesController extends AbstractAdminController
         $limit  = max(1, min(200, (int) ($q['limit']  ?? 50)));
         $offset = max(0, (int) ($q['offset'] ?? 0));
 
-        // Pré-filtra em SQL antes de materializar — search vai pra LIKE
-        // em colunas indexáveis, escape de wildcards aplicado.
         $like = null;
         if ($search !== '') {
             $needle = str_replace(['\\','%','_'], ['\\\\','\\%','\\_'], $search);
             $like = '%' . $needle . '%';
         }
 
-        // Subscriptions.
         $subQ = Subscription::with('user', 'product')->whereNotNull('license_key');
         if ($like) {
             $subQ->where(function ($w) use ($like) {
@@ -72,7 +57,6 @@ class ListLicensesController extends AbstractAdminController
             $subQ->where('status', $statusFilter)->whereNull('license_revoked_at');
         }
 
-        // OrderItems.
         $itemQ = OrderItem::with('order.user', 'product')->whereNotNull('license_key');
         if ($like) {
             $itemQ->where(function ($w) use ($like) {
@@ -99,8 +83,6 @@ class ListLicensesController extends AbstractAdminController
         $itemTotal = (clone $itemQ)->count();
         $total     = $subTotal + $itemTotal;
 
-        // Paginação cross-source: pega offset/limit de cada lado proporcionalmente.
-        // Estratégia simples: subs primeiro, depois items.
         $subRowsRaw  = $offset < $subTotal
             ? (clone $subQ)->orderByDesc('id')->offset($offset)->limit($limit)->get()
             : collect();
@@ -164,8 +146,6 @@ class ListLicensesController extends AbstractAdminController
             ];
         }
 
-        // Batch domain count — uma query agregada pra TODAS as license_keys
-        // da página de uma vez. Antes era N queries.
         $keys = array_filter(array_column($rows, 'license_key'));
         $counts = $keys
             ? LicenseDomain::whereIn('license_key', $keys)
@@ -182,8 +162,6 @@ class ListLicensesController extends AbstractAdminController
             $countRow = $counts->get($key);
             $row['domains_count']   = $countRow ? (int) $countRow->active_count  : 0;
             $row['domains_blocked'] = $countRow ? (int) $countRow->blocked_count : 0;
-            // detectsLeak ainda é per-key — mantém método. Em escala maior,
-            // mover pra coluna denormalized `is_suspicious` no model.
             $row['is_suspicious']   = $key !== '' && $this->guard->detectsLeak($key);
         }
         unset($row);

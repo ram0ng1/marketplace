@@ -1,6 +1,9 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
+import EmptyState from '../../../common/components/EmptyState';
 import { api } from '../../../common/utils/api';
+import { confirmAsync } from '../../../common/components/confirmAsync';
 
 declare const m: any;
 
@@ -161,7 +164,13 @@ export default class LicensesView {
 
   async removeDomain(domain: LicenseDomain) {
     if (!this.drilldownKey) return;
-    if (!window.confirm((this.t('confirm_remove_domain', { domain: domain.domain }) as string) || `Remover ${domain.domain}?`)) return;
+    const ok = await confirmAsync({
+      title: (this.t('confirm_remove_domain_title') as unknown as string) || 'Remover domínio',
+      message: (this.t('confirm_remove_domain', { domain: domain.domain }) as unknown as string) || `Remover ${domain.domain}?`,
+      confirmLabel: (this.t('confirm_remove_action') as unknown as string) || 'Remover',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api('DELETE', `/marketplace/admin/licenses/by-key/${encodeURIComponent(this.drilldownKey)}/domains/${domain.id}`);
       this.drilldownDomains = this.drilldownDomains.filter((d) => d.id !== domain.id);
@@ -178,8 +187,15 @@ export default class LicensesView {
 
   async toggle(lic: License) {
     const willRevoke = !lic.license_revoked_at;
-    const msg = willRevoke ? this.t('confirm_revoke') : this.t('confirm_reactivate');
-    if (!window.confirm(msg as string)) return;
+    const ok = await confirmAsync({
+      title: willRevoke
+        ? ((this.t('confirm_revoke_title') as unknown as string) || 'Revogar licença')
+        : ((this.t('confirm_reactivate_title') as unknown as string) || 'Reativar licença'),
+      message: (willRevoke ? this.t('confirm_revoke') : this.t('confirm_reactivate')) as unknown as string,
+      confirmLabel: willRevoke ? 'Revogar' : 'Reativar',
+      danger: willRevoke,
+    });
+    if (!ok) return;
     try {
       const r = await api('PATCH', `/marketplace/admin/licenses/${lic.scope}/${lic.id}`, {
         action: willRevoke ? 'revoke' : 'reactivate',
@@ -198,8 +214,12 @@ export default class LicensesView {
 
   async unlockDomain(lic: License) {
     if (!lic.license_domain) return;
-    const msg = this.t('confirm_unlock_domain', { domain: lic.license_domain });
-    if (!window.confirm(msg as string)) return;
+    const ok = await confirmAsync({
+      title: (this.t('confirm_unlock_title') as unknown as string) || 'Desbloquear domínio',
+      message: this.t('confirm_unlock_domain', { domain: lic.license_domain }) as unknown as string,
+      confirmLabel: (this.t('confirm_unlock_action') as unknown as string) || 'Desbloquear',
+    });
+    if (!ok) return;
     try {
       const r = await api('PATCH', `/marketplace/admin/licenses/${lic.scope}/${lic.id}`, {
         action: 'unlock_domain',
@@ -285,7 +305,7 @@ export default class LicensesView {
             <button type="button" className="Button" disabled={this.checking} onclick={() => this.checkNow()}>
               <i className={this.checking ? 'fas fa-circle-notch fa-spin' : 'fas fa-sync-alt'} /> {this.t('check_now')}
             </button>
-            <label className="MpLicSuspiciousToggle" title={this.t('only_suspicious_hint') as string}>
+            <label className="MpLicSuspiciousToggle" title={this.t('only_suspicious_hint') as unknown as string}>
               <input
                 type="checkbox"
                 checked={this.onlySuspicious}
@@ -315,7 +335,7 @@ export default class LicensesView {
             </select>
             <input
               className="FormControl"
-              placeholder={this.t('search') as string}
+              placeholder={this.t('search') as unknown as string}
               value={this.search}
               oninput={(e: InputEvent) => {
                 this.search = (e.target as HTMLInputElement).value;
@@ -335,7 +355,7 @@ export default class LicensesView {
         {this.showCreate && this.renderCreateModal()}
 
         {this.loading ? (
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         ) : this.licenses.length === 0 ? (
           <div className="MarketplaceAdmin-emptyHint">
             <i className="fas fa-key" />
@@ -380,7 +400,7 @@ export default class LicensesView {
                     <code
                       style={{ fontSize: 10, cursor: 'pointer' }}
                       onclick={() => this.copy(l.license_key)}
-                      title={this.t('click_to_copy') as string}
+                      title={this.t('click_to_copy') as unknown as string}
                     >
                       {l.license_key.substring(0, 16)}…
                     </code>
@@ -390,7 +410,7 @@ export default class LicensesView {
                       type="button"
                       className="Button Button--text MpLicDomainCell"
                       onclick={() => this.openDrilldown(l.license_key)}
-                      title={(this.t('open_drilldown') as string) || 'Ver domínios + telemetria'}
+                      title={(this.t('open_drilldown') as unknown as string) || 'Ver domínios + telemetria'}
                     >
                       <i className="fas fa-globe" />
                       <span
@@ -406,7 +426,7 @@ export default class LicensesView {
                         <i
                           className="fas fa-exclamation-triangle"
                           style={{ color: '#ef4444', marginLeft: 4 }}
-                          title={(this.t('suspicious_hint') as string) || 'Vazamento detectado'}
+                          title={(this.t('suspicious_hint') as unknown as string) || 'Vazamento detectado'}
                         />
                       )}
                       {!!l.domains_blocked && (
@@ -477,7 +497,7 @@ export default class LicensesView {
           </header>
 
           {this.drilldownLoading ? (
-            <LoadingIndicator />
+            <Skeleton variant="table" rows={5} />
           ) : (
             <>
               {/* Domínios autorizados */}
@@ -493,7 +513,7 @@ export default class LicensesView {
                   <input
                     type="text"
                     className="FormControl"
-                    placeholder={(this.t('domain_placeholder') as string) || 'site.com'}
+                    placeholder={(this.t('domain_placeholder') as unknown as string) || 'site.com'}
                     value={this.newDomainInput}
                     oninput={(e: InputEvent) => {
                       this.newDomainInput = (e.target as HTMLInputElement).value;
@@ -665,7 +685,7 @@ export default class LicensesView {
             <input
               type="text"
               className="FormControl"
-              placeholder={this.t('f_note_placeholder') as string}
+              placeholder={this.t('f_note_placeholder') as unknown as string}
               value={this.createForm.note}
               oninput={(e: InputEvent) => (this.createForm.note = (e.target as HTMLInputElement).value)}
             />
@@ -703,7 +723,7 @@ export default class LicensesView {
   relativeTime(iso: string): string {
     const t = new Date(iso).getTime();
     const diff = Date.now() - t;
-    if (diff < 60000) return this.t('just_now') as string;
+    if (diff < 60000) return this.t('just_now') as unknown as string;
     const mins = Math.floor(diff / 60000);
     if (mins < 60) return mins + 'm';
     const hrs = Math.floor(mins / 60);

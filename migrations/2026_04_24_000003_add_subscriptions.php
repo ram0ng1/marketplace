@@ -5,7 +5,6 @@ use Illuminate\Database\Schema\Builder;
 
 return [
     'up' => function (Builder $schema) {
-        // Ciclo de cobrança do produto
         if ($schema->hasTable('marketplace_products') && ! $schema->hasColumn('marketplace_products', 'billing_cycle')) {
             $schema->table('marketplace_products', function (Blueprint $table) {
                 $table->string('billing_cycle', 20)->default('one_time')->after('is_open_source');
@@ -22,7 +21,6 @@ return [
                 $table->string('stripe_subscription_id', 120)->nullable()->unique();
                 $table->string('stripe_customer_id', 120)->nullable();
                 $table->string('stripe_price_id', 120)->nullable();
-                // active | past_due | cancelled | incomplete | trialing | paused | unpaid
                 $table->string('status', 30)->default('incomplete');
                 $table->boolean('cancel_at_period_end')->default(false);
                 $table->timestamp('current_period_start')->nullable();

@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Histórico de versões de um produto digital. Permite que o Composer
- * ofereça várias versões (1.0.0, 2.0.0, 3.0.0) e o cliente baixe a que
  * bate com o constraint dele (`composer update` respeita semver).
  *
  * @property int $id

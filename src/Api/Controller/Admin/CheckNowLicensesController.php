@@ -14,18 +14,6 @@ use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Service\Tz;
 use Ramon\Marketplace\Subscription;
 
-/**
- * POST /marketplace/admin/licenses/check-now
- *
- * Dispara SINCRONIA IMEDIATA sem esperar o scheduler:
- *  1. Pergunta ao Stripe o estado atual das subscriptions e alinha o local.
- *  2. Revoga (license_revoked_at = now) as que voltam em estado terminal.
- *  3. Expira por tempo: current_period_end < now (UTC-3).
- *  4. Para cada licença recém-revogada, chama LicenseNotifier → push pro
- *     Flarum cliente que desativa a extensão na hora.
- *
- * Retorna um resumo pro admin saber o que aconteceu.
- */
 class CheckNowLicensesController extends AbstractAdminController
 {
     protected const TERMINAL_STATUSES = ['canceled', 'incomplete_expired', 'unpaid'];
@@ -40,10 +28,9 @@ class CheckNowLicensesController extends AbstractAdminController
     {
         $startedAt = Tz::now();
         $synced = $revoked = $expired = $pushed = $repushed = $failed = 0;
-        $rechecked = 0; // pushes de force-recheck pra refrescar telemetria
+        $rechecked = 0;
         $errors = [];
 
-        // 1) Subscriptions com Stripe — sincroniza status remoto
         $subs = Subscription::query()
             ->with('product')
             ->whereNull('license_revoked_at')
@@ -76,7 +63,6 @@ class CheckNowLicensesController extends AbstractAdminController
             }
         }
 
-        // 2) Expira por tempo — current_period_end já passou há >5min (SP)
         $cutoff = Carbon::now()->subMinutes(5);
         $toExpire = Subscription::query()
             ->with('product')
@@ -95,21 +81,13 @@ class CheckNowLicensesController extends AbstractAdminController
             $pushed += $this->notifier->notifyRevokedAll($sub, 'expired');
         }
 
-        // 3) REPUSH — reenvia o aviso pra TODAS as licenças revogadas que
-        //    têm pelo menos um domínio autorizado registrado.
-        // Camada 5: usa marketplace_license_domains (multi-domain) em vez
-        // do campo legacy `license_domain`. Faz push pra TODOS os domínios
-        // autorizados de cada licença (o cliente pode ter ativado em até N
-        // servidores — cada um precisa do aviso).
         $pushFailures = [];
 
-        // Coleta as license_keys que têm domínios registrados (qualquer um).
         $keysWithDomains = LicenseDomain::where('blocked', false)
             ->distinct()
             ->pluck('license_key')
             ->all();
 
-        // Subs revogadas
         $revokedSubs = Subscription::query()
             ->with('product')
             ->whereNotNull('license_revoked_at')
@@ -126,7 +104,6 @@ class CheckNowLicensesController extends AbstractAdminController
             }
         }
 
-        // OrderItems revogados
         $revokedItems = OrderItem::query()
             ->with('product', 'order')
             ->whereNotNull('license_revoked_at')
@@ -143,8 +120,6 @@ class CheckNowLicensesController extends AbstractAdminController
             }
         }
 
-        // Licenças revogadas SEM nenhum domínio registrado (não dá pra pushar).
-        // Conta as keys revogadas que NÃO estão em $keysWithDomains.
         $revokedNoDomain = Subscription::whereNotNull('license_revoked_at')
                 ->whereNotNull('license_key')
                 ->whereNotIn('license_key', $keysWithDomains)
@@ -154,12 +129,6 @@ class CheckNowLicensesController extends AbstractAdminController
                 ->whereNotIn('license_key', $keysWithDomains)
                 ->count();
 
-        // 4) FORCE-RECHECK das licenças ATIVAS — força clientes a apagar
-        //    cache local + chamar /license/check imediato. Resultado: a
-        //    telemetria do servidor é refrescada AGORA, sem esperar TTL
-        //    natural (24h normal / 6h SaaS). Push é síncrono no cliente
-        //    (ele faz o callRemote dentro do handler), então a próxima
-        //    request deste endpoint vai ver telemetria atualizada.
         $activeSubs = Subscription::query()
             ->with('product')
             ->whereNull('license_revoked_at')

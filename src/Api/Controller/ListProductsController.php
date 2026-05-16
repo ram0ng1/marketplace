@@ -24,38 +24,25 @@ class ListProductsController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         $query = Product::with('category')->where('active', true);
 
-        // Visibilidade: produtos privados são ocultos da loja pública.
-        // Admins veem tudo; não-admins veem só `public` (e `unlisted` ainda
-        // não é listado por design — Fase 2 muda).
         if (! ($actor && ! $actor->isGuest() && $actor->isAdmin())) {
             $query->where('visibility', Product::VISIBILITY_PUBLIC);
         }
 
-        // Toggles de feature: 4 categorias mutuamente exclusivas dentro
-        // de "digital":
-        //   - physical:  type=physical
-        //   - pool:      type=digital + unique_per_buyer=true
-        //   - composer:  type=digital + package_name set + NOT pool
-        //   - digital:   type=digital + sem package_name + NOT pool (arquivo ZIP)
-        //   - service:   type=service (sempre visível, sem toggle)
         $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
         $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
         $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
         $composerEnabled = (bool) $this->settings->get('marketplace.composer_enabled', '1');
 
         $query->where(function ($w) use ($physicalEnabled, $digitalEnabled, $poolEnabled, $composerEnabled) {
-            // Sempre mostra serviços (não tem toggle dedicado por enquanto)
             $w->where('type', 'service');
             if ($physicalEnabled) {
                 $w->orWhere('type', 'physical');
             }
-            // Pool (digital + unique_per_buyer)
             if ($poolEnabled) {
                 $w->orWhere(fn($q2) => $q2
                     ->where('type', 'digital')
                     ->where('unique_per_buyer', true));
             }
-            // Composer (digital + package_name + NOT pool)
             if ($composerEnabled) {
                 $w->orWhere(fn($q2) => $q2
                     ->where('type', 'digital')
@@ -63,7 +50,6 @@ class ListProductsController implements RequestHandlerInterface
                     ->whereNotNull('package_name')
                     ->where('package_name', '!=', ''));
             }
-            // Digital regular (digital + NO package_name + NOT pool)
             if ($digitalEnabled) {
                 $w->orWhere(fn($q2) => $q2
                     ->where('type', 'digital')
@@ -73,10 +59,6 @@ class ListProductsController implements RequestHandlerInterface
         });
 
         if (!empty($q['search'])) {
-            // Escapa wildcards LIKE (%, _) e o próprio escape (\) — sem
-            // isso, busca por "_" casa qualquer nome com 1 char, "%" casa
-            // tudo (F-010). Não é SQLi (Eloquent binda), mas a UX deveria
-            // ser literal-match.
             $needle = (string) $q['search'];
             $like   = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $needle) . '%';
             $query->where('name', 'like', $like);
@@ -87,7 +69,6 @@ class ListProductsController implements RequestHandlerInterface
         if (!empty($q['type']) && in_array($q['type'], ['physical', 'digital', 'service'], true)) {
             $query->where('type', $q['type']);
         }
-        // Sub-filtro pool: ?pool=1 → só pool, ?pool=0 → só digital regular
         if (isset($q['pool'])) {
             if ((string) $q['pool'] === '1') {
                 $query->where('unique_per_buyer', true);
@@ -110,15 +91,10 @@ class ListProductsController implements RequestHandlerInterface
 
         $products = $query->offset($offset)->limit($limit)->get();
 
-        // Pré-carrega o set de product_ids que o usuário JÁ possui — evita
-        // N+1 queries no map(). Centralizado em ProductOwnership.
         $ownedProductIds = [];
         if (! $actor->isGuest() && $products->isNotEmpty()) {
             $pageIds = $products->pluck('id')->all();
             $ownedProductIds = array_flip($this->ownership->ownedFromSet($actor, $pageIds));
-            // Defesa extra: nunca marcar produto físico como owned. Listing
-            // pode trazer produto físico cuja compra original era physical
-            // mesmo, mas o ID é compartilhado — protege o front.
             $physicalIds = $products->where('type', 'physical')->pluck('id')->all();
             foreach ($physicalIds as $pid) {
                 unset($ownedProductIds[$pid]);

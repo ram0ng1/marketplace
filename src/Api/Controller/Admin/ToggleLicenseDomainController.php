@@ -8,14 +8,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\LicenseDomain;
 
-/**
- * PATCH /marketplace/admin/licenses/{key}/domains/{id}
- * body: { blocked: true|false }
- *
- * Bloqueia ou desbloqueia um domínio sem deletar (mantém histórico).
- * Domínio bloqueado: não conta pro limite, próximas chamadas viram
- * domain_blocked.
- */
 class ToggleLicenseDomainController extends AbstractAdminController
 {
     protected function process(ServerRequestInterface $request): ResponseInterface

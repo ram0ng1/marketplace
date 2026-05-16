@@ -9,12 +9,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\DigitalAsset;
 
-/**
- * Admin remove um asset do pool. Só permite delete se ainda não foi
- * claimed — pra não quebrar download de comprador que já tem direito a
- * esse arquivo específico. Pra "revogar" um asset já entregue, melhor é
- * tratar do lado do pedido (cancelar/revogar order_item).
- */
 class DeleteAssetController extends AbstractAdminController
 {
     public function __construct(protected Paths $paths) {}
@@ -31,7 +25,6 @@ class DeleteAssetController extends AbstractAdminController
             ], 409);
         }
 
-        // §13.4 defense-in-depth: realpath + prefix check.
         $base = realpath($this->paths->storage . '/marketplace/digital-assets');
         if ($base !== false && is_string($asset->path) && $asset->path !== ''
             && ! str_contains($asset->path, "\0") && ! str_contains($asset->path, '://')) {

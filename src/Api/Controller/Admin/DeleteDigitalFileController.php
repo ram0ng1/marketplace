@@ -11,15 +11,6 @@ use Ramon\Marketplace\DigitalProduct;
 use Ramon\Marketplace\DigitalVersion;
 use Ramon\Marketplace\Product;
 
-/**
- * DELETE /marketplace/admin/products/{id}/file
- *
- * Remove o arquivo digital atual (DigitalProduct) de um produto. Também
- * apaga o arquivo físico no storage. Por segurança, o histórico de versões
- * (DigitalVersion) é preservado para não quebrar download de clientes que
- * ainda estejam em versões antigas — passe `?all=1` para apagar o histórico
- * também.
- */
 class DeleteDigitalFileController extends AbstractAdminController
 {
     public function __construct(protected Paths $paths) {}
@@ -36,14 +27,11 @@ class DeleteDigitalFileController extends AbstractAdminController
         $base = realpath($storageDir);
 
         if ($product->digital) {
-            // §13.4: basename() não basta — null byte e symlink escape exigem
-            // realpath + prefix check antes do unlink. Helper safeUnlinkInside().
             self::safeUnlinkInside($base, $product->digital->file_path);
             $product->digital->delete();
         }
 
         if ($all) {
-            // Apaga também todas as versões históricas e seus arquivos
             $versions = DigitalVersion::where('product_id', $product->id)->get();
             foreach ($versions as $v) {
                 self::safeUnlinkInside($base, $v->file_path);
@@ -54,11 +42,6 @@ class DeleteDigitalFileController extends AbstractAdminController
         return new EmptyResponse(204);
     }
 
-    /**
-     * Unlink defensivo §13.4: rejeita null byte / stream wrapper, aplica
-     * basename pra remover dir components, depois realpath + prefix check
-     * com DIRECTORY_SEPARATOR final.
-     */
     protected static function safeUnlinkInside(string|false $base, ?string $filename): void
     {
         if ($base === false || ! is_string($filename) || $filename === '') return;

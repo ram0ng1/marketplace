@@ -8,13 +8,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\LicenseDomain;
 
-/**
- * DELETE /marketplace/admin/licenses/{key}/domains/{id}
- *
- * Remove o registro de um domínio. Use com cautela: cliente que estava
- * usando esse domínio terá próxima call /license/check rejeitada
- * (até bater no limite de novos cadastros).
- */
 class RemoveLicenseDomainController extends AbstractAdminController
 {
     protected function process(ServerRequestInterface $request): ResponseInterface

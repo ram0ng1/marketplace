@@ -19,7 +19,6 @@ class DashboardStatsController extends AbstractAdminController
         $products     = Product::count();
         $customers    = Order::whereNotNull('user_id')->distinct('user_id')->count('user_id');
 
-        // Last 30 days daily revenue
         $from = Carbon::now()->subDays(30)->startOfDay();
         $daily = Order::where('payment_status', 'paid')
             ->where('created_at', '>=', $from)
@@ -28,12 +27,10 @@ class DashboardStatsController extends AbstractAdminController
             ->orderBy('d')
             ->get();
 
-        // Status breakdown
         $byStatus = Order::selectRaw('status, COUNT(*) as n')
             ->groupBy('status')
             ->pluck('n', 'status');
 
-        // Top products
         $topProducts = Order::where('payment_status', 'paid')
             ->join('marketplace_order_items as oi', 'oi.order_id', '=', 'marketplace_orders.id')
             ->selectRaw('oi.product_id, oi.product_name, SUM(oi.quantity) as qty, SUM(oi.price * oi.quantity) as revenue')

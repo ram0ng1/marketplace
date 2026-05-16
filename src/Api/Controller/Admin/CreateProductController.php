@@ -57,8 +57,6 @@ class CreateProductController extends AbstractAdminController
             'stripe_price_id_yearly' => !empty($body['stripe_price_id_yearly']) ? trim((string) $body['stripe_price_id_yearly']) : null,
         ]);
 
-        // Se for assinatura e o admin não colou um Price manualmente,
-        // criamos automaticamente Stripe Product + Price.
         if ($product->isSubscription() && ! $product->stripe_price_id) {
             try {
                 if ($this->stripe->syncStripePrice($product)) $product->save();

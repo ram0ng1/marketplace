@@ -37,9 +37,6 @@ class UploadActivationFieldImageController extends AbstractAdminController
             return new JsonResponse(['error' => 'no_file'], 422);
         }
 
-        // getSize() pode ser null em alguns wrappers PSR-7. Tratar null
-        // como "tamanho desconhecido" e rejeitar para evitar bypass do
-        // limite de DoS.
         $size = $file->getSize();
         if ($size === null || $size > self::MAX_BYTES) {
             return new JsonResponse(['error' => 'file_too_large', 'max_bytes' => self::MAX_BYTES], 422);
@@ -51,10 +48,6 @@ class UploadActivationFieldImageController extends AbstractAdminController
             return new JsonResponse(['error' => 'invalid_extension'], 422);
         }
 
-        // Lê só os primeiros 8KB do stream pra detectar MIME real (magic
-        // numbers). Evita: (1) gravar em /tmp depois rename — race condition;
-        // (2) carregar arquivo inteiro em memória; (3) bypass via .php
-        // renomeado pra .png.
         $stream = $file->getStream();
         $stream->rewind();
         $head = $stream->read(8192);
@@ -69,12 +62,9 @@ class UploadActivationFieldImageController extends AbstractAdminController
             mkdir($destDir, 0755, true);
         }
 
-        // Filename gerado server-side com random — sem componentes do client.
         $filename = 'fld_' . $fieldId . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
         $file->moveTo($destDir . '/' . $filename);
 
-        // Remove imagem anterior. basename() defende contra path injection
-        // mesmo o path tendo sido gravado por nós (defense in depth).
         if ($field->instruction_image_path) {
             $oldPath = $destDir . '/' . basename($field->instruction_image_path);
             if (is_file($oldPath)) @unlink($oldPath);

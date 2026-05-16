@@ -61,12 +61,6 @@ class Product extends AbstractModel
         return $this->hasMany(ProductInvite::class, 'product_id');
     }
 
-    /**
-     * Produto oferece os DOIS ciclos (cliente escolhe mensal/anual)?
-     * Critério: tem price_yearly preenchido E billing_cycle é recorrente.
-     * Se sim, no checkout o cliente vê um seletor; se não, usa só o ciclo
-     * configurado em billing_cycle.
-     */
     public function hasDualBilling(): bool
     {
         return $this->isSubscription()
@@ -75,7 +69,6 @@ class Product extends AbstractModel
             && (float) $this->price > 0;
     }
 
-    /** Preço aplicável a um ciclo escolhido pelo cliente. */
     public function priceFor(?string $cycle): float
     {
         if ($this->hasDualBilling() && $cycle === 'yearly') {
@@ -84,7 +77,6 @@ class Product extends AbstractModel
         return (float) $this->price;
     }
 
-    /** Stripe Price ID aplicável a um ciclo escolhido pelo cliente. */
     public function stripePriceIdFor(?string $cycle): ?string
     {
         if ($this->hasDualBilling() && $cycle === 'yearly') {
@@ -93,13 +85,6 @@ class Product extends AbstractModel
         return $this->stripe_price_id ?: null;
     }
 
-    /**
-     * SaaS = a license_key vai bater repetidamente na sua API. Comportamento
-     * adicional disparado por essa flag:
-     *   - cache TTL do validador injetado é menor (1h vs 6h)
-     *   - resposta de /license/check inclui `saas: true` pro extension reagir
-     *   - admin pode permitir mudança de servidor mais facilmente
-     */
     public function hasManualActivation(): bool
     {
         return $this->type === 'service' && (bool) $this->manual_activation;
@@ -140,13 +125,11 @@ class Product extends AbstractModel
         return $this->hasMany(DigitalAsset::class, 'product_id');
     }
 
-    /** Quantidade de assets disponíveis no pool (não-claimed). */
     public function availableAssetsCount(): int
     {
         return (int) $this->digitalAssets()->whereNull('claimed_by_order_item_id')->count();
     }
 
-    /** É um produto digital com pool de arquivos únicos por comprador? */
     public function isUniquePerBuyer(): bool
     {
         return $this->isDigital() && (bool) $this->unique_per_buyer;
@@ -167,30 +150,16 @@ class Product extends AbstractModel
         return $this->type === 'digital';
     }
 
-    /**
-     * Produto Composer/Packagist: digital com package_name preenchido.
-     * Distribuído via /api/marketplace/composer (require no projeto do
-     * cliente), não como arquivo ZIP único. Pode ser ocultado da loja
-     * pelo toggle marketplace.composer_enabled.
-     */
     public function isComposer(): bool
     {
         return $this->isDigital() && ! empty($this->package_name);
     }
 
-    /**
-     * Produtos do tipo "serviço" (SaaS, acesso a API, consultoria, bot, etc.)
-     * Cobrados por assinatura, mas SEM liberação de arquivo/download.
-     */
     public function isService(): bool
     {
         return $this->type === 'service';
     }
 
-    /**
-     * Produto tem entrega de arquivo após a compra?
-     * Só `digital` libera download. `service` é acesso; `physical` é entrega física.
-     */
     public function hasDownloadableFile(): bool
     {
         return $this->type === 'digital';

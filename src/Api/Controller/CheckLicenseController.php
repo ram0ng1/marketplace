@@ -16,33 +16,11 @@ use Ramon\Marketplace\Service\LicensePayloadBuilder;
 use Ramon\Marketplace\Service\LicenseSigner;
 use Ramon\Marketplace\Subscription;
 
-/**
- * POST /api/marketplace/license/check
- * body: key=xxx&package=vendor/name&domain=site.com&php_version=8.3&flarum_version=...
- *
- * Endpoint público — extensão do cliente bate aqui periodicamente.
- *
- * **CAMADAS DE PROTEÇÃO:**
- *  - Camada 1: além de `valid: true/false`, retorna `payload_b64`+`signature_b64`
- *    com dados server-side que a extensão precisa pra rodar features. Patchar
- *    `isValid()` no cliente não recupera o payload — sem isso a extensão fica
- *    inerte mesmo "validada".
- *  - Camada 5: até N domínios autorizados (default 3) por licença. Domínio
- *    além do limite é rejeitado e logado pra revisão admin.
- *  - Telemetria: cada call (sucesso ou falha) é registrada (license_key_hint,
- *    domain, ip, ua, php/flarum version). Alimenta painel "Anomalias" e
- *    heurística de auto-revoke.
- *  - Rate limit: 5/dia por chave, 600/h por IP.
- *  - Tudo assinado Ed25519 — atacante MITM não forja resposta `valid:true`.
- */
 class CheckLicenseController implements RequestHandlerInterface
 {
-    /** Cap diário por licença. Bumpado de 5→48: cliente legítimo após
-     * cache flush (deploy, container restart, php-cache miss) bate
-     * facilmente mais que 5/dia. 48 cobre 2/h, ainda bloqueia abuso. */
+    /** Per-key daily cap. Wide enough to survive legitimate cache flushes. */
     protected const MAX_PER_DAY_PER_KEY = 48;
-    /** Cap horário por IP. Fixed-window por hora (wallclock-aligned) — não
-     * desliza, atacante não estende a janela indefinidamente. */
+    /** Per-IP hourly cap. Fixed wallclock window so the limit can't be slid. */
     protected const MAX_PER_HOUR_PER_IP = 600;
 
     public function __construct(
@@ -60,17 +38,11 @@ class CheckLicenseController implements RequestHandlerInterface
         $package = trim((string) ($body['package'] ?? ''));
         $domain  = strtolower(trim((string) ($body['domain']  ?? '')));
 
-        // IP via helper que trata proxies (com trust_forwarded_for=1).
-        // Default: $request->getAttribute('ipAddress') que respeita
-        // trustedProxies do Flarum.
         $ip = ClientIp::resolve($request);
         $ua = (string) ($request->getHeaderLine('User-Agent') ?? '');
         $phpVer    = (string) ($body['php_version']    ?? '');
         $flarumVer = (string) ($body['flarum_version'] ?? '');
 
-        // Telemetria: NÃO roda em rate-limited (CLAUDE.md §18/§23 — atacante
-        // a 100 req/s enchia a tabela de rows mesmo com 429). Os requests
-        // bloqueados são contados via log estruturado (warning) com sample.
         $logTelemetry = function (string $result) use ($key, $domain, $ip, $ua, $phpVer, $flarumVer, $package) {
             if ($key === '') return;
             $this->domainGuard->recordTelemetry([
@@ -85,15 +57,11 @@ class CheckLicenseController implements RequestHandlerInterface
             ]);
         };
 
-        // ── Rate limit por chave ────────────────────────────────────────
-        // Fixed-window por DIA (wallclock-aligned a 00:00 UTC). TTL não
-        // estendido a cada call — atacante não desliza a janela.
         if ($key !== '') {
             $dayWindow = floor(time() / 86400);
             $keyBucket = 'mp.license.rl.k.' . substr(hash('sha256', $key), 0, 16) . '.' . $dayWindow;
             $keyHits = (int) $this->cache->get($keyBucket, 0);
             if ($keyHits >= self::MAX_PER_DAY_PER_KEY) {
-                // Log com sample 1/dia/chave pra não floodar.
                 $logKey = 'mp.license.rl.k.logged.' . substr(hash('sha256', $key), 0, 16);
                 if (! $this->cache->has($logKey)) {
                     $this->logger->warning('[marketplace] license/check rate-limited (per key)', [
@@ -102,19 +70,11 @@ class CheckLicenseController implements RequestHandlerInterface
                     ]);
                     $this->cache->put($logKey, 1, 86400);
                 }
-                // SEM logTelemetry — bloqueia o vetor de telemetry-flood.
-                // SEM increment adicional — counter já está no cap.
                 return new JsonResponse(['error' => 'rate_limited'], 429);
             }
-            // TTL = 86400 só na primeira cravação (depois `add` falha pra
-            // valores existentes; repomos com `put` mas o TTL não estende
-            // porque o KEY tem a janela embutida — quando vira, é uma chave
-            // diferente que começa do zero).
             $this->cache->put($keyBucket, $keyHits + 1, 86400);
         }
 
-        // ── Rate limit por IP ───────────────────────────────────────────
-        // Fixed-window POR HORA — mesmo padrão wallclock-aligned.
         $hourWindow = floor(time() / 3600);
         $ipBucket = 'mp.license.rl.ip.' . substr(hash('sha256', $ip), 0, 16) . '.' . $hourWindow;
         $ipHits = (int) $this->cache->get($ipBucket, 0);
@@ -127,8 +87,6 @@ class CheckLicenseController implements RequestHandlerInterface
             return $this->respond(false, 'missing_key');
         }
 
-        // Package obrigatório — sem ele, o LicensePayloadBuilder geraria
-        // um bundle com binding vazio (CLAUDE.md §3 / F-013/F-023).
         if ($package === '') {
             $logTelemetry('missing_package');
             return $this->respond(false, 'missing_package');
@@ -155,7 +113,6 @@ class CheckLicenseController implements RequestHandlerInterface
         string $ip,
         callable $logTelemetry
     ): JsonResponse {
-        // Domain authorization (até N domínios)
         $auth = $this->domainGuard->authorize($sub->license_key, $domain, $ip);
         if (! $auth['allowed']) {
             $logTelemetry('domain_' . $auth['reason']);
@@ -195,7 +152,6 @@ class CheckLicenseController implements RequestHandlerInterface
             'saas'                 => (bool) $sub->product?->isSaas(),
         ];
 
-        // Camada 1: payload server-side (só pra licenças válidas)
         if ($valid) {
             $extras['payload_bundle'] = $this->buildPayloadBundle(
                 $sub->product, $sub->license_key, $package, $domain

@@ -1,5 +1,7 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
+import EmptyState from '../../../common/components/EmptyState';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
 import { formatMoney } from '../../../common/utils/currency';
@@ -103,7 +105,7 @@ export default class CustomersView {
       <>
         <h2>{this.t('title')}</h2>
         {this.loading ? (
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         ) : this.rows.length === 0 ? (
           <p>
             <em>—</em>
@@ -133,7 +135,7 @@ export default class CustomersView {
                       <button
                         type="button"
                         className="Button Button--link"
-                        title={(this.t('view_notifications') as string) || 'Histórico de notificações'}
+                        title={(this.t('view_notifications') as unknown as string) || 'Histórico de notificações'}
                         onclick={() => this.openNotifications(r.user_id, r.name + (r.email ? ` (${r.email})` : ''))}
                       >
                         <i className="fas fa-envelope" /> {this.t('notifications') || 'Notificações'}
@@ -176,7 +178,7 @@ export default class CustomersView {
 
           <div className="MpAdmin-modalBody">
             {this.notifLoading ? (
-              <LoadingIndicator />
+              <Skeleton variant="table" rows={5} />
             ) : this.notifications.length === 0 ? (
               <div className="MpAdmin-empty MpAdmin-empty--inline">
                 <i className="fas fa-inbox" />

@@ -41,9 +41,9 @@
             "title": "Marketplace",
             "category": "feature",
             "icon": {
-                "name": "fas fa-store",
-                "backgroundColor": "#5a9e5e",
-                "color": "#fff"
+                "image": "icon.svg",
+                "backgroundColor": "#F2EAD2",
+                "color": "#1F5E37"
             }
         }
     }

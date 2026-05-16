@@ -81,11 +81,10 @@
 }
 
 // ==========================================================================
-// Dark mode token overrides — mesma estratégia do Avocado.
-// Flarum core já redefine --body-bg, --control-bg, --text-color,
-// --heading-color, --muted-color em [data-theme^=dark]. A gente só
-// reescreve nossos --mp-* derivados pra ficarem coerentes (surfaces
-// usam tints do body-bg, bordas viram alpha-branco sutil).
+// Dark mode token overrides.
+// Gatilhos: [data-theme^=dark] (fórum) e body.dark-mode. O admin do
+// marketplace adiciona uma terceira chave — body.MarketplaceAdmin--dark —
+// via toggle, escopada para nossos componentes (ver bloco mais abaixo).
 // ==========================================================================
 [data-theme^=dark],
 body.dark-mode {

@@ -27,17 +27,20 @@ import InviteClaimPage from './components/InviteClaimPage';
 import { cartStore } from '../common/utils/cartStore';
 import { cartPulse } from '../common/utils/cartPulse';
 
-// Safety net global: qualquer Promise rejeitada não capturada (handler async
-// sem try/catch, .then() sem .catch(), bug em método do cartStore) cai aqui.
-// Sem isso, o erro some no DevTools e o usuário fica sem feedback.
-// Não chama event.preventDefault() — em dev, o erro continua aparecendo no
-// console pra facilitar debug; em prod, o app.alerts mostra a mensagem.
+/**
+ * Safety net global escopado ao marketplace. Só reage a rejections cujo XHR
+ * tenha URL `/api/marketplace/*` — sem o filtro, qualquer falha de outra
+ * extensão chega aqui e aparece como alert nosso.
+ */
 if (typeof window !== 'undefined' && !(window as any).__mpUnhandledHooked) {
   (window as any).__mpUnhandledHooked = true;
   window.addEventListener('unhandledrejection', (event) => {
     const reason: any = event.reason;
+    const url: string = reason?.options?.url ?? reason?.xhr?.responseURL ?? '';
+    if (!url || url.indexOf('/api/marketplace/') === -1) return;
+
     const status = reason?.status ?? 0;
-    console.error('[marketplace unhandledrejection]', { status, error: reason?.response?.error, raw: reason });
+    console.error('[marketplace unhandledrejection]', { status, error: reason?.response?.error, url, raw: reason });
     if (app?.alerts?.show && app?.translator) {
       const code = reason?.response?.error || 'unhandled_promise';
       const msg = app.translator.trans('ramon-marketplace.lib.errors.' + code) as any;
@@ -65,8 +68,8 @@ app.initializers.add('ramon-marketplace', () => {
   }
 
   // Register routes — somente o path configurado; sem legacy.
-  app.routes['marketplace.shop'] = { path: shopPath, component: ShopPage };
-  app.routes['marketplace.shop.category'] = { path: shopPath + '/category/:slug', component: ShopPage };
+  app.routes['marketplace.shop'] = { path: shopPath as `/${string}`, component: ShopPage };
+  app.routes['marketplace.shop.category'] = { path: (shopPath + '/category/:slug') as `/${string}`, component: ShopPage };
   app.routes['marketplace.extension'] = { path: '/extension/:vendor/:name', component: ProductPage };
   app.routes['marketplace.item'] = { path: '/item/:slug', component: ProductPage };
   // Legacy — redireciona para URL canônica (/extension ou /item)

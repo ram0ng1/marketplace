@@ -55,11 +55,6 @@ class ProductScreenshotsController extends AbstractAdminController
             return new JsonResponse(['error' => 'upload_failed', 'code' => $file->getError()], 422);
         }
 
-        // Pipeline simétrico ao dos demais admin image controllers (F-008):
-        // size + extension + MIME real via finfo. Sem essa validação,
-        // admin pode salvar polyglot PNG-XSS / arquivo arbitrário com
-        // extensão de imagem; com X-Content-Type-Options ausente no
-        // static file server, o browser pode fazer sniff e executar.
         $size = $file->getSize();
         if ($size === null || $size <= 0 || $size > self::MAX_BYTES) {
             return new JsonResponse(['error' => 'file_too_large', 'max_bytes' => self::MAX_BYTES], 422);
@@ -70,7 +65,6 @@ class ProductScreenshotsController extends AbstractAdminController
             return new JsonResponse(['error' => 'invalid_extension'], 422);
         }
 
-        // MIME real (anti polyglot / extensão renomeada).
         $stream = $file->getStream();
         $stream->rewind();
         $head = $stream->read(8192);
@@ -106,9 +100,6 @@ class ProductScreenshotsController extends AbstractAdminController
             return new JsonResponse(['error' => 'missing_filename'], 422);
         }
 
-        // Allowlist estrita do filename (formato server-generated `screen_<id>_<hex>.<ext>`).
-        // basename() já elimina dir traversal, mas o pattern bloqueia também
-        // null byte / stream wrapper / nomes Windows reservados / leading dot.
         if (! preg_match('/\A[A-Za-z0-9._\-]{1,200}\z/', $filename)
             || str_starts_with($filename, '.')
             || basename($filename) !== $filename) {
@@ -120,9 +111,6 @@ class ProductScreenshotsController extends AbstractAdminController
             return new JsonResponse(['error' => 'not_found'], 404);
         }
 
-        // Defense-in-depth: realpath + prefix check antes do unlink (§13.4).
-        // Cobre o caso (improvável mas defensável) de o `screenshots` JSON
-        // ter sido manualmente editado pra incluir um nome que escape.
         $base = realpath($this->paths->public . '/assets/marketplace');
         if ($base !== false) {
             $target = realpath($base . DIRECTORY_SEPARATOR . $filename);

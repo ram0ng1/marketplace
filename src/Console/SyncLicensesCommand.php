@@ -8,33 +8,22 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Service\StripeCheckout;
+use Ramon\Marketplace\Service\StripeCompat;
 use Ramon\Marketplace\Service\Tz;
 use Ramon\Marketplace\Subscription;
 use Symfony\Component\Console\Input\InputOption;
 
-/**
- * Sincroniza licenças no servidor do marketplace:
- *
- *  1. Pergunta ao Stripe o estado atual de cada Subscription e alinha o
- *     status local — backup caso um webhook tenha sido perdido.
- *  2. Marca `license_revoked_at` para assinaturas em estado terminal
- *     (canceled, incomplete_expired, unpaid).
- *  3. Expira assinaturas cujo `current_period_end` já passou sem renovar.
- *  4. Para cada licença recém-revogada, faz PUSH imediato para o Flarum
- *     do cliente (/api/{short}/license/revoke) — a extensão se desativa
- *     AGORA, sem esperar cache.
- *
- * Modos de execução:
- *   php flarum marketplace:sync-licenses              → uma rodada e sai
- *   php flarum marketplace:sync-licenses --watch      → daemon: loop infinito
- *   php flarum marketplace:sync-licenses --watch --interval=30
- *
- * Para produção use um supervisor (systemd / supervisord / pm2) apontando
- * para `--watch`, assim o processo reinicia sozinho se cair.
- */
 class SyncLicensesCommand extends AbstractCommand
 {
     protected const TERMINAL_STATUSES = ['canceled', 'incomplete_expired', 'unpaid'];
+
+    /** Lotes do Stripe — máximo do limit do endpoint. */
+    protected const STRIPE_PAGE_SIZE = 100;
+
+    /** Tamanho de cada lote de repush por execução. Evita martelo se for grande. */
+    protected const REPUSH_BATCH = 200;
+
+    protected const REPUSH_COOLDOWN_HOURS = 24;
 
     public function __construct(
         protected StripeCheckout $stripe,
@@ -65,7 +54,6 @@ class SyncLicensesCommand extends AbstractCommand
 
         $this->info(sprintf('[marketplace:sync-licenses] watch mode — interval=%ds, pid=%d', $interval, getmypid()));
 
-        // Captura sinais pra parada limpa (só *nix — em Windows é ignorado).
         $shouldStop = false;
         if (function_exists('pcntl_async_signals')) {
             pcntl_async_signals(true);
@@ -79,7 +67,6 @@ class SyncLicensesCommand extends AbstractCommand
             } catch (\Throwable $e) {
                 $this->logger->error('[marketplace:sync-licenses] tick crashed: ' . $e->getMessage());
             }
-            // Sleep interruptível — checa flag a cada segundo.
             for ($i = 0; $i < $interval && ! $shouldStop; $i++) {
                 sleep(1);
             }
@@ -93,89 +80,8 @@ class SyncLicensesCommand extends AbstractCommand
     {
         $synced = $revoked = $expired = $pushed = $repushed = $recovered = 0;
 
-        // 1) Stripe sync — só subscriptions ainda não revogadas
-        $query = Subscription::query()
-            ->with('product')
-            ->whereNull('license_revoked_at')
-            ->whereNotNull('stripe_subscription_id');
+        [$synced, $revoked, $recovered, $pushed] = $this->syncFromStripeBatches();
 
-        foreach ($query->cursor() as $sub) {
-            try {
-                $remote = $this->stripe->retrieveSubscription($sub->stripe_subscription_id);
-                $status = (string) ($remote->status ?? '');
-
-                if ($status !== '' && $status !== $sub->status) {
-                    $sub->status = $status;
-                    $synced++;
-                }
-
-                if (in_array($status, self::TERMINAL_STATUSES, true)) {
-                    $this->revoke($sub, $status);
-                    $revoked++;
-                    if ($this->notifier->notifyRevoked($sub, $status)) $pushed++;
-                    continue;
-                }
-
-                $sub->save();
-            } catch (\Throwable $e) {
-                $this->logger->warning('[sync-licenses] stripe fetch failed', [
-                    'subscription_id' => $sub->id,
-                    'stripe_id'       => $sub->stripe_subscription_id,
-                    'error'           => $e->getMessage(),
-                ]);
-            }
-        }
-
-        // 1b) Recovery: subs revogadas AUTOMATICAMENTE (revoked_by_admin=false)
-        //     que voltaram a active/trialing/past_due no Stripe. Cobre o caso
-        //     do webhook invoice.payment_succeeded ter sido perdido — sem este
-        //     passo defensivo, sub fica presa "revoked" mesmo com Stripe ativo
-        //     até admin reativar manualmente. Revogações por admin (refund,
-        //     /admin/licenses/revoke) são preservadas — exigem reversão humana.
-        $recoverable = Subscription::query()
-            ->with('product')
-            ->whereNotNull('license_revoked_at')
-            ->where('revoked_by_admin', false)
-            ->whereNotNull('stripe_subscription_id')
-            ->cursor();
-
-        foreach ($recoverable as $sub) {
-            try {
-                $remote = $this->stripe->retrieveSubscription($sub->stripe_subscription_id);
-                $status = (string) ($remote->status ?? '');
-                if ($status === 'canceled') $status = 'cancelled';
-
-                $alive = in_array($status, [
-                    ...Subscription::ACTIVE_STATUSES,
-                    ...Subscription::GRACE_STATUSES,
-                ], true);
-                if (! $alive) continue;
-
-                $sub->status = $status;
-                $sub->license_revoked_at = null;
-                $sub->ended_at = null;
-                $sub->save();
-                $recovered++;
-
-                $this->logger->info('[sync-licenses] subscription auto-recovered', [
-                    'subscription_id' => $sub->id,
-                    'user_id'         => $sub->user_id,
-                    'product_id'      => $sub->product_id,
-                    'status'          => $status,
-                ]);
-
-                // Push imediato — força cliente a apagar cache e re-checar.
-                $pushed += $this->notifier->notifyRecheckAll($sub, 'reactivated');
-            } catch (\Throwable $e) {
-                $this->logger->warning('[sync-licenses] recovery check failed', [
-                    'subscription_id' => $sub->id,
-                    'stripe_id'       => $sub->stripe_subscription_id,
-                    'error'           => $e->getMessage(),
-                ]);
-            }
-        }
-
-        // 2) Expira por tempo: current_period_end já passou há >5min.
         $cutoff = Carbon::now()->subMinutes(5);
         $toExpire = Subscription::query()
             ->with('product')
@@ -189,12 +95,12 @@ class SyncLicensesCommand extends AbstractCommand
             $sub->status = 'expired';
             $this->revoke($sub, 'expired');
             $expired++;
-            if ($this->notifier->notifyRevoked($sub, 'expired')) $pushed++;
+            if ($this->notifier->notifyRevoked($sub, 'expired')) {
+                $this->markNotified($sub);
+                $pushed++;
+            }
         }
 
-        // 2b) Trials one-time expirados — OrderItem.expires_at < now() e
-        //     license ainda não revogada. Cobre invites/grants com trial_days
-        //     em produto privado. Mantém a Order como histórico (não exclui).
         $trialExpired = OrderItem::query()
             ->with('product', 'order')
             ->whereNotNull('expires_at')
@@ -206,29 +112,13 @@ class SyncLicensesCommand extends AbstractCommand
             $it->license_revoked_at = Carbon::now();
             $it->save();
             $expired++;
-            if ($this->notifier->notifyRevoked($it, 'expired')) $pushed++;
+            if ($this->notifier->notifyRevoked($it, 'expired')) {
+                $this->markNotified($it);
+                $pushed++;
+            }
         }
 
-        // 3) REPUSH de todas as revogadas com domain — idempotente, garante
-        //    que push anterior que falhou (cliente offline) seja reentregue.
-        //    Mesmo comportamento do `check-now` do admin.
-        $revokedSubs = Subscription::query()
-            ->with('product')
-            ->whereNotNull('license_revoked_at')
-            ->whereNotNull('license_domain')
-            ->get();
-        foreach ($revokedSubs as $sub) {
-            if ($this->notifier->notifyRevoked($sub, 'revoked')) $repushed++;
-        }
-
-        $revokedItems = OrderItem::query()
-            ->with('product', 'order')
-            ->whereNotNull('license_revoked_at')
-            ->whereNotNull('license_domain')
-            ->get();
-        foreach ($revokedItems as $it) {
-            if ($this->notifier->notifyRevoked($it, 'revoked')) $repushed++;
-        }
+        $repushed = $this->repushRevoked();
 
         $this->info(sprintf(
             '[marketplace:sync-licenses] %s synced=%d revoked=%d recovered=%d expired=%d pushed=%d repushed=%d',
@@ -242,6 +132,138 @@ class SyncLicensesCommand extends AbstractCommand
         ));
     }
 
+    /**
+     * @return array{int,int,int,int} [synced, revoked, recovered, pushed]
+     */
+    protected function syncFromStripeBatches(): array
+    {
+        $synced = $revoked = $recovered = $pushed = 0;
+
+        $locals = Subscription::query()
+            ->whereNotNull('stripe_subscription_id')
+            ->with('product')
+            ->get()
+            ->keyBy('stripe_subscription_id');
+
+        if ($locals->isEmpty()) return [0, 0, 0, 0];
+
+        $startingAfter = null;
+        do {
+            try {
+                $page = $this->stripe->listSubscriptions($startingAfter, self::STRIPE_PAGE_SIZE);
+            } catch (\Throwable $e) {
+                $this->logger->error('[sync-licenses] stripe list failed: ' . $e->getMessage());
+                break;
+            }
+
+            foreach ($page->data as $remote) {
+                $sub = $locals->get($remote->id);
+                if (! $sub) continue;
+
+                $status = (string) ($remote->status ?? '');
+                if ($status === 'canceled') $status = 'cancelled';
+
+                $periodEnd = StripeCompat::periodEnd($remote);
+                $changed = false;
+
+                if ($status !== '' && $status !== $sub->status) {
+                    $sub->status = $status;
+                    $changed = true;
+                    $synced++;
+                }
+                if ($periodEnd && (! $sub->current_period_end || $sub->current_period_end->timestamp !== $periodEnd)) {
+                    $sub->current_period_end = Carbon::createFromTimestamp($periodEnd);
+                    $changed = true;
+                }
+
+                if (in_array($status, self::TERMINAL_STATUSES, true)) {
+                    if ($sub->license_revoked_at === null) {
+                        $this->revoke($sub, $status);
+                        $revoked++;
+                        if ($this->notifier->notifyRevoked($sub, $status)) {
+                            $this->markNotified($sub);
+                            $pushed++;
+                        }
+                    }
+                    continue;
+                }
+
+                $alive = in_array($status, [
+                    ...Subscription::ACTIVE_STATUSES,
+                    ...Subscription::GRACE_STATUSES,
+                ], true);
+                if ($alive
+                    && $sub->license_revoked_at !== null
+                    && ! ((bool) $sub->revoked_by_admin)) {
+                    $sub->license_revoked_at = null;
+                    $sub->ended_at = null;
+                    $sub->revoke_notified_at = null;
+                    $changed = true;
+                    $recovered++;
+                    $this->logger->info('[sync-licenses] subscription auto-recovered', [
+                        'subscription_id' => $sub->id,
+                        'user_id'         => $sub->user_id,
+                        'product_id'      => $sub->product_id,
+                        'status'          => $status,
+                    ]);
+                    $pushed += $this->notifier->notifyRecheckAll($sub, 'reactivated');
+                }
+
+                if ($changed) $sub->save();
+            }
+
+            $startingAfter = (count($page->data) > 0 && $page->has_more)
+                ? end($page->data)->id
+                : null;
+        } while ($startingAfter !== null);
+
+        return [$synced, $revoked, $recovered, $pushed];
+    }
+
+    protected function repushRevoked(): int
+    {
+        $cutoff = Carbon::now()->subHours(self::REPUSH_COOLDOWN_HOURS);
+        $count = 0;
+
+        $subs = Subscription::query()
+            ->with('product')
+            ->whereNotNull('license_revoked_at')
+            ->whereNotNull('license_domain')
+            ->where(function ($q) use ($cutoff) {
+                $q->whereNull('revoke_notified_at')
+                  ->orWhere('revoke_notified_at', '<', $cutoff);
+            })
+            ->limit(self::REPUSH_BATCH)
+            ->get();
+
+        foreach ($subs as $sub) {
+            if ($this->notifier->notifyRevoked($sub, 'revoked')) {
+                $this->markNotified($sub);
+                $count++;
+            }
+        }
+
+        $items = OrderItem::query()
+            ->with('product', 'order')
+            ->whereNotNull('license_revoked_at')
+            ->whereNotNull('license_domain')
+            ->where(function ($q) use ($cutoff) {
+                $q->whereNull('revoke_notified_at')
+                  ->orWhere('revoke_notified_at', '<', $cutoff);
+            })
+            ->limit(self::REPUSH_BATCH)
+            ->get();
+
+        foreach ($items as $it) {
+            if ($this->notifier->notifyRevoked($it, 'revoked')) {
+                $this->markNotified($it);
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
     protected function revoke($record, string $reason): void
     {
         $now = Carbon::now();
@@ -249,6 +271,12 @@ class SyncLicensesCommand extends AbstractCommand
         if (property_exists($record, 'ended_at') || $record->getAttribute('ended_at') !== null || $record instanceof Subscription) {
             $record->ended_at = $record->ended_at ?: $now;
         }
+        $record->save();
+    }
+
+    protected function markNotified($record): void
+    {
+        $record->revoke_notified_at = Carbon::now();
         $record->save();
     }
 }

@@ -1,7 +1,10 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
+import EmptyState from '../../../common/components/EmptyState';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
+import { confirmAsync } from '../../../common/components/confirmAsync';
 import { formatMoney } from '../../../common/utils/currency';
 import ProductFormModal from '../ProductFormModal';
 import ProductInvitesModal from '../ProductInvitesModal';
@@ -61,7 +64,13 @@ export default class ProductsView {
   }
 
   async deactivate(id: number) {
-    if (!confirm(app.translator.trans('ramon-marketplace.admin.products.confirm_delete') as string)) return;
+    const ok = await confirmAsync({
+      title: (app.translator.trans('ramon-marketplace.admin.products.confirm_delete_title') as unknown as string) || 'Excluir produto',
+      message: app.translator.trans('ramon-marketplace.admin.products.confirm_delete') as unknown as string,
+      confirmLabel: (app.translator.trans('ramon-marketplace.admin.products.confirm_delete_action') as unknown as string) || 'Excluir',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api('DELETE', `/marketplace/admin/products/${id}`);
       this.load();
@@ -77,7 +86,7 @@ export default class ProductsView {
   }
 
   openForm(product: any | null) {
-    app.modal.show(ProductFormModal, {
+    app.modal.show(ProductFormModal as any, {
       product,
       categories: this.categories,
       onSaved: () => this.load(),
@@ -235,7 +244,7 @@ export default class ProductsView {
           <div className="MarketplaceAdmin-actions">
             <input
               className="FormControl"
-              placeholder={app.translator.trans('ramon-marketplace.admin.products.search') as string}
+              placeholder={app.translator.trans('ramon-marketplace.admin.products.search') as unknown as string}
               value={this.search}
               oninput={(e: InputEvent) => {
                 this.search = (e.target as HTMLInputElement).value;
@@ -255,19 +264,31 @@ export default class ProductsView {
           </div>
         </div>
         {this.loading ? (
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         ) : this.error ? (
-          <div className="MarketplaceAdmin-emptyHint">
-            <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />
-            <p>{app.translator.trans('ramon-marketplace.admin.products.load_error', { fallback: 'Falha ao carregar produtos.' })}</p>
-            <Button className="Button" icon="fas fa-sync-alt" onclick={() => this.load()}>
-              {app.translator.trans('ramon-marketplace.admin.products.retry', { fallback: 'Tentar novamente' })}
-            </Button>
-          </div>
+          <EmptyState
+            icon="fa-exclamation-triangle"
+            title={(app.translator.trans('ramon-marketplace.admin.products.load_error') as unknown as string) || 'Falha ao carregar produtos.'}
+            cta={{
+              label: (app.translator.trans('ramon-marketplace.admin.products.retry') as unknown as string) || 'Tentar novamente',
+              icon: 'fa-sync-alt',
+              onclick: () => this.load(),
+            }}
+          />
         ) : this.products.length === 0 ? (
-          <p>
-            <em>—</em>
-          </p>
+          <EmptyState
+            icon="fa-box-open"
+            title={(app.translator.trans('ramon-marketplace.admin.products.empty_title') as unknown as string) || 'Nenhum produto cadastrado'}
+            description={
+              (app.translator.trans('ramon-marketplace.admin.products.empty_hint') as unknown as string) ||
+              'Cadastre o primeiro produto para começar a vender. Você pode cadastrar produtos físicos, digitais ou serviços.'
+            }
+            cta={{
+              label: (app.translator.trans('ramon-marketplace.admin.products.new') as unknown as string) || 'Novo produto',
+              icon: 'fa-plus',
+              onclick: () => this.openForm(null),
+            }}
+          />
         ) : (
           <table className="MarketplaceAdmin-table">
             <thead>
@@ -302,7 +323,7 @@ export default class ProductsView {
                         className="MarketplaceBadge MarketplaceBadge--pool"
                         style={{ marginLeft: 6 }}
                         title={
-                          (app.translator.trans('ramon-marketplace.admin.products.pool_hint') as string) ||
+                          (app.translator.trans('ramon-marketplace.admin.products.pool_hint') as unknown as string) ||
                           'Cada compra entrega 1 arquivo único do pool'
                         }
                       >
@@ -315,7 +336,7 @@ export default class ProductsView {
                         className="MarketplaceBadge MarketplaceBadge--private"
                         style={{ marginLeft: 6 }}
                         title={
-                          (app.translator.trans('ramon-marketplace.admin.products.private_hint') as string) || 'Acesso por convite ou grant direto'
+                          (app.translator.trans('ramon-marketplace.admin.products.private_hint') as unknown as string) || 'Acesso por convite ou grant direto'
                         }
                       >
                         <i className="fas fa-lock" />
@@ -343,7 +364,7 @@ export default class ProductsView {
                       <Button
                         className="Button Button--icon"
                         icon="fas fa-folder-open"
-                        title={app.translator.trans('ramon-marketplace.admin.products.manage_files') as string}
+                        title={app.translator.trans('ramon-marketplace.admin.products.manage_files') as unknown as string}
                         onclick={() => {
                           this.viewingFilesOf = p.id;
                         }}
@@ -353,7 +374,7 @@ export default class ProductsView {
                       <Button
                         className="Button Button--icon"
                         icon="fas fa-ticket-alt"
-                        title={(app.translator.trans('ramon-marketplace.admin.products.manage_pool') as string) || 'Gerenciar pool'}
+                        title={(app.translator.trans('ramon-marketplace.admin.products.manage_pool') as unknown as string) || 'Gerenciar pool'}
                         onclick={() => {
                           m.route.set(app.route('extension', { id: 'ramon-marketplace' }) + '?tab=pool');
                         }}
@@ -363,15 +384,15 @@ export default class ProductsView {
                       <Button
                         className="Button Button--icon"
                         icon="fas fa-user-plus"
-                        title={(app.translator.trans('ramon-marketplace.admin.products.manage_invites') as string) || 'Convites e acessos'}
-                        onclick={() => app.modal.show(ProductInvitesModal, { product: p })}
+                        title={(app.translator.trans('ramon-marketplace.admin.products.manage_invites') as unknown as string) || 'Convites e acessos'}
+                        onclick={() => app.modal.show(ProductInvitesModal as any, { product: p })}
                       />
                     )}
                     <Button className="Button Button--icon" icon="fas fa-edit" onclick={() => this.openForm(p)} />
                     <Button
                       className="Button Button--icon"
                       icon="fas fa-trash"
-                      title={app.translator.trans('ramon-marketplace.admin.products.delete') as string}
+                      title={app.translator.trans('ramon-marketplace.admin.products.delete') as unknown as string}
                       onclick={() => this.deactivate(p.id)}
                     />
                   </td>

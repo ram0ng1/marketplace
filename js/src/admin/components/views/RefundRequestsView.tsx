@@ -1,5 +1,6 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
 import { api } from '../../../common/utils/api';
 import { formatMoney } from '../../../common/utils/currency';
 
@@ -140,7 +141,7 @@ export default class RefundRequestsView {
         </div>
 
         {this.loading ? (
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         ) : this.items.length === 0 ? (
           <div className="MpRefundAdmin-empty">
             <i className="fas fa-inbox" />

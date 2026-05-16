@@ -233,7 +233,7 @@ export default class TicketPage extends Page {
                     <button
                       type="button"
                       className="MpTicket-refreshBtn"
-                      title={(this.t('refresh') as string) || 'Gerar novo link'}
+                      title={(this.t('refresh') as unknown as string) || 'Gerar novo link'}
                       onclick={() => this.load()}
                     >
                       <i className="fas fa-sync-alt" />

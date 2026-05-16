@@ -9,8 +9,8 @@ use Flarum\Database\AbstractModel;
  * @property int         $product_id
  * @property string      $label
  * @property string      $type                       text|textarea
- * @property bool        $allow_image                (legado — não usado pela UI atual)
- * @property string|null $instruction_image_path     manual visual anexado pelo admin
+ * @property bool        $allow_image                (legacy, unused by the current UI)
+ * @property string|null $instruction_image_path     admin-attached visual manual
  * @property bool        $required
  * @property int         $sort_order
  */

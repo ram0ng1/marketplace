@@ -36,9 +36,6 @@ class Subscription extends AbstractModel
     ];
 
     protected $casts = [
-        // FKs strict-int — sem isso, `$sub->user_id !== $actor->id` falha
-        // silenciosamente quando PDO devolve string (depende de
-        // PDO::ATTR_EMULATE_PREPARES, default MySQL = true).
         'user_id'              => 'integer',
         'product_id'           => 'integer',
         'order_id'             => 'integer',
@@ -51,6 +48,7 @@ class Subscription extends AbstractModel
         'last_reminder_at'     => 'datetime',
         'expired_notified_at'  => 'datetime',
         'license_revoked_at'   => 'datetime',
+        'revoke_notified_at'   => 'datetime',
         'revoked_by_admin'     => 'bool',
     ];
 
@@ -74,11 +72,6 @@ class Subscription extends AbstractModel
         return $this->belongsTo(Order::class, 'order_id');
     }
 
-    /**
-     * Estados considerados "com acesso ativo". 'trialing' também libera o
-     * uso. 'past_due' dá um grace period — deixamos acesso temporariamente
-     * para o pagamento ser reprocessado pelo Stripe.
-     */
     public const ACTIVE_STATUSES = ['active', 'trialing'];
     public const GRACE_STATUSES  = ['past_due'];
 

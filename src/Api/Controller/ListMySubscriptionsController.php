@@ -27,13 +27,6 @@ class ListMySubscriptionsController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         if ($actor->isGuest()) throw new NotAuthenticatedException();
 
-        // Catch-up de Subscriptions legados (CLAUDE.md §0 — GET não deve
-        // mutar estado, mas precisamos manter compat com Orders antigos
-        // criados antes do OrderObserver+webhook cobrirem todos os casos).
-        // Mitigação: roda no MÁXIMO 1× por hora por usuário, evitando que
-        // prefetchers/crawlers do navegador disparem mutação em loop e
-        // tornando o pior caso ainda assim seguro. Idempotente — múltiplas
-        // execuções produzem o mesmo estado.
         $syncKey = 'mp.subs.sync.' . (int) $actor->id;
         if (! $this->cache->has($syncKey)) {
             $this->cache->put($syncKey, 1, 3600);
@@ -62,11 +55,6 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                 'license_revoked_at'   => $s->license_revoked_at?->toIso8601String(),
                 'is_one_time'          => false,
                 'order_id'             => $s->order_id,
-                // Serviço (SaaS externo) não usa license_key — também não
-                // tem o que regenerar. Regen é exclusivo de digital/composer.
-                // Cliente NÃO pode regenerar se:
-                //  - admin marcou revoked_by_admin (precisa contatar suporte)
-                //  - admin desligou allow_self_regenerate global
                 'can_regenerate'       => $s->license_revoked_at !== null
                                           && $s->hasAccess()
                                           && $s->product?->type !== 'service'
@@ -74,12 +62,6 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                                           && (bool) $this->settings->get('marketplace.allow_self_regenerate', '1'),
             ])->values();
 
-        // Serviços ONE-TIME (compra única): não geram Subscription mas o
-        // cliente espera ver na área "Assinaturas/Serviços". Buscamos os
-        // OrderItems desses produtos e injetamos como entries virtuais
-        // (id negativo pra distinguir e evitar colisão), com status
-        // refletindo o estado de ativação manual (incomplete=pendente,
-        // active=ativado/sem ativação manual).
         $serviceItems = OrderItem::with('product', 'order.activation')
             ->whereHas('order', fn ($q) => $q
                 ->where('user_id', $actor->id)
@@ -95,11 +77,6 @@ class ListMySubscriptionsController implements RequestHandlerInterface
             $p = $it->product;
             $order = $it->order;
 
-            // Encerramento: pedido cancelado/refundado OU item revogado.
-            // Cobrir os 3 caminhos (admin marca Cancelled, admin marca
-            // payment_status=refunded, ou license_revoked_at via outro
-            // controller). Sem isso, pedido cancelado seguia aparecendo
-            // como "Acesso vitalício" pra sempre.
             $isCancelled = in_array($order?->status, ['Cancelled', 'Refunded'], true)
                         || $order?->payment_status === 'refunded'
                         || $it->license_revoked_at !== null;
@@ -118,8 +95,6 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                 : ($isManualPending ? 'incomplete' : 'active');
 
             return [
-                // ID negativo pra não colidir com Subscription.id; o frontend
-                // usa só pra key= no list, sem mandar de volta pro backend.
                 'id'                   => -1 * $it->id,
                 'product_id'           => $p?->id,
                 'product_name'         => $p?->name ?? $it->product_name,
@@ -146,19 +121,6 @@ class ListMySubscriptionsController implements RequestHandlerInterface
         return new JsonResponse(['data' => $all]);
     }
 
-    /**
-     * Reconciliação legacy: linka órfãos, cria Subscription para items
-     * recorrentes sem registro, drop de duplicates (placeholder vs
-     * stripe-real), promove `incomplete` quando manual activation foi
-     * concluída. Idempotente.
-     *
-     * Esta lógica vive aqui em vez do OrderObserver/webhook por dois
-     * motivos: (1) cobre cenários antigos onde o webhook chegou antes da
-     * conta existir; (2) duplicates de placeholder são detectados só
-     * cross-row, o que o OrderObserver (per-save) não consegue. Quando
-     * todos os Orders no DB tiverem passado pelo webhook moderno, este
-     * método poderá ser removido.
-     */
     protected function reconcileSubscriptions(int $userId): void
     {
         $myPaidOrders = Order::with('items.product')

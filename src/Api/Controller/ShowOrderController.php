@@ -27,11 +27,6 @@ class ShowOrderController implements RequestHandlerInterface
             throw new PermissionDeniedException();
         }
 
-        // Lazy: cria OrderActivation pending se o pedido tem item com
-        // manual_activation e ainda não tem activation registrada. Cobre
-        // Orders pagas ANTES do OrderObserver passar a criar isso
-        // automaticamente — sem este lazy, o admin não vê o pedido na aba
-        // "Ativações manuais" e o cliente vê só o card pending sintético.
         if ($order->payment_status === 'paid' && ! $order->activation) {
             $hasManual = $order->items
                 ->contains(fn ($it) => $it->product?->type === 'service' && $it->product?->manual_activation);
@@ -69,9 +64,6 @@ class ShowOrderController implements RequestHandlerInterface
             'activation'     => $order->activation ? [
                 'status'       => $order->activation->status,
                 'activated_at' => $order->activation->activated_at?->toIso8601String(),
-                // Observação do admin (visível ao cliente) — exposta tanto
-                // no estado activated quanto pending: é o canal pelo qual o
-                // admin pode comunicar-se com o cliente sem mandar e-mail.
                 'admin_notes'  => $order->activation->admin_notes,
                 'values'       => $order->activation->values->map(fn ($v) => [
                     'label'                 => $v->label,
@@ -82,8 +74,6 @@ class ShowOrderController implements RequestHandlerInterface
             ] : null,
             'items'          => $order->items->map(function ($it) use ($order) {
                 $it->loadMissing('product');
-                // product_type do DB em order_items pode estar desatualizado;
-                // o type ATUAL do produto é fonte da verdade.
                 $currentType = $it->product?->type ?? $it->product_type;
                 $packageName = $it->product?->package_name;
                 $isComposer  = ! empty($packageName);
@@ -105,8 +95,6 @@ class ShowOrderController implements RequestHandlerInterface
                     'price'            => (float) $it->price,
                     'download_count'   => $it->download_count,
                     'download_limit'   => $isPool ? 0 : $it->download_limit,
-                    // Pool: ignora canDownload (não tem limit). Item revogado
-                    // (refund) é bloqueado pelo flag de revoked no order_item.
                     'can_download'     => $currentType === 'digital'
                         && ! $isComposer
                         && ! $isService

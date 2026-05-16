@@ -76,11 +76,6 @@ class UpdateProductController extends AbstractAdminController
 
         $product->save();
 
-        // Se virou assinatura (ou mudou de ciclo/preço) e não há Price manual
-        // recente, ressincroniza com o Stripe (cria Product/Price novos).
-        // Dual-billing (`price_yearly` preenchido) também triggera — assim
-        // o Stripe Price ID anual é criado automaticamente quando admin
-        // marca "Permitir cliente escolher mensal × anual".
         if ($product->isSubscription()) {
             $priceChanged   = (float) $product->price !== $oldPrice;
             $cycleChanged   = $product->billing_cycle !== $oldBilling;
@@ -97,7 +92,6 @@ class UpdateProductController extends AbstractAdminController
             }
         }
 
-        // Atualiza version/changelog se vier no payload (mesmo sem re-upload)
         if (array_key_exists('version', $body) || array_key_exists('changelog', $body) || array_key_exists('download_limit', $body)) {
             $digital = DigitalProduct::firstOrNew(['product_id' => $product->id]);
             $touched = false;
@@ -117,8 +111,6 @@ class UpdateProductController extends AbstractAdminController
                 $digital->download_limit = max(0, (int) $body['download_limit']);
                 $touched = true;
             }
-            // Sempre persiste se houve mudança. Com file_path nullable, dá pra
-            // armazenar apenas metadados (version/changelog) antes do upload.
             if ($touched) {
                 $digital->save();
             }

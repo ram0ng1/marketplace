@@ -21,6 +21,8 @@ type OrderItem = {
   slug?: string | null;
   is_composer?: boolean;
   is_service?: boolean;
+  manual_activation?: boolean;
+  is_pool?: boolean;
   quantity: number;
   price: number;
   download_count?: number;
@@ -94,7 +96,7 @@ export default class OrderDetailPage extends Page {
   }
 
   openRefundModal(orderItemId?: number, productName?: string) {
-    app.modal.show(MpRefundRequestModal, {
+    app.modal.show(MpRefundRequestModal as any, {
       orderId: this.order.id,
       orderItemId,
       productName,
@@ -128,7 +130,7 @@ export default class OrderDetailPage extends Page {
     if (!this._loadStarted && m.route.param('id')) {
       this._loadStarted = true;
       const id = m.route.param('id');
-      app.setTitle(app.translator.trans('ramon-marketplace.forum.my_orders.title') as string);
+      app.setTitle(app.translator.trans('ramon-marketplace.forum.my_orders.title') as unknown as string);
       api('GET', `/marketplace/my/orders/${id}`)
         .then((r) => {
           this.order = r.data;

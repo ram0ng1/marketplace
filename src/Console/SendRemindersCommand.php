@@ -9,16 +9,6 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Service\MarketplaceMailer;
 use Ramon\Marketplace\Subscription;
 
-/**
- * php flarum marketplace:send-reminders
- *
- * Roda diariamente. Manda lembrete de renovação para subs ativas que
- * vencem nos próximos N dias (default 3) — usando flag last_reminder_at
- * pra evitar duplicação se o cron disparar várias vezes ao dia.
- *
- * Também detecta subs que JÁ expiraram (canceled / period passou) e
- * que ainda não receberam o aviso de expiração.
- */
 class SendRemindersCommand extends AbstractCommand
 {
     public function __construct(
@@ -44,9 +34,6 @@ class SendRemindersCommand extends AbstractCommand
         $now    = Carbon::now();
         $cutoff = (clone $now)->addDays($daysAhead);
 
-        // Renovações próximas (period_end entre agora e agora+N dias).
-        // Usamos `$now` capturado UMA vez para a query E para o save —
-        // mantém timestamps consistentes entre filtro e marcação.
         $sentRenewal = 0;
         Subscription::with('user', 'product')
             ->whereIn('status', ['active', 'trialing'])
@@ -66,10 +53,6 @@ class SendRemindersCommand extends AbstractCommand
                 }
             });
 
-        // Subs que terminaram e ainda não notificaram. Aceitamos os
-        // dois spellings ('canceled' US — Stripe; 'cancelled' UK —
-        // legado de versões anteriores do plugin) pra não perder subs
-        // notificáveis que foram criadas antes da padronização.
         $sentExpired = 0;
         Subscription::with('user', 'product')
             ->whereIn('status', ['canceled', 'cancelled', 'incomplete_expired', 'unpaid'])
@@ -86,8 +69,6 @@ class SendRemindersCommand extends AbstractCommand
 
         $msg = "Marketplace reminders: renewal=$sentRenewal expired=$sentExpired (days_ahead=$daysAhead)";
         $this->info($msg);
-        // Log info-level pra auditoria em produção (cron costuma rodar
-        // sem terminal — sem isso não há registro de "rodou e enviou X").
         $this->logger->info('[marketplace] ' . $msg);
         return 0;
     }

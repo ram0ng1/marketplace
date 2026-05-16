@@ -133,7 +133,7 @@ export default class MyRefundRequestsPage extends Page {
               <i className="fas fa-search" />
               <input
                 type="text"
-                placeholder={(this.t('search_placeholder') as string) || 'Buscar por produto, pedido ou motivo...'}
+                placeholder={(this.t('search_placeholder') as unknown as string) || 'Buscar por produto, pedido ou motivo...'}
                 value={this.search}
                 oninput={(e: InputEvent) => {
                   this.search = (e.target as HTMLInputElement).value;

@@ -7,15 +7,6 @@ use Flarum\Frontend\Document;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Product;
 
-/**
- * Injeta meta tags OpenGraph/Twitter na resposta HTML quando a rota
- * servida é `/extension/{vendor}/{name}` — assim bots do Facebook,
- * Twitter, Discord, Slack etc. geram previews ricos sem precisar
- * executar o JavaScript do SPA.
- *
- * A imagem OG é gerada dinamicamente por OgImageController no endpoint
- * `/api/marketplace/products/{vendor}/{name}/og.png`.
- */
 class OgMetaContent
 {
     public function __construct(protected Config $config) {}
@@ -43,8 +34,6 @@ class OgMetaContent
             return;
         }
 
-        // Privado: não emite OG/SEO. Bots crawler verão página comum sem
-        // preview — proteção adicional ao 404 do OgImageController.
         if ($product->isPrivate()) {
             return;
         }
@@ -52,8 +41,6 @@ class OgMetaContent
         $base  = rtrim((string) $this->config->url(), '/');
         $url   = $base . $path;
 
-        // OG image: sempre via endpoint do pacote quando houver package_name;
-        // caso contrário usa uma imagem estática do produto, se existir.
         if ($product->package_name && str_contains($product->package_name, '/')) {
             [$v, $n] = explode('/', $product->package_name, 2);
             $img = $base . '/api/marketplace/products/' . $v . '/' . $n . '/og.png';

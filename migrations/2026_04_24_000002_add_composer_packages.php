@@ -5,7 +5,6 @@ use Illuminate\Database\Schema\Builder;
 
 return [
     'up' => function (Builder $schema) {
-        // Produtos: nome do pacote Composer (ex: "ramon/marketplace")
         if ($schema->hasTable('marketplace_products') && ! $schema->hasColumn('marketplace_products', 'package_name')) {
             $schema->table('marketplace_products', function (Blueprint $table) {
                 $table->string('package_name', 140)->nullable()->after('features');
@@ -13,7 +12,6 @@ return [
             });
         }
 
-        // Tokens de acesso para uso via Composer (HTTP Basic auth)
         if (! $schema->hasTable('marketplace_tokens')) {
             $schema->create('marketplace_tokens', function (Blueprint $table) {
                 $table->increments('id');

@@ -1,5 +1,7 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
+import EmptyState from '../../../common/components/EmptyState';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
 import PoolDetailView from './PoolDetailView';
@@ -125,7 +127,7 @@ export default class PoolView {
             </select>
             <input
               className="FormControl"
-              placeholder={(this.t('search_placeholder') as string) || 'Buscar produto...'}
+              placeholder={(this.t('search_placeholder') as unknown as string) || 'Buscar produto...'}
               value={this.search}
               oninput={(e: InputEvent) => {
                 this.search = (e.target as HTMLInputElement).value;
@@ -167,7 +169,7 @@ export default class PoolView {
         </div>
 
         {this.loading ? (
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         ) : this.error ? (
           <div className="MpAdmin-empty">
             <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />

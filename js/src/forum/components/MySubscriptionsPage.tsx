@@ -1,4 +1,5 @@
 import app from 'flarum/forum/app';
+import { confirmAsync } from '../../common/components/confirmAsync';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
@@ -64,7 +65,12 @@ export default class MySubscriptionsPage extends Page {
   }
 
   async regenerateLicense(sub: Sub) {
-    if (!window.confirm(this.t('regenerate_confirm') as string)) return;
+    const ok = await confirmAsync({
+      title: (this.t('regenerate_title') as unknown as string) || 'Gerar nova licença',
+      message: this.t('regenerate_confirm') as unknown as string,
+      confirmLabel: (this.t('regenerate_action') as unknown as string) || 'Gerar nova',
+    });
+    if (!ok) return;
     try {
       const r = await api('POST', `/marketplace/licenses/subscription/${sub.id}/regenerate`);
       sub.license_key = r.data.license_key;
@@ -80,8 +86,14 @@ export default class MySubscriptionsPage extends Page {
 
   async reactivate(sub: Sub) {
     if (this.reactivating !== null) return;
-    if (!window.confirm((this.t('confirm_reactivate') as string) || 'Reativar a assinatura? Ela volta a renovar normalmente no fim do ciclo atual.'))
-      return;
+    const ok = await confirmAsync({
+      title: (this.t('reactivate_title') as unknown as string) || 'Reativar assinatura',
+      message:
+        (this.t('confirm_reactivate') as unknown as string) ||
+        'Reativar a assinatura? Ela volta a renovar normalmente no fim do ciclo atual.',
+      confirmLabel: (this.t('reactivate_action') as unknown as string) || 'Reativar',
+    });
+    if (!ok) return;
     this.reactivating = sub.id;
     m.redraw();
     try {
@@ -100,7 +112,13 @@ export default class MySubscriptionsPage extends Page {
 
   async cancel(sub: Sub, immediate = false) {
     const key = immediate ? 'confirm_cancel_immediate' : 'confirm_cancel';
-    if (!window.confirm(this.t(key) as string)) return;
+    const ok = await confirmAsync({
+      title: (this.t(immediate ? 'cancel_immediate_title' : 'cancel_title') as unknown as string) || 'Cancelar assinatura',
+      message: this.t(key) as unknown as string,
+      confirmLabel: (this.t('cancel_action') as unknown as string) || 'Cancelar',
+      danger: immediate,
+    });
+    if (!ok) return;
     try {
       const r = await api('DELETE', `/marketplace/my/subscriptions/${sub.id}`, { immediate });
       Object.assign(sub, r.data);
@@ -175,7 +193,7 @@ export default class MySubscriptionsPage extends Page {
               <i className="fas fa-search" />
               <input
                 type="text"
-                placeholder={(this.t('search_placeholder') as string) || 'Buscar assinaturas...'}
+                placeholder={(this.t('search_placeholder') as unknown as string) || 'Buscar assinaturas...'}
                 value={this.search}
                 oninput={(e: InputEvent) => {
                   this.search = (e.target as HTMLInputElement).value;

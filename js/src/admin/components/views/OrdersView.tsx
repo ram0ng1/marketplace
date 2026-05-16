@@ -1,5 +1,6 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
 import { api } from '../../../common/utils/api';
 import { formatMoney } from '../../../common/utils/currency';
 import RefundRequestsView from './RefundRequestsView';
@@ -99,7 +100,7 @@ export default class OrdersView {
           <div className="MarketplaceAdmin-actions">
             <input
               className="FormControl"
-              placeholder={app.translator.trans('ramon-marketplace.admin.orders.search') as string}
+              placeholder={app.translator.trans('ramon-marketplace.admin.orders.search') as unknown as string}
               value={this.search}
               oninput={(e: InputEvent) => {
                 this.search = (e.target as HTMLInputElement).value;
@@ -146,7 +147,7 @@ export default class OrdersView {
           </div>
         </div>
         {this.loading ? (
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         ) : this.orders.length === 0 ? (
           <p>
             <em>—</em>

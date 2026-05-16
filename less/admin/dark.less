@@ -1,0 +1,198 @@
+// ==========================================================================
+// Dark mode escopado para o painel admin do marketplace.
+// Ativado quando body.MarketplaceAdmin--dark é setado pelo toggle do header.
+// Reusa as overrides de [data-theme^=dark] aplicando-as ao escopo do nosso
+// painel — não vaza para outras páginas do admin do Flarum.
+// ==========================================================================
+
+body.MarketplaceAdmin--dark {
+  // Tokens dark — mesmos overrides do tema dark do fórum
+  .MarketplaceAdminPage,
+  .MarketplaceProductModal,
+  .MarketplaceAdmin-modal {
+    --mp-surface:         color-mix(in srgb, #14151a 88%, #fff);
+    --mp-surface-alt:     color-mix(in srgb, #14151a 78%, #fff);
+    --mp-surface-raised:  color-mix(in srgb, #14151a 92%, #fff);
+
+    --mp-border:          rgba(255, 255, 255, 0.08);
+    --mp-border-soft:     rgba(255, 255, 255, 0.05);
+    --mp-border-strong:   rgba(255, 255, 255, 0.14);
+
+    --mp-input-border:    rgba(255, 255, 255, 0.18);
+    --mp-input-border-hover: rgba(255, 255, 255, 0.32);
+
+    --mp-text:            #f4f4f7;
+    --mp-text-soft:       rgba(255, 255, 255, 0.78);
+    --mp-muted:           rgba(255, 255, 255, 0.56);
+    --mp-muted-strong:    rgba(255, 255, 255, 0.56);
+    --mp-title:           var(--mp-text);
+    --mp-body:            var(--mp-text-soft);
+
+    --mp-shadow-sm:       0 1px 3px rgba(0, 0, 0, 0.35);
+    --mp-shadow:          0 10px 24px rgba(0, 0, 0, 0.45);
+    --mp-shadow-hover:    0 14px 40px rgba(0, 0, 0, 0.6);
+    --mp-shadow-focus:    0 0 0 2px color-mix(in srgb, var(--primary-color) 35%, transparent);
+
+    --mp-danger-soft:     rgba(239, 68, 68, 0.18);
+    --mp-warning-soft:    rgba(245, 158, 11, 0.18);
+    --mp-info-soft:       rgba(63, 136, 246, 0.18);
+    --mp-accent-soft:     color-mix(in srgb, var(--primary-color) 18%, transparent);
+
+    --mp-dark:            rgba(255, 255, 255, 0.10);
+    --mp-dark-hvr:        rgba(255, 255, 255, 0.16);
+  }
+
+  // Background do painel inteiro
+  .MarketplaceAdminPage {
+    background: color-mix(in srgb, #14151a 96%, #fff);
+    color: var(--mp-text);
+  }
+
+  // Form controls do Flarum admin precisam de cor própria — não usam
+  // var(--mp-*) por default. Sobrescrevemos só onde nosso painel mostra.
+  .MarketplaceAdminPage,
+  .MarketplaceProductModal,
+  .MarketplaceAdmin-modal {
+    .FormControl {
+      background: color-mix(in srgb, #14151a 86%, #fff);
+      color: var(--mp-text);
+      border-color: var(--mp-input-border);
+
+      &::placeholder {
+        color: var(--mp-muted);
+      }
+
+      &:focus {
+        border-color: var(--mp-accent);
+        box-shadow: var(--mp-shadow-focus);
+      }
+    }
+
+    .Button,
+    button.Button {
+      background: color-mix(in srgb, #14151a 84%, #fff);
+      color: var(--mp-text);
+      border-color: var(--mp-border-strong);
+
+      &:hover { background: color-mix(in srgb, #14151a 80%, #fff); }
+
+      &.Button--primary {
+        background: var(--mp-accent);
+        color: var(--mp-accent-contrast);
+      }
+    }
+
+    h1, h2, h3, h4, h5, h6,
+    label,
+    strong {
+      color: var(--mp-text);
+    }
+
+    code,
+    pre {
+      background: color-mix(in srgb, #14151a 82%, #fff);
+      color: rgba(255, 255, 255, 0.92);
+      border-color: var(--mp-border);
+    }
+
+    table {
+      color: var(--mp-text-soft);
+      thead { color: var(--mp-text); }
+      th, td { border-color: var(--mp-border); }
+      tbody tr:hover { background: color-mix(in srgb, #14151a 78%, #fff); }
+    }
+
+    .helpText,
+    small.helpText,
+    small {
+      color: var(--mp-muted-strong);
+    }
+  }
+
+  // Modal do form de produto — o backdrop e o painel
+  .MarketplaceProductModal {
+    .Modal-content {
+      background: var(--mp-surface-raised);
+      color: var(--mp-text);
+    }
+    .Modal-header,
+    .Modal-footer {
+      background: var(--mp-surface);
+      border-color: var(--mp-border);
+    }
+    .MarketplaceProductModal-tabs button {
+      color: var(--mp-muted-strong);
+      &.active {
+        color: var(--mp-text);
+        border-bottom-color: var(--mp-accent);
+      }
+    }
+  }
+}
+
+// ==========================================================================
+// AdminNav: links à esquerda, área trailing (toggle) à direita
+// ==========================================================================
+.MarketplaceAdminNav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  > .MarketplaceAdminNav-links {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 2px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  > .MarketplaceAdminNav-trailing {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+}
+
+// ==========================================================================
+// Toggle no header do painel admin
+// ==========================================================================
+.MarketplaceAdmin-themeToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  margin-left: 8px;
+  background: transparent;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-sm);
+  color: var(--mp-text-soft);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: var(--mp-surface-alt);
+    color: var(--mp-text);
+    border-color: var(--mp-border-strong);
+  }
+
+  i { font-size: 14px; }
+}
+
+// ==========================================================================
+// Sub-panel — usado para revelar campos avançados (ex: Composer toggle)
+// dentro de uma seção. Indenta levemente + borda lateral, para sinalizar
+// que pertence ao toggle acima.
+// ==========================================================================
+.MarketplaceAdmin-subPanel {
+  margin-left: 0;
+  padding: 14px 16px 6px;
+  border-left: 3px solid var(--mp-accent-soft);
+  border-radius: 0 var(--mp-radius-sm) var(--mp-radius-sm) 0;
+  background: var(--mp-surface);
+
+  .Form-group:last-child {
+    margin-bottom: 8px;
+  }
+}

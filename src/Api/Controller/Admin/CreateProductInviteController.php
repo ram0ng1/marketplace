@@ -12,16 +12,6 @@ use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\ProductInvite;
 
-/**
- * POST /marketplace/admin/products/{id}/invites
- *
- * Body:
- *   max_uses   (?int)  → 0 = ilimitado, default 1 (link único)
- *   expires_at (?iso)  → null = sem validade
- *   note       (?str)  → label admin-facing
- *
- * Resposta inclui a URL completa pronta pra copiar.
- */
 class CreateProductInviteController extends AbstractAdminController
 {
     public function __construct(protected Config $config) {}
@@ -35,7 +25,6 @@ class CreateProductInviteController extends AbstractAdminController
         $body = (array) $request->getParsedBody();
         $maxUses = (int) ($body['max_uses'] ?? 1);
         if ($maxUses < 0) $maxUses = 0;
-        // Cap defensivo: 100k usos. Se admin precisar de mais, gera outro link.
         if ($maxUses > 100000) $maxUses = 100000;
 
         $expiresAt = null;
@@ -43,7 +32,6 @@ class CreateProductInviteController extends AbstractAdminController
         if ($expiresIn !== '') {
             try {
                 $expiresAt = Carbon::parse($expiresIn);
-                // Não aceita datas no passado (admin gerou link já vencido por engano).
                 if ($expiresAt->isPast()) {
                     return new JsonResponse(['error' => 'expires_in_past'], 422);
                 }
@@ -55,15 +43,12 @@ class CreateProductInviteController extends AbstractAdminController
         $note = trim((string) ($body['note'] ?? ''));
         if (mb_strlen($note) > 255) $note = mb_substr($note, 0, 255);
 
-        // Modo do invite. Se comp=true, ignora trial (comp ganha — vira
-        // presente vitalício). Cap defensivo de 365 dias no trial.
         $comp = filter_var($body['comp'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $trialDays = max(0, min(365, (int) ($body['trial_days'] ?? 0)));
         if ($comp) $trialDays = 0;
 
         $actor = RequestUtil::getActor($request);
 
-        // Plaintext só viaja no response — DB guarda hash + preview.
         $plaintext = ProductInvite::generateToken();
         $invite = ProductInvite::create([
             'product_id'         => $product->id,
@@ -80,8 +65,6 @@ class CreateProductInviteController extends AbstractAdminController
 
         $forumBase = rtrim((string) $this->config->url(), '/');
         $serialized = ListProductInvitesController::serialize($invite->fresh(['createdBy']), $forumBase);
-        // Devolve o plaintext EXATAMENTE UMA VEZ. Admin precisa copiar
-        // a URL agora; lookup futuro só consegue preview/status.
         $serialized['token']     = $plaintext;
         $serialized['claim_url'] = rtrim($forumBase, '/') . '/invite/marketplace/' . $plaintext;
 

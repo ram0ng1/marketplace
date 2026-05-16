@@ -14,20 +14,6 @@ use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderActivation;
 use Ramon\Marketplace\Subscription;
 
-/**
- * Envia e-mails do marketplace (renovação, expirado, boas-vindas)
- * usando o Mailer do Flarum (Laravel). Templates inline em texto puro.
- *
- * IDEMPOTÊNCIA acontece em CAMADA SUPERIOR (não nos métodos desta
- * classe):
- *  - `SendRemindersCommand` filtra `last_reminder_at < now-2 dias` e
- *    `expired_notified_at IS NULL` antes de chamar.
- *  - `StripeWebhookController::notifyWelcome` checa NotificationLog
- *    para evitar duplicar quando o Stripe entrega múltiplos eventos
- *    para o mesmo pedido (`completed` + `async_payment_succeeded`).
- * Os métodos abaixo apenas garantem guards básicos (setting habilitada,
- * usuário com e-mail, sub não cancelada).
- */
 class MarketplaceMailer
 {
     public function __construct(
@@ -60,11 +46,6 @@ class MarketplaceMailer
         ?int $relatedId = null
     ): bool {
         if (! $email) return false;
-        // CR/LF strip no subject — anti SMTP header injection. Mesmo que o
-        // Mailer downstream filtre, defesa-em-profundidade: display_name de
-        // usuário pode conter `\r\nBcc: attacker@evil` e o subject é
-        // interpolado em vários templates. Também trunca em 998 chars
-        // (RFC 5322 line length max) pra evitar header-too-long.
         $subject = preg_replace('/[\r\n\0]+/u', ' ', trim($subject)) ?? $subject;
         $subject = mb_substr($subject, 0, 200);
         $sent = true;
@@ -79,8 +60,6 @@ class MarketplaceMailer
             $this->logger->warning('[marketplace] mailer failed: ' . $error);
         }
 
-        // Registra TODA tentativa — permite ao admin ver no histórico do
-        // cliente também os envios que falharam, com a mensagem de erro.
         try {
             NotificationLog::create([
                 'user_id'      => $userId,
@@ -94,7 +73,6 @@ class MarketplaceMailer
                 'error'        => $error,
             ]);
         } catch (\Throwable $e) {
-            // Falha ao gravar log não deve quebrar o envio — apenas loga.
             $this->logger->warning('[marketplace] notification log failed: ' . $e->getMessage());
         }
 
@@ -115,20 +93,11 @@ class MarketplaceMailer
         return $this->currency->format((float) $p->price) . ' ' . $cycle;
     }
 
-    /**
-     * Aviso de renovação próxima — chamar pra subs com period_end nos
-     * próximos N dias. O period_end vem do Stripe (ou manual).
-     */
     public function sendRenewalReminder(Subscription $sub): bool
     {
         if (! $this->isEnabled('renewal')) return false;
         $sub->loadMissing('user', 'product');
         if (! $sub->user?->email || ! $sub->product) return false;
-        // Defesa em profundidade: se a sub já está marcada para cancelar
-        // ao fim do período, NÃO mandamos lembrete de renovação — o
-        // cliente cancelou de propósito, não queremos confundir. O
-        // command já filtra isso na query, mas chamadas diretas ao
-        // método (via tests/integrations) podem pular o filtro.
         if ($sub->cancel_at_period_end) return false;
         if (! in_array($sub->status, ['active', 'trialing'], true)) return false;
 
@@ -160,9 +129,6 @@ TXT;
         );
     }
 
-    /**
-     * Aviso de assinatura expirada / cancelada / falha de pagamento.
-     */
     public function sendExpired(Subscription $sub, string $reason = 'expired'): bool
     {
         if (! $this->isEnabled('expired')) return false;
@@ -200,12 +166,6 @@ TXT;
         );
     }
 
-    /**
-     * E-mail informativo após cadastro manual de assinatura no admin.
-     * Avisa o cliente legado que sua conta no marketplace foi vinculada e
-     * mostra os detalhes da assinatura (produto, status, próxima
-     * renovação) + link da área dele.
-     */
     public function sendManualSubscriptionWelcome(Subscription $sub): bool
     {
         if (! $this->isEnabled('manual_welcome')) return false;
@@ -245,12 +205,6 @@ TXT;
         );
     }
 
-    /**
-     * E-mail de boas-vindas após primeiro pedido pago.
-     *
-     * $resetUrl: quando não-nulo, uma conta Flarum foi criada automaticamente
-     * para o comprador. Inclui o link para definir a senha no corpo do e-mail.
-     */
     public function sendWelcome(Order $order, ?string $resetUrl = null): bool
     {
         if (! $this->isEnabled('welcome')) return false;
@@ -289,15 +243,6 @@ TXT;
         );
     }
 
-    /**
-     * Notifica o cliente que o admin acabou de ativar manualmente o serviço.
-     * Mostra apenas a observação do admin (admin_notes); os dados sensíveis
-     * (values dos fields) ficam disponíveis somente na área logada do cliente,
-     * para evitar vazamento via e-mail (caixa pessoal, encaminhamento, etc.).
-     *
-     * Idempotência: o controller decide quando chamar (apenas na transição
-     * pending → activated). Re-saves após "activated" não disparam de novo.
-     */
     public function sendActivationDelivered(OrderActivation $activation): bool
     {
         if (! $this->isEnabled('activation')) return false;
@@ -336,15 +281,6 @@ TXT;
         );
     }
 
-    /**
-     * Notifica o cliente que o pool de arquivos zerou entre o pagamento
-     * e o envio — não foi possível entregar o(s) item(s) e um refund foi
-     * disparado (ou está sendo processado manualmente, se Stripe estava
-     * indisponível).
-     *
-     * $items: lista de OrderItem que ficaram sem asset.
-     * $refunded: true se o refund automático foi feito; false = aviso ao admin.
-     */
     public function sendPoolExhausted(Order $order, array $items, bool $refunded): bool
     {
         if (! $order->email) return false;

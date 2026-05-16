@@ -25,6 +25,8 @@ type Product = {
   billing_cycle?: 'one_time' | 'monthly' | 'yearly';
   price_yearly?: number | null;
   already_owned?: boolean;
+  unique_per_buyer?: boolean;
+  pool_available?: number;
 };
 
 type Category = {
@@ -201,7 +203,7 @@ export default class DiscoverView {
                 <i className="fas fa-cubes" /> {b.products.length}
               </span>
               {savings > 0 && (
-                <span className="MpChip MpChip--list" title={(this.t('bundle_list_price') as string) || 'Preço de lista'}>
+                <span className="MpChip MpChip--list" title={(this.t('bundle_list_price') as unknown as string) || 'Preço de lista'}>
                   <s>{formatMoney(b.products_total)}</s>
                 </span>
               )}
@@ -248,7 +250,7 @@ export default class DiscoverView {
             <i className="fas fa-search" />
             <input
               type="text"
-              placeholder={this.t('search_placeholder') as string}
+              placeholder={this.t('search_placeholder') as unknown as string}
               value={this.search}
               oninput={(e: InputEvent) => {
                 this.search = (e.target as HTMLInputElement).value;
@@ -360,8 +362,8 @@ export default class DiscoverView {
           {owned && (
             <span
               className="MpShop-ownedBadge"
-              data-tooltip={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
-              aria-label={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
+              data-tooltip={app.translator.trans('ramon-marketplace.forum.product.already_owned') as unknown as string}
+              aria-label={app.translator.trans('ramon-marketplace.forum.product.already_owned') as unknown as string}
             >
               <i className="fas fa-check-circle" />
             </span>

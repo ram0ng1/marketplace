@@ -17,28 +17,13 @@ use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Subscription;
 
-/**
- * POST /api/marketplace/licenses/{scope}/{id}/regenerate
- *   scope ∈ {subscription, one_time}
- *
- * Gera uma nova license_key para o comprador quando o admin revogou a chave
- * anterior (ex.: vazamento) mas o plano/compra ainda é válido. O marketplace
- * rotaciona a chave, limpa o `license_revoked_at` e o `license_domain`
- * (para o domínio voltar a ser registrado no próximo check).
- *
- * Elegibilidade:
- *   - Subscription: estado em {active, trialing, past_due}
- *   - OrderItem:    order.payment_status == 'paid'
- */
 class RegenerateLicenseController implements RequestHandlerInterface
 {
-    /** Janela mínima entre regenerações sucessivas pelo mesmo dono. */
-    protected const COOLDOWN_SECONDS = 86400; // 24h
-    /** Cap global por usuário por dia — defesa em profundidade contra
-     *  switch de scope (sub ↔ one_time) pra bypass. */
+    /** Minimum gap between successive regenerations by the same owner. */
+    protected const COOLDOWN_SECONDS = 86400;
+    /** Per-user daily cap — defense in depth against scope switching. */
     protected const MAX_PER_USER_PER_DAY = 5;
-    /** Allowlist de scopes — evita match() cair em default por typo
-     *  query-string. */
+    /** Scope allowlist — prevents typos from hitting a match() default. */
     protected const ALLOWED_SCOPES = ['subscription', 'one_time'];
 
     public function __construct(
@@ -53,16 +38,10 @@ class RegenerateLicenseController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         if ($actor->isGuest()) throw new NotAuthenticatedException();
 
-        // Toggle admin global: se desligado, cliente NUNCA pode regenerar
-        // (mesmo com pagamento em dia). Útil pra fóruns que querem que toda
-        // rotação de chave passe pelo suporte.
         if (! (bool) $this->settings->get('marketplace.allow_self_regenerate', '1')) {
             return new JsonResponse(['error' => 'regeneration_disabled'], 422);
         }
 
-        // Lê dos ROUTE PARAMS, não getQueryParams. O router já valida
-        // {id:[0-9]+}; a leitura do query string ignorava essa constraint
-        // e abria a porta pra `?scope=...&id=...` desalinhado da URL.
         $routeParams = $request->getAttribute('routeParameters', []) ?? [];
         $scope = (string) ($routeParams['scope'] ?? '');
         $id    = (int)    ($routeParams['id']    ?? 0);
@@ -71,8 +50,6 @@ class RegenerateLicenseController implements RequestHandlerInterface
             throw new RouteNotFoundException();
         }
 
-        // Cooldown GLOBAL por usuário — fixed-window por dia (wallclock).
-        // Bloqueia switch scope/id pra contornar cooldown per-resource.
         $dayWindow = floor(time() / 86400);
         $globalKey = sprintf('mp.regen.user.%d.%s', (int) $actor->id, $dayWindow);
         $globalHits = (int) $this->cache->get($globalKey, 0);
@@ -86,9 +63,6 @@ class RegenerateLicenseController implements RequestHandlerInterface
             ], 429);
         }
 
-        // Anti-abuso: cooldown per-resource. Inclui o actor.id pra que
-        // atacante com múltiplas contas comprometidas não consiga
-        // rotacionar várias licenças em paralelo.
         $cacheKey = sprintf('mp.regen.%d.%s.%d', (int) $actor->id, $scope, $id);
         if ($this->cache->has($cacheKey)) {
             $this->logger->warning('[marketplace] regenerate blocked by cooldown', [
@@ -105,8 +79,6 @@ class RegenerateLicenseController implements RequestHandlerInterface
             'one_time'     => $this->regenerateOrderItem($actor, $id),
         };
 
-        // Só fixa o cooldown em sucesso (status 200). Erros 422 não consomem
-        // o slot, pra cliente legítimo poder corrigir e retentar.
         if ($response->getStatusCode() === 200) {
             $this->cache->put($cacheKey, 1, self::COOLDOWN_SECONDS);
             $this->cache->put($globalKey, $globalHits + 1, 86400);
@@ -131,14 +103,10 @@ class RegenerateLicenseController implements RequestHandlerInterface
             ], 422);
         }
 
-        // Revogação MANUAL pelo admin (vs. automática por vencimento) é
-        // definitiva — cliente não pode desfazer com 1 clique. Tem que
-        // entrar em contato com o suporte (que então usa "reativar").
         if ($sub->revoked_by_admin) {
             return new JsonResponse(['error' => 'admin_revoked'], 422);
         }
 
-        // Serviço (SaaS externo) não tem license_key para regenerar.
         if ($sub->product?->type === 'service') {
             return new JsonResponse(['error' => 'service_has_no_license'], 422);
         }
@@ -149,10 +117,6 @@ class RegenerateLicenseController implements RequestHandlerInterface
         $sub->last_checked_at    = null;
         $sub->save();
 
-        // Empurra recheck pra TODOS os domínios ativados — sem isso, o stub
-        // em cada cliente continua usando o payload antigo (cached) por até
-        // 1h, e a chave rotacionada não é honrada (F-015). notifyRecheckAll
-        // é best-effort; falha de push individual não bloqueia o response.
         try {
             $this->notifier->notifyRecheckAll($sub, 'rotated');
         } catch (\Throwable $e) {
