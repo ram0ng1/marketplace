@@ -357,11 +357,11 @@ export default class LicensesView {
         {this.loading ? (
           <Skeleton variant="table" rows={5} />
         ) : this.licenses.length === 0 ? (
-          <div className="MarketplaceAdmin-emptyHint">
-            <i className="fas fa-key" />
-            <p>{this.t('empty')}</p>
-            <small className="helpText">{this.t('empty_hint')}</small>
-          </div>
+          <EmptyState
+            icon="fa-key"
+            title={this.t('empty') as unknown as string}
+            description={this.t('empty_hint') as unknown as string}
+          />
         ) : (
           <table className="MarketplaceAdmin-table MarketplaceAdmin-licensesTable">
             <thead>

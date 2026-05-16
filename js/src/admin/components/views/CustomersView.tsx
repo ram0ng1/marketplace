@@ -178,16 +178,16 @@ export default class CustomersView {
 
           <div className="MpAdmin-modalBody">
             {this.notifLoading ? (
-              <Skeleton variant="table" rows={5} />
+              <Skeleton variant="list" rows={4} />
             ) : this.notifications.length === 0 ? (
-              <div className="MpAdmin-empty MpAdmin-empty--inline">
-                <i className="fas fa-inbox" />
-                <h3>{this.t('notif_empty_title') || 'Nenhuma notificação enviada'}</h3>
-                <p>
-                  {this.t('notif_empty_hint') ||
-                    'Quando o sistema enviar e-mails para este cliente (lembretes, boas-vindas, etc.) eles vão aparecer aqui.'}
-                </p>
-              </div>
+              <EmptyState
+                icon="fa-inbox"
+                title={(this.t('notif_empty_title') as unknown as string) || 'Nenhuma notificação enviada'}
+                description={
+                  (this.t('notif_empty_hint') as unknown as string) ||
+                  'Quando o sistema enviar e-mails para este cliente (lembretes, boas-vindas, etc.) eles vão aparecer aqui.'
+                }
+              />
             ) : (
               <ul className="MpAdmin-notifList">
                 {this.notifications.map((n) => {

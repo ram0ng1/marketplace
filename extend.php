@@ -40,6 +40,9 @@ return array_merge($gdprExtenders, [
     (new Extend\ServiceProvider())
         ->register(MarketplaceServiceProvider::class),
 
+    (new Extend\Event())
+        ->listen(\Flarum\Settings\Event\Saved::class, Listener\ClearCacheOnShopPathChange::class),
+
     $forumFrontend
         ->route('/extension/{vendor}/{name}', 'marketplace.extension')
         ->route('/item/{slug}', 'marketplace.item')

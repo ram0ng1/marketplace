@@ -209,21 +209,24 @@ app.initializers.add('ramon-marketplace', () => {
 // tarde — assim nosso callback executa por último em runtime e nosso
 // label vence. Sem isso, em rotas marketplace o botão mostra sempre
 // "All Discussions" (override do avocado).
-const PATH_LABEL_RULES: Array<[RegExp, string]> = [
-  [/^\/my\/orders(\/|$)/, 'Pedidos'],
-  [/^\/my\/downloads(\/|$)/, 'Downloads'],
-  [/^\/my\/packages(\/|$)/, 'Pacotes'],
-  [/^\/my\/subscriptions(\/|$)/, 'Assinaturas'],
-  [/^\/my\/marketplace(\/|$)/, 'Marketplace'],
-  [/^\/cart(\/|$)/, 'Carrinho'],
-  [/^\/checkout\/success/, 'Pedido confirmado'],
-  [/^\/checkout(\/|$)/, 'Checkout'],
-  [/^\/bundle\//, 'Pacote'],
-  [/^\/extension\//, 'Produto'],
-  [/^\/item\//, 'Produto'],
-  [/^\/product\//, 'Produto'],
-  [/^\/shop(\/|$)/, 'Loja'],
-];
+function buildLabelRules(shopPath: string): Array<[RegExp, string]> {
+  const esc = shopPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return [
+    [/^\/my\/orders(\/|$)/, 'Pedidos'],
+    [/^\/my\/downloads(\/|$)/, 'Downloads'],
+    [/^\/my\/packages(\/|$)/, 'Pacotes'],
+    [/^\/my\/subscriptions(\/|$)/, 'Assinaturas'],
+    [/^\/my\/marketplace(\/|$)/, 'Marketplace'],
+    [/^\/cart(\/|$)/, 'Carrinho'],
+    [/^\/checkout\/success/, 'Pedido confirmado'],
+    [/^\/checkout(\/|$)/, 'Checkout'],
+    [/^\/bundle\//, 'Pacote'],
+    [/^\/extension\//, 'Produto'],
+    [/^\/item\//, 'Produto'],
+    [/^\/product\//, 'Produto'],
+    [new RegExp('^' + esc + '(\\/|$)'), 'Loja'],
+  ];
+}
 
 app.initializers.add(
   'ramon-marketplace-late',
@@ -237,7 +240,14 @@ app.initializers.add(
       const raw = (typeof m !== 'undefined' && m.route?.get?.()) || window.location.pathname || '';
       const path = String(raw).split('?')[0];
 
-      for (const [re, lbl] of PATH_LABEL_RULES) {
+      // shopPath dinâmico — lido do bootstrap do SPA em todo render do
+      // sidebar para que mudanças no admin reflitam imediatamente após
+      // refresh, sem JS recompilado.
+      const shopPathAttr = String(app.forum?.attribute('marketplace_shop_path') || '/shop');
+      const shopPath = shopPathAttr.startsWith('/') ? shopPathAttr : '/' + shopPathAttr;
+      const rules = buildLabelRules(shopPath);
+
+      for (const [re, lbl] of rules) {
         if (re.test(path)) {
           nav.attrs.defaultLabel = lbl;
           return;

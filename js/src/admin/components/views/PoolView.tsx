@@ -171,20 +171,25 @@ export default class PoolView {
         {this.loading ? (
           <Skeleton variant="table" rows={5} />
         ) : this.error ? (
-          <div className="MpAdmin-empty">
-            <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />
-            <h3>{this.t('load_error_title') || 'Falha ao carregar'}</h3>
-            <p>{this.t('load_error_hint') || 'Não foi possível buscar os produtos com pool.'}</p>
-            <button type="button" className="Button Button--primary" onclick={() => this.load()}>
-              <i className="fas fa-sync-alt" /> {this.t('retry') || 'Tentar novamente'}
-            </button>
-          </div>
+          <EmptyState
+            icon="fa-exclamation-triangle"
+            title={(this.t('load_error_title') as unknown as string) || 'Falha ao carregar'}
+            description={(this.t('load_error_hint') as unknown as string) || 'Não foi possível buscar os produtos com pool.'}
+            cta={{
+              label: (this.t('retry') as unknown as string) || 'Tentar novamente',
+              icon: 'fa-sync-alt',
+              onclick: () => this.load(),
+            }}
+          />
         ) : rows.length === 0 ? (
-          <div className="MpAdmin-empty">
-            <i className="fas fa-ticket-alt" />
-            <h3>{this.t('empty_title') || 'Nenhum pool por aqui'}</h3>
-            <p>{this.t('empty_hint') || 'Crie um produto digital, ative o toggle "1 arquivo por comprador" e suba os arquivos do pool.'}</p>
-          </div>
+          <EmptyState
+            icon="fa-ticket-alt"
+            title={(this.t('empty_title') as unknown as string) || 'Nenhum pool por aqui'}
+            description={
+              (this.t('empty_hint') as unknown as string) ||
+              'Crie um produto digital, ative o toggle "1 arquivo por comprador" e suba os arquivos do pool.'
+            }
+          />
         ) : (
           <table className="MarketplaceAdmin-table MpAdmin-poolListTable">
             <thead>

@@ -231,15 +231,15 @@ export default class PoolDetailView {
         {this.loading ? (
           <Skeleton variant="table" rows={5} />
         ) : list.length === 0 ? (
-          <div className="MpAdmin-empty">
-            <i className="fas fa-folder-open" />
-            <h3>{this.t('empty_files_title') || 'Nada por aqui'}</h3>
-            <p>
-              {pool && pool.total === 0
-                ? this.t('empty_files_hint_new') || 'Suba arquivos no uploader acima pra começar.'
-                : this.t('empty_files_hint_filter') || 'Nenhum arquivo bate com o filtro atual.'}
-            </p>
-          </div>
+          <EmptyState
+            icon="fa-folder-open"
+            title={(this.t('empty_files_title') as unknown as string) || 'Nada por aqui'}
+            description={
+              pool && pool.total === 0
+                ? ((this.t('empty_files_hint_new') as unknown as string) || 'Suba arquivos no uploader acima pra começar.')
+                : ((this.t('empty_files_hint_filter') as unknown as string) || 'Nenhum arquivo bate com o filtro atual.')
+            }
+          />
         ) : (
           <table className="MarketplaceAdmin-table MpAdmin-poolTable">
             <thead>

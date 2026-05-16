@@ -168,19 +168,21 @@ export default class PackagesView {
         {this.loading ? (
           <Skeleton variant="table" rows={5} />
         ) : this.error ? (
-          <div className="MarketplaceAdmin-emptyHint">
-            <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />
-            <p>{this.t('load_error', { fallback: 'Falha ao carregar pacotes.' })}</p>
-            <button type="button" className="Button" onclick={() => this.load()}>
-              <i className="fas fa-sync-alt" /> {this.t('retry', { fallback: 'Tentar novamente' })}
-            </button>
-          </div>
+          <EmptyState
+            icon="fa-exclamation-triangle"
+            title={(this.t('load_error') as unknown as string) || 'Falha ao carregar pacotes.'}
+            cta={{
+              label: (this.t('retry') as unknown as string) || 'Tentar novamente',
+              icon: 'fa-sync-alt',
+              onclick: () => this.load(),
+            }}
+          />
         ) : this.packages.length === 0 ? (
-          <div className="MarketplaceAdmin-emptyHint">
-            <i className="fab fa-php" />
-            <p>{this.t('empty')}</p>
-            <small className="helpText">{this.t('empty_hint')}</small>
-          </div>
+          <EmptyState
+            icon="fab fa-php"
+            title={this.t('empty') as unknown as string}
+            description={this.t('empty_hint') as unknown as string}
+          />
         ) : (
           <table className="MarketplaceAdmin-table">
             <thead>

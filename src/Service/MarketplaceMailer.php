@@ -138,7 +138,7 @@ TXT;
         $forum   = $this->forumTitle();
         $name    = $sub->user->display_name ?? 'Cliente';
         $product = $sub->product->name;
-        $shop    = $this->url->to('forum')->base() . '/shop';
+        $shop    = $this->url->to('forum')->base() . \Ramon\Marketplace\Support\BootSettings::load()->shopPath();
 
         $reasonText = match ($reason) {
             'past_due' => 'Falha no pagamento',

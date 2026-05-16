@@ -147,16 +147,20 @@ export default class OrderDetailView {
     if (this.loading) return <Skeleton variant="table" rows={5} />;
     if (this.loadError) {
       return (
-        <div className="MpAdmin-empty">
-          <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />
-          <h3>{this.t('orders.load_error_title') || 'Falha ao carregar pedido'}</h3>
-          <p>
-            {this.t('orders.load_error_' + this.loadError, { fallback: 'Não foi possível buscar o pedido. Verifique a conexão e tente novamente.' })}
-          </p>
-          <Button className="Button Button--primary" icon="fas fa-sync-alt" onclick={() => this.load((this as any).attrs?.orderId ?? this.order?.id)}>
-            {this.t('orders.retry') || 'Tentar novamente'}
-          </Button>
-        </div>
+        <EmptyState
+          icon="fa-exclamation-triangle"
+          title={(this.t('orders.load_error_title') as unknown as string) || 'Falha ao carregar pedido'}
+          description={
+            this.t('orders.load_error_' + this.loadError, {
+              fallback: 'Não foi possível buscar o pedido. Verifique a conexão e tente novamente.',
+            }) as unknown as string
+          }
+          cta={{
+            label: (this.t('orders.retry') as unknown as string) || 'Tentar novamente',
+            icon: 'fa-sync-alt',
+            onclick: () => this.load((this as any).attrs?.orderId ?? this.order?.id),
+          }}
+        />
       );
     }
     if (!this.order) return <Skeleton variant="table" rows={5} />;

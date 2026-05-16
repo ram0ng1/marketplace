@@ -668,14 +668,19 @@ export default class BundlesView {
 
   renderEmpty() {
     return (
-      <div className="MpAdmin-empty">
-        <i className="fas fa-boxes" />
-        <h3>{this.t('empty_title') || 'Nenhum pacote ainda'}</h3>
-        <p>{this.t('empty_hint') || 'Crie pacotes combinando 2 ou mais produtos com preço único — ótimo pra "combos" e bundles promocionais.'}</p>
-        <Button className="Button Button--primary" onclick={() => this.startCreate()}>
-          <i className="fas fa-plus" /> {this.t('create_first') || 'Criar primeiro pacote'}
-        </Button>
-      </div>
+      <EmptyState
+        icon="fa-boxes"
+        title={(this.t('empty_title') as unknown as string) || 'Nenhum pacote ainda'}
+        description={
+          (this.t('empty_hint') as unknown as string) ||
+          'Crie pacotes combinando 2 ou mais produtos com preço único — ótimo pra "combos" e bundles promocionais.'
+        }
+        cta={{
+          label: (this.t('create_first') as unknown as string) || 'Criar primeiro pacote',
+          icon: 'fa-plus',
+          onclick: () => this.startCreate(),
+        }}
+      />
     );
   }
 }

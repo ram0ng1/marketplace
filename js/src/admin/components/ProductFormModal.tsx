@@ -1714,9 +1714,9 @@ export default class ProductFormModal extends Modal<Attrs> {
             </tbody>
           </table>
         ) : (
-          <div className="MpAdmin-empty helpText" style={{ marginTop: 10 }}>
+          <p className="helpText" style={{ marginTop: 10 }}>
             {this.t('pool_empty') || 'Pool vazio — envie arquivos acima.'}
-          </div>
+          </p>
         )}
       </div>
     );

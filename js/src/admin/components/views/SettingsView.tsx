@@ -72,9 +72,17 @@ const COMMON_TIMEZONES = [
 export default class SettingsView {
   attrs!: Attrs;
   resyncing = false;
+  initialShopPath = '';
 
   oninit(vnode: { attrs: Attrs }) {
     this.attrs = vnode.attrs;
+    this.initialShopPath = String(app.forum?.attribute('marketplace_shop_path') || '/shop');
+  }
+
+  /** True quando o valor do input difere do que o navegador carregou no boot. */
+  shopPathDirty(): boolean {
+    const current = String(this.setting('marketplace.shop_path')() || '/shop');
+    return current !== this.initialShopPath;
   }
 
   /** Proxy to the parent ExtensionPage's setting stream. */
@@ -145,6 +153,13 @@ export default class SettingsView {
               }}
             />
             <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.shop_path_hint')}</p>
+            {this.shopPathDirty() && (
+              <p className="helpText" style={{ color: 'var(--mp-warning)', fontWeight: 600, marginTop: 6 }}>
+                <i className="fas fa-info-circle" />{' '}
+                {(app.translator.trans('ramon-marketplace.admin.settings.shop_path_reload_hint') as unknown as string) ||
+                  'Após salvar, recarregue qualquer aba do fórum aberta para a nova URL passar a funcionar.'}
+              </p>
+            )}
           </div>
 
           <div className="Form-group">
