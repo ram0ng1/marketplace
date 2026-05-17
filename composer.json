@@ -53,6 +53,22 @@
     "scripts": {
         "test": "vendor/bin/phpunit --testdox"
     },
+    "archive": {
+        "exclude": [
+            "/tests",
+            "/scripts",
+            "/phpunit.xml",
+            "/.github",
+            "/.gitignore",
+            "/.gitattributes",
+            "/.vscode",
+            "/.claude",
+            "/.claudeignore",
+            "/.editorconfig",
+            "*.md",
+            "!README.md"
+        ]
+    },
     "extra": {
         "flarum-extension": {
             "title": "Marketplace",
