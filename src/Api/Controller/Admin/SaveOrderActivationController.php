@@ -9,7 +9,6 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
-use Ramon\Marketplace\ActivationField;
 use Ramon\Marketplace\ActivationValue;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderActivation;
@@ -46,19 +45,39 @@ class SaveOrderActivationController extends AbstractAdminController
         $actor = RequestUtil::getActor($request);
         $body  = (array) $request->getParsedBody();
 
-        $activation = OrderActivation::firstOrNew(['order_id' => $orderId]);
+        [$activation, $justActivated] = $this->upsertActivation($order, $body, (int) $actor->id);
+        $this->syncValues($activation, (array) ($body['values'] ?? []));
+        $activation->load('values', 'order');
+
+        if ($justActivated) {
+            $this->linkActivationToUser($order);
+            $this->sendDeliveredEmail($activation);
+        }
+
+        return new JsonResponse(['data' => $this->mapActivation($activation, $order)]);
+    }
+
+    /**
+     * Carrega ou cria a `OrderActivation` do pedido, aplica `admin_notes` e —
+     * se `mark_activated=true` e ainda não está ativado — promove para
+     * `activated`, marca o pedido como `Delivered` e devolve a flag indicando
+     * que a transição aconteceu agora (para disparar email + provisioning).
+     *
+     * @return array{0: OrderActivation, 1: bool}
+     */
+    protected function upsertActivation(Order $order, array $body, int $actorId): array
+    {
+        $activation = OrderActivation::firstOrNew(['order_id' => $order->id]);
         if (! $activation->exists) {
             $activation->status = 'pending';
         }
         $activation->admin_notes = (string) ($body['admin_notes'] ?? '');
 
         $justActivated = false;
-
-        $rawMark = $body['mark_activated'] ?? false;
-        $markActivated = filter_var($rawMark, FILTER_VALIDATE_BOOLEAN);
+        $markActivated = filter_var($body['mark_activated'] ?? false, FILTER_VALIDATE_BOOLEAN);
         if ($markActivated && $activation->status !== 'activated') {
             $activation->status       = 'activated';
-            $activation->activated_by = $actor->id;
+            $activation->activated_by = $actorId;
             $activation->activated_at = Carbon::now();
             $justActivated = true;
 
@@ -66,11 +85,19 @@ class SaveOrderActivationController extends AbstractAdminController
             $order->delivered_at = Carbon::now();
             $order->save();
         }
-
         $activation->save();
 
-        $incomingValues = (array) ($body['values'] ?? []);
-        $keptValueIds   = [];
+        return [$activation, $justActivated];
+    }
+
+    /**
+     * Sincroniza as `ActivationValue` do payload — cria/atualiza pelas chaves
+     * `(activation_id, field_id)` e apaga as que não vieram no body. Labels
+     * vazios são ignorados (impossibilita row órfã sem rótulo).
+     */
+    protected function syncValues(OrderActivation $activation, array $incomingValues): void
+    {
+        $keptValueIds = [];
 
         foreach ($incomingValues as $i => $v) {
             $fieldId = isset($v['field_id']) ? (int) $v['field_id'] : null;
@@ -99,60 +126,73 @@ class SaveOrderActivationController extends AbstractAdminController
         ActivationValue::where('activation_id', $activation->id)
             ->when(! empty($keptValueIds), fn ($q) => $q->whereNotIn('id', $keptValueIds))
             ->delete();
+    }
 
-        $activation->load('values', 'order');
-
-        if ($justActivated) {
-            try {
-                if (! $order->user_id) {
-                    $this->provisioner->provisionFromOrder($order);
-                    $order->refresh();
-                }
-                if ($order->user_id) {
-                    Subscription::where('order_id', $order->id)
-                        ->whereNull('user_id')
-                        ->update(['user_id' => $order->user_id]);
-                }
-                $now = Carbon::now();
-                $subs = Subscription::with('product')
-                    ->where('order_id', $order->id)
-                    ->get();
-                foreach ($subs as $sub) {
-                    $changed = false;
-                    if ($sub->status === 'incomplete') {
-                        $sub->status = 'active';
-                        $changed = true;
-                    }
-                    if (! $sub->current_period_start) {
-                        $sub->current_period_start = $now;
-                        $changed = true;
-                    }
-                    if (! $sub->current_period_end) {
-                        $cycle = $sub->product?->billing_cycle ?? 'monthly';
-                        $sub->current_period_end = $cycle === 'yearly'
-                            ? $now->copy()->addYear()
-                            : $now->copy()->addMonth();
-                        $changed = true;
-                    }
-                    if ($changed) $sub->save();
-                }
-            } catch (\Throwable $e) {
-                $this->logger->warning('[marketplace] activation user-link failed: ' . $e->getMessage(), [
-                    'order_id' => $order->id,
-                ]);
+    /**
+     * Garante que o pedido tenha `user_id` (provisiona se faltar), propaga o
+     * `user_id` para subscriptions órfãs do pedido e completa qualquer
+     * subscription que ainda esteja `incomplete`/sem janela de período.
+     * Erros aqui NÃO abortam o save da ativação — só logam.
+     */
+    protected function linkActivationToUser(Order $order): void
+    {
+        try {
+            if (! $order->user_id) {
+                $this->provisioner->provisionFromOrder($order);
+                $order->refresh();
             }
-        }
-
-        if ($justActivated) {
-            try {
-                $activation->load('order', 'values');
-                $this->mailer->sendActivationDelivered($activation);
-            } catch (\Throwable $e) {
-                $this->logger->warning('[marketplace] activation email failed: ' . $e->getMessage());
+            if ($order->user_id) {
+                Subscription::where('order_id', $order->id)
+                    ->whereNull('user_id')
+                    ->update(['user_id' => $order->user_id]);
             }
+            $this->completePendingSubscriptions($order);
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] activation user-link failed: ' . $e->getMessage(), [
+                'order_id' => $order->id,
+            ]);
         }
+    }
 
-        return new JsonResponse(['data' => [
+    protected function completePendingSubscriptions(Order $order): void
+    {
+        $now = Carbon::now();
+        $subs = Subscription::with('product')->where('order_id', $order->id)->get();
+
+        foreach ($subs as $sub) {
+            $changed = false;
+            if ($sub->status === 'incomplete') {
+                $sub->status = 'active';
+                $changed = true;
+            }
+            if (! $sub->current_period_start) {
+                $sub->current_period_start = $now;
+                $changed = true;
+            }
+            if (! $sub->current_period_end) {
+                $cycle = $sub->product?->billing_cycle ?? 'monthly';
+                $sub->current_period_end = $cycle === 'yearly'
+                    ? $now->copy()->addYear()
+                    : $now->copy()->addMonth();
+                $changed = true;
+            }
+            if ($changed) $sub->save();
+        }
+    }
+
+    protected function sendDeliveredEmail(OrderActivation $activation): void
+    {
+        try {
+            $activation->load('order', 'values');
+            $this->mailer->sendActivationDelivered($activation);
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] activation email failed: ' . $e->getMessage());
+        }
+    }
+
+    protected function mapActivation(OrderActivation $activation, Order $order): array
+    {
+        return [
             'id'           => $activation->id,
             'status'       => $activation->status,
             'admin_notes'  => $activation->admin_notes,
@@ -169,6 +209,6 @@ class SaveOrderActivationController extends AbstractAdminController
                 'sort_order' => $vv->sort_order,
             ]),
             'order_status' => $order->status,
-        ]]);
+        ];
     }
 }

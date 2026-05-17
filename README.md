@@ -4,7 +4,7 @@
 [![CodeQL](https://github.com/ram0ng1/marketplace/actions/workflows/codeql.yml/badge.svg)](https://github.com/ram0ng1/marketplace/actions/workflows/codeql.yml)
 [![Security Scan](https://github.com/ram0ng1/marketplace/actions/workflows/security.yml/badge.svg)](https://github.com/ram0ng1/marketplace/actions/workflows/security.yml)
 [![Release](https://github.com/ram0ng1/marketplace/actions/workflows/release-management.yml/badge.svg)](https://github.com/ram0ng1/marketplace/actions/workflows/release-management.yml)
-[![Auditoria CLAUDE.md](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ram0ng1/marketplace/audit-badge/badge.json)](https://github.com/ram0ng1/marketplace/actions/workflows/claude-audit.yml)
+[![Auditoria CLAUDE.md (IA)](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ram0ng1/marketplace/audit-badge/badge.json)](https://github.com/ram0ng1/marketplace/actions/workflows/claude-audit-ai.yml)
 
 > **⚠️ Software privado e proprietário.** Esta extensão **não é open source**.
 > Veja [LICENSE.md](LICENSE.md). Uso restrito ao titular da licença e aos clientes
