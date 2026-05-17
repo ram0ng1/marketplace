@@ -50,21 +50,33 @@ if (typeof window !== 'undefined' && !(window as any).__mpUnhandledHooked) {
 }
 
 app.initializers.add('ramon-marketplace', () => {
-  // Shop path é configurável no admin (Settings → URL da loja).
-  // Serializado via `marketplace_shop_path` no forum JSON.
-  // Sempre com fallback defensivo para '/shop' — qualquer valor vazio/inválido
-  // cai no default pra não quebrar a navegação.
+  /**
+   * Shop path dinâmico do admin (`Settings → URL da loja`).
+   *
+   * Boot order do Flarum 2.x — Application.boot():
+   *   1. initialize()          ← initializers rodam AQUI
+   *   2. store.pushPayload(…)
+   *   3. this.forum = store.getById('forums','1')  ← app.forum nasce aqui
+   *   4. mount()
+   *
+   * Conclusão: dentro deste initializer, `app.forum` é undefined. Ler
+   * `app.forum.attribute(...)` lançaria TypeError, o try/catch engoliria,
+   * e a rota cairia no fallback `/shop`. Era isso que mantinha a rota
+   * "antiga" mesmo após salvar.
+   *
+   * Mesma fonte de dados, uma camada abaixo do model: `app.data.resources`
+   * já está populado por `app.load(payload)` antes de boot(). O recurso
+   * `forums` carrega os atributos serializeToForum.
+   */
   let shopPath = '/shop';
-  try {
-    const raw = app.forum.attribute('marketplace_shop_path');
-    if (typeof raw === 'string') {
-      const trimmed = raw.trim();
-      if (trimmed !== '' && trimmed !== '/') {
-        shopPath = trimmed.startsWith('/') ? trimmed : '/' + trimmed;
-      }
+  const forumResource = ((app.data as any)?.resources ?? [])
+    .find((r: any) => r?.type === 'forums');
+  const raw = forumResource?.attributes?.marketplace_shop_path;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed !== '' && trimmed !== '/') {
+      shopPath = trimmed.startsWith('/') ? trimmed : '/' + trimmed;
     }
-  } catch {
-    shopPath = '/shop';
   }
 
   // Register routes — somente o path configurado; sem legacy.
@@ -81,12 +93,6 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.order.detail'] = { path: '/my/orders/:id', component: OrderDetailPage };
   app.routes['marketplace.downloads'] = { path: '/my/downloads', component: DownloadsPage };
   app.routes['marketplace.ticket'] = { path: '/my/ticket/:id', component: TicketPage };
-  // Rotas JS sempre registradas. Tentativa anterior de condicionar a
-  // registração via `app.forum.attribute(...)` quebrava o boot — o
-  // initializer roda ANTES de `app.boot()` popular `app.forum`, então
-  // `app.forum` é undefined nesse ponto. Defesa real fica no componente
-  // (oninit redireciona se feature off) + no backend (rota PHP não
-  // existe se setting=0 → 404 nativo).
   app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
   app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
   app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
