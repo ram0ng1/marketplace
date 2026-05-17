@@ -1,0 +1,7 @@
+screenshots/
+fixtures/
+__pycache__/
+*.log
+*.log.json
+logs/
+api/results.jsonl

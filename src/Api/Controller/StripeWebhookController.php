@@ -2,20 +2,25 @@
 
 namespace Ramon\Marketplace\Api\Controller;
 
+use Illuminate\Contracts\Bus\Dispatcher as BusDispatcher;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\Job\ProcessStripeEventJob;
 use Ramon\Marketplace\Service\Stripe\EventProcessor;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\StripeEvent;
 
 /**
  * Recebe webhooks da Stripe, valida assinatura, persiste o evento em
- * `marketplace_stripe_events` (dedup por `event_id` UNIQUE) e processa
- * inline via `EventProcessor`.
- *
+ * `marketplace_stripe_events` (dedup por `event_id` UNIQUE) e processa via
+ * `ProcessStripeEventJob` injetando `BusDispatcher::dispatchSync()`. Flarum
+ * 2 não inclui `illuminate/foundation`, então o trait `Dispatchable` (e o
+ * `terminating()` que `dispatchAfterResponse` depende) ficam indisponíveis;
+ * o `Bus\Dispatcher` injetado é a forma idiomática (mesmo padrão de
+ * `flarum/core/src/Api/Controller/CreateTokenController.php`).
  */
 class StripeWebhookController implements RequestHandlerInterface
 {
@@ -23,6 +28,7 @@ class StripeWebhookController implements RequestHandlerInterface
         protected StripeCheckout $stripe,
         protected LoggerInterface $logger,
         protected EventProcessor $processor,
+        protected BusDispatcher $bus,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -43,32 +49,39 @@ class StripeWebhookController implements RequestHandlerInterface
             return new JsonResponse(['received' => true, 'deduped' => true]);
         }
 
+        if ($row) {
+            try {
+                $this->bus->dispatchSync(new ProcessStripeEventJob($row->id));
+            } catch (\Throwable $e) {
+                $this->logger->error('[marketplace] stripe event processing failed (job throw): '.$e->getMessage(), [
+                    'event_row_id' => $row->id,
+                    'event_id'     => $event->id,
+                    'event_type'   => $event->type,
+                    'trace'        => $e->getTraceAsString(),
+                ]);
+
+                return new JsonResponse(['received' => true, 'processed' => false], 200);
+            }
+            return new JsonResponse(['received' => true]);
+        }
+
+        return $this->processWithoutAuditRow($event);
+    }
+
+    /**
+     * Caminho raro: a tabela de auditoria está indisponível (janela entre
+     * deploy do código e execução da migration). Processa síncrono para não
+     * rejeitar o evento — a Stripe retentaria e amplificaria a carga.
+     */
+    protected function processWithoutAuditRow(\Stripe\Event $event): ResponseInterface
+    {
         try {
-            if ($row) {
-                $row->processing_status = 'processing';
-                $row->processing_error = null;
-                $row->save();
-            }
-
             $this->processor->process($event);
-
-            if ($row) {
-                $row->processing_status = 'done';
-                $row->save();
-            }
         } catch (\Throwable $e) {
-            if ($row) {
-                $row->processing_status = 'failed';
-                $row->processing_error = mb_substr($e->getMessage(), 0, 1000);
-                $row->save();
-            }
-
-            $this->logger->error('[marketplace] stripe event processing failed: '.$e->getMessage(), [
-                'event_row_id' => $row?->id,
-                'event_id'     => $event->id,
-                'event_type'   => $event->type,
+            $this->logger->error('[marketplace] stripe event processing failed (no audit row): '.$e->getMessage(), [
+                'event_id'   => $event->id,
+                'event_type' => $event->type,
             ]);
-
             return new JsonResponse(['error' => 'processing_failed'], 500);
         }
 

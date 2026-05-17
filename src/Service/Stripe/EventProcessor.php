@@ -3,7 +3,6 @@
 namespace Ramon\Marketplace\Service\Stripe;
 
 use Carbon\Carbon;
-use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\NotificationLog;
@@ -33,7 +32,6 @@ class EventProcessor
         protected AssetClaimer $assets,
         protected UserProvisioner $provisioner,
         protected LicenseNotifier $notifier,
-        protected ConnectionInterface $db,
         protected CurrencyFormatter $currency,
     ) {}
 
@@ -95,7 +93,7 @@ class EventProcessor
         $ref = $session->client_reference_id ?? null;
         $sessionId = $session->id ?? null;
 
-        $result = $this->db->transaction(function () use ($event, $session, $ref, $sessionId) {
+        $result = Order::query()->getConnection()->transaction(function () use ($event, $session, $ref, $sessionId) {
             $order = Order::where(function ($q) use ($ref, $sessionId) {
                 $q->when($ref, fn ($qq) => $qq->where('reference', $ref))
                   ->orWhere('stripe_session_id', $sessionId);

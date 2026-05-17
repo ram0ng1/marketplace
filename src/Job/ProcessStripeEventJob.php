@@ -2,8 +2,8 @@
 
 namespace Ramon\Marketplace\Job;
 
+use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Psr\Log\LoggerInterface;
@@ -11,14 +11,18 @@ use Ramon\Marketplace\Service\Stripe\EventProcessor;
 use Ramon\Marketplace\StripeEvent;
 
 /**
- * Fila assíncrona para o webhook handler da Stripe: a request HTTP retorna
- * 200 imediatamente após persistir o evento; o trabalho real (transações,
- * provisionamento, fan-out de e-mail) corre aqui. Retries reaproveitam a
- * mesma row de `marketplace_stripe_events`.
+ * Fila do webhook handler da Stripe: o handler HTTP persiste o audit row
+ * (dedup por `event_id` UNIQUE) e despacha este job; o trabalho real
+ * (transações, provisionamento, fan-out de e-mail) corre aqui. Retries
+ * reaproveitam a mesma row de `marketplace_stripe_events`.
+ *
+ * Não usa `Illuminate\Foundation\Bus\Dispatchable` porque Flarum 2 não
+ * inclui o pacote `illuminate/foundation`; o caller injeta
+ * `Illuminate\Contracts\Bus\Dispatcher` e chama `dispatchSync(new $job)`.
  */
 class ProcessStripeEventJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, SerializesModels;
+    use Queueable, InteractsWithQueue, SerializesModels;
 
     public int $tries = 3;
     public int $timeout = 120;
