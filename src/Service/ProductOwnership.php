@@ -10,27 +10,8 @@ use Ramon\Marketplace\Product;
 use Ramon\Marketplace\ProductGrant;
 use Ramon\Marketplace\Subscription;
 
-/**
- * Centraliza a lógica de "este usuário tem acesso ativo a este produto?".
- *
- * Antes vivia duplicada em ListProductsController e ShowProductController.
- * A feature de produto privado precisou de um único ponto de verdade — visi-
- * bilidade reusa as mesmas regras de ownership pra decidir se o user vê
- * um produto privado.
- *
- * "Acesso ativo" = qualquer um:
- *   - Subscription ACTIVE_STATUSES + GRACE_STATUSES, license não-revogada.
- *   - OrderItem em pedido pago e não-Cancelled/Refunded, license não-revogada,
- *     produto digital ou service (físicos são re-compráveis).
- *   - Excluindo pares (order_id, product_id) cuja Subscription correspondente
- *     foi marcada como cancelled via /admin → Subscriptions.
- */
 class ProductOwnership
 {
-    /**
-     * Subset dos product_ids que o usuário possui dentro do conjunto fornecido.
-     * Duas queries totais; cobre N produtos por página sem N+1.
-     */
     public function ownedFromSet(?User $actor, array $productIds): array
     {
         if (! $actor || $actor->isGuest() || empty($productIds)) return [];
@@ -56,8 +37,6 @@ class ProductOwnership
                 ->whereNotIn('status', ['Cancelled', 'Refunded']))
             ->get(['product_id', 'order_id']);
 
-        // Pares (order_id, product_id) cuja Subscription correspondente foi
-        // cancelled via admin (caminho que NÃO toca em Order.status).
         $cancelledPairs = Subscription::query()
             ->where('user_id', $actor->id)
             ->whereIn('product_id', $productIds)
@@ -80,14 +59,6 @@ class ProductOwnership
         return in_array($product->id, $this->ownedFromSet($actor, [$product->id]), true);
     }
 
-    /**
-     * Cliente já passou pelo checkout deste produto algum dia, mesmo que
-     * a licença atual esteja revogada (ex: trial expirou, admin revogou).
-     * Diferente de owns(): owns olha pra "tem licença válida AGORA";
-     * wasPurchasedBy olha pra "tem histórico". Usado pra visibilidade —
-     * cliente ex-trial precisa continuar vendo o produto privado pra
-     * eventualmente comprar.
-     */
     public function wasPurchasedBy(?User $actor, Product $product): bool
     {
         if (! $actor || $actor->isGuest()) return false;
@@ -100,12 +71,6 @@ class ProductOwnership
             ->exists();
     }
 
-    /**
-     * Decide se o actor pode ver o produto (lista/detalhe/cart).
-     * Para produtos privados: precisa de admin OR histórico de compra OR
-     * grant ativo. Histórico inclui ordens com licença revogada (trial
-     * vencido) — sem isso, ex-trial perde visibilidade pra reativar.
-     */
     public function canView(?User $actor, Product $product): bool
     {
         if ($product->visibility !== Product::VISIBILITY_PRIVATE) return true;
@@ -114,11 +79,6 @@ class ProductOwnership
         return $this->hasActiveGrant($actor, $product);
     }
 
-    /**
-     * Existe ProductGrant ativo (não revogado, não expirado) para este
-     * (user, product)? Usado tanto pelo gate de visibilidade quanto pelo
-     * fluxo de checkout pra deixar o convidado pagar/comprar privados.
-     */
     public function hasActiveGrant(?User $actor, Product $product): bool
     {
         if (! $actor || $actor->isGuest()) return false;
@@ -132,10 +92,6 @@ class ProductOwnership
             ->exists();
     }
 
-    /**
-     * Filtra uma collection de produtos pelos visíveis ao actor.
-     * Útil em listagens em-memória (não substitui filtro SQL em paginação).
-     */
     public function filterVisible(?User $actor, Collection $products): Collection
     {
         $privateIds = $products
@@ -153,10 +109,6 @@ class ProductOwnership
             ->values();
     }
 
-    /**
-     * Subset de product_ids pra os quais o user tem grant ativo. Mesma forma
-     * do ownedFromSet — uma query única, sem N+1.
-     */
     public function grantedFromSet(?User $actor, array $productIds): array
     {
         if (! $actor || $actor->isGuest() || empty($productIds)) return [];

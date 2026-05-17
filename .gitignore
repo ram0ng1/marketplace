@@ -6,6 +6,7 @@ composer.lock
 .vscode
 .claude
 .claudeignore
+tests/integration/
 
 # Relatórios SAST gerados localmente / pela CI (security.yml).
 *.sarif
@@ -17,7 +18,7 @@ FLARUM_2.0_CORE_PATTERNS.md
 FLARUM_DIRECTORY_STRUCTURE.md
 FLARUM_IMPLEMENTATION_EXAMPLES.md
 INDEX.md
-CLAUDE.md
+/CLAUDE.md
 QUICK_REFERENCE.md
 DEAD_CODE_REFACTOR_PLAYBOOK.md
 SECURITY_AUDIT_PLAYBOOK.md

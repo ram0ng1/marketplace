@@ -1,4 +1,5 @@
 import app from 'flarum/forum/app';
+import { confirmAsync } from '../../common/components/confirmAsync';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
@@ -30,8 +31,13 @@ export default class CartPage extends Page {
   }
 
   async confirmClear() {
-    const msg = this.t('cart.confirm_clear') as string;
-    if (!window.confirm(msg)) return;
+    const ok = await confirmAsync({
+      title: (this.t('cart.confirm_clear_title') as unknown as string) || 'Esvaziar carrinho',
+      message: this.t('cart.confirm_clear') as unknown as string,
+      confirmLabel: (this.t('cart.confirm_clear_action') as unknown as string) || 'Esvaziar',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await cartStore.clear();
       app.alerts.show({ type: 'success' }, this.t('cart.cleared'));
@@ -173,7 +179,7 @@ export default class CartPage extends Page {
           <button
             type="button"
             className="MpCart-item-remove"
-            title={this.t('cart.remove') as string}
+            title={this.t('cart.remove') as unknown as string}
             onclick={() => this.handleCartOp(() => cartStore.remove(it.id))}
           >
             <i className="fas fa-trash" />
@@ -293,7 +299,7 @@ export default class CartPage extends Page {
         <button
           type="button"
           className="MpCart-item-remove"
-          title={this.t('cart.remove') as string}
+          title={this.t('cart.remove') as unknown as string}
           onclick={() => this.handleCartOp(() => cartStore.remove(it.id))}
         >
           <i className="fas fa-trash" />

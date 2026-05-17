@@ -17,7 +17,69 @@ import CouponsView from './views/CouponsView';
 import BundlesView from './views/BundlesView';
 import SettingsView from './views/SettingsView';
 
+const THEME_STORAGE_KEY = 'marketplace_admin_theme';
+const THEME_BODY_CLASS = 'MarketplaceAdmin--dark';
+
+function applyTheme(theme: 'dark' | 'light'): void {
+  if (theme === 'dark') {
+    document.body.classList.add(THEME_BODY_CLASS);
+  } else {
+    document.body.classList.remove(THEME_BODY_CLASS);
+  }
+}
+
+function readStoredTheme(): 'dark' | 'light' {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function writeStoredTheme(theme: 'dark' | 'light'): void {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    /* storage disabled */
+  }
+}
+
 export default class MarketplaceAdminPage extends ExtensionPage {
+  theme: 'dark' | 'light' = 'light';
+
+  oninit(vnode: any) {
+    super.oninit(vnode);
+    this.theme = readStoredTheme();
+    applyTheme(this.theme);
+  }
+
+  onremove(vnode: any) {
+    super.onremove?.(vnode);
+    applyTheme('light');
+  }
+
+  toggleTheme(): void {
+    this.theme = this.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(this.theme);
+    writeStoredTheme(this.theme);
+  }
+
+  renderThemeToggle() {
+    const next = this.theme === 'dark' ? 'light' : 'dark';
+    const title = app.translator.trans('ramon-marketplace.admin.theme.switch_to_' + next);
+    return (
+      <button
+        type="button"
+        className="MarketplaceAdmin-themeToggle"
+        title={title as unknown as string}
+        aria-label={title as unknown as string}
+        onclick={() => this.toggleTheme()}
+      >
+        <i className={this.theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon'} />
+      </button>
+    );
+  }
+
   content() {
     const tab = (m.route.param('tab') as string) || 'dashboard';
 
@@ -27,20 +89,15 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         child = <ProductsView page={this} />;
         break;
       case 'pool':
-        // Compat: URL antiga; agora "Pool" é sub-tab dentro de Produtos.
         child = <ProductsView page={this} />;
         break;
       case 'packages':
         child = <PackagesView page={this} />;
         break;
       case 'licenses':
-        // Compat: URL antiga; agora "Licenças" é sub-tab dentro de Packages.
-        // Renderiza o PackagesView que via querystring sub=licenses ativa
-        // a aba correta. Não usa redirect HTTP — apenas swap interno.
         child = <PackagesView page={this} />;
         break;
       case 'categories':
-        // Compat: URL antiga; agora "Categorias" é sub-tab dentro de Produtos.
         child = <ProductsView page={this} />;
         break;
       case 'orders':
@@ -69,8 +126,8 @@ export default class MarketplaceAdminPage extends ExtensionPage {
     }
 
     return (
-      <div className="MarketplaceAdmin">
-        {AdminNav(tab)}
+      <div className="MarketplaceAdmin MarketplaceAdminPage">
+        {AdminNav(tab, this.renderThemeToggle())}
         <div className="MarketplaceAdmin-body">{child}</div>
       </div>
     );

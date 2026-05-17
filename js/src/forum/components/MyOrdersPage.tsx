@@ -133,7 +133,7 @@ export default class MyOrdersPage extends Page {
               <i className="fas fa-search" />
               <input
                 type="text"
-                placeholder={(this.t('search_placeholder') as string) || 'Buscar por produto ou referência...'}
+                placeholder={(this.t('search_placeholder') as unknown as string) || 'Buscar por produto ou referência...'}
                 value={this.search}
                 oninput={(e: InputEvent) => {
                   this.search = (e.target as HTMLInputElement).value;
@@ -198,7 +198,10 @@ export default class MyOrdersPage extends Page {
           </div>
           <div className="MpOrders-cardHead-right">
             {o.payment_method === 'grant' && (
-              <span className="MarketplaceBadge MarketplaceBadge--private" title={(this.t('grant_hint') as string) || 'Acesso de cortesia'}>
+              <span
+                className="MarketplaceBadge MarketplaceBadge--private"
+                title={(this.t('grant_hint') as unknown as string) || 'Acesso de cortesia'}
+              >
                 <i className="fas fa-gift" /> {this.t('grant_label') || 'Cortesia'}
               </span>
             )}

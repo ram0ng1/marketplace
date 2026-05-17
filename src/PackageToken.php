@@ -18,14 +18,12 @@ class PackageToken extends AbstractModel
 {
     protected $table = 'marketplace_tokens';
 
-    /** Plaintext NUNCA persiste — só hash + preview pra UI. */
     protected $fillable = [
         'user_id', 'token_hash', 'preview', 'name',
         'bound_domain', 'bound_ip', 'first_used_at',
     ];
 
     protected $casts = [
-        // Ownership check em RevokeTokenController depende disto.
         'user_id'       => 'integer',
         'last_used_at'  => 'datetime',
         'revoked_at'    => 'datetime',
@@ -42,14 +40,11 @@ class PackageToken extends AbstractModel
         return $this->revoked_at === null;
     }
 
-    /** Gera o plaintext (mp_…). É retornado UMA VEZ ao cliente; o DB guarda só o hash. */
     public static function generate(): string
     {
-        // "mp_" prefix facilita identificar token vazado em logs.
         return 'mp_' . bin2hex(random_bytes(24));
     }
 
-    /** Hash determinístico usado pra lookup. Igual em todas as camadas. */
     public static function hashToken(string $plaintext): string
     {
         return hash('sha256', $plaintext);

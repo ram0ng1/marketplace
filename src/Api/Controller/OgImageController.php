@@ -4,6 +4,8 @@ namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Foundation\Paths;
 use Flarum\Settings\SettingsRepositoryInterface;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Laminas\Diactoros\Response;
 use Laminas\Diactoros\Response\JsonResponse;
 use Laminas\Diactoros\Stream;
@@ -12,45 +14,33 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Product;
 
-/**
- * GET /api/marketplace/products/{vendor}/{name}/og
- *
- * Gera imagem OpenGraph (1200×630) única pro marketplace.
- * Sem extensão `.png` na URL — alguns nginx interceptam URLs terminadas
- * em extensões de imagem como estático antes de chegar no PHP. Crawlers
- * OG seguem o Content-Type da resposta.
- * Estilo: fundo claro, título tingido, ícone 3D em quadrado colorido,
- * stats em mono, rodapé dark com package name + versão.
- *
- * Cache: 1h no disco em storage/marketplace/og/{hash}.png.
- */
 class OgImageController implements RequestHandlerInterface
 {
     public const W = 1200;
     public const H = 630;
     public const CACHE_TTL = 3600;
+    protected const CACHE_SUBDIR = 'og';
 
-    // Paleta — tons "avocado" diferenciados do FoF (laranja/vermelho).
-    // Cada produto pega um par determinístico.
     protected const PALETTE = [
-        ['accent' => [78,  196, 106], 'tint' => [78,  196, 106, 22]],  // verde avocado
-        ['accent' => [63,  136, 246], 'tint' => [63,  136, 246, 22]],  // azul
-        ['accent' => [139, 92,  246], 'tint' => [139, 92,  246, 22]],  // roxo
-        ['accent' => [231, 103, 46],  'tint' => [231, 103, 46,  22]],  // laranja queimado
-        ['accent' => [234, 88,  12],  'tint' => [234, 88,  12,  22]],  // laranja
-        ['accent' => [14,  165, 233], 'tint' => [14,  165, 233, 22]],  // cyan
-        ['accent' => [236, 72,  153], 'tint' => [236, 72,  153, 22]],  // pink
-        ['accent' => [16,  185, 129], 'tint' => [16,  185, 129, 22]],  // emerald
+        ['accent' => [78,  196, 106], 'tint' => [78,  196, 106, 22]],
+        ['accent' => [63,  136, 246], 'tint' => [63,  136, 246, 22]],
+        ['accent' => [139, 92,  246], 'tint' => [139, 92,  246, 22]],
+        ['accent' => [231, 103, 46],  'tint' => [231, 103, 46,  22]],
+        ['accent' => [234, 88,  12],  'tint' => [234, 88,  12,  22]],
+        ['accent' => [14,  165, 233], 'tint' => [14,  165, 233, 22]],
+        ['accent' => [236, 72,  153], 'tint' => [236, 72,  153, 22]],
+        ['accent' => [16,  185, 129], 'tint' => [16,  185, 129, 22]],
     ];
 
-    protected const BG       = [251, 251, 252];  // off-white
-    protected const INK      = [24,  27,  36];   // azul-preto escuro
-    protected const INK_SOFT = [88,  94,  110];  // cinza azulado
+    protected const BG       = [251, 251, 252];
+    protected const INK      = [24,  27,  36];
+    protected const INK_SOFT = [88,  94,  110];
     protected const INK_MUTE = [146, 152, 170];
 
     public function __construct(
         protected Paths $paths,
         protected SettingsRepositoryInterface $settings,
+        protected FilesystemFactory $filesystem,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -73,8 +63,6 @@ class OgImageController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'not_found'], 404);
         }
 
-        // Privado: 404 silencioso. OG é renderizada por crawlers públicos
-        // (FB, Twitter, Slack…) — gerar/servir vazaria a existência do produto.
         if ($product->isPrivate()) {
             return new JsonResponse(['error' => 'not_found'], 404);
         }
@@ -83,36 +71,37 @@ class OgImageController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'gd_not_installed'], 500);
         }
 
-        $cacheDir  = $this->paths->storage . '/marketplace/og';
-        @mkdir($cacheDir, 0775, true);
-
-        // Hash inclui versão/updated_at + flags de visibilidade — sem
-        // visibility, flip de `private`/`active` sem touch em updated_at
-        // mantém OG cacheado servindo dados de produto que deveria ter
-        // sumido (CLAUDE.md §24 cache poisoning). Image também é
-        // cacheada pela CDN pública, então a key DEVE refletir tudo
-        // que afeta o output.
         $stamp = $product->updated_at?->getTimestamp() ?? 0;
         $vis   = ($product->active ? '1' : '0') . '|' . ($product->visibility ?? 'public') . '|' . ($product->private ? '1' : '0');
         $key   = md5($package . '|' . $stamp . '|' . $vis);
-        $cacheFile = $cacheDir . '/' . $key . '.png';
+        $cacheKey = self::CACHE_SUBDIR.'/'.$key.'.png';
 
-        if (is_file($cacheFile) && (time() - filemtime($cacheFile)) < self::CACHE_TTL) {
-            return $this->serveFile($cacheFile);
+        $disk = $this->filesystem->disk('marketplace-public');
+
+        if ($disk->exists($cacheKey)) {
+            $age = time() - (int) $disk->lastModified($cacheKey);
+            if ($age >= 0 && $age < self::CACHE_TTL) {
+                return $this->serveFromDisk($disk, $cacheKey);
+            }
         }
 
         $png = $this->render($product);
-        @file_put_contents($cacheFile, $png);
+        try {
+            $disk->put($cacheKey, $png);
+        } catch (\Throwable) {
+        }
 
         return $this->serveBinary($png);
     }
 
-    protected function serveFile(string $path): ResponseInterface
+    protected function serveFromDisk(Filesystem $disk, string $key): ResponseInterface
     {
-        return new Response(new Stream(fopen($path, 'rb')), 200, [
-            'Content-Type'  => 'image/png',
-            'Content-Length'=> (string) filesize($path),
-            'Cache-Control' => 'public, max-age=' . self::CACHE_TTL,
+        $stream = $disk->readStream($key);
+        $size = (int) ($disk->size($key) ?: 0);
+        return new Response(new Stream($stream), 200, [
+            'Content-Type'   => 'image/png',
+            'Content-Length' => (string) $size,
+            'Cache-Control'  => 'public, max-age=' . self::CACHE_TTL,
         ]);
     }
 
@@ -128,9 +117,6 @@ class OgImageController implements RequestHandlerInterface
         ]);
     }
 
-    // ──────────────────────────────────────────────────────────────
-    // Renderização
-    // ──────────────────────────────────────────────────────────────
 
     protected function render(Product $product): string
     {
@@ -139,8 +125,6 @@ class OgImageController implements RequestHandlerInterface
         imagealphablending($img, true);
         imageantialias($img, true);
 
-        // Cor primária do Flarum prevalece sobre a paleta determinística.
-        // Admin controla a identidade visual da OG via Settings → Aparência.
         $primary = $this->hexToRgb((string) $this->settings->get('theme_primary_color'));
         if ($primary !== null) {
             $accent = $primary;
@@ -155,23 +139,16 @@ class OgImageController implements RequestHandlerInterface
         $accentC  = $this->alloc($img, $accent);
         $white    = $this->alloc($img, [255, 255, 255]);
 
-        // Fundo
         imagefilledrectangle($img, 0, 0, self::W, self::H, $bg);
 
-        // ─── Faixa decorativa superior (tênue, 6px) ────────────────
         imagefilledrectangle($img, 0, 0, self::W, 6, $accentC);
 
-        // ─── Ícone (quadrado 220×220 com cantos arredondados) ──
         $iconW = 220;
         $iconR = 32;
         $iconX = self::W - $iconW - 80;
         $iconY = 80;
         $this->drawRoundRect($img, $iconX, $iconY, $iconX + $iconW, $iconY + $iconW, $iconR, $accentC);
 
-        // Ordem de preferência pra ilustração do card:
-        //   1. Imagem do produto (admin subiu em /admin/#/marketplace/products)
-        //   2. Logo custom do fórum (Appearance → Logo)
-        //   3. Letra inicial branca do nome do produto
         $drawn = $this->tryDrawProductImage($img, $product, $iconX, $iconY, $iconW)
             || $this->tryDrawLogo($img, $iconX, $iconY, $iconW);
 
@@ -183,15 +160,11 @@ class OgImageController implements RequestHandlerInterface
             }
         }
 
-        // Recorta os cantos arredondados do quadrado — imagem cover não
-        // respeita os cantos, então sobrepomos a cor de fundo nos 4 corners.
         $this->clipCorners($img, $iconX, $iconY, $iconX + $iconW, $iconY + $iconW, $iconR, self::BG);
 
-        // ─── Conteúdo à esquerda ──────────────────────────────────
         $padX = 80;
         $cursorY = 140;
 
-        // Título — cor accent, 66px
         $fontBold = $this->font('bold');
         $fontReg  = $this->font('regular');
         $fontMono = $this->font('mono');
@@ -202,7 +175,6 @@ class OgImageController implements RequestHandlerInterface
         }
         $cursorY += 60;
 
-        // "por {vendor}" — cinza claro, 28px
         $vendor = explode('/', (string) $product->package_name)[0] ?? 'marketplace';
         $byline = 'por ' . $vendor;
         if ($fontReg) {
@@ -210,7 +182,6 @@ class OgImageController implements RequestHandlerInterface
         }
         $cursorY += 70;
 
-        // Descrição — azul-preto (INK), 2 linhas
         if ($product->description) {
             $lines = $this->wrap($product->description, 48, 2);
             foreach ($lines as $line) {
@@ -222,8 +193,6 @@ class OgImageController implements RequestHandlerInterface
             $cursorY += 18;
         }
 
-        // ─── Stats monospace (em PT-BR) ──────────────────────────
-        // Mostra downloads, versão e categoria. NÃO informa billing_cycle.
         $statLines = [];
         $dls = (int) ($product->downloads ?? 0);
         if ($dls > 0) {
@@ -244,18 +213,15 @@ class OgImageController implements RequestHandlerInterface
             }
         }
 
-        // ─── Rodapé dark com package_name ─────────────────────────
         $footH   = 80;
         $footTop = self::H - $footH;
         imagefilledrectangle($img, 0, $footTop, self::W, self::H, $ink);
 
-        // Package name em mono branco
         $pkg = (string) $product->package_name;
         if ($fontMono) {
             imagettftext($img, 26, 0, $padX, self::H - 28, $white, $fontMono, $pkg);
         }
 
-        // Serialize
         ob_start();
         imagepng($img);
         $out = ob_get_clean();
@@ -263,9 +229,6 @@ class OgImageController implements RequestHandlerInterface
         return $out ?: '';
     }
 
-    // ──────────────────────────────────────────────────────────────
-    // Helpers
-    // ──────────────────────────────────────────────────────────────
 
     protected function alloc($img, array $rgb)
     {
@@ -292,40 +255,19 @@ class OgImageController implements RequestHandlerInterface
         imagefilledellipse($img, $x2 - $r, $y2 - $r, $r * 2, $r * 2, $color);
     }
 
-    /**
-     * Pinta os 4 cantos de um retângulo com `$bgRgb` pra "recortar" o round rect.
-     * Funciona como uma máscara após um imagecopyresampled — o preenchimento
-     * externo ao arco volta a ser a cor do fundo da página, dando ilusão de
-     * que a imagem respeita o border-radius.
-     */
     protected function clipCorners($img, int $x1, int $y1, int $x2, int $y2, int $r, array $bgRgb): void
     {
         $bg = imagecolorallocate($img, $bgRgb[0], $bgRgb[1], $bgRgb[2]);
 
-        // Para cada canto: pinta um quadrado r×r com BG, depois um quarto
-        // de círculo (arco fechado) com a cor do retângulo original via
-        // amostragem do pixel — mas aqui é mais simples: repintamos o canto
-        // inteiro com BG e, em seguida, desenhamos um círculo completo com
-        // a cor original do retângulo. Para evitar ler a cor original
-        // (complexo com imagens encima), usamos IMG_ARC_* do círculo.
-        //
-        // Estratégia final: usa imagefilledpolygon para pintar APENAS a
-        // porção "fora do arco" dos cantos.
 
-        // Canto superior-esquerdo
         $this->clipOneCorner($img, $x1, $y1, $r, 'tl', $bg);
-        // Canto superior-direito
         $this->clipOneCorner($img, $x2 - $r, $y1, $r, 'tr', $bg);
-        // Canto inferior-esquerdo
         $this->clipOneCorner($img, $x1, $y2 - $r, $r, 'bl', $bg);
-        // Canto inferior-direito
         $this->clipOneCorner($img, $x2 - $r, $y2 - $r, $r, 'br', $bg);
     }
 
     protected function clipOneCorner($img, int $x, int $y, int $r, string $which, int $bg): void
     {
-        // Desenhamos pixel a pixel a região do canto que está FORA do círculo
-        // — rapidinho (só r×r px = 32×32 = 1024 pixels).
         [$cx, $cy] = match ($which) {
             'tl' => [$x + $r, $y + $r],
             'tr' => [$x,      $y + $r],
@@ -402,17 +344,10 @@ class OgImageController implements RequestHandlerInterface
         return [hexdec(substr($h, 0, 2)), hexdec(substr($h, 2, 2)), hexdec(substr($h, 4, 2))];
     }
 
-    /**
-     * Tenta desenhar a imagem do PRODUTO (a foto configurada no admin
-     * do marketplace em /admin/#/marketplace/products) dentro do quadrado.
-     * Preenche o quadrado inteiro — cover, não contain.
-     */
     protected function tryDrawProductImage($img, Product $product, int $x, int $y, int $size): bool
     {
         $filename = (string) ($product->image ?? '');
         if ($filename === '') return false;
-        // basename já tira ../, mas defense-in-depth: rejeita null byte
-        // e stream wrapper antes de qualquer FS call (§13.4).
         if (str_contains($filename, "\0") || str_contains($filename, '://')) return false;
 
         $base = realpath($this->paths->public . '/assets/marketplace');
@@ -450,7 +385,6 @@ class OgImageController implements RequestHandlerInterface
         $srcH = imagesy($src);
         if ($srcW <= 0 || $srcH <= 0) { imagedestroy($src); return false; }
 
-        // Cover: escala pra preencher, pega região central.
         $scale  = max($size / $srcW, $size / $srcH);
         $cropW  = (int) ($size / $scale);
         $cropH  = (int) ($size / $scale);
@@ -464,28 +398,16 @@ class OgImageController implements RequestHandlerInterface
         return true;
     }
 
-    /**
-     * Tenta desenhar o logo do fórum dentro do quadrado do ícone.
-     * Funciona com PNG/JPG/GIF/WEBP. SVG não é suportado (usaria Imagick),
-     * então volta ao fallback (letra inicial).
-     *
-     * Retorna true se conseguiu desenhar.
-     */
     protected function tryDrawLogo($img, int $x, int $y, int $size): bool
     {
         $logoPath = (string) $this->settings->get('logo_path');
         if ($logoPath === '') return false;
 
-        // Path traversal hardening (§13.4): admin-controlled setting que
-        // se contiver `../` ou null byte resolveria pra fora de /assets/.
-        // GD parsearia o arquivo arbitrário → existence oracle + parser
-        // bug surface (CVE-2023-40033 family).
         if (str_contains($logoPath, "\0") || str_contains($logoPath, '://')) {
             return false;
         }
         $base = realpath($this->paths->public . '/assets');
         if ($base === false) return false;
-        // ltrim de separadores E NUL pra neutralizar absolute paths/wrappers.
         $candidate = $base . DIRECTORY_SEPARATOR . ltrim($logoPath, "/\\");
         $abs = realpath($candidate);
         if ($abs === false) return false;
@@ -502,7 +424,7 @@ class OgImageController implements RequestHandlerInterface
                 'jpg','jpeg' => @imagecreatefromjpeg($abs),
                 'gif'        => @imagecreatefromgif($abs),
                 'webp'       => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($abs) : null,
-                default      => null, // svg não suportado sem Imagick
+                default      => null,
             };
         } catch (\Throwable) {
             return false;
@@ -514,7 +436,6 @@ class OgImageController implements RequestHandlerInterface
         $srcH = imagesy($src);
         if ($srcW <= 0 || $srcH <= 0) { imagedestroy($src); return false; }
 
-        // Contain dentro do quadrado com 28px de padding
         $pad    = 28;
         $boxW   = $size - $pad * 2;
         $boxH   = $size - $pad * 2;

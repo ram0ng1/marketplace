@@ -1,5 +1,6 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
 import { api } from '../../../common/utils/api';
 import { formatMoney } from '../../../common/utils/currency';
 
@@ -41,7 +42,7 @@ export default class ManualActivationsView {
 
   formatAge(hours: number | null): string {
     if (hours == null) return '—';
-    if (hours < 1) return (this.t('manual_activations.age_now') as string) || 'agora';
+    if (hours < 1) return (this.t('manual_activations.age_now') as unknown as string) || 'agora';
     if (hours < 24) return `${hours}h`;
     const days = Math.floor(hours / 24);
     return `${days}d`;
@@ -115,7 +116,7 @@ export default class ManualActivationsView {
 
           <input
             className="FormControl MpManualAct-search"
-            placeholder={(this.t('manual_activations.search') as string) || 'Buscar por referência, cliente ou e-mail...'}
+            placeholder={(this.t('manual_activations.search') as unknown as string) || 'Buscar por referência, cliente ou e-mail...'}
             value={this.search}
             oninput={(e: InputEvent) => {
               this.search = (e.target as HTMLInputElement).value;
@@ -132,7 +133,7 @@ export default class ManualActivationsView {
         </div>
 
         {this.loading ? (
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         ) : this.rows.length === 0 ? (
           <div className="MpManualAct-empty">
             <i className="fas fa-bolt" />

@@ -1,18 +1,110 @@
 import app from 'flarum/admin/app';
-import Modal from 'flarum/common/components/Modal';
+import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import Button from 'flarum/common/components/Button';
+import type Mithril from 'mithril';
 import { api } from '../../common/utils/api';
+import { confirmAsync } from '../../common/components/confirmAsync';
 
-interface Attrs {
-  product: any | null;
-  categories: any[];
+/** Categoria mínima necessária no select; campos extras vêm livres do backend. */
+export type CategoryRef = { id: number; name: string };
+
+/**
+ * Shape do produto recebido em `attrs.product` (edição) — qualquer campo extra
+ * do backend é tolerado via `[key: string]: unknown`. Mantemos só o que a modal
+ * realmente lê para preservar autocomplete sem brigar com a API.
+ */
+export type ProductAttrs = {
+  id?: number;
+  download_limit?: number;
+  package_name?: string | null;
+  file_path?: string | null;
+  original_filename?: string | null;
+  image?: string | null;
+  screenshots?: string[];
+  version_updated_at?: string | null;
+  [key: string]: unknown;
+};
+
+interface Attrs extends IInternalModalAttrs {
+  product: ProductAttrs | null;
+  categories: CategoryRef[];
   onSaved: () => void;
 }
+
+type Visibility = 'public' | 'private';
+type BillingCycle = 'one_time' | 'monthly' | 'yearly';
+type ProductType = 'physical' | 'digital' | 'service';
+
+/** Estado do formulário do modal; espelha os campos do `products` no backend. */
+type ProductForm = {
+  name: string;
+  category_id: number;
+  price: number;
+  shipping_cost: number;
+  stock: number;
+  type: ProductType;
+  description: string;
+  features: string;
+  active: boolean;
+  is_open_source: boolean;
+  is_saas: boolean;
+  unique_per_buyer: boolean;
+  manual_activation: boolean;
+  version: string;
+  changelog: string;
+  package_name: string;
+  billing_cycle: BillingCycle;
+  stripe_price_id: string;
+  price_yearly: number | null;
+  stripe_price_id_yearly: string;
+  screenshots: string[];
+  visibility: Visibility;
+  image?: string | null;
+  file_path?: string | null;
+  original_filename?: string | null;
+  version_updated_at?: string | null;
+};
+
+type ActivationField = {
+  id?: number;
+  label: string;
+  type?: string;
+  required?: boolean;
+  prompt_at_checkout?: boolean;
+  instruction_image_path?: string | null;
+  instruction_image_url?: string | null;
+};
+
+type VersionRow = {
+  id: number;
+  version: string;
+  changelog: string | null;
+  released_at: string | null;
+  file_path: string | null;
+  file_size: number;
+  is_current: boolean;
+};
+
+type PoolAsset = {
+  id: number;
+  filename: string;
+  file_size: number;
+  claimed: boolean;
+  claimed_at: string | null;
+  order_id?: number | null;
+};
+
+type PoolState = {
+  available: number;
+  claimed: number;
+  total: number;
+  assets: PoolAsset[];
+};
 
 type TabKey = 'basic' | 'media' | 'delivery' | 'pool' | 'billing' | 'versions';
 
 export default class ProductFormModal extends Modal<Attrs> {
-  form: any = {
+  form: ProductForm = {
     name: '',
     category_id: 0,
     price: 0,
@@ -31,36 +123,38 @@ export default class ProductFormModal extends Modal<Attrs> {
     package_name: '',
     billing_cycle: 'one_time',
     stripe_price_id: '',
-    price_yearly: null as number | null,
+    price_yearly: null,
     stripe_price_id_yearly: '',
-    screenshots: [] as string[],
-    visibility: 'public' as 'public' | 'private',
+    screenshots: [],
+    visibility: 'public',
   };
   saving = false;
   deletingFile = false;
-  activationFields: any[] = [];
+  activationFields: ActivationField[] = [];
   activationFieldsLoaded = false;
   actFieldsSaving = false;
   versionsLoaded = false;
-  versions: any[] = [];
+  versions: VersionRow[] = [];
   editingVersion: string | null = null;
   editingChangelog = '';
   digitalFile: File | null = null;
   imageFile: File | null = null;
   imagePreview: string | null = null;
   downloadLimit = 5;
+  composerEnabled = false;
   activeTab: TabKey = 'basic';
   dragOver: 'image' | 'digital' | null = null;
-  assetsPool: { available: number; claimed: number; total: number; assets: any[] } | null = null;
+  assetsPool: PoolState | null = null;
   assetsLoading = false;
   poolUploading = false;
   poolFiles: File[] = [];
 
-  oninit(vnode: any) {
+  oninit(vnode: Mithril.Vnode<Attrs, this>) {
     super.oninit(vnode);
     if (this.attrs.product) {
       Object.assign(this.form, this.attrs.product);
-      this.downloadLimit = this.attrs.product.download_limit || 5;
+      this.downloadLimit = Number(this.attrs.product.download_limit) || 5;
+      this.composerEnabled = !!this.attrs.product.package_name;
     } else if (this.attrs.categories.length) {
       this.form.category_id = this.attrs.categories[0].id;
     }
@@ -131,12 +225,17 @@ export default class ProductFormModal extends Modal<Attrs> {
     type TabDef = { k: TabKey; icon: string; label: string; show: boolean };
     const tabs: TabDef[] = (
       [
-        { k: 'basic' as TabKey, icon: 'fa-info-circle', label: (this.t('tab_basic') as string) || 'Básico', show: true },
-        { k: 'media' as TabKey, icon: 'fa-image', label: (this.t('tab_media') as string) || 'Mídia', show: true },
-        { k: 'delivery' as TabKey, icon: 'fa-cloud-download-alt', label: (this.t('tab_delivery') as string) || 'Entrega', show: v.showDelivery },
-        { k: 'pool' as TabKey, icon: 'fa-layer-group', label: (this.t('tab_pool') as string) || 'Pool', show: v.showPool },
-        { k: 'billing' as TabKey, icon: 'fa-credit-card', label: (this.t('tab_billing') as string) || 'Faturamento', show: true },
-        { k: 'versions' as TabKey, icon: 'fa-code-branch', label: (this.t('tab_versions') as string) || 'Versões', show: v.showVersions },
+        { k: 'basic' as TabKey, icon: 'fa-info-circle', label: (this.t('tab_basic') as unknown as string) || 'Básico', show: true },
+        { k: 'media' as TabKey, icon: 'fa-image', label: (this.t('tab_media') as unknown as string) || 'Mídia', show: true },
+        {
+          k: 'delivery' as TabKey,
+          icon: 'fa-cloud-download-alt',
+          label: (this.t('tab_delivery') as unknown as string) || 'Entrega',
+          show: v.showDelivery,
+        },
+        { k: 'pool' as TabKey, icon: 'fa-layer-group', label: (this.t('tab_pool') as unknown as string) || 'Pool', show: v.showPool },
+        { k: 'billing' as TabKey, icon: 'fa-credit-card', label: (this.t('tab_billing') as unknown as string) || 'Faturamento', show: true },
+        { k: 'versions' as TabKey, icon: 'fa-code-branch', label: (this.t('tab_versions') as unknown as string) || 'Versões', show: v.showVersions },
       ] as TabDef[]
     ).filter((t) => t.show);
 
@@ -178,7 +277,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           <input
             className="FormControl"
             value={this.form.name}
-            placeholder={this.t('name_placeholder') as string}
+            placeholder={this.t('name_placeholder') as unknown as string}
             oninput={(e: InputEvent) => (this.form.name = (e.target as HTMLInputElement).value)}
           />
         </div>
@@ -243,7 +342,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           <textarea
             className="FormControl"
             rows="4"
-            placeholder={this.t('description_placeholder') as string}
+            placeholder={this.t('description_placeholder') as unknown as string}
             value={this.form.description || ''}
             oninput={(e: InputEvent) => (this.form.description = (e.target as HTMLTextAreaElement).value)}
           />
@@ -254,7 +353,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           <textarea
             className="FormControl"
             rows="3"
-            placeholder={this.t('features_placeholder') as string}
+            placeholder={this.t('features_placeholder') as unknown as string}
             value={this.form.features || ''}
             oninput={(e: InputEvent) => (this.form.features = (e.target as HTMLTextAreaElement).value)}
           />
@@ -272,27 +371,29 @@ export default class ProductFormModal extends Modal<Attrs> {
           </label>
         </div>
 
-        <div className="Form-group">
-          <label className="MarketplaceToggle">
-            <input
-              type="checkbox"
-              checked={this.form.is_open_source}
-              onchange={(e: Event) => (this.form.is_open_source = (e.target as HTMLInputElement).checked)}
-            />
-            <span className="MarketplaceToggle-track" />
-            <span className="MarketplaceToggle-label">
-              {this.t('open_source')}
-              <small>{this.t('open_source_hint')}</small>
-            </span>
-          </label>
-        </div>
+        {this.form.type === 'digital' && (
+          <div className="Form-group">
+            <label className="MarketplaceToggle">
+              <input
+                type="checkbox"
+                checked={this.form.is_open_source}
+                onchange={(e: Event) => (this.form.is_open_source = (e.target as HTMLInputElement).checked)}
+              />
+              <span className="MarketplaceToggle-track" />
+              <span className="MarketplaceToggle-label">
+                {this.t('open_source')}
+                <small>{this.t('open_source_hint')}</small>
+              </span>
+            </label>
+          </div>
+        )}
 
         <div className="Form-group">
           <label>{this.t('visibility') || 'Visibilidade'}</label>
           <select
             className="FormControl"
             value={this.form.visibility || 'public'}
-            onchange={(e: Event) => (this.form.visibility = (e.target as HTMLSelectElement).value as any)}
+            onchange={(e: Event) => (this.form.visibility = (e.target as HTMLSelectElement).value as Visibility)}
           >
             <option value="public">{this.t('visibility_public') || 'Pública — aparece na loja'}</option>
             <option value="private">{this.t('visibility_private') || 'Privada — só por convite'}</option>
@@ -434,7 +535,7 @@ export default class ProductFormModal extends Modal<Attrs> {
               <button
                 type="button"
                 className="MarketplaceScreenshots-remove"
-                title={this.t('remove_screenshot') as string}
+                title={this.t('remove_screenshot') as unknown as string}
                 onclick={() => this.removeScreenshot(s)}
               >
                 <i className="fas fa-times" />
@@ -473,15 +574,15 @@ export default class ProductFormModal extends Modal<Attrs> {
       const fd = new FormData();
       fd.append('file', file);
       try {
-        const r = await app.request({
+        const r = (await app.request({
           method: 'POST',
           url: app.forum.attribute('apiUrl') + `/marketplace/admin/products/${productId}/screenshots`,
-          serialize: (x: any) => x,
+          serialize: (x: unknown) => x,
           body: fd,
-        });
-        this.form.screenshots = (r as any).data.screenshots;
+        })) as { data: { screenshots: string[] } };
+        this.form.screenshots = r.data.screenshots;
       } catch {
-        app.alerts.show({ type: 'error' }, (this.t('screenshot_upload_error') as any) || 'Falha no upload');
+        app.alerts.show({ type: 'error' }, (this.t('screenshot_upload_error') as unknown as string) || 'Falha no upload');
       }
     }
     m.redraw();
@@ -490,17 +591,23 @@ export default class ProductFormModal extends Modal<Attrs> {
   async removeScreenshot(filename: string) {
     const productId = this.attrs.product?.id;
     if (!productId) return;
-    if (!window.confirm((this.t('remove_screenshot_confirm') as string) || 'Remover esta imagem?')) return;
+    const ok = await confirmAsync({
+      title: (this.t('remove_screenshot_title') as unknown as string) || 'Remover imagem',
+      message: (this.t('remove_screenshot_confirm') as unknown as string) || 'Remover esta imagem do produto?',
+      confirmLabel: (this.t('remove_screenshot_action') as unknown as string) || 'Remover',
+      danger: true,
+    });
+    if (!ok) return;
     try {
-      const r = await app.request({
+      const r = (await app.request({
         method: 'DELETE',
         url: app.forum.attribute('apiUrl') + `/marketplace/admin/products/${productId}/screenshots`,
         body: { filename },
-      });
-      this.form.screenshots = (r as any).data.screenshots;
+      })) as { data: { screenshots: string[] } };
+      this.form.screenshots = r.data.screenshots;
       m.redraw();
     } catch {
-      app.alerts.show({ type: 'error' }, (this.t('screenshot_remove_error') as any) || 'Falha ao remover');
+      app.alerts.show({ type: 'error' }, (this.t('screenshot_remove_error') as unknown as string) || 'Falha ao remover');
     }
   }
 
@@ -598,7 +705,7 @@ export default class ProductFormModal extends Modal<Attrs> {
       const resp = await fetch(app.forum.attribute('apiUrl') + `/marketplace/admin/activation-field-image?field_id=${field.id}`, {
         method: 'POST',
         credentials: 'include',
-        headers: { 'X-CSRF-Token': (app.session as any).csrfToken },
+        headers: { 'X-CSRF-Token': app.session.csrfToken },
         body: fd,
       });
       if (!resp.ok) throw new Error('upload_failed');
@@ -653,7 +760,9 @@ export default class ProductFormModal extends Modal<Attrs> {
                 <label className="MpActField-mini-label">{this.t('activation_field_label')}</label>
                 <input
                   className="FormControl"
-                  placeholder={(this.t('activation_field_label_placeholder') as string) || (this.t('activation_field_label') as string)}
+                  placeholder={
+                    (this.t('activation_field_label_placeholder') as unknown as string) || (this.t('activation_field_label') as unknown as string)
+                  }
                   value={f.label || ''}
                   oninput={(e: InputEvent) => {
                     f.label = (e.target as HTMLInputElement).value;
@@ -676,7 +785,7 @@ export default class ProductFormModal extends Modal<Attrs> {
               <button
                 type="button"
                 className="MpActField-remove"
-                title={(this.t('activation_field_remove') as string) || 'Remover'}
+                title={(this.t('activation_field_remove') as unknown as string) || 'Remover'}
                 onclick={() => {
                   fields.splice(i, 1);
                   m.redraw();
@@ -839,7 +948,7 @@ export default class ProductFormModal extends Modal<Attrs> {
             <button
               type="button"
               className="remove"
-              title={this.t('remove_file') as string}
+              title={this.t('remove_file') as unknown as string}
               disabled={this.deletingFile}
               onclick={() => this.removeCurrentFile()}
             >
@@ -911,48 +1020,74 @@ export default class ProductFormModal extends Modal<Attrs> {
               <small className="helpText">{this.t('download_limit_hint')}</small>
             </div>
 
-            <div className="Form-group">
-              <label>{this.t('package_composer') || 'Pacote Composer (opcional)'}</label>
-              <div className="MarketplaceComposerField">
-                <input
-                  className="FormControl"
-                  placeholder={this.t('package_vendor_placeholder') || ('vendor' as string)}
-                  value={this.splitPackage().vendor}
-                  oninput={(e: InputEvent) => this.setPackageVendor((e.target as HTMLInputElement).value)}
-                />
-                <span className="MarketplaceComposerField-sep">/</span>
-                <input
-                  className="FormControl"
-                  placeholder={this.t('package_name_placeholder') || ('nome-do-pacote' as string)}
-                  value={this.splitPackage().name}
-                  oninput={(e: InputEvent) => this.setPackageName((e.target as HTMLInputElement).value)}
-                />
-              </div>
-              <small className="helpText">
-                {this.t('package_name_hint')}
-                {this.form.package_name && (
-                  <>
-                    {' '}
-                    <strong>({this.form.package_name})</strong>
-                  </>
-                )}
-              </small>
-            </div>
-
-            <div className="Form-group">
+            <div className="Form-group" style={{ marginTop: 18 }}>
               <label className="MarketplaceToggle">
                 <input
                   type="checkbox"
-                  checked={this.form.is_saas}
-                  onchange={(e: Event) => (this.form.is_saas = (e.target as HTMLInputElement).checked)}
+                  checked={!!this.form.package_name || this.composerEnabled}
+                  onchange={(e: Event) => {
+                    const checked = (e.target as HTMLInputElement).checked;
+                    this.composerEnabled = checked;
+                    if (!checked) {
+                      this.form.package_name = '';
+                      this.form.is_saas = false;
+                    }
+                  }}
                 />
                 <span className="MarketplaceToggle-track" />
                 <span className="MarketplaceToggle-label">
-                  {this.t('is_saas')}
-                  <small>{this.t('is_saas_hint')}</small>
+                  {this.t('is_composer_package') || 'Distribuir como pacote Composer'}
+                  <small>{this.t('is_composer_package_hint') || 'Habilite para clientes instalarem via `composer require`.'}</small>
                 </span>
               </label>
             </div>
+
+            {(!!this.form.package_name || this.composerEnabled) && (
+              <div className="MarketplaceAdmin-subPanel" style={{ marginTop: 6 }}>
+                <div className="Form-group">
+                  <label>{this.t('package_composer') || 'Pacote Composer'}</label>
+                  <div className="MarketplaceComposerField">
+                    <input
+                      className="FormControl"
+                      placeholder={(this.t('package_vendor_placeholder') as unknown as string) || 'vendor'}
+                      value={this.splitPackage().vendor}
+                      oninput={(e: InputEvent) => this.setPackageVendor((e.target as HTMLInputElement).value)}
+                    />
+                    <span className="MarketplaceComposerField-sep">/</span>
+                    <input
+                      className="FormControl"
+                      placeholder={(this.t('package_name_placeholder') as unknown as string) || 'nome-do-pacote'}
+                      value={this.splitPackage().name}
+                      oninput={(e: InputEvent) => this.setPackageName((e.target as HTMLInputElement).value)}
+                    />
+                  </div>
+                  <small className="helpText">
+                    {this.t('package_name_hint')}
+                    {this.form.package_name && (
+                      <>
+                        {' '}
+                        <strong>({this.form.package_name})</strong>
+                      </>
+                    )}
+                  </small>
+                </div>
+
+                <div className="Form-group">
+                  <label className="MarketplaceToggle">
+                    <input
+                      type="checkbox"
+                      checked={this.form.is_saas}
+                      onchange={(e: Event) => (this.form.is_saas = (e.target as HTMLInputElement).checked)}
+                    />
+                    <span className="MarketplaceToggle-track" />
+                    <span className="MarketplaceToggle-label">
+                      {this.t('is_saas')}
+                      <small>{this.t('is_saas_hint')}</small>
+                    </span>
+                  </label>
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -974,7 +1109,7 @@ export default class ProductFormModal extends Modal<Attrs> {
               checked={this.form.unique_per_buyer}
               onchange={(e: Event) => {
                 this.form.unique_per_buyer = (e.target as HTMLInputElement).checked;
-                if (this.form.unique_per_buyer && (this as any).attrs.product?.id && !this.assetsPool) this.loadAssets();
+                if (this.form.unique_per_buyer && this.attrs.product?.id && !this.assetsPool) this.loadAssets();
               }}
             />
             <span className="MarketplaceToggle-track" />
@@ -991,7 +1126,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   renderBilling() {
-    const hasYearlyValue = this.form.price_yearly !== null && this.form.price_yearly !== undefined && this.form.price_yearly !== '';
+    const hasYearlyValue = this.form.price_yearly !== null && this.form.price_yearly !== undefined;
     const isRecurring = this.form.billing_cycle && this.form.billing_cycle !== 'one_time';
 
     return (
@@ -1007,7 +1142,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           <select
             className="FormControl"
             value={this.form.billing_cycle || 'one_time'}
-            onchange={(e: Event) => (this.form.billing_cycle = (e.target as HTMLSelectElement).value)}
+            onchange={(e: Event) => (this.form.billing_cycle = (e.target as HTMLSelectElement).value as BillingCycle)}
           >
             <option value="one_time">{this.t('billing_one_time')}</option>
             <option value="monthly">{this.t('billing_monthly')}</option>
@@ -1177,9 +1312,9 @@ export default class ProductFormModal extends Modal<Attrs> {
               type="number"
               min="0"
               value={this.downloadLimit}
-              placeholder={this.t('download_limit') as string}
+              placeholder={this.t('download_limit') as unknown as string}
               oninput={(e: InputEvent) => (this.downloadLimit = Number((e.target as HTMLInputElement).value))}
-              title={this.t('download_limit_hint') as string}
+              title={this.t('download_limit_hint') as unknown as string}
               style={{ maxWidth: 140 }}
             />
           </div>
@@ -1195,7 +1330,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           <textarea
             className="FormControl"
             rows="6"
-            placeholder={this.t('changelog_placeholder') as string}
+            placeholder={this.t('changelog_placeholder') as unknown as string}
             value={this.form.changelog || ''}
             oninput={(e: InputEvent) => (this.form.changelog = (e.target as HTMLTextAreaElement).value)}
           />
@@ -1289,7 +1424,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                               <button
                                 type="button"
                                 className="Button Button--text"
-                                title={this.t('make_current') as string}
+                                title={this.t('make_current') as unknown as string}
                                 onclick={() => this.makeCurrent(v)}
                               >
                                 <i className="fas fa-star" />
@@ -1298,7 +1433,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                             <button
                               type="button"
                               className="Button Button--text"
-                              title={this.t('edit_changelog') as string}
+                              title={this.t('edit_changelog') as unknown as string}
                               onclick={() => this.startEditVersion(v)}
                             >
                               <i className="fas fa-pen" />
@@ -1307,7 +1442,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                               type="button"
                               className="Button Button--text"
                               style={{ color: 'var(--mp-danger)' }}
-                              title={this.t('delete_version') as string}
+                              title={this.t('delete_version') as unknown as string}
                               onclick={() => this.deleteVersion(v)}
                             >
                               <i className="fas fa-trash" />
@@ -1338,14 +1473,16 @@ export default class ProductFormModal extends Modal<Attrs> {
     m.redraw();
   }
 
-  startEditVersion(v: any) {
+  startEditVersion(v: VersionRow) {
     this.editingVersion = v.version;
     this.editingChangelog = v.changelog || '';
   }
 
-  async saveVersionEdit(v: any) {
+  async saveVersionEdit(v: VersionRow) {
+    const productId = this.attrs.product?.id;
+    if (!productId) return;
     try {
-      await api('PATCH', `/marketplace/admin/products/${this.attrs.product.id}/versions/${encodeURIComponent(v.version)}`, {
+      await api('PATCH', `/marketplace/admin/products/${productId}/versions/${encodeURIComponent(v.version)}`, {
         changelog: this.editingChangelog,
       });
       v.changelog = this.editingChangelog;
@@ -1357,10 +1494,17 @@ export default class ProductFormModal extends Modal<Attrs> {
     m.redraw();
   }
 
-  async makeCurrent(v: any) {
-    if (!window.confirm(this.t('confirm_make_current', { version: v.version }) as string)) return;
+  async makeCurrent(v: VersionRow) {
+    const productId = this.attrs.product?.id;
+    if (!productId) return;
+    const ok = await confirmAsync({
+      title: (this.t('confirm_make_current_title') as unknown as string) || 'Definir versão atual',
+      message: this.t('confirm_make_current', { version: v.version }) as unknown as string,
+      confirmLabel: (this.t('set_current_action') as unknown as string) || 'Definir',
+    });
+    if (!ok) return;
     try {
-      await api('PATCH', `/marketplace/admin/products/${this.attrs.product.id}/versions/${encodeURIComponent(v.version)}`, {
+      await api('PATCH', `/marketplace/admin/products/${productId}/versions/${encodeURIComponent(v.version)}`, {
         make_current: true,
       });
       await this.loadVersions();
@@ -1375,10 +1519,18 @@ export default class ProductFormModal extends Modal<Attrs> {
     m.redraw();
   }
 
-  async deleteVersion(v: any) {
-    if (!window.confirm(this.t('confirm_delete_version', { version: v.version }) as string)) return;
+  async deleteVersion(v: VersionRow) {
+    const productId = this.attrs.product?.id;
+    if (!productId) return;
+    const ok = await confirmAsync({
+      title: (this.t('confirm_delete_version_title') as unknown as string) || 'Excluir versão',
+      message: this.t('confirm_delete_version', { version: v.version }) as unknown as string,
+      confirmLabel: (this.t('confirm_delete_action') as unknown as string) || 'Excluir',
+      danger: true,
+    });
+    if (!ok) return;
     try {
-      await api('DELETE', `/marketplace/admin/products/${this.attrs.product.id}/versions/${encodeURIComponent(v.version)}`);
+      await api('DELETE', `/marketplace/admin/products/${productId}/versions/${encodeURIComponent(v.version)}`);
       await this.loadVersions();
       app.alerts.show({ type: 'success' }, this.t('version_deleted'));
       this.attrs.onSaved?.();
@@ -1420,10 +1572,20 @@ export default class ProductFormModal extends Modal<Attrs> {
   async removeCurrentFile() {
     if (this.deletingFile) return;
     if (!this.attrs.product?.id) return;
-    const confirmRemove = window.confirm(this.t('remove_file_confirm') as string);
+    const confirmRemove = await confirmAsync({
+      title: (this.t('remove_file_title') as unknown as string) || 'Remover arquivo',
+      message: this.t('remove_file_confirm') as unknown as string,
+      confirmLabel: (this.t('remove_file_action') as unknown as string) || 'Remover',
+      danger: true,
+    });
     if (!confirmRemove) return;
 
-    const keepHistory = window.confirm(this.t('keep_version_history') as string);
+    const keepHistory = await confirmAsync({
+      title: (this.t('keep_version_history_title') as unknown as string) || 'Manter histórico?',
+      message: this.t('keep_version_history') as unknown as string,
+      confirmLabel: (this.t('keep_version_history_yes') as unknown as string) || 'Manter histórico',
+      cancelLabel: (this.t('keep_version_history_no') as unknown as string) || 'Apagar tudo',
+    });
     const url = `/marketplace/admin/products/${this.attrs.product.id}/file` + (keepHistory ? '' : '?all=1');
 
     this.deletingFile = true;
@@ -1503,12 +1665,12 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   async loadAssets() {
-    const productId = (this as any).attrs.product?.id;
+    const productId = this.attrs.product?.id;
     if (!productId) return;
     this.assetsLoading = true;
     try {
       const r = await api('GET', `/marketplace/admin/products/${productId}/assets`);
-      this.assetsPool = r.data;
+      this.assetsPool = r.data as PoolState;
     } catch (e) {
       this.assetsPool = { available: 0, claimed: 0, total: 0, assets: [] };
     } finally {
@@ -1518,7 +1680,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   async uploadAssets() {
-    const productId = (this as any).attrs.product?.id;
+    const productId = this.attrs.product?.id;
     if (!productId || this.poolFiles.length === 0 || this.poolUploading) return;
     this.poolUploading = true;
     try {
@@ -1543,9 +1705,9 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   async deleteAsset(assetId: number) {
-    const productId = (this as any).attrs.product?.id;
+    const productId = this.attrs.product?.id;
     if (!productId) return;
-    if (!confirm((this.t('asset_delete_confirm') as string) || 'Remover este arquivo do pool?')) return;
+    if (!confirm((this.t('asset_delete_confirm') as unknown as string) || 'Remover este arquivo do pool?')) return;
     try {
       await api('DELETE', `/marketplace/admin/products/${productId}/assets/${assetId}`);
       await this.loadAssets();
@@ -1555,7 +1717,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   renderAssetsPool() {
-    const productId = (this as any).attrs.product?.id;
+    const productId = this.attrs.product?.id;
     if (!productId) {
       return (
         <div className="MpAdmin-poolHint helpText" style={{ marginTop: 12 }}>
@@ -1644,7 +1806,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                       <button
                         type="button"
                         className="Button Button--icon Button--danger"
-                        title={this.t('asset_delete') as string}
+                        title={this.t('asset_delete') as unknown as string}
                         onclick={() => this.deleteAsset(a.id)}
                       >
                         <i className="fas fa-trash" />
@@ -1656,9 +1818,9 @@ export default class ProductFormModal extends Modal<Attrs> {
             </tbody>
           </table>
         ) : (
-          <div className="MpAdmin-empty helpText" style={{ marginTop: 10 }}>
+          <p className="helpText" style={{ marginTop: 10 }}>
             {this.t('pool_empty') || 'Pool vazio — envie arquivos acima.'}
-          </div>
+          </p>
         )}
       </div>
     );

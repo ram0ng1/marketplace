@@ -3,11 +3,6 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
-/**
- * Audit: ordens grant carregam o ID do invite que originou o acesso.
- * Permite rastrear "quem reclamou qual link". NULL para ordens normais
- * e para grants diretos do admin (sem invite link envolvido).
- */
 return [
     'up' => function (Builder $schema) {
         if ($schema->hasTable('marketplace_orders') && ! $schema->hasColumn('marketplace_orders', 'invite_id')) {

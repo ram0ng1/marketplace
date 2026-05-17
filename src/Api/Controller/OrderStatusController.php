@@ -10,25 +10,6 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Order;
 
-/**
- * Status do pedido após o checkout (polling do CheckoutSuccessPage).
- *
- * Autorização: o `id` da rota é sequencial e enumerable, então NÃO basta
- * conhecer o id. Aceita o caller em uma de três posses:
- *
- *   1. Ator autenticado dono do pedido (ou admin) — caminho normal de
- *      um usuário logado vindo do Stripe redirect.
- *   2. `?session_id=cs_xxx` casando com `orders.stripe_session_id` —
- *      capability token vindo do `{CHECKOUT_SESSION_ID}` que o Stripe
- *      coloca no `success_url` (StripeCheckout::createSession). Cobre o
- *      checkout convidado: o guest que acabou de pagar tem o session_id
- *      na URL, mas ninguém mais.
- *   3. `?reference=…` casando com `orders.reference` (string opaca de 40
- *      chars já existente no schema) — fallback usado em fluxos sem
- *      Stripe (ordens grátis, ativação manual).
- *
- * Sem nenhuma dessas, devolve 404 (não 403, para não vazar existência).
- */
 class OrderStatusController implements RequestHandlerInterface
 {
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -37,11 +18,6 @@ class OrderStatusController implements RequestHandlerInterface
         $id     = (int) ($query['id'] ?? 0);
         if ($id <= 0) throw new RouteNotFoundException();
 
-        // Carrega só as colunas de autorização primeiro — sem `with(items)`.
-        // Antes, `Order::with('items.product')->find($id)` rodava o eager
-        // load completo ANTES do gate de autorização, dando um timing
-        // oracle pra distinguir order existente vs não-existente. Agora:
-        // 1) select mínimo pra check, 2) só carrega items se autorizado.
         $order = Order::select(['id', 'user_id', 'stripe_session_id', 'reference', 'status'])
             ->find($id);
         if (! $order) throw new RouteNotFoundException();
@@ -65,7 +41,6 @@ class OrderStatusController implements RequestHandlerInterface
             throw new RouteNotFoundException();
         }
 
-        // Autorizado — agora pode carregar o resto.
         $order = Order::with('items.product')->find($id);
 
         return new JsonResponse(['data' => [
@@ -88,9 +63,6 @@ class OrderStatusController implements RequestHandlerInterface
                 'price'             => (float) $it->price,
                 'package_name'      => $it->product?->package_name,
                 'billing_cycle'     => $it->product?->billing_cycle ?? 'one_time',
-                // Sinaliza serviços com ativação manual pra UI poder
-                // mostrar mensagem "ativação manual em andamento" em vez
-                // do genérico "acesso ativado".
                 'manual_activation' => (bool) $it->product?->manual_activation,
             ]),
         ]]);

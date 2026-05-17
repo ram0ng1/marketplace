@@ -2,27 +2,28 @@
 
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
+use Flarum\Foundation\ValidationException;
 use Flarum\Http\Exception\RouteNotFoundException;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\ActivationField;
 use Ramon\Marketplace\Product;
 
-/**
- * POST /marketplace/admin/products/{id}/activation-fields
- *
- * Body: { fields: [{ id?, label, type, allow_image, required, sort_order }] }
- *
- * Faz upsert completo: remove campos que não vieram no payload, cria/atualiza
- * os que vieram. Transação implícita via Eloquent.
- */
 class SaveActivationFieldsController extends AbstractAdminController
 {
+    protected const SUBDIR = 'activation';
+
+    public function __construct(protected FilesystemFactory $filesystem) {}
+
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $productId = (int) ($request->getQueryParams()['product_id'] ?? 0);
-        $product   = Product::find($productId);
+        if ($productId <= 0) {
+            throw new ValidationException(['product_id' => 'missing or invalid product_id query parameter']);
+        }
+        $product = Product::find($productId);
         if (! $product) throw new RouteNotFoundException();
 
         $body   = (array) $request->getParsedBody();
@@ -45,21 +46,25 @@ class SaveActivationFieldsController extends AbstractAdminController
             $record->required           = filter_var($f['required'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $record->prompt_at_checkout = filter_var($f['prompt_at_checkout'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $record->sort_order         = (int) ($f['sort_order'] ?? $i);
-            // instruction_image_path é gerenciado pelo upload controller; não tocamos aqui
             $record->save();
 
             $incomingIds[] = $record->id;
         }
 
-        // Remove campos que não vieram no payload (deletados pelo admin) +
-        // limpa as imagens de instrução órfãs em disco.
+        $disk = $this->filesystem->disk('marketplace-public');
+
         $toDelete = ActivationField::where('product_id', $productId)
             ->when(! empty($incomingIds), fn ($q) => $q->whereNotIn('id', $incomingIds))
             ->get();
         foreach ($toDelete as $f) {
             if ($f->instruction_image_path) {
-                $abs = public_path('assets/marketplace/activation/' . basename($f->instruction_image_path));
-                if (is_file($abs)) @unlink($abs);
+                $bn = basename((string) $f->instruction_image_path);
+                if ($bn !== '' && ! str_starts_with($bn, '.') && $bn === $f->instruction_image_path) {
+                    $key = self::SUBDIR.'/'.$bn;
+                    if ($disk->exists($key)) {
+                        $disk->delete($key);
+                    }
+                }
             }
             $f->delete();
         }

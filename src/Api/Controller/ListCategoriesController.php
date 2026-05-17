@@ -18,9 +18,6 @@ class ListCategoriesController implements RequestHandlerInterface
         $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
         $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
         $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
-        // Pool é subtipo de digital — categorias com type=digital cobrem
-        // ambos. Só ocultamos digital quando AMBOS digital regular E pool
-        // estão off (caso contrário ainda há produtos pra mostrar).
         $hideDigital = ! $digitalEnabled && ! $poolEnabled;
 
         $rows = Category::withCount('products')

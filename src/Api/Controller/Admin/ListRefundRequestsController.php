@@ -7,13 +7,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\RefundRequest;
 
-/**
- * GET /api/marketplace/admin/refund-requests
- *   ?status=pending|approved|denied|cancelled|all
- *
- * Painel de fila pra admin avaliar. Default: status=pending. Inclui contagem
- * total de pendentes em meta.pending_count pra badge no nav.
- */
 class ListRefundRequestsController extends AbstractAdminController
 {
     protected function process(ServerRequestInterface $request): ResponseInterface

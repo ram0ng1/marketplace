@@ -11,13 +11,6 @@ use Ramon\Marketplace\DigitalProduct;
 use Ramon\Marketplace\DigitalVersion;
 use Ramon\Marketplace\Product;
 
-/**
- * PATCH /marketplace/admin/products/{product}/versions/{version}
- * body: { changelog?: string, make_current?: bool }
- *
- * Edita o changelog de uma versão existente OU promove-a a "current"
- * (atualiza o DigitalProduct para apontar pra esse version + file_path).
- */
 class UpdateVersionController extends AbstractAdminController
 {
     protected function process(ServerRequestInterface $request): ResponseInterface

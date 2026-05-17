@@ -27,16 +27,48 @@ class UpdateBundleController extends AbstractAdminController
 
         $bundle->save();
 
-        if (array_key_exists('products', $body) && is_array($body['products'])) {
+        if (array_key_exists('products', $body)) {
+            $items = $this->normalizeProductsInput($body['products']);
+            if (is_string($items)) {
+                return new JsonResponse(['error' => $items], 422);
+            }
             $sync = [];
-            foreach ($body['products'] as $it) {
-                $pid = (int) ($it['product_id'] ?? 0);
-                $qty = max(1, (int) ($it['quantity'] ?? 1));
-                if ($pid > 0) $sync[$pid] = ['quantity' => $qty];
+            foreach ($items as $it) {
+                $sync[$it['product_id']] = ['quantity' => $it['quantity']];
             }
             $bundle->products()->sync($sync);
         }
 
         return new JsonResponse(['data' => ['id' => $bundle->id]]);
+    }
+
+    /**
+     * Mesmo contrato de `CreateBundleController::normalizeProductsInput`:
+     * exige `[{product_id, quantity?}, ...]`. Em vez de aceitar silenciosamente
+     * payload legado de IDs soltos `[25, 26]` e gravar relacionamento vazio,
+     * devolve código de erro pro caller.
+     *
+     * @return list<array{product_id: int, quantity: int}>|string
+     */
+    protected function normalizeProductsInput(mixed $raw): array|string
+    {
+        if (! is_array($raw)) {
+            return 'invalid_products_shape';
+        }
+        $normalized = [];
+        foreach ($raw as $entry) {
+            if (! is_array($entry) || ! isset($entry['product_id'])) {
+                return 'invalid_products_shape';
+            }
+            $pid = (int) $entry['product_id'];
+            if ($pid <= 0) {
+                return 'invalid_product_id';
+            }
+            $normalized[] = [
+                'product_id' => $pid,
+                'quantity'   => max(1, (int) ($entry['quantity'] ?? 1)),
+            ];
+        }
+        return $normalized;
     }
 }

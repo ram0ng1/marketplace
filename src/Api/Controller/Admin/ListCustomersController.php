@@ -2,25 +2,21 @@
 
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
-use Illuminate\Database\ConnectionInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Ramon\Marketplace\Order;
 
 class ListCustomersController extends AbstractAdminController
 {
-    public function __construct(protected ConnectionInterface $db) {}
-
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
-        $q       = $request->getQueryParams();
-        $limit   = max(1, min(200, (int) ($q['limit']  ?? 100)));
-        $offset  = max(0, (int) ($q['offset'] ?? 0));
+        $q      = $request->getQueryParams();
+        $limit  = max(1, min(200, (int) ($q['limit']  ?? 100)));
+        $offset = max(0, (int) ($q['offset'] ?? 0));
 
-        // Aspas SIMPLES no literal SQL — duplas funcionam no MySQL mas
-        // PostgreSQL interpreta "paid" como identifier (column name) e
-        // quebra. SQL standard = single quotes pra string literal.
-        $rows = $this->db->table('marketplace_orders as o')
+        $rows = Order::query()
+            ->from('marketplace_orders as o')
             ->leftJoin('users as u', 'u.id', '=', 'o.user_id')
             ->selectRaw("
                 o.user_id,

@@ -29,7 +29,7 @@ function showLoginModal() {
  * Renderizado na view() das páginas /my/* quando !app.session.user.
  */
 export function renderLoginRequired(shopHref?: string) {
-  const t = (k: string) => app.translator.trans('ramon-marketplace.forum.login_required.' + k) as string;
+  const t = (k: string) => app.translator.trans('ramon-marketplace.forum.login_required.' + k) as unknown as string;
 
   return (
     <div className="MpLoginRequired">

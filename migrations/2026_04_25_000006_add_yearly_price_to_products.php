@@ -3,17 +3,6 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
-/**
- * Adiciona suporte a "ciclo dual": admin define UM produto com preço
- * mensal E preço anual; cliente escolhe no checkout. Sem isso, o
- * billing_cycle do produto era único (monthly OU yearly OU one_time).
- *
- *  - price_yearly:           preço anual (NULL = não oferece anual)
- *  - stripe_price_id_yearly: Stripe Price recorrente anual associado
- *  - selected_cycle:         no cart_items, o ciclo escolhido pelo
- *                            cliente ('monthly' | 'yearly' | NULL).
- *                            NULL = produto não tem ciclo dual.
- */
 return [
     'up' => function (Builder $schema) {
         if ($schema->hasTable('marketplace_products')) {

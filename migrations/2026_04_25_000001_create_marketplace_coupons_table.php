@@ -9,17 +9,12 @@ return [
             $schema->create('marketplace_coupons', function (Blueprint $table) {
                 $table->increments('id');
                 $table->string('code', 60)->unique();
-                // percent = desconto %, fixed = valor fixo na moeda da loja
                 $table->enum('discount_type', ['percent', 'fixed'])->default('percent');
                 $table->decimal('discount_value', 10, 2);
-                // 0 = ilimitado
                 $table->integer('max_redemptions')->unsigned()->default(0);
                 $table->integer('times_redeemed')->unsigned()->default(0);
-                // Só novos usuários (primeiro pedido do usuário)?
                 $table->boolean('new_users_only')->default(false);
-                // Stripe coupon id (mapeia 1:1 no Stripe)
                 $table->string('stripe_coupon_id', 100)->nullable()->unique();
-                // Janela de validade (UTC)
                 $table->timestamp('starts_at')->nullable();
                 $table->timestamp('expires_at')->nullable();
                 $table->boolean('active')->default(true);
@@ -40,7 +35,6 @@ return [
                 $table->index('user_id');
             });
         }
-        // Cada pedido pode carregar o cupom aplicado (snapshot).
         if ($schema->hasTable('marketplace_orders') && ! $schema->hasColumn('marketplace_orders', 'coupon_code')) {
             $schema->table('marketplace_orders', function (Blueprint $t) {
                 $t->string('coupon_code', 60)->nullable()->after('currency');

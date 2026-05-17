@@ -30,8 +30,6 @@ return [
                 $table->unique(['bundle_id', 'product_id']);
             });
         }
-        // Cart agora aceita bundle_id (alternativo a product_id) para
-        // representar uma compra de bundle como linha única.
         if ($schema->hasTable('marketplace_cart_items') && ! $schema->hasColumn('marketplace_cart_items', 'bundle_id')) {
             $schema->table('marketplace_cart_items', function (Blueprint $t) {
                 $t->integer('bundle_id')->unsigned()->nullable()->after('product_id');
@@ -39,19 +37,13 @@ return [
                 $t->index(['bundle_id']);
             });
         }
-        // OrderItem ganha bundle_id pra agrupar items do mesmo bundle
-        // num pedido (UI do detalhe pode mostrá-los agrupados).
         if ($schema->hasTable('marketplace_order_items') && ! $schema->hasColumn('marketplace_order_items', 'bundle_id')) {
             $schema->table('marketplace_order_items', function (Blueprint $t) {
                 $t->integer('bundle_id')->unsigned()->nullable()->after('product_id');
                 $t->string('bundle_name', 180)->nullable()->after('bundle_id');
             });
         }
-        // product_id em cart_items vira nullable para permitir bundle puro
-        // (linha de cart sem product_id, só bundle_id).
         if ($schema->hasTable('marketplace_cart_items')) {
-            // MySQL/MariaDB: alteração de nullable via raw para evitar dependência
-            // do doctrine/dbal.
             try {
                 $schema->getConnection()->statement(
                     "ALTER TABLE marketplace_cart_items MODIFY product_id INT UNSIGNED NULL"

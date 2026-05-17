@@ -11,23 +11,6 @@ use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\Tz;
 use Ramon\Marketplace\Subscription;
 
-/**
- * POST /marketplace/admin/licenses
- *
- * Cria uma licença manual (sem passar por Stripe). Útil para:
- *  - Licenças comp/promo/teste entregues a mão pelo admin
- *  - Migração de clientes de fora do Stripe
- *
- * Body:
- *   user_id    (int)       — usuário dono da licença (obrigatório)
- *   product_id (int)       — produto a licenciar (obrigatório)
- *   expires_at (?iso)      — null = vitalícia; data = validade (SP)
- *   note       (?string)   — observação interna do admin
- *
- * Sempre cria uma Subscription (mais flexível, aceita expiração). O status
- * fica 'active' e stripe_subscription_id = null — o sync pula essas no loop
- * com Stripe, mas o scheduler ainda aplica expiração por tempo.
- */
 class CreateLicenseController extends AbstractAdminController
 {
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -52,7 +35,7 @@ class CreateLicenseController extends AbstractAdminController
         $expiresAt = null;
         if ($expiresIn !== '') {
             try {
-                $expiresAt = Carbon::parse($expiresIn, Tz::ZONE)->setTimezone('UTC');
+                $expiresAt = Carbon::parse($expiresIn, Tz::zone())->setTimezone('UTC');
             } catch (\Throwable) {
                 return new JsonResponse(['error' => 'invalid_expires_at'], 422);
             }
@@ -74,8 +57,6 @@ class CreateLicenseController extends AbstractAdminController
             'started_at'             => $now,
             'ended_at'               => null,
             'last_error'             => $note !== '' ? 'manual:' . $note : 'manual',
-            // Serviços (SaaS externo) não usam license_key — apenas
-            // registram a assinatura para efeito de controle interno.
             'license_key'            => $product->type === 'service' ? null : Subscription::generateLicenseKey(),
             'license_revoked_at'     => null,
             'license_domain'         => null,

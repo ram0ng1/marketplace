@@ -5,16 +5,8 @@ namespace Ramon\Marketplace;
 use Flarum\Database\AbstractModel;
 
 /**
- * Cache de payloads assinados (Camada 1 — server entrega o "miolo").
- * Reassinatura é cara (Ed25519 ~1ms + serialize de array PHP); cachear
- * evita repetir o trabalho a cada call do mesmo cliente.
- *
- * Hardening F-016: o lookup é por `license_key_hash` (sha256 hex), não
- * pela license_key em plaintext. DB leak desta tabela vaza apenas hashes
- * — atacante precisaria brute-force pra obter chaves válidas. A coluna
- * `license_key` plaintext ainda existe transitoriamente para rollback;
- * código novo só lê/grava via hash. Migration futura pode dropar a
- * coluna plaintext depois de janela de estabilização.
+ * Cache de payloads de licença assinados. Indexado por hash da license_key
+ * para que um vazamento do DB exponha apenas hashes, nunca as chaves brutas.
  *
  * @property int    $id
  * @property string $license_key_hash

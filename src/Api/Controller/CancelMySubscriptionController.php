@@ -15,10 +15,6 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Subscription;
 
-/**
- * Usuário cancela a própria assinatura. Por padrão cancela ao final do
- * período atual (ele mantém acesso até lá). body: { immediate?: bool }
- */
 class CancelMySubscriptionController implements RequestHandlerInterface
 {
     public function __construct(

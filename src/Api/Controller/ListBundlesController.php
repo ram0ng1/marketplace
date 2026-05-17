@@ -12,10 +12,6 @@ use Ramon\Marketplace\Bundle;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\ProductOwnership;
 
-/**
- * Lista pública de bundles ativos. Usada para renderizar cards na loja
- * (DiscoverView/ShopPage) ao lado dos produtos individuais.
- */
 class ListBundlesController implements RequestHandlerInterface
 {
     public function __construct(
@@ -38,12 +34,6 @@ class ListBundlesController implements RequestHandlerInterface
             ->orderBy('sort_order')
             ->orderByDesc('id')
             ->get()
-            // Bundle some da loja se contém QUALQUER produto de tipo
-            // desabilitado — não faz sentido oferecer pacote que o
-            // cliente não consegue comprar (1 item bloqueia o checkout
-            // inteiro). Avalia físico, digital regular, composer E pool.
-            // Também esconde se contém produto privado a que o actor não
-            // tem acesso (não-admin sem grant).
             ->reject(function (Bundle $b) use ($physicalEnabled, $digitalEnabled, $poolEnabled, $composerEnabled, $actor, $isAdmin) {
                 foreach ($b->products as $p) {
                     if ($p->type === 'physical' && ! $physicalEnabled) return true;

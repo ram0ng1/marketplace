@@ -27,17 +27,20 @@ import InviteClaimPage from './components/InviteClaimPage';
 import { cartStore } from '../common/utils/cartStore';
 import { cartPulse } from '../common/utils/cartPulse';
 
-// Safety net global: qualquer Promise rejeitada não capturada (handler async
-// sem try/catch, .then() sem .catch(), bug em método do cartStore) cai aqui.
-// Sem isso, o erro some no DevTools e o usuário fica sem feedback.
-// Não chama event.preventDefault() — em dev, o erro continua aparecendo no
-// console pra facilitar debug; em prod, o app.alerts mostra a mensagem.
+/**
+ * Safety net global escopado ao marketplace. Só reage a rejections cujo XHR
+ * tenha URL `/api/marketplace/*` — sem o filtro, qualquer falha de outra
+ * extensão chega aqui e aparece como alert nosso.
+ */
 if (typeof window !== 'undefined' && !(window as any).__mpUnhandledHooked) {
   (window as any).__mpUnhandledHooked = true;
   window.addEventListener('unhandledrejection', (event) => {
     const reason: any = event.reason;
+    const url: string = reason?.options?.url ?? reason?.xhr?.responseURL ?? '';
+    if (!url || url.indexOf('/api/marketplace/') === -1) return;
+
     const status = reason?.status ?? 0;
-    console.error('[marketplace unhandledrejection]', { status, error: reason?.response?.error, raw: reason });
+    console.error('[marketplace unhandledrejection]', { status, error: reason?.response?.error, url, raw: reason });
     if (app?.alerts?.show && app?.translator) {
       const code = reason?.response?.error || 'unhandled_promise';
       const msg = app.translator.trans('ramon-marketplace.lib.errors.' + code) as any;
@@ -47,26 +50,45 @@ if (typeof window !== 'undefined' && !(window as any).__mpUnhandledHooked) {
 }
 
 app.initializers.add('ramon-marketplace', () => {
-  // Shop path é configurável no admin (Settings → URL da loja).
-  // Serializado via `marketplace_shop_path` no forum JSON.
-  // Sempre com fallback defensivo para '/shop' — qualquer valor vazio/inválido
-  // cai no default pra não quebrar a navegação.
+  /**
+   * Shop path dinâmico do admin (`Settings → URL da loja`).
+   *
+   * Boot order do Flarum 2.x — Application.boot():
+   *   1. initialize()          ← initializers rodam AQUI
+   *   2. store.pushPayload(…)
+   *   3. this.forum = store.getById('forums','1')  ← app.forum nasce aqui
+   *   4. mount()
+   *
+   * Conclusão: dentro deste initializer, `app.forum` é undefined. Ler
+   * `app.forum.attribute(...)` lançaria TypeError, o try/catch engoliria,
+   * e a rota cairia no fallback `/shop`. Era isso que mantinha a rota
+   * "antiga" mesmo após salvar.
+   *
+   * Mesma fonte de dados, uma camada abaixo do model: `app.data.resources`
+   * já está populado por `app.load(payload)` antes de boot(). O recurso
+   * `forums` carrega os atributos serializeToForum.
+   */
   let shopPath = '/shop';
-  try {
-    const raw = app.forum.attribute('marketplace_shop_path');
-    if (typeof raw === 'string') {
-      const trimmed = raw.trim();
-      if (trimmed !== '' && trimmed !== '/') {
-        shopPath = trimmed.startsWith('/') ? trimmed : '/' + trimmed;
-      }
+  const forumResource = ((app.data as any)?.resources ?? []).find((r: any) => r?.type === 'forums');
+  const raw = forumResource?.attributes?.marketplace_shop_path;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed !== '' && trimmed !== '/') {
+      shopPath = trimmed.startsWith('/') ? trimmed : '/' + trimmed;
     }
-  } catch {
-    shopPath = '/shop';
   }
 
-  // Register routes — somente o path configurado; sem legacy.
-  app.routes['marketplace.shop'] = { path: shopPath, component: ShopPage };
-  app.routes['marketplace.shop.category'] = { path: shopPath + '/category/:slug', component: ShopPage };
+  /*
+   * Rotas canônicas + aliases legacy. Quando o admin troca o shop_path
+   * (ex.: `/marketplace` → `/loja`), os PHP routes registram também `/shop`
+   * como alias pra preservar bookmarks; o JS faz o mesmo mapping aqui.
+   */
+  app.routes['marketplace.shop'] = { path: shopPath as `/${string}`, component: ShopPage };
+  app.routes['marketplace.shop.category'] = { path: (shopPath + '/category/:slug') as `/${string}`, component: ShopPage };
+  if (shopPath !== '/shop') {
+    app.routes['marketplace.shop.legacy'] = { path: '/shop', component: ShopPage };
+    app.routes['marketplace.shop.legacy.category'] = { path: '/shop/category/:slug', component: ShopPage };
+  }
   app.routes['marketplace.extension'] = { path: '/extension/:vendor/:name', component: ProductPage };
   app.routes['marketplace.item'] = { path: '/item/:slug', component: ProductPage };
   // Legacy — redireciona para URL canônica (/extension ou /item)
@@ -78,12 +100,6 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.order.detail'] = { path: '/my/orders/:id', component: OrderDetailPage };
   app.routes['marketplace.downloads'] = { path: '/my/downloads', component: DownloadsPage };
   app.routes['marketplace.ticket'] = { path: '/my/ticket/:id', component: TicketPage };
-  // Rotas JS sempre registradas. Tentativa anterior de condicionar a
-  // registração via `app.forum.attribute(...)` quebrava o boot — o
-  // initializer roda ANTES de `app.boot()` popular `app.forum`, então
-  // `app.forum` é undefined nesse ponto. Defesa real fica no componente
-  // (oninit redireciona se feature off) + no backend (rota PHP não
-  // existe se setting=0 → 404 nativo).
   app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
   app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
   app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
@@ -206,21 +222,24 @@ app.initializers.add('ramon-marketplace', () => {
 // tarde — assim nosso callback executa por último em runtime e nosso
 // label vence. Sem isso, em rotas marketplace o botão mostra sempre
 // "All Discussions" (override do avocado).
-const PATH_LABEL_RULES: Array<[RegExp, string]> = [
-  [/^\/my\/orders(\/|$)/, 'Pedidos'],
-  [/^\/my\/downloads(\/|$)/, 'Downloads'],
-  [/^\/my\/packages(\/|$)/, 'Pacotes'],
-  [/^\/my\/subscriptions(\/|$)/, 'Assinaturas'],
-  [/^\/my\/marketplace(\/|$)/, 'Marketplace'],
-  [/^\/cart(\/|$)/, 'Carrinho'],
-  [/^\/checkout\/success/, 'Pedido confirmado'],
-  [/^\/checkout(\/|$)/, 'Checkout'],
-  [/^\/bundle\//, 'Pacote'],
-  [/^\/extension\//, 'Produto'],
-  [/^\/item\//, 'Produto'],
-  [/^\/product\//, 'Produto'],
-  [/^\/shop(\/|$)/, 'Loja'],
-];
+function buildLabelRules(shopPath: string): Array<[RegExp, string]> {
+  const esc = shopPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return [
+    [/^\/my\/orders(\/|$)/, 'Pedidos'],
+    [/^\/my\/downloads(\/|$)/, 'Downloads'],
+    [/^\/my\/packages(\/|$)/, 'Pacotes'],
+    [/^\/my\/subscriptions(\/|$)/, 'Assinaturas'],
+    [/^\/my\/marketplace(\/|$)/, 'Marketplace'],
+    [/^\/cart(\/|$)/, 'Carrinho'],
+    [/^\/checkout\/success/, 'Pedido confirmado'],
+    [/^\/checkout(\/|$)/, 'Checkout'],
+    [/^\/bundle\//, 'Pacote'],
+    [/^\/extension\//, 'Produto'],
+    [/^\/item\//, 'Produto'],
+    [/^\/product\//, 'Produto'],
+    [new RegExp('^' + esc + '(\\/|$)'), 'Loja'],
+  ];
+}
 
 app.initializers.add(
   'ramon-marketplace-late',
@@ -234,7 +253,14 @@ app.initializers.add(
       const raw = (typeof m !== 'undefined' && m.route?.get?.()) || window.location.pathname || '';
       const path = String(raw).split('?')[0];
 
-      for (const [re, lbl] of PATH_LABEL_RULES) {
+      // shopPath dinâmico — lido do bootstrap do SPA em todo render do
+      // sidebar para que mudanças no admin reflitam imediatamente após
+      // refresh, sem JS recompilado.
+      const shopPathAttr = String(app.forum?.attribute('marketplace_shop_path') || '/shop');
+      const shopPath = shopPathAttr.startsWith('/') ? shopPathAttr : '/' + shopPathAttr;
+      const rules = buildLabelRules(shopPath);
+
+      for (const [re, lbl] of rules) {
         if (re.test(path)) {
           nav.attrs.defaultLabel = lbl;
           return;

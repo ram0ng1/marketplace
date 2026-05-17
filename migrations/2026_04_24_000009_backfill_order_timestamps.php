@@ -2,12 +2,6 @@
 
 use Illuminate\Database\Schema\Builder;
 
-/**
- * Backfill de timestamps em Orders/OrderItems criados antes de existirem.
- *
- * Versão portável MySQL/PostgreSQL/SQLite (sem `UPDATE … JOIN` MySQL-only).
- * Usa Query Builder + sub-select correlacionado.
- */
 return [
     'up' => function (Builder $schema) {
         $db     = $schema->getConnection();
@@ -18,8 +12,6 @@ return [
         if (! $schema->hasTable('marketplace_orders')) return;
         if (! $schema->hasTable('marketplace_order_items')) return;
 
-        // CURRENT_TIMESTAMP é portável (SQL standard). Funciona em
-        // MySQL/MariaDB/PostgreSQL/SQLite.
         $db->table('marketplace_orders')
             ->whereNull('created_at')
             ->update([
@@ -31,7 +23,6 @@ return [
                 'updated_at' => $db->raw('created_at'),
             ]);
 
-        // Sub-select correlacionado em vez de UPDATE … JOIN.
         $db->statement(
             "UPDATE {$items} SET created_at = COALESCE("
             . "(SELECT created_at FROM {$orders} WHERE {$orders}.id = {$items}.order_id),"
@@ -44,6 +35,5 @@ return [
         );
     },
     'down' => function (Builder $schema) {
-        // No-op: backfill é seguro manter.
     },
 ];

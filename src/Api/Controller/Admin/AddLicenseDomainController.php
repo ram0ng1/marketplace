@@ -8,13 +8,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\LicenseDomain;
 
-/**
- * POST /marketplace/admin/licenses/{key}/domains
- * body: { domain: "site.com" }
- *
- * Whitelist manual feita pelo admin. Origem 'admin' = não conta pro
- * limite (admin pode adicionar quantos quiser pra dev/staging do cliente).
- */
 class AddLicenseDomainController extends AbstractAdminController
 {
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -35,7 +28,6 @@ class AddLicenseDomainController extends AbstractAdminController
             ->first();
 
         if ($existing) {
-            // Se estava bloqueado, admin "re-adicionar" desbloqueia.
             if ($existing->blocked) {
                 $existing->blocked = false;
                 $existing->source  = 'admin';

@@ -7,6 +7,7 @@ import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
 import { cartStore, CartState } from '../../common/utils/cartStore';
 import { formatMoney } from '../../common/utils/currency';
+import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
 
@@ -69,6 +70,7 @@ export default class CheckoutPage extends Page {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpCheckout-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.checkout.title')));
+    if (!loginGuard()) return;
     if (app.session.user) {
       this.billing.full_name = app.session.user.displayName();
       this.billing.email = app.session.user.email() || '';
@@ -130,6 +132,7 @@ export default class CheckoutPage extends Page {
   }
 
   view() {
+    if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
     const state: CartState = cartStore.get();
     const hasPhysical = state.items.some((i) => i.product?.type === 'physical');
     // Encontra o item recorrente (há no máximo um por checkout; o backend
@@ -215,7 +218,7 @@ export default class CheckoutPage extends Page {
                 <textarea
                   className="MpCheckout-textarea"
                   rows="3"
-                  placeholder={this.t('checkout.notes_placeholder') as string}
+                  placeholder={this.t('checkout.notes_placeholder') as unknown as string}
                   value={this.notes}
                   oninput={(e: InputEvent) => (this.notes = (e.target as HTMLTextAreaElement).value)}
                 />
@@ -240,7 +243,7 @@ export default class CheckoutPage extends Page {
                         type="button"
                         className="MpCheckout-coupon-remove"
                         onclick={() => this.removeCoupon()}
-                        title={this.t('coupon.remove') as string}
+                        title={this.t('coupon.remove') as unknown as string}
                       >
                         <i className="fas fa-times" />
                       </button>
@@ -250,7 +253,7 @@ export default class CheckoutPage extends Page {
                       <input
                         type="text"
                         className="MpCheckout-input"
-                        placeholder={(this.t('coupon.placeholder') as string) || 'Código do cupom'}
+                        placeholder={(this.t('coupon.placeholder') as unknown as string) || 'Código do cupom'}
                         value={this.couponInput}
                         oninput={(e: InputEvent) => {
                           this.couponInput = (e.target as HTMLInputElement).value.toUpperCase();
@@ -304,7 +307,7 @@ export default class CheckoutPage extends Page {
                     if (fee <= 0) return null;
                     return (
                       <div className="MpCheckout-summary-row">
-                        <span title={(this.t('checkout.fee_hint') as string) || 'Taxa de processamento'}>
+                        <span title={(this.t('checkout.fee_hint') as unknown as string) || 'Taxa de processamento'}>
                           {this.t('checkout.processing_fee') || 'Taxa de processamento'}
                           <i className="fas fa-info-circle MpCheckout-feeInfo" />
                         </span>
@@ -457,11 +460,11 @@ export default class CheckoutPage extends Page {
                   {f.label}
                   {f.required && <span className="MpCheckout-req">*</span>}
                   {f.instruction_image_url && (
-                    <span className="MpTooltip" data-tooltip={(this.t('checkout.activation_manual') as string) || 'Ver manual'}>
+                    <span className="MpTooltip" data-tooltip={(this.t('checkout.activation_manual') as unknown as string) || 'Ver manual'}>
                       <button
                         type="button"
                         className="MpCheckout-actField-manualBtn"
-                        aria-label={(this.t('checkout.activation_manual') as string) || 'Ver manual'}
+                        aria-label={(this.t('checkout.activation_manual') as unknown as string) || 'Ver manual'}
                         onclick={() => {
                           this.actManualOpen = { url: f.instruction_image_url, label: f.label };
                           m.redraw();
@@ -525,7 +528,7 @@ export default class CheckoutPage extends Page {
             e.stopPropagation();
             close();
           }}
-          title={(this.t('checkout.activation_manual_close') as string) || 'Fechar'}
+          title={(this.t('checkout.activation_manual_close') as unknown as string) || 'Fechar'}
         >
           <i className="fas fa-times" />
         </button>

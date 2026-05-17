@@ -16,17 +16,6 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\RefundRequest;
 
-/**
- * POST /api/marketplace/my/orders/{id}/refund-request
- * body: { reason: string, order_item_id?: int }
- *
- * Cliente abre uma solicitação. Validações:
- *   - Sistema habilitado (marketplace.refund_requests_enabled)
- *   - Pedido pertence ao actor e está pago
- *   - Dentro da janela (paid_at + window_days)
- *   - Sem solicitação pendente para o mesmo (order_id, order_item_id)
- *   - reason >= 10 chars (pra evitar abertura em massa sem contexto)
- */
 class CreateRefundRequestController implements RequestHandlerInterface
 {
     public function __construct(
@@ -55,7 +44,6 @@ class CreateRefundRequestController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'order_not_paid'], 422);
         }
 
-        // Janela: paid_at + N dias. Sem paid_at, usa created_at como fallback.
         $window = (int) $this->settings->get('marketplace.refund_request_window_days', '14');
         $startedAt = $order->paid_at ?? $order->created_at;
         if (! $startedAt || $startedAt->copy()->addDays($window)->isPast()) {
@@ -69,15 +57,12 @@ class CreateRefundRequestController implements RequestHandlerInterface
             $reason = mb_substr($reason, 0, 2000);
         }
 
-        // Item específico: precisa pertencer ao pedido. Se não enviou, é
-        // pedido inteiro (order_item_id = NULL).
         if ($itemId !== null) {
             if (! $order->items->firstWhere('id', $itemId)) {
                 throw new ValidationException(['order_item_id' => 'invalid']);
             }
         }
 
-        // Idempotência: 1 solicitação pendente por (order, item).
         $existing = RefundRequest::where('order_id', $orderId)
             ->where('order_item_id', $itemId)
             ->where('status', RefundRequest::STATUS_PENDING)

@@ -10,12 +10,6 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\RefundRequest;
 
-/**
- * GET /api/marketplace/my/refund-requests
- *   ?order_id=N (opcional — só do pedido N)
- *
- * Lista solicitações do próprio usuário pra exibir histórico no /my/orders/{id}.
- */
 class ListMyRefundRequestsController implements RequestHandlerInterface
 {
     public function handle(ServerRequestInterface $request): ResponseInterface

@@ -24,9 +24,6 @@ class ListMyPackagesController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         if ($actor->isGuest()) throw new NotAuthenticatedException();
 
-        // Índice product_id → Subscription ativa do usuário. Se o produto
-        // tem uma sub ativa, a licença que vale é a dela — mesmo que o
-        // order_item tenha uma chave legada.
         $subs = Subscription::with('product')
             ->where('user_id', $actor->id)
             ->whereIn('status', [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES])

@@ -1,7 +1,9 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
+import { confirmAsync } from '../../../common/components/confirmAsync';
 
 interface Attrs {
   productId: number;
@@ -154,13 +156,13 @@ export default class ProductFilesView {
       this.lastProcessing = proc;
 
       // Mensagem rica mostrando o que o post-processor fez
-      let msg = this.t('uploaded') as any;
+      let msg: string = (this.t('uploaded') as unknown as string) || 'enviado';
       if (proc) {
         const parts: string[] = [];
-        if (proc.license_injected) parts.push((this.t('license_injected') as any) || 'licença injetada');
+        if (proc.license_injected) parts.push((this.t('license_injected') as unknown as string) || 'licença injetada');
         if (proc.obfuscated_count)
-          parts.push((this.t('obfuscated_n', { n: proc.obfuscated_count }) as any) || `${proc.obfuscated_count} PHP ofuscados`);
-        if (proc.normalized) parts.push((this.t('paths_normalized') as any) || 'paths normalizados');
+          parts.push((this.t('obfuscated_n', { n: proc.obfuscated_count }) as unknown as string) || `${proc.obfuscated_count} PHP ofuscados`);
+        if (proc.normalized) parts.push((this.t('paths_normalized') as unknown as string) || 'paths normalizados');
         if (parts.length) msg = msg + ' — ' + parts.join(', ');
       }
       app.alerts.show({ type: 'success' }, msg);
@@ -180,7 +182,12 @@ export default class ProductFilesView {
   }
 
   async makeCurrent(v: Version) {
-    if (!window.confirm(this.t('confirm_make_current', { version: v.version }) as string)) return;
+    const ok = await confirmAsync({
+      title: (this.t('confirm_make_current_title') as unknown as string) || 'Definir versão atual',
+      message: this.t('confirm_make_current', { version: v.version }) as unknown as string,
+      confirmLabel: (this.t('set_current_action') as unknown as string) || 'Definir',
+    });
+    if (!ok) return;
     try {
       await api('PATCH', `/marketplace/admin/products/${this.attrs.productId}/versions/${encodeURIComponent(v.version)}`, { make_current: true });
       await this.load();
@@ -210,7 +217,13 @@ export default class ProductFilesView {
   }
 
   async deleteVersion(v: Version) {
-    if (!window.confirm(this.t('confirm_delete', { version: v.version }) as string)) return;
+    const ok = await confirmAsync({
+      title: (this.t('confirm_delete_title') as unknown as string) || 'Excluir versão',
+      message: this.t('confirm_delete', { version: v.version }) as unknown as string,
+      confirmLabel: (this.t('confirm_delete_action') as unknown as string) || 'Excluir',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api('DELETE', `/marketplace/admin/products/${this.attrs.productId}/versions/${encodeURIComponent(v.version)}`);
       app.alerts.show({ type: 'success' }, this.t('deleted'));
@@ -245,7 +258,13 @@ export default class ProductFilesView {
   }
 
   async deleteAllFiles() {
-    if (!window.confirm(this.t('confirm_delete_all') as string)) return;
+    const ok = await confirmAsync({
+      title: (this.t('confirm_delete_all_title') as unknown as string) || 'Excluir todos os arquivos',
+      message: this.t('confirm_delete_all') as unknown as string,
+      confirmLabel: (this.t('confirm_delete_action') as unknown as string) || 'Excluir tudo',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api('DELETE', `/marketplace/admin/products/${this.attrs.productId}/file?all=1`);
       app.alerts.show({ type: 'success' }, this.t('all_deleted'));
@@ -257,9 +276,9 @@ export default class ProductFilesView {
 
   renderProgress() {
     const stages: Array<['uploading' | 'processing' | 'done', string, string]> = [
-      ['uploading', 'fa-cloud-upload-alt', (this.t('stage_uploading') as any) || 'Enviando arquivo'],
-      ['processing', 'fa-cogs', (this.t('stage_processing') as any) || 'Analisando ZIP & injetando licença'],
-      ['done', 'fa-check-circle', (this.t('stage_done') as any) || 'Concluído'],
+      ['uploading', 'fa-cloud-upload-alt', (this.t('stage_uploading') as unknown as string) || 'Enviando arquivo'],
+      ['processing', 'fa-cogs', (this.t('stage_processing') as unknown as string) || 'Analisando ZIP & injetando licença'],
+      ['done', 'fa-check-circle', (this.t('stage_done') as unknown as string) || 'Concluído'],
     ];
     const currentIdx = stages.findIndex(([s]) => s === this.uploadStage);
 
@@ -296,7 +315,7 @@ export default class ProductFilesView {
   }
 
   view() {
-    if (this.loading) return <LoadingIndicator />;
+    if (this.loading) return <Skeleton variant="table" rows={5} />;
     if (!this.product) {
       return (
         <div className="MpEmpty">
@@ -381,7 +400,7 @@ export default class ProductFilesView {
             <textarea
               className="FormControl MpFiles-changelog"
               rows="3"
-              placeholder={this.t('changelog_placeholder') as string}
+              placeholder={this.t('changelog_placeholder') as unknown as string}
               value={this.newChangelog}
               oninput={(e: InputEvent) => (this.newChangelog = (e.target as HTMLTextAreaElement).value)}
             />
@@ -418,7 +437,7 @@ export default class ProductFilesView {
                 <button
                   type="button"
                   className="MpFiles-drop-remove"
-                  title={this.t('clear') as string}
+                  title={this.t('clear') as unknown as string}
                   onclick={(e: Event) => {
                     e.stopPropagation();
                     this.newFile = null;
@@ -537,7 +556,7 @@ export default class ProductFilesView {
                           <button
                             type="button"
                             className="MpIconBtn MpIconBtn--success"
-                            title={(this.t('save') as string) || 'Salvar'}
+                            title={(this.t('save') as unknown as string) || 'Salvar'}
                             onclick={() => this.saveEdit(v)}
                           >
                             <i className="fas fa-check" />
@@ -545,7 +564,7 @@ export default class ProductFilesView {
                           <button
                             type="button"
                             className="MpIconBtn"
-                            title={(this.t('cancel') as string) || 'Cancelar'}
+                            title={(this.t('cancel') as unknown as string) || 'Cancelar'}
                             onclick={() => {
                               this.editingVersion = null;
                             }}
@@ -560,7 +579,7 @@ export default class ProductFilesView {
                               <button
                                 type="button"
                                 className="MpIconBtn"
-                                title={(this.t('download') as string) || 'Baixar ZIP original'}
+                                title={(this.t('download') as unknown as string) || 'Baixar ZIP original'}
                                 onclick={() => this.downloadVersion(v, false)}
                               >
                                 <i className="fas fa-download" />
@@ -568,7 +587,7 @@ export default class ProductFilesView {
                               <button
                                 type="button"
                                 className="MpIconBtn"
-                                title={(this.t('download_obfuscated') as string) || 'Baixar versão ofuscada (preview do cliente)'}
+                                title={(this.t('download_obfuscated') as unknown as string) || 'Baixar versão ofuscada (preview do cliente)'}
                                 onclick={() => this.downloadVersion(v, true)}
                               >
                                 <i className="fas fa-shield-alt" />
@@ -579,7 +598,7 @@ export default class ProductFilesView {
                             <button
                               type="button"
                               className="MpIconBtn"
-                              title={(this.t('make_current') as string) || 'Tornar versão atual'}
+                              title={(this.t('make_current') as unknown as string) || 'Tornar versão atual'}
                               onclick={() => this.makeCurrent(v)}
                             >
                               <i className="fas fa-star" />
@@ -588,7 +607,7 @@ export default class ProductFilesView {
                           <button
                             type="button"
                             className="MpIconBtn"
-                            title={(this.t('edit') as string) || 'Editar changelog'}
+                            title={(this.t('edit') as unknown as string) || 'Editar changelog'}
                             onclick={() => this.startEdit(v)}
                           >
                             <i className="fas fa-pen" />
@@ -596,7 +615,7 @@ export default class ProductFilesView {
                           <button
                             type="button"
                             className="MpIconBtn MpIconBtn--danger"
-                            title={(this.t('delete') as string) || 'Excluir versão'}
+                            title={(this.t('delete') as unknown as string) || 'Excluir versão'}
                             onclick={() => this.deleteVersion(v)}
                           >
                             <i className="fas fa-trash" />

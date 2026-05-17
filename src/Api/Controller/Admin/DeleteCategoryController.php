@@ -17,7 +17,7 @@ class DeleteCategoryController extends AbstractAdminController
         $cat = Category::find($id);
         if (! $cat) throw new RouteNotFoundException();
 
-        if ($cat->products()->count() > 0) {
+        if ($cat->products()->where('active', true)->count() > 0) {
             return new JsonResponse(['error' => 'has_products'], 409);
         }
         $cat->delete();

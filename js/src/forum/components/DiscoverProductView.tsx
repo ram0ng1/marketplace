@@ -49,10 +49,10 @@ export default class DiscoverProductView {
     const isRecurring = p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly';
     const outOfStock = p.type === 'physical' && p.stock <= 0;
     const tabs: Array<['overview' | 'reviews' | 'changelog', string]> = [
-      ['overview', this.t('discover.tab_overview') as string],
-      ['reviews', (this.t('discover.tab_reviews') as string) + ` (${this.attrs.reviewMeta?.total ?? 0})`],
+      ['overview', this.t('discover.tab_overview') as unknown as string],
+      ['reviews', (this.t('discover.tab_reviews') as unknown as string) + ` (${this.attrs.reviewMeta?.total ?? 0})`],
     ];
-    if (p.changelog) tabs.push(['changelog', this.t('discover.tab_changelog') as string]);
+    if (p.changelog) tabs.push(['changelog', this.t('discover.tab_changelog') as unknown as string]);
 
     return (
       <div className="container MarketplaceDiscoverProduct">
@@ -78,14 +78,14 @@ export default class DiscoverProductView {
               )}
               <div className="MarketplaceDiscoverProduct-headerBadges">
                 {isFree && (
-                  <span className="Badge Badge--flat Badge--square" title={this.t('discover.oss') as string}>
+                  <span className="Badge Badge--flat Badge--square" title={this.t('discover.oss') as unknown as string}>
                     <i className="fas fa-code Badge-icon" />
                   </span>
                 )}
                 {isRecurring && (
                   <span
                     className="Badge Badge--flat Badge--square"
-                    title={this.t('discover.subscription') as string}
+                    title={this.t('discover.subscription') as unknown as string}
                     style={{ background: '#3f88f6', color: '#fff' }}
                   >
                     <i className="fas fa-sync-alt Badge-icon" />
@@ -130,7 +130,7 @@ export default class DiscoverProductView {
               <button
                 type="button"
                 className="Button MarketplaceDiscoverProduct-copyBtn"
-                title={this.t('discover.copy_require') as string}
+                title={this.t('discover.copy_require') as unknown as string}
                 onclick={() => this.copy(`composer require ${p.package_name}`)}
               >
                 <i className="fas fa-terminal" />
@@ -275,7 +275,7 @@ export default class DiscoverProductView {
         <textarea
           className="FormControl"
           rows="3"
-          placeholder={this.t('product.comment_placeholder') as string}
+          placeholder={this.t('product.comment_placeholder') as unknown as string}
           value={this.myComment}
           oninput={(e: InputEvent) => (this.myComment = (e.target as HTMLTextAreaElement).value)}
         />

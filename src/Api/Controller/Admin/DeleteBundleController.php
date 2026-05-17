@@ -16,7 +16,6 @@ class DeleteBundleController extends AbstractAdminController
         $bundle = Bundle::find($id);
         if (! $bundle) throw new RouteNotFoundException();
 
-        // Cascade já remove pivot e cart_items via FK onDelete cascade.
         $bundle->delete();
         return new EmptyResponse(204);
     }

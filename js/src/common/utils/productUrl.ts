@@ -1,4 +1,4 @@
-import app from 'flarum/forum/app';
+import app from 'flarum/common/app';
 
 /**
  * Resolve a URL canônica da página individual do produto.

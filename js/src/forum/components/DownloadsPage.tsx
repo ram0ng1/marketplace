@@ -108,7 +108,7 @@ export default class DownloadsPage extends Page {
               <i className="fas fa-search" />
               <input
                 type="text"
-                placeholder={this.t('search_placeholder') as string}
+                placeholder={this.t('search_placeholder') as unknown as string}
                 value={this.search}
                 oninput={(e: InputEvent) => {
                   this.search = (e.target as HTMLInputElement).value;
@@ -171,7 +171,7 @@ export default class DownloadsPage extends Page {
                   e.preventDefault();
                   m.route.set('/my/ticket/' + it.id);
                 }}
-                title={(this.t('view_ticket') as string) || 'Abrir ingresso'}
+                title={(this.t('view_ticket') as unknown as string) || 'Abrir ingresso'}
               >
                 <i className="fas fa-ticket-alt" /> {this.t('view_ticket') || 'Abrir ingresso'}
               </a>
@@ -181,7 +181,7 @@ export default class DownloadsPage extends Page {
                 href={app.forum.attribute('apiUrl') + '/marketplace/download/' + it.id}
                 target="_blank"
                 rel="noopener"
-                title={this.t('download') as string}
+                title={this.t('download') as unknown as string}
               >
                 <i className="fas fa-download" /> {this.t('download') || 'Baixar'}
               </a>

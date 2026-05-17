@@ -15,14 +15,6 @@ use Ramon\Marketplace\DigitalAsset;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Service\TicketLinkSigner;
 
-/**
- * Endpoint autenticado que devolve os dados da "ticket" (asset claimed)
- * pro frontend renderizar a página /my/ticket/{itemId} com QR code.
- *
- * Diferente do /api/marketplace/asset/{token} (público, magic-link), aqui
- * exigimos sessão Flarum + ownership do order_item — é o admin/buyer
- * vendo a sua própria página de ingresso, não o link público em si.
- */
 class ShowMyTicketController implements RequestHandlerInterface
 {
     public function __construct(
@@ -51,11 +43,6 @@ class ShowMyTicketController implements RequestHandlerInterface
 
         $asset = DigitalAsset::where('claimed_by_order_item_id', $item->id)->first();
 
-        // Asset deve ter sido reservado pelo OrderObserver no momento em
-        // que o pedido virou paid. Se chegou aqui SEM asset, é caso
-        // exceção (pool zerou entre purchase e webhook, observer falhou).
-        // Não fazemos lazy-claim aqui pra evitar "estoque fantasma":
-        // o claim DEVE acontecer na compra, não na visualização.
         if (! $asset) {
             return new JsonResponse([
                 'error'   => 'asset_not_ready',
@@ -63,17 +50,12 @@ class ShowMyTicketController implements RequestHandlerInterface
             ], 404);
         }
 
-        // Asset existente mas sem token (claim feito antes da migration de
-        // download_token). Gera agora — esse caso é benigno (não muda estoque).
         if (! $asset->download_token) {
             $asset->download_token = bin2hex(random_bytes(32));
             $asset->save();
         }
 
         $base = rtrim((string) $this->config->url(), '/');
-        // Passa o asset_id pro signer pra bindar o HMAC — sem isso, o
-        // secret vazado permite mintar URLs pra qualquer asset que
-        // o atacante conheça o token (CLAUDE.md §13.8).
         $signed = $this->signer->sign($asset->download_token, $base, (int) $asset->id);
 
         return new JsonResponse(['data' => [
@@ -88,8 +70,8 @@ class ShowMyTicketController implements RequestHandlerInterface
                 'file_size'    => $asset->file_size,
                 'mime_type'    => $asset->mime_type,
                 'claimed_at'   => $asset->claimed_at?->toIso8601String(),
-                'download_url' => $signed['url'],            // URL absoluta assinada
-                'expires_at'   => $signed['expires_at'],     // unix timestamp
+                'download_url' => $signed['url'],
+                'expires_at'   => $signed['expires_at'],
                 'ttl_seconds'  => $this->signer->ttlSeconds(),
             ],
         ]]);

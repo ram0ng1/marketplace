@@ -30,9 +30,6 @@ class ShowBundleController implements RequestHandlerInterface
 
         if (! $bundle) throw new RouteNotFoundException();
 
-        // 404 quando o bundle contém item de tipo desabilitado — mesma
-        // regra do listing. Admin pode editar o bundle no painel; só
-        // some da loja pública.
         $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
         $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
         $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
@@ -49,8 +46,6 @@ class ShowBundleController implements RequestHandlerInterface
                 if ($isPool && ! $poolEnabled) throw new RouteNotFoundException();
                 if (! $isPool && ! $digitalEnabled) throw new RouteNotFoundException();
             }
-            // Bundle com produto privado some pra quem não tem acesso a TODOS
-            // os produtos privados que ele contém. Admin vê sempre.
             if ($p->visibility === Product::VISIBILITY_PRIVATE && ! $isAdmin) {
                 if (! $this->ownership->owns($actor, $p)) {
                     throw new RouteNotFoundException();

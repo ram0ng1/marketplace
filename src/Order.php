@@ -41,9 +41,6 @@ class Order extends AbstractModel
     ];
 
     protected $casts = [
-        // user_id como int evita o IDOR de comparação `!==` num ambiente onde
-        // o PDO emulated_prepares devolve string. Sem isso, "42" !== 42 = true
-        // e o dono legítimo perde acesso (ou pior, na inversão, atacante entra).
         'user_id'        => 'integer',
         'invite_id'      => 'integer',
         'subtotal'       => 'decimal:2',
@@ -88,7 +85,6 @@ class Order extends AbstractModel
         return $this->belongsTo(ProductInvite::class, 'invite_id');
     }
 
-    /** Pedido $0 originado de invite/grant (acesso de cortesia). */
     public function isGrant(): bool
     {
         return $this->payment_method === 'grant';

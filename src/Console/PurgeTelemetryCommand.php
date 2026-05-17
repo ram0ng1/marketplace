@@ -8,21 +8,6 @@ use Flarum\Settings\SettingsRepositoryInterface;
 use Ramon\Marketplace\LicenseTelemetry;
 use Symfony\Component\Console\Input\InputOption;
 
-/**
- * php flarum marketplace:purge-telemetry [--days=N] [--dry-run]
- *
- * Apaga rows de `marketplace_license_telemetry` mais velhas que N dias.
- * Default vem da setting `marketplace.telemetry_retain_days` (default 90),
- * podendo ser overridado por flag.
- *
- * CLAUDE.md §30 + GDPR Art 5(1)(e) (storage limitation):
- *   - telemetria é append-only e cresce indefinidamente sem limpeza.
- *   - cliente honesto faz ~24-48 chamadas/dia/licença = milhares de
- *     rows/mês por customer.
- *
- * Recomenda-se agendar diário via Extend\Console::schedule (ver
- * extend.php) — já configurado lá.
- */
 class PurgeTelemetryCommand extends AbstractCommand
 {
     public function __construct(protected SettingsRepositoryInterface $settings)
@@ -45,7 +30,7 @@ class PurgeTelemetryCommand extends AbstractCommand
     {
         $days = (int) ($this->input->getOption('days')
             ?? $this->settings->get('marketplace.telemetry_retain_days', '90'));
-        $days = max(7, min(3650, $days)); // floor 7 dias, ceiling 10 anos.
+        $days = max(7, min(3650, $days));
         $dryRun = (bool) $this->input->getOption('dry-run');
 
         $cutoff = Carbon::now()->subDays($days);

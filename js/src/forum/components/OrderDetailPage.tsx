@@ -21,6 +21,8 @@ type OrderItem = {
   slug?: string | null;
   is_composer?: boolean;
   is_service?: boolean;
+  manual_activation?: boolean;
+  is_pool?: boolean;
   quantity: number;
   price: number;
   download_count?: number;
@@ -32,6 +34,13 @@ export default class OrderDetailPage extends Page {
   order: any = null;
   loading = true;
   refundRequests: any[] = [];
+  /**
+   * Estado do último fetch. `null` = sucesso ou ainda carregando;
+   * `'not_found'` = backend respondeu 404 (pedido inexistente ou de outro
+   * usuário); `'fetch_failed'` = falha de rede/5xx. UI usa pra mostrar
+   * mensagens distintas em vez de cair na home page silenciosamente.
+   */
+  loadError: 'not_found' | 'fetch_failed' | null = null;
 
   private _loadStarted = false;
 
@@ -41,12 +50,11 @@ export default class OrderDetailPage extends Page {
     if (!loginGuard()) return;
     this._loadStarted = true;
     const id = m.route.param('id');
-    // forum.orders.title não existe (chave fica sob admin). Usamos
-    // my_orders.title até o api response trocar pra `order.title_with_ref`.
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.my_orders.title')));
     api('GET', `/marketplace/my/orders/${id}`)
       .then((r) => {
         this.order = r.data;
+        this.loadError = null;
         if (this.order?.reference) {
           app.setTitle(
             extractText(app.translator.trans('ramon-marketplace.forum.order.title_with_ref', { reference: this.order.reference })) ||
@@ -57,7 +65,9 @@ export default class OrderDetailPage extends Page {
         m.redraw();
         this.loadRefundRequests(id);
       })
-      .catch(() => {
+      .catch((err: any) => {
+        const status = Number(err?.status ?? err?.xhr?.status ?? 0);
+        this.loadError = status === 404 || status === 403 ? 'not_found' : 'fetch_failed';
         this.loading = false;
         m.redraw();
       });
@@ -94,7 +104,7 @@ export default class OrderDetailPage extends Page {
   }
 
   openRefundModal(orderItemId?: number, productName?: string) {
-    app.modal.show(MpRefundRequestModal, {
+    app.modal.show(MpRefundRequestModal as any, {
       orderId: this.order.id,
       orderItemId,
       productName,
@@ -128,17 +138,20 @@ export default class OrderDetailPage extends Page {
     if (!this._loadStarted && m.route.param('id')) {
       this._loadStarted = true;
       const id = m.route.param('id');
-      app.setTitle(app.translator.trans('ramon-marketplace.forum.my_orders.title') as string);
+      app.setTitle(app.translator.trans('ramon-marketplace.forum.my_orders.title') as unknown as string);
       api('GET', `/marketplace/my/orders/${id}`)
         .then((r) => {
           this.order = r.data;
+          this.loadError = null;
           if (this.order?.reference) {
             app.setTitle(`Pedido ${this.order.reference}`);
           }
           this.loading = false;
           m.redraw();
         })
-        .catch(() => {
+        .catch((err: any) => {
+          const status = Number(err?.status ?? err?.xhr?.status ?? 0);
+          this.loadError = status === 404 || status === 403 ? 'not_found' : 'fetch_failed';
           this.loading = false;
           m.redraw();
         });
@@ -151,12 +164,27 @@ export default class OrderDetailPage extends Page {
         </div>
       );
     if (!this.order) {
+      const isFetchFailed = this.loadError === 'fetch_failed';
+      const title = isFetchFailed
+        ? (this.t('order.load_failed_title') as unknown as string) || 'Não conseguimos carregar o pedido'
+        : (this.t('order.not_found') as unknown as string) || 'Pedido não encontrado.';
+      const hint = isFetchFailed
+        ? (this.t('order.load_failed_hint') as unknown as string) || 'Verifique sua conexão e tente recarregar a página.'
+        : (this.t('order.not_found_hint') as unknown as string) || 'O pedido pode ter sido removido ou pertence a outra conta.';
       return (
         <div className="MpOrderDetail">
           {MpNavHelper()}
-          <div className="MpOrderDetail-notFound">
-            <i className="fas fa-exclamation-triangle" />
-            <p>{this.t('order.not_found') || 'Pedido não encontrado.'}</p>
+          <div className={'MpOrderDetail-notFound' + (isFetchFailed ? ' is-fetchFailed' : '')}>
+            <i className={isFetchFailed ? 'fas fa-cloud-rain' : 'fas fa-exclamation-triangle'} />
+            <p>
+              <strong>{title}</strong>
+            </p>
+            <p className="MpOrderDetail-notFoundHint">{hint}</p>
+            {isFetchFailed && (
+              <button type="button" className="MpBtn MpBtn--outline" onclick={() => location.reload()}>
+                <i className="fas fa-sync-alt" /> {(this.t('order.retry') as unknown as string) || 'Tentar novamente'}
+              </button>
+            )}
           </div>
         </div>
       );

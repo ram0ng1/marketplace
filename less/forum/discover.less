@@ -160,6 +160,22 @@
 
 @media (max-width: 640px) { .MpShop-grid { grid-template-columns: 1fr; gap: 12px; } }
 
+@media (max-width: 480px) {
+  .MpShop-card { padding: 14px; min-height: 0; }
+  .MpShop-cardHead {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .MpShop-priceBtn {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    margin-top: 4px;
+  }
+  .MpShop-cardFoot { flex-wrap: wrap; gap: 8px; }
+  .MpShop-cardDetails { white-space: nowrap; }
+}
+
 // ── Card ────────────────────────────────────────────────────────────
 // Sem hover (sem transform/shadow/border). Fica estático, visual "calmo".
 .MpShop-card {

@@ -1,5 +1,6 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
 
@@ -56,7 +57,7 @@ export default class CategoriesView {
   }
 
   async remove(id: number) {
-    if (!confirm(app.translator.trans('ramon-marketplace.admin.categories.confirm_delete') as string)) return;
+    if (!confirm(app.translator.trans('ramon-marketplace.admin.categories.confirm_delete') as unknown as string)) return;
     try {
       await api('DELETE', `/marketplace/admin/categories/${id}`);
       this.load();
@@ -73,7 +74,7 @@ export default class CategoriesView {
         <div className="MarketplaceAdmin-newCategory">
           <input
             className="FormControl"
-            placeholder={app.translator.trans('ramon-marketplace.admin.categories.name') as string}
+            placeholder={app.translator.trans('ramon-marketplace.admin.categories.name') as unknown as string}
             value={this.draft.name}
             oninput={(e: InputEvent) => (this.draft.name = (e.target as HTMLInputElement).value)}
           />
@@ -87,7 +88,7 @@ export default class CategoriesView {
         </div>
 
         {this.loading ? (
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         ) : (
           <table className="MarketplaceAdmin-table">
             <thead>

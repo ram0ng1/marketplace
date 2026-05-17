@@ -1,4 +1,5 @@
 import app from 'flarum/forum/app';
+import { confirmAsync } from '../../common/components/confirmAsync';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
@@ -55,7 +56,12 @@ export default class ProductPage extends Page {
 
   async reactivateSubscription(p: any) {
     if (this.reactivating || !p.existing_subscription_id) return;
-    if (!window.confirm((this.t('product.confirm_reactivate') as string) || 'Reativar a assinatura? Ela vai voltar a renovar normalmente.')) return;
+    const ok = await confirmAsync({
+      title: (this.t('product.reactivate_title') as unknown as string) || 'Reativar assinatura',
+      message: (this.t('product.confirm_reactivate') as unknown as string) || 'Reativar a assinatura? Ela vai voltar a renovar normalmente.',
+      confirmLabel: (this.t('product.reactivate_action') as unknown as string) || 'Reativar',
+    });
+    if (!ok) return;
     this.reactivating = true;
     m.redraw();
     try {
@@ -216,13 +222,13 @@ export default class ProductPage extends Page {
   }
 
   billingLabel(p: any): string {
-    if (p.is_open_source) return this.t('shop.open_source') as string;
+    if (p.is_open_source) return this.t('shop.open_source') as unknown as string;
     // Em produtos com dual-billing o label segue o ciclo escolhido pelo
     // cliente — caso contrário mantém o billing_cycle do produto.
     const cycle = p.has_dual_billing ? this.selectedCycle : p.billing_cycle;
-    if (cycle === 'monthly') return this.t('shop.billing_monthly') as string;
-    if (cycle === 'yearly') return this.t('shop.billing_yearly') as string;
-    return this.t('shop.billing_one_time') as string;
+    if (cycle === 'monthly') return this.t('shop.billing_monthly') as unknown as string;
+    if (cycle === 'yearly') return this.t('shop.billing_yearly') as unknown as string;
+    return this.t('shop.billing_one_time') as unknown as string;
   }
 
   view() {
@@ -344,7 +350,11 @@ export default class ProductPage extends Page {
             {/* Seletor mensal × anual — só aparece quando o produto tem
                 ambos preços configurados (admin marcou "ciclo dual"). */}
             {p.has_dual_billing && !p.already_subscribed && (
-              <div className="MpProduct-cycleSwitch" role="radiogroup" aria-label={(this.t('shop.choose_billing') as string) || 'Escolha o ciclo'}>
+              <div
+                className="MpProduct-cycleSwitch"
+                role="radiogroup"
+                aria-label={(this.t('shop.choose_billing') as unknown as string) || 'Escolha o ciclo'}
+              >
                 <button
                   type="button"
                   role="radio"
@@ -503,7 +513,7 @@ export default class ProductPage extends Page {
         ? app.route('marketplace.subscriptions') + '#sub-' + p.existing_subscription_id
         : app.route('marketplace.subscriptions');
       return (
-        <a href={href} config={m.route.link} className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn" title={subLabel as string}>
+        <a href={href} config={m.route.link} className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn" title={subLabel as unknown as string}>
           <i className="fas fa-check-circle" />
           {subLabel}
         </a>
@@ -521,7 +531,7 @@ export default class ProductPage extends Page {
       const ownedLabel = p.type === 'service' ? this.t('product.service_active') || 'Serviço ativo' : this.t('product.already_owned') || 'Já possui';
       const href = p.existing_order_id ? app.route('marketplace.order.detail', { id: p.existing_order_id }) : app.route('marketplace.orders');
       return (
-        <a href={href} config={m.route.link} className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn" title={ownedLabel as string}>
+        <a href={href} config={m.route.link} className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn" title={ownedLabel as unknown as string}>
           <i className="fas fa-check-circle" />
           {ownedLabel}
         </a>
@@ -549,10 +559,10 @@ export default class ProductPage extends Page {
 
   renderTabs() {
     const tabs: Array<['overview' | 'reviews' | 'changelog', string, boolean]> = [
-      ['overview', (this.t('product.tab_overview') as string) || 'Overview', true],
+      ['overview', (this.t('product.tab_overview') as unknown as string) || 'Overview', true],
     ];
     if (this.product.changelog) {
-      tabs.push(['changelog', (this.t('product.tab_changelog') as string) || 'Changelog', true]);
+      tabs.push(['changelog', (this.t('product.tab_changelog') as unknown as string) || 'Changelog', true]);
     }
     tabs.push(['reviews', `${this.t('product.tab_reviews') || 'Avaliações'} (${this.reviewMeta?.total ?? 0})`, true]);
 
@@ -772,24 +782,24 @@ export default class ProductPage extends Page {
       items.push({ icon: 'fab fa-php', label: 'Package', value: <code>{p.package_name}</code> });
     }
     if (p.version) {
-      items.push({ icon: 'fas fa-code-branch', label: this.t('product.version') as string, value: <strong>{p.version}</strong> });
+      items.push({ icon: 'fas fa-code-branch', label: this.t('product.version') as unknown as string, value: <strong>{p.version}</strong> });
     }
     if (p.version_updated_at) {
       items.push({
         icon: 'fas fa-calendar-alt',
-        label: this.t('product.version_updated_at') as string,
+        label: this.t('product.version_updated_at') as unknown as string,
         value: this.formatDate(p.version_updated_at),
       });
     }
     items.push({
       icon: 'fas fa-receipt',
-      label: (this.t('discover.billing') as string) || 'Cobrança',
+      label: (this.t('discover.billing') as unknown as string) || 'Cobrança',
       value: this.billingLabel(p),
     });
     if (p.reviews_count > 0 || p.rating > 0) {
       items.push({
         icon: 'fas fa-star',
-        label: (this.t('product.rating') as string) || 'Avaliação',
+        label: (this.t('product.rating') as unknown as string) || 'Avaliação',
         value: (
           <span className="MpProduct-infoRating">
             <strong>{Number(p.rating).toFixed(1)}</strong> ({p.reviews_count})
@@ -800,7 +810,7 @@ export default class ProductPage extends Page {
     if (p.type === 'physical') {
       items.push({
         icon: 'fas fa-boxes',
-        label: (this.t('product.stock') as string) || 'Estoque',
+        label: (this.t('product.stock') as unknown as string) || 'Estoque',
         value: p.stock > 0 ? `${p.stock} ${this.t('product.units') || 'unidades'}` : this.t('shop.out_of_stock'),
       });
     }
@@ -874,7 +884,7 @@ export default class ProductPage extends Page {
         </div>
         <textarea
           rows="3"
-          placeholder={this.t('product.comment_placeholder') as string}
+          placeholder={this.t('product.comment_placeholder') as unknown as string}
           value={this.myComment}
           oninput={(e: InputEvent) => {
             this.myComment = (e.target as HTMLTextAreaElement).value;

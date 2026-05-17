@@ -16,22 +16,6 @@ use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Subscription;
 
-/**
- * PATCH /api/marketplace/admin/refund-requests/{id}
- *   body: {
- *     action: 'approve' | 'deny',
- *     admin_response: string,
- *     refund_amount?: float,        (default: total da order/item)
- *     trigger_stripe?: bool,        (chama Stripe pra processar refund)
- *     revoke_license?: bool,        (revoga licença vinculada)
- *   }
- *
- * Aprovar: opcionalmente dispara Stripe refund + revoga licença + atualiza
- * order.payment_status pra 'refunded'. Recusar: só salva resposta.
- *
- * Não tem rollback automático se Stripe falhar — admin vê o erro e decide
- * se trata fora ou cancela a aprovação manualmente.
- */
 class DecideRefundRequestController extends AbstractAdminController
 {
     public function __construct(
@@ -75,15 +59,8 @@ class DecideRefundRequestController extends AbstractAdminController
             return $this->json($req);
         }
 
-        // ─── APPROVE ───────────────────────────────────────────────
         $req->status = RefundRequest::STATUS_APPROVED;
 
-        // Valor: server-side cap obrigatório (CLAUDE.md §38.3 / §38.7).
-        // Mesmo numa rota admin, monetary values nunca devem ser lidos
-        // diretamente do body sem clamp — admin compromised / CSRF / typo
-        // não devem conseguir over-refund (Stripe rejeita amount > charge,
-        // mas under-refund disfarçado de "full" também causa estado
-        // inconsistente onde Order vira 'refunded' com apenas $0.01 reembolsado).
         $maxRefundable = $req->orderItem
             ? (float) ($req->orderItem->price * $req->orderItem->quantity)
             : (float) $req->order->total;
@@ -93,20 +70,14 @@ class DecideRefundRequestController extends AbstractAdminController
             if ($requested <= 0) {
                 return new JsonResponse(['error' => 'invalid_amount'], 422);
             }
-            // Clamp ao máximo permitido pelo escopo (item OU order).
             $amount = min($requested, $maxRefundable);
         } else {
             $amount = $maxRefundable;
         }
         $req->refund_amount = $amount;
 
-        // 1. Stripe refund (opcional — admin pode reembolsar fora do Stripe)
         if (! empty($body['trigger_stripe']) && $req->order?->stripe_payment_intent) {
             try {
-                // Idempotency key estável por solicitação — clique duplo no
-                // botão "Aprovar" ou retry de rede dentro da janela do
-                // Stripe (~24h) NÃO duplica o refund (Stripe retorna o
-                // refund original com o mesmo id).
                 $refundId = $this->stripe->refundPaymentIntent(
                     $req->order->stripe_payment_intent,
                     $amount,
@@ -125,15 +96,12 @@ class DecideRefundRequestController extends AbstractAdminController
             }
         }
 
-        // 2. Atualiza Order: full refund vira 'refunded'; parcial fica 'paid'
         if ($req->order && abs($amount - (float) $req->order->total) < 0.01) {
             $req->order->payment_status = 'refunded';
             $req->order->status = 'Refunded';
             $req->order->save();
         }
 
-        // 3. Revoga licença (manual: revoked_by_admin = true → cliente não
-        // pode regenerar). Push imediato pro cliente desligar a extensão.
         if (! empty($body['revoke_license'])) {
             $this->revokeRelatedLicenses($req);
             $req->revoked_license = true;
@@ -149,10 +117,6 @@ class DecideRefundRequestController extends AbstractAdminController
         return $this->json($req);
     }
 
-    /**
-     * Revoga assinaturas e licenças one-time vinculadas ao item (ou todos
-     * os itens se for refund do pedido inteiro).
-     */
     protected function revokeRelatedLicenses(RefundRequest $req): void
     {
         $items = $req->order_item_id
@@ -160,7 +124,6 @@ class DecideRefundRequestController extends AbstractAdminController
             : ($req->order?->items ?? collect());
 
         foreach ($items as $item) {
-            // Subscription vinculada (recorrente)
             $sub = Subscription::where('order_id', $req->order_id)
                 ->where('product_id', $item->product_id)
                 ->first();
@@ -168,15 +131,9 @@ class DecideRefundRequestController extends AbstractAdminController
                 $sub->license_revoked_at = Carbon::now();
                 $sub->revoked_by_admin = true;
                 $sub->save();
-                // notifyRevokedAll: empurra revoke pra TODOS os domínios
-                // ativados, não só o mais recente. Sem isso, licenças
-                // ativadas em N sites (license_max_domains > 1) deixam
-                // N-1 sites usando a licença até o próximo /check
-                // natural (F-015).
                 $this->notifier->notifyRevokedAll($sub, 'refunded');
             }
 
-            // OrderItem (one-time)
             if ($item instanceof OrderItem && $item->license_revoked_at === null) {
                 $item->license_revoked_at = Carbon::now();
                 $item->revoked_by_admin = true;
