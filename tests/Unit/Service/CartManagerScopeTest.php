@@ -3,7 +3,6 @@
 namespace Tests\Unit\Service;
 
 use Flarum\Settings\SettingsRepositoryInterface;
-use Illuminate\Database\ConnectionInterface;
 use Laminas\Diactoros\ServerRequest;
 use Mockery;
 use PHPUnit\Framework\TestCase;
@@ -37,7 +36,6 @@ final class CartManagerScopeTest extends TestCase
         return new CartManager(
             Mockery::mock(SettingsRepositoryInterface::class),
             Mockery::mock(ProductOwnership::class),
-            Mockery::mock(ConnectionInterface::class),
         );
     }
 

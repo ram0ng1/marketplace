@@ -9,7 +9,7 @@ use Ramon\Marketplace\Service\ClientIp;
 
 class ComposerAuth
 {
-    public const DEV_DOMAIN_HINTS = ['localhost', '127.0.0.1', 'composer.local', ''];
+    public const DEV_DOMAIN_HINTS = ['localhost', '127.0.0.1', '::1', 'composer.local'];
 
     public static function resolveToken(ServerRequestInterface $request): ?PackageToken
     {
@@ -43,9 +43,10 @@ class ComposerAuth
     }
 
     /**
-     * Verifica/grava o bind do token a um domínio+IP. Comportamento:
-     *  - Sem `bound_domain` setado → registra o domínio detectado da
-     *    de dev podem usar o mesmo token).
+     * Verifica/grava o bind do token a um domínio+IP. Quando o token ainda
+     * não tem `bound_domain`, persiste o primeiro domínio resolvido (que
+     * não seja host de desenvolvimento). Quando já está vinculado, exige
+     * domínio resolvido e match exato.
      *
      * @return bool true se autenticação pode prosseguir, false se rejeitar.
      */
@@ -53,7 +54,7 @@ class ComposerAuth
     {
         $domain = self::detectDomain($request);
         $ip     = ClientIp::resolve($request);
-        $isDev  = self::isDevDomain($domain);
+        $isDev  = $domain !== '' && self::isDevDomain($domain);
 
         if (! $token->bound_domain) {
             if (! $isDev && $domain !== '') {
@@ -67,17 +68,34 @@ class ComposerAuth
 
         if ($isDev) return true;
 
-        if (strcasecmp($token->bound_domain, $domain) === 0) return true;
+        if ($domain === '') return false;
 
-        return false;
+        return strcasecmp($token->bound_domain, $domain) === 0;
     }
 
+    /**
+     * Resolve o domínio do cliente, preferindo o cabeçalho explícito
+     * `X-MP-Domain` (enviado pelo helper Composer da extensão) e caindo
+     * para o `Host` da requisição quando o cabeçalho está ausente. String
+     * vazia só ocorre quando nem o `Host` está presente — situação que o
+     * caller trata como rejeição quando o token já tem bind.
+     */
     protected static function detectDomain(ServerRequestInterface $request): string
     {
         $custom = $request->getHeaderLine('X-MP-Domain');
         if ($custom) return strtolower(trim($custom));
 
-        return '';
+        $host = $request->getHeaderLine('Host');
+        if (! $host) {
+            $uriHost = $request->getUri()->getHost();
+            if ($uriHost) $host = $uriHost;
+        }
+        if (! $host) return '';
+
+        $host = strtolower(trim($host));
+        $host = preg_replace('/:\d+$/', '', $host) ?? $host;
+
+        return $host;
     }
 
     protected static function isDevDomain(string $domain): bool

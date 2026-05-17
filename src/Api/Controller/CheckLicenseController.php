@@ -99,14 +99,14 @@ class CheckLicenseController implements RequestHandlerInterface
             return $this->respond(false, 'missing_package');
         }
 
-        $sub = Subscription::with('product.digital')->where('license_key', $key)->first();
-        if ($sub) {
-            return $this->checkSubscription($sub, $package, $domain, $ip, $logTelemetry);
+        $model = $verification['model'] ?? null;
+        if ($model instanceof Subscription) {
+            $model->loadMissing('product.digital');
+            return $this->checkSubscription($model, $package, $domain, $ip, $logTelemetry);
         }
-
-        $item = OrderItem::with('order', 'product.digital')->where('license_key', $key)->first();
-        if ($item) {
-            return $this->checkOrderItem($item, $package, $domain, $ip, $logTelemetry);
+        if ($model instanceof OrderItem) {
+            $model->loadMissing(['order', 'product.digital']);
+            return $this->checkOrderItem($model, $package, $domain, $ip, $logTelemetry);
         }
 
         $logTelemetry('not_found');
