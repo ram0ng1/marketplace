@@ -79,9 +79,17 @@ app.initializers.add('ramon-marketplace', () => {
     }
   }
 
-  // Register routes — somente o path configurado; sem legacy.
+  /*
+   * Rotas canônicas + aliases legacy. Quando o admin troca o shop_path
+   * (ex.: `/marketplace` → `/loja`), os PHP routes registram também `/shop`
+   * como alias pra preservar bookmarks; o JS faz o mesmo mapping aqui.
+   */
   app.routes['marketplace.shop'] = { path: shopPath as `/${string}`, component: ShopPage };
   app.routes['marketplace.shop.category'] = { path: (shopPath + '/category/:slug') as `/${string}`, component: ShopPage };
+  if (shopPath !== '/shop') {
+    app.routes['marketplace.shop.legacy'] = { path: '/shop', component: ShopPage };
+    app.routes['marketplace.shop.legacy.category'] = { path: '/shop/category/:slug', component: ShopPage };
+  }
   app.routes['marketplace.extension'] = { path: '/extension/:vendor/:name', component: ProductPage };
   app.routes['marketplace.item'] = { path: '/item/:slug', component: ProductPage };
   // Legacy — redireciona para URL canônica (/extension ou /item)

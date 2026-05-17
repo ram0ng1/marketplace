@@ -84,7 +84,13 @@ class ProductListingQueryBuilder
             $query->where('name', 'like', $like);
         }
         if (!empty($params['category'])) {
-            $query->where('category_id', (int) $params['category']);
+            $cat = $params['category'];
+            $categoryId = is_numeric($cat) ? (int) $cat : 0;
+            if ($categoryId > 0) {
+                $query->where('category_id', $categoryId);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
         }
         if (!empty($params['type']) && in_array($params['type'], ['physical', 'digital', 'service'], true)) {
             $query->where('type', $params['type']);

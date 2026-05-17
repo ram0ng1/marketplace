@@ -2,6 +2,7 @@
 
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
+use Flarum\Foundation\ValidationException;
 use Flarum\Http\Exception\RouteNotFoundException;
 use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response\JsonResponse;
@@ -19,7 +20,10 @@ class SaveActivationFieldsController extends AbstractAdminController
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $productId = (int) ($request->getQueryParams()['product_id'] ?? 0);
-        $product   = Product::find($productId);
+        if ($productId <= 0) {
+            throw new ValidationException(['product_id' => 'missing or invalid product_id query parameter']);
+        }
+        $product = Product::find($productId);
         if (! $product) throw new RouteNotFoundException();
 
         $body   = (array) $request->getParsedBody();

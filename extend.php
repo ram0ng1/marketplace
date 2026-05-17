@@ -29,6 +29,12 @@ $forumFrontend = (new Extend\Frontend('forum'))
     ->route($shopPath, 'marketplace.shop')
     ->route($shopPath . '/category/{slug}', 'marketplace.shop.category');
 
+if ($shopPath !== '/shop') {
+    $forumFrontend = $forumFrontend
+        ->route('/shop', 'marketplace.shop.legacy')
+        ->route('/shop/category/{slug}', 'marketplace.shop.legacy.category');
+}
+
 if ($refundsEnabled) {
     $forumFrontend = $forumFrontend->route('/my/refund-requests', 'marketplace.refund_requests');
 }
@@ -159,6 +165,7 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/admin/products/{product:[0-9]+}/versions/{version}/download', 'marketplace.admin.versions.download', A\DownloadVersionController::class)
 
         ->get('/marketplace/admin/categories', 'marketplace.admin.categories.index', A\ListCategoriesAdminController::class)
+        ->get('/marketplace/admin/categories/{id:[0-9]+}', 'marketplace.admin.categories.show', A\ShowCategoryAdminController::class)
         ->post('/marketplace/admin/categories', 'marketplace.admin.categories.create', A\CreateCategoryController::class)
         ->patch('/marketplace/admin/categories/{id:[0-9]+}', 'marketplace.admin.categories.update', A\UpdateCategoryController::class)
         ->delete('/marketplace/admin/categories/{id:[0-9]+}', 'marketplace.admin.categories.delete', A\DeleteCategoryController::class)
