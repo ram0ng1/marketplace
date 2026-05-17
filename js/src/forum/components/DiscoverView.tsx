@@ -370,7 +370,9 @@ export default class DiscoverView {
           )}
         </div>
 
-        <p className="MpShop-cardDesc">{p.description || this.t('no_description') || 'Sem descrição disponível.'}</p>
+        {p.description && p.description.trim() !== '' && (
+          <p className="MpShop-cardDesc">{p.description}</p>
+        )}
 
         <div className="MpShop-cardFoot">
           <span className="MpShop-cardCategory">{p.category?.name || (p.package_name ? p.package_name : '')}</span>

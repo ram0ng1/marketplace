@@ -6,6 +6,7 @@ composer.lock
 .vscode
 .claude
 .claudeignore
+tests/
 
 # Relatórios SAST gerados localmente / pela CI (security.yml).
 *.sarif

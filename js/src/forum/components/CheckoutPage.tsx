@@ -7,6 +7,7 @@ import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
 import { cartStore, CartState } from '../../common/utils/cartStore';
 import { formatMoney } from '../../common/utils/currency';
+import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
 
@@ -69,6 +70,7 @@ export default class CheckoutPage extends Page {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpCheckout-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.checkout.title')));
+    if (!loginGuard()) return;
     if (app.session.user) {
       this.billing.full_name = app.session.user.displayName();
       this.billing.email = app.session.user.email() || '';
@@ -130,6 +132,7 @@ export default class CheckoutPage extends Page {
   }
 
   view() {
+    if (!app.session.user) return renderLoginRequired(app.route('marketplace.shop'));
     const state: CartState = cartStore.get();
     const hasPhysical = state.items.some((i) => i.product?.type === 'physical');
     // Encontra o item recorrente (há no máximo um por checkout; o backend
