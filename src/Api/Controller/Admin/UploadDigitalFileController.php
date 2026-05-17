@@ -4,6 +4,7 @@ namespace Ramon\Marketplace\Api\Controller\Admin;
 
 use Carbon\Carbon;
 use Flarum\Http\Exception\RouteNotFoundException;
+use Illuminate\Contracts\Bus\Dispatcher as BusDispatcher;
 use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -38,6 +39,7 @@ class UploadDigitalFileController extends AbstractAdminController
     public function __construct(
         protected FilesystemFactory $filesystem,
         protected LoggerInterface $logger,
+        protected BusDispatcher $bus,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -132,13 +134,13 @@ class UploadDigitalFileController extends AbstractAdminController
         );
 
         if ($isZip) {
-            ProcessUploadedZipJob::dispatch(
+            $this->bus->dispatch(new ProcessUploadedZipJob(
                 $digital->id,
                 $disk->path(self::SUBDIR.'/'.$stored),
                 true,
                 $product->package_name ?: null,
                 $product->isSaas(),
-            );
+            ));
         }
 
         if ($version !== '' && $product->package_name) {

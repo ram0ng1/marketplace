@@ -5,6 +5,7 @@ namespace Ramon\Marketplace\Service;
 use Flarum\Foundation\Config;
 use Flarum\Foundation\Paths;
 use Flarum\User\User;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Ramon\Marketplace\DigitalVersion;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Subscription;
@@ -14,6 +15,7 @@ class PackageRegistry
     public function __construct(
         protected Config $config,
         protected Paths $paths,
+        protected FilesystemFactory $filesystem,
     ) {}
 
     /**
@@ -87,8 +89,10 @@ class PackageRegistry
                 ]]);
             }
 
+            $storageDir = $this->filesystem->disk('marketplace-private')->path('digital');
+
             foreach ($versions as $v) {
-                $filePath = $this->paths->storage . '/marketplace/digital/' . basename($v->file_path);
+                $filePath = $storageDir . '/' . basename($v->file_path);
                 if (! is_file($filePath)) continue;
 
                 $version = $v->version ?: '0.0.0';
