@@ -1,0 +1,174 @@
+<?php
+
+namespace Ramon\Marketplace\Service;
+
+use Flarum\Foundation\Config;
+use Flarum\Foundation\Paths;
+use Flarum\User\User;
+use Ramon\Marketplace\DigitalVersion;
+use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\Subscription;
+
+class PackageRegistry
+{
+    public function __construct(
+        protected Config $config,
+        protected Paths $paths,
+    ) {}
+
+    /**
+     * Devolve todos os order items do usuário elegíveis a download via Composer
+     * (one-time pagos + assinaturas vigentes ou em graça).
+     *
+     * @return \Illuminate\Support\Collection<OrderItem>
+     */
+    public function itemsForUser(User $user)
+    {
+        $oneTime = OrderItem::with('order', 'product.digital')
+            ->whereHas('order', fn ($q) => $q
+                ->where('user_id', $user->id)
+                ->where('payment_status', 'paid')
+                ->whereNotIn('status', ['Cancelled', 'Refunded']))
+            ->whereNull('license_revoked_at')
+            ->where('product_type', 'digital')
+            ->whereHas('product', fn ($q) => $q
+                ->whereNotNull('package_name')
+                ->where(function ($w) {
+                    $w->where('billing_cycle', 'one_time')->orWhereNull('billing_cycle');
+                }))
+            ->get();
+
+        $activeStatuses = [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES];
+        $subs = Subscription::with('product.digital')
+            ->where('user_id', $user->id)
+            ->whereIn('status', $activeStatuses)
+            ->whereHas('product', fn ($q) => $q->whereNotNull('package_name'))
+            ->get();
+
+        $subItems = $subs->map(function (Subscription $sub) {
+            if (! $sub->order_id) return null;
+            return OrderItem::with('order', 'product.digital')
+                ->where('order_id', $sub->order_id)
+                ->where('product_id', $sub->product_id)
+                ->first();
+        })->filter();
+
+        return $oneTime->merge($subItems)
+            ->filter(fn ($it) => $it->product?->package_name)
+            ->groupBy(fn ($it) => $it->product->package_name)
+            ->map(fn ($group) => $group->sortByDesc('id')->first())
+            ->values();
+    }
+
+    /**
+     * Gera o payload packages.json no formato Composer v1 "inline packages".
+     * Funciona com Composer 1.x e 2.x sem configuração extra.
+     */
+    public function buildPackagesJson(User $user): array
+    {
+        $packages = [];
+
+        foreach ($this->itemsForUser($user) as $item) {
+            $product = $item->product;
+            if (! $product || ! $product->package_name) continue;
+            $packageName = $product->package_name;
+
+            $versions = DigitalVersion::where('product_id', $product->id)
+                ->orderBy('released_at')
+                ->get();
+
+            if ($versions->isEmpty() && $product->digital) {
+                $versions = collect([(object) [
+                    'version'           => $product->digital->version ?: '0.0.0',
+                    'file_path'         => $product->digital->file_path,
+                    'released_at'       => $product->digital->version_updated_at,
+                    'changelog'         => $product->digital->changelog,
+                    'original_filename' => $product->digital->original_filename,
+                ]]);
+            }
+
+            foreach ($versions as $v) {
+                $filePath = $this->paths->storage . '/marketplace/digital/' . basename($v->file_path);
+                if (! is_file($filePath)) continue;
+
+                $version = $v->version ?: '0.0.0';
+                $downloadUrl = $this->downloadUrl($item->id, $version);
+
+                $packages[$packageName][$version] = [
+                    'name'    => $packageName,
+                    'version' => $version,
+                    'type'    => $this->detectComposerType($filePath) ?: 'library',
+                    'dist'    => [
+                        'type' => 'zip',
+                        'url'  => $downloadUrl,
+                    ],
+                    'time'    => $v->released_at instanceof \DateTimeInterface
+                        ? $v->released_at->format(DATE_ATOM)
+                        : ($item->created_at?->toIso8601String() ?? null),
+                ];
+
+                $embedded = $this->readComposerJson($filePath);
+                if ($embedded) {
+                    foreach (['require', 'require-dev', 'autoload', 'autoload-dev', 'extra', 'description', 'keywords', 'license', 'authors'] as $k) {
+                        if (isset($embedded[$k])) {
+                            $packages[$packageName][$version][$k] = $embedded[$k];
+                        }
+                    }
+                    if (isset($embedded['type'])) {
+                        $packages[$packageName][$version]['type'] = $embedded['type'];
+                    }
+                }
+            }
+        }
+
+        return ['packages' => $packages];
+    }
+
+    protected function downloadUrl(int $orderItemId, ?string $version = null): string
+    {
+        $base = rtrim((string) $this->config->url(), '/');
+        $url = $base . '/api/marketplace/composer/download/' . $orderItemId;
+        if ($version !== null && $version !== '') {
+            $url .= '?v=' . urlencode($version);
+        }
+        return $url;
+    }
+
+    /**
+     * Se o ZIP contém um composer.json raiz, retorna o array decodificado.
+     * Caso contrário, null.
+     */
+    protected function readComposerJson(string $zipPath): ?array
+    {
+        if (! class_exists(\ZipArchive::class)) return null;
+
+        $zip = new \ZipArchive();
+        if ($zip->open($zipPath) !== true) return null;
+
+        $candidates = ['composer.json'];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if (substr_count($name, '/') === 1 && str_ends_with($name, '/composer.json')) {
+                $candidates[] = $name;
+            }
+        }
+
+        foreach ($candidates as $candidate) {
+            $content = $zip->getFromName($candidate);
+            if ($content !== false) {
+                $decoded = json_decode($content, true);
+                $zip->close();
+                return is_array($decoded) ? $decoded : null;
+            }
+        }
+
+        $zip->close();
+        return null;
+    }
+
+    protected function detectComposerType(string $zipPath): ?string
+    {
+        $data = $this->readComposerJson($zipPath);
+        return $data['type'] ?? null;
+    }
+}

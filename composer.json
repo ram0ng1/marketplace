@@ -1,0 +1,50 @@
+{
+    "name": "ramon/marketplace",
+    "description": "Marketplace privado para Flarum v2 — catálogo (digital, físico, serviço), carrinho, checkout Stripe, assinaturas, pacotes Composer com licença, bundles, cupons, downloads, reviews e painel admin.",
+    "keywords": [
+        "flarum",
+        "marketplace",
+        "ecommerce",
+        "shop",
+        "stripe",
+        "subscriptions",
+        "composer-packages",
+        "private"
+    ],
+    "type": "flarum-extension",
+    "license": "proprietary",
+    "homepage": "https://ramonguilherme.com.br",
+    "support": {
+        "email": "ramon@ramonguilherme.com.br"
+    },
+    "authors": [
+        {
+            "name": "Ramon Guilherme",
+            "email": "ramon@ramonguilherme.com.br",
+            "homepage": "https://ramonguilherme.com.br",
+            "role": "Developer"
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "require": {
+        "flarum/core": "^2.0.0",
+        "stripe/stripe-php": "^20.1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Ramon\\Marketplace\\": "src/"
+        }
+    },
+    "extra": {
+        "flarum-extension": {
+            "title": "Marketplace",
+            "category": "feature",
+            "icon": {
+                "image": "icon.svg",
+                "backgroundColor": "#F2EAD2",
+                "color": "#1F5E37"
+            }
+        }
+    }
+}

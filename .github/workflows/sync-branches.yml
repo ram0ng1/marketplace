@@ -1,0 +1,78 @@
+name: Sincronizar Branches com Main
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# §35.13 C1 — default-deny.
+permissions: {}
+
+concurrency:
+  group: sync-branches
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sincronizar branches com main
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configurar Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Sincronizar branches com main
+        run: |
+          git fetch --all
+
+          # Em conflito, o merge é abortado para aquela branch e o loop segue
+          # — NUNCA force-push (clobbaria commits de outros contribuidores).
+          #
+          # Exclusões:
+          #  - origin/main          — é a fonte da sincronização.
+          #  - origin/copilot/*     — PRs de IA; não devem ganhar merge commits.
+          #  - origin/dependabot/*  — o Dependabot rebaseia as próprias PRs quando
+          #    a base muda. Empurrar um merge commit numa branch dele faz o
+          #    Dependabot ABANDONAR a PR (para de rebasear/auto-mergear). Além
+          #    disso, quando `main` traz mudanças em .github/workflows/**, o push
+          #    falha de qualquer jeito: o GITHUB_TOKEN não tem permissão para
+          #    alterar arquivos de workflow (restrição fixa do GitHub — exigiria
+          #    um PAT com escopo `workflow`).
+          BRANCHES=$(git branch -r \
+            | grep -v 'HEAD' \
+            | grep -v 'origin/main' \
+            | grep -v 'origin/copilot/' \
+            | grep -v 'origin/dependabot/' \
+            | sed 's|origin/||' \
+            | tr -d ' ')
+
+          for branch in $BRANCHES; do
+            echo "▶ Sincronizando branch: $branch"
+
+            git checkout -B "$branch" "origin/$branch"
+
+            if git merge origin/main --no-edit -m "chore: sync with main"; then
+              # Push não-fatal: se o merge tocar .github/workflows/** o
+              # GITHUB_TOKEN não consegue empurrar (precisa de PAT com escopo
+              # `workflow`); branch protegida também rejeitaria. Em vez de
+              # derrubar o job inteiro, registra o aviso e segue o loop.
+              if git push origin "$branch"; then
+                echo "✅ Branch '$branch' sincronizada com sucesso"
+              else
+                echo "⚠️  Push rejeitado para '$branch' (mudança em workflow sem PAT? branch protegida?) — pulando"
+              fi
+            else
+              echo "⚠️  Conflito ao sincronizar '$branch' com main — pulando"
+              git merge --abort
+            fi
+          done

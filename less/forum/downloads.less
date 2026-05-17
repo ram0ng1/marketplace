@@ -1,0 +1,173 @@
+// ─── DownloadsPage (/my/downloads) ───────────────────────────────────
+
+.MpDownloads {
+  .MpPage();
+}
+
+.MpDownloads-header {
+  .MpHeader();
+}
+
+.MpDownloads-headerTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+
+  > h1 {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    margin: 0;
+    color: var(--mp-title);
+    font-family: inherit;
+    line-height: 1.1;
+  }
+}
+
+.MpDownloads-section {
+  .MpSection();
+}
+
+.MpDownloads-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.MpDownloads-shopBtn {
+  flex-shrink: 0;
+  height: 42px !important;
+  padding: 0 20px !important;
+  white-space: nowrap;
+}
+
+.MpDownloads-count {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mp-muted);
+}
+
+.MpDownloads-searchWrap {
+  .MpSearchWrap();
+  flex: 1;
+  min-width: 220px;
+  margin-bottom: 0;
+}
+
+.MpDownloads-grid {
+  .MpGrid();
+}
+
+@media (max-width: 640px) {
+  .MpDownloads-toolbar {
+    .MpDownloads-searchWrap { flex-basis: 100%; }
+  }
+}
+
+.MpDownloads-empty {
+  .MpEmpty();
+}
+
+.MpDownloads-card {
+  .MpCard();
+}
+
+.MpDownloads-cardHead {
+  .MpCardHead();
+}
+
+.MpDownloads-cardIcon {
+  .MpCardIcon();
+}
+
+.MpDownloads-cardMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.MpDownloads-cardTitle {
+  .MpCardTitle();
+}
+
+.MpDownloads-cardChips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.MpDownloads-cardFoot {
+  .MpCardFoot();
+  margin-top: 10px;
+  padding-top: 10px;
+
+  &-text { font-size: 13px; color: var(--mp-muted); }
+}
+
+.MpDownloads-counter {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: var(--mp-surface-2);
+  border-radius: 12px;
+
+  &-text {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mp-body);
+
+    i { color: var(--mp-muted); }
+    strong { color: var(--mp-title); font-weight: 800; }
+  }
+}
+
+.MpDownloads-progress {
+  margin-top: 8px;
+  width: 100%;
+  height: 6px;
+  background: #e5e5eb;
+  border-radius: 999px;
+  overflow: hidden;
+
+  > span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #3f88f6, #8b5cf6);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+}
+
+// Skeleton
+.MpDownloads-cardSkel {
+  display: flex;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--mp-border);
+  border-radius: 21px;
+  background: var(--mp-surface-raised);
+}
+
+.MpDownloads-skelAvatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  flex-shrink: 0;
+}
+
+.MpDownloads-skelBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.MpDownloads-skelLine {
+  .MpSkelLine();
+}

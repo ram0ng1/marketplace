@@ -1,0 +1,934 @@
+import app from 'flarum/forum/app';
+import { confirmAsync } from '../../common/components/confirmAsync';
+import Page from 'flarum/common/components/Page';
+import extractText from 'flarum/common/utils/extractText';
+import { MpNavHelper } from './MpNavHelper';
+import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Button from 'flarum/common/components/Button';
+import { api } from '../../common/utils/api';
+import { formatMoney } from '../../common/utils/currency';
+import { cartStore } from '../../common/utils/cartStore';
+import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
+
+declare const m: any;
+
+type Review = {
+  id: number;
+  user_id: number;
+  user_name: string;
+  avatar_url: string | null;
+  rating: number;
+  comment: string | null;
+  created_at: string;
+};
+
+export default class ProductPage extends Page {
+  product: any = null;
+  reviews: Review[] = [];
+  reviewMeta: { average: number; total: number } = { average: 0, total: 0 };
+  loading = true;
+  qty = 1;
+  myRating = 5;
+  myComment = '';
+  submittingReview = false;
+  tab: 'overview' | 'reviews' | 'changelog' = 'overview';
+  lightboxIndex: number | null = null;
+  // Estado pulse após "Adicionar ao carrinho": muda label/ícone por
+  // ~1.4s então volta — feedback de que a ação foi confirmada.
+  justAddedToCart = false;
+  justAddedTimer: any = null;
+  reactivating = false;
+  // Ciclo escolhido pelo cliente (mensal × anual). Inicializado em load()
+  // baseado no billing_cycle do produto. Só usado quando has_dual_billing.
+  selectedCycle: 'monthly' | 'yearly' = 'monthly';
+
+  oninit(vnode: any) {
+    super.oninit(vnode);
+    this.bodyClass = 'MarketplacePage App--index MpProduct-body';
+    this.load();
+  }
+
+  onremove(vnode: any) {
+    super.onremove(vnode);
+    document.body.style.overflow = '';
+    if (this.justAddedTimer) clearTimeout(this.justAddedTimer);
+  }
+
+  async reactivateSubscription(p: any) {
+    if (this.reactivating || !p.existing_subscription_id) return;
+    const ok = await confirmAsync({
+      title: (this.t('product.reactivate_title') as unknown as string) || 'Reativar assinatura',
+      message:
+        (this.t('product.confirm_reactivate') as unknown as string) ||
+        'Reativar a assinatura? Ela vai voltar a renovar normalmente.',
+      confirmLabel: (this.t('product.reactivate_action') as unknown as string) || 'Reativar',
+    });
+    if (!ok) return;
+    this.reactivating = true;
+    m.redraw();
+    try {
+      await api('POST', `/marketplace/my/subscriptions/${p.existing_subscription_id}/reactivate`);
+      p.subscription_cancelling = false;
+      app.alerts.show({ type: 'success' }, this.t('product.reactivated') || 'Assinatura reativada');
+    } catch (e: any) {
+      const code = e?.response?.error ?? 'reactivate_error';
+      app.alerts.show({ type: 'error' }, this.t('product.' + code) || this.t('product.reactivate_error') || 'Não foi possível reativar');
+    } finally {
+      this.reactivating = false;
+      m.redraw();
+    }
+  }
+
+  async addToCart(productId: number) {
+    if (this.justAddedTimer) clearTimeout(this.justAddedTimer);
+    try {
+      // Só passa cycle se o produto suporta dual-billing — caso contrário
+      // o backend usa billing_cycle do produto como default.
+      const cycle = this.product?.has_dual_billing ? this.selectedCycle : undefined;
+      await cartStore.add(productId, this.qty, cycle);
+      // Cart-icon bump no header — sinaliza "o item chegou aqui".
+      // O feedback no botão em si é tratado pelo justAddedToCart abaixo.
+      cartAddFeedback.success(null);
+      this.justAddedToCart = true;
+      m.redraw();
+      // 700ms: tempo suficiente pro cliente perceber a confirmação visual
+      // antes do botão voltar ao estado normal. Aplica-se a todos os tipos
+      // (one-time, assinaturas, serviços) — feedback consistente.
+      this.justAddedTimer = setTimeout(() => {
+        this.justAddedToCart = false;
+        this.justAddedTimer = null;
+        m.redraw();
+      }, 700);
+    } catch (e: any) {
+      const code = e?.response?.error ?? '';
+      // Backend rejeita compra duplicada com error="already_owned" (ou
+      // "bundle_already_owns:Nome" pra bundles). Recarregamos o produto
+      // pra atualizar `already_subscribed` / `already_owned` e o botão
+      // já alterna pro estado correto sozinho.
+      if (code === 'already_owned' || code.startsWith?.('bundle_already_owns')) {
+        app.alerts.show({ type: 'warning' }, this.t('product.already_owned_alert') || 'Você já possui este produto.');
+        this.load();
+        return;
+      }
+      app.alerts.show({ type: 'error' }, this.t('shop.add_error') || 'Erro ao adicionar');
+    }
+  }
+
+  /** Ciclo efetivo: dual-billing usa selectedCycle, senão cai no billing_cycle. */
+  effectiveCycle(p: any): 'monthly' | 'yearly' | 'one_time' {
+    if (p.has_dual_billing) return this.selectedCycle;
+    return p.billing_cycle || 'one_time';
+  }
+
+  /** Preço a exibir conforme o ciclo efetivo. */
+  activePriceFor(p: any): number {
+    if (p.has_dual_billing && this.selectedCycle === 'yearly') {
+      return Number(p.price_yearly || p.price);
+    }
+    return Number(p.price);
+  }
+
+  async load() {
+    this.loading = true;
+    m.redraw();
+    const vendor = m.route.param('vendor');
+    const name = m.route.param('name');
+    const slug = m.route.param('slug');
+    const id = m.route.param('id');
+
+    let endpoint: string;
+    if (vendor && name) endpoint = `/marketplace/products/${vendor}/${name}`;
+    else if (slug) endpoint = `/marketplace/items/${slug}`;
+    else endpoint = `/marketplace/products/${id}`;
+
+    try {
+      const r = await api('GET', endpoint);
+      this.product = r.data;
+
+      // Default do seletor de ciclo: o billing_cycle padrão do produto
+      // (se o admin marcou "yearly", começa em yearly; senão monthly).
+      if (this.product?.has_dual_billing) {
+        this.selectedCycle = this.product.billing_cycle === 'yearly' ? 'yearly' : 'monthly';
+      }
+
+      // Atualiza título com nome do produto (SEO + UX da aba do navegador).
+      if (this.product?.name) {
+        app.setTitle(this.product.name);
+      }
+
+      // Sempre normaliza para URL canônica (pretty URL) quando chegou
+      // via /product/:id ou quando a identificação pode ser melhorada.
+      const canonical = this.canonicalUrl(this.product);
+      const current = m.route.get();
+      if (canonical && current && !current.startsWith(canonical)) {
+        m.route.set(canonical, null, { replace: true });
+        return;
+      }
+
+      if (this.product?.id) {
+        const rv = await api('GET', `/marketplace/products/${this.product.id}/reviews`);
+        this.reviews = rv.data ?? [];
+        this.reviewMeta = rv.meta ?? this.reviewMeta;
+      }
+    } catch (e) {
+      app.alerts.show({ type: 'error' }, this.t('product.load_error'));
+    } finally {
+      this.loading = false;
+      m.redraw();
+    }
+  }
+
+  // URL canônica: /extension/{vendor}/{name} se tem package_name,
+  // /item/{slug} se tem slug, senão /product/{id} como último recurso.
+  canonicalUrl(p: any): string | null {
+    if (!p) return null;
+    if (p.package_name && p.package_name.includes('/')) {
+      const [v, n] = p.package_name.split('/');
+      return app.route('marketplace.extension', { vendor: v, name: n });
+    }
+    if (p.slug) {
+      return app.route('marketplace.item', { slug: p.slug });
+    }
+    return null;
+  }
+
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.forum.' + k, vars);
+  }
+
+  // Cor derivada do nome do produto
+  colorFor(name: string): string {
+    const palette = ['#3f88f6', '#8b5cf6', '#e7672e', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return palette[h % palette.length];
+  }
+
+  iconFor(p: any): string {
+    if (p.package_name) return 'fab fa-php';
+    const slug = p.category?.slug ?? '';
+    if (slug.includes('theme')) return 'fas fa-palette';
+    if (slug.includes('language')) return 'fas fa-language';
+    if (p.type === 'digital') return 'fas fa-cloud-download-alt';
+    return 'fas fa-box';
+  }
+
+  formatDate(iso: string | null | undefined): string {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'America/Sao_Paulo',
+    });
+  }
+
+  billingLabel(p: any): string {
+    if (p.is_open_source) return this.t('shop.open_source') as unknown as string;
+    // Em produtos com dual-billing o label segue o ciclo escolhido pelo
+    // cliente — caso contrário mantém o billing_cycle do produto.
+    const cycle = p.has_dual_billing ? this.selectedCycle : p.billing_cycle;
+    if (cycle === 'monthly') return this.t('shop.billing_monthly') as unknown as string;
+    if (cycle === 'yearly') return this.t('shop.billing_yearly') as unknown as string;
+    return this.t('shop.billing_one_time') as unknown as string;
+  }
+
+  view() {
+    if (this.loading) {
+      return (
+        <div className="MpProduct">
+          {MpNavHelper()}
+          <LoadingIndicator />
+        </div>
+      );
+    }
+    if (!this.product) {
+      return (
+        <div className="MpProduct">
+          {MpNavHelper()}
+          <div className="MpProduct-notFound">
+            <i className="fas fa-exclamation-circle" />
+            <p>{this.t('product.not_found') || 'Produto não encontrado'}</p>
+          </div>
+        </div>
+      );
+    }
+
+    const p = this.product;
+    const color = this.colorFor(p.name);
+    const isFree = !!p.is_open_source;
+    const isRecurring = p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly';
+    const isPool = !!p.unique_per_buyer;
+    const poolAvail = Number(p.pool_available ?? 0);
+    const outOfStock = (p.type === 'physical' && p.stock <= 0) || (isPool && poolAvail <= 0);
+    const isComposer = !!p.package_name;
+
+    return (
+      <div className="MpProduct">
+        {MpNavHelper()}
+        {/* Back */}
+        <a href={app.route('marketplace.shop')} config={m.route.link} className="MpProduct-back">
+          <i className="fas fa-chevron-left" /> {this.t('product.back_to_store') || 'Voltar à loja'}
+        </a>
+
+        {/* Hero */}
+        <section className="MpProduct-hero">
+          <div className="MpProduct-heroLeft">
+            <div className="MpProduct-heroIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+              {p.image ? <img src={`/assets/marketplace/${p.image}`} alt={p.name} /> : <i className={this.iconFor(p)} />}
+            </div>
+            <div className="MpProduct-heroMeta">
+              <h1 className="MpProduct-title">{p.name}</h1>
+              <div className="MpProduct-heroRow">
+                {p.category && (
+                  <span className="MpProduct-author">
+                    <i className="fas fa-tag" /> {p.category.name}
+                  </span>
+                )}
+                {p.category && <div className="MpProduct-dot" />}
+                <div className="MpProduct-heroBadges">
+                  {isFree && (
+                    <span className="MpChip MpChip--sub">
+                      <i className="fas fa-code" /> {this.t('shop.open_source') || 'Open source'}
+                    </span>
+                  )}
+                  {isRecurring && (
+                    <span className="MpChip MpChip--sub">
+                      <i className="fas fa-sync-alt" />
+                      {this.effectiveCycle(p) === 'yearly' ? this.t('shop.billing_yearly') : this.t('shop.billing_monthly')}
+                    </span>
+                  )}
+                  {isComposer && (
+                    <span className="MpChip MpChip--ot">
+                      <i className="fab fa-php" /> Composer
+                    </span>
+                  )}
+                  {p.visibility === 'private' && (
+                    <span className="MpChip MpChip--private" data-tooltip={(this.t('shop.private_hint') as any) || 'Acesso restrito por convite'}>
+                      <i className="fas fa-lock" />
+                      {(this.t('shop.private_label') as any) || 'Privada'}
+                    </span>
+                  )}
+                  {p.unique_per_buyer && (
+                    <span
+                      className="MpChip MpChip--pool"
+                      data-tooltip={(this.t('shop.pool_hint') as any) || 'Cada compra entrega 1 arquivo único do pool'}
+                    >
+                      <i className="fas fa-ticket-alt" />
+                      {(p.pool_available ?? 0) > 0
+                        ? (this.t('shop.pool_left', { count: p.pool_available }) as any) || `${p.pool_available} restantes`
+                        : (this.t('shop.pool_sold_out') as any) || 'Esgotado'}
+                    </span>
+                  )}
+                  {p.rating > 0 && (
+                    <span className="MpProduct-rating">
+                      {this.renderStars(p.rating)}
+                      <strong>{Number(p.rating).toFixed(1)}</strong>
+                      {p.reviews_count ? <small>({p.reviews_count})</small> : null}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="MpProduct-heroRight">
+            <div className="MpProduct-priceBlock">
+              {isFree ? (
+                <div className="MpProduct-priceFree">{this.t('shop.free') || 'Grátis'}</div>
+              ) : (
+                <>
+                  <div className="MpProduct-priceAmount">
+                    {formatMoney(this.activePriceFor(p))}
+                    {isRecurring && (
+                      <small>/{this.effectiveCycle(p) === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}</small>
+                    )}
+                  </div>
+                  <div className="MpProduct-priceLabel">{this.billingLabel(p)}</div>
+                </>
+              )}
+            </div>
+
+            {/* Seletor mensal × anual — só aparece quando o produto tem
+                ambos preços configurados (admin marcou "ciclo dual"). */}
+            {p.has_dual_billing && !p.already_subscribed && (
+              <div className="MpProduct-cycleSwitch" role="radiogroup" aria-label={(this.t('shop.choose_billing') as unknown as string) || 'Escolha o ciclo'}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={this.selectedCycle === 'monthly'}
+                  className={this.selectedCycle === 'monthly' ? 'is-active' : ''}
+                  onclick={() => {
+                    this.selectedCycle = 'monthly';
+                    m.redraw();
+                  }}
+                >
+                  {this.t('shop.cycle_monthly') || 'Mensal'}
+                  <small>
+                    {formatMoney(p.price)}/{this.t('shop.per_month_short') || 'mês'}
+                  </small>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={this.selectedCycle === 'yearly'}
+                  className={this.selectedCycle === 'yearly' ? 'is-active' : ''}
+                  onclick={() => {
+                    this.selectedCycle = 'yearly';
+                    m.redraw();
+                  }}
+                >
+                  {this.t('shop.cycle_yearly') || 'Anual'}
+                  <small>
+                    {formatMoney(p.price_yearly)}/{this.t('shop.per_year_short') || 'ano'}
+                  </small>
+                </button>
+              </div>
+            )}
+            {(p.type === 'physical' || isPool) &&
+              !outOfStock &&
+              (() => {
+                const cap = isPool ? poolAvail : p.stock;
+                return (
+                  <div className="MpProduct-qty">
+                    <button
+                      type="button"
+                      disabled={this.qty <= 1}
+                      onclick={() => {
+                        this.qty = Math.max(1, this.qty - 1);
+                        m.redraw();
+                      }}
+                    >
+                      <i className="fas fa-minus" />
+                    </button>
+                    <input
+                      type="number"
+                      min="1"
+                      max={cap}
+                      value={this.qty}
+                      oninput={(e: InputEvent) => {
+                        const v = Number((e.target as HTMLInputElement).value) || 1;
+                        this.qty = Math.max(1, Math.min(cap, v));
+                        m.redraw();
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={this.qty >= cap}
+                      onclick={() => {
+                        this.qty = Math.min(cap, this.qty + 1);
+                        m.redraw();
+                      }}
+                    >
+                      <i className="fas fa-plus" />
+                    </button>
+                  </div>
+                );
+              })()}
+            {this.renderBuyButton(p, isRecurring, outOfStock)}
+          </div>
+        </section>
+
+        {/* Composer hint (quando é pacote) */}
+        {isComposer && (
+          <div className="MpProduct-composerHint">
+            <div className="MpProduct-composerHint-text">
+              <i className="fab fa-php" />
+              <div>
+                <strong>{this.t('product.composer_only') || 'Pacote Composer'}</strong>
+                <small>{this.t('product.composer_hint') || 'Entregue via composer require — sem download ZIP direto.'}</small>
+              </div>
+            </div>
+            <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(`composer require ${p.package_name}`)}>
+              <code>composer require {p.package_name}</code>
+              <i className="fas fa-copy" />
+            </button>
+          </div>
+        )}
+
+        {/* Layout 2 colunas */}
+        <div className="MpProduct-cols">
+          <main className="MpProduct-main">
+            {this.renderTabs()}
+
+            {this.tab === 'overview' && this.renderOverview(p)}
+            {this.tab === 'changelog' && this.renderChangelog(p)}
+            {this.tab === 'reviews' && this.renderReviews()}
+          </main>
+
+          <aside className="MpProduct-sidebar">
+            {this.renderInfoCard(p)}
+            {this.renderRequirementsCard(p)}
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
+  renderBuyButton(p: any, isRecurring: boolean, outOfStock: boolean) {
+    // Usuário já tem esse produto (assinatura ativa ou one-time já comprado)?
+    // O backend devolve o ID exato do pedido/assinatura — linkamos direto
+    // pro detalhe pra o cliente acessar a license_key/download/cancelar
+    // num clique (em vez de ter que procurar na lista).
+    if (p.already_subscribed) {
+      // Sub vigente mas com cancelamento agendado — mostra aviso e
+      // botão de reativar. POST /my/subscriptions/{id}/reactivate
+      // remove o cancel_at_period_end na Stripe e aqui no banco.
+      if (p.subscription_cancelling && p.existing_subscription_id) {
+        // Formata a data do fim do período em PT-BR — "25 de mai. de 2026"
+        // pra ficar curto e claro. Se vier null, fallback pra mensagem genérica.
+        const endsAt = p.subscription_period_end
+          ? new Date(p.subscription_period_end).toLocaleDateString(undefined, {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            })
+          : null;
+        const msg = endsAt
+          ? this.t('product.subscription_cancelling_until', { date: endsAt }) || `Assinatura cancelada. Acesso até ${endsAt}.`
+          : this.t('product.subscription_cancelling') || 'Assinatura cancelada — acesso até o fim do ciclo.';
+        return (
+          <div className="MpProduct-cancelling">
+            <button
+              type="button"
+              className="MpBtn MpBtn--primary MpBtn--small MpProduct-cancelling-btn"
+              disabled={this.reactivating}
+              onclick={() => this.reactivateSubscription(p)}
+            >
+              <i className={this.reactivating ? 'fas fa-circle-notch fa-spin' : 'fas fa-redo'} />{' '}
+              {this.t('product.reactivate_subscription') || 'Reativar assinatura'}
+            </button>
+            <small className="MpProduct-cancelling-msg">{msg}</small>
+          </div>
+        );
+      }
+
+      // Texto diferenciado: assinatura recorrente VS serviço (sem cobrança
+      // dual via Stripe Subs). Tooltip mantém a frase completa.
+      const subLabel =
+        p.type === 'service' ? this.t('product.service_active') || 'Serviço ativo' : this.t('product.subscription_active') || 'Assinatura ativa';
+      const href = p.existing_subscription_id
+        ? app.route('marketplace.subscriptions') + '#sub-' + p.existing_subscription_id
+        : app.route('marketplace.subscriptions');
+      return (
+        <a href={href} config={m.route.link} className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn" title={subLabel as unknown as string}>
+          <i className="fas fa-check-circle" />
+          {subLabel}
+        </a>
+      );
+    }
+    // "Já possui" só faz sentido para produtos NÃO-físicos: digital/service
+    // são entregues uma vez e ponto. Físico é re-comprável (pode pedir
+    // unidades adicionais), então sempre mostra o botão normal de compra.
+    // Pool unique_per_buyer também é re-comprável por design — cada
+    // compra entrega um arquivo NOVO do pool, então mostramos sempre o
+    // botão padrão "Adicionar" mesmo se o user já tem ingresso(s).
+    if (p.already_owned && p.type !== 'physical' && !p.unique_per_buyer) {
+      // Service one-time (sem subscription) também mostra "Serviço ativo"
+      // — é um acesso único concedido e o cliente já tem.
+      const ownedLabel = p.type === 'service' ? this.t('product.service_active') || 'Serviço ativo' : this.t('product.already_owned') || 'Já possui';
+      const href = p.existing_order_id ? app.route('marketplace.order.detail', { id: p.existing_order_id }) : app.route('marketplace.orders');
+      return (
+        <a href={href} config={m.route.link} className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn" title={ownedLabel as unknown as string}>
+          <i className="fas fa-check-circle" />
+          {ownedLabel}
+        </a>
+      );
+    }
+
+    const added = this.justAddedToCart;
+    return (
+      <Button
+        className={'MpBtn MpProduct-buyBtn ' + (added ? 'MpBtn--success MpProduct-buyBtn--added' : 'MpBtn--primary')}
+        icon={added ? 'fas fa-check' : isRecurring ? 'fas fa-sync-alt' : 'fas fa-cart-plus'}
+        disabled={outOfStock || added}
+        onclick={() => this.addToCart(p.id)}
+      >
+        {outOfStock
+          ? this.t('shop.out_of_stock')
+          : added
+            ? this.t('shop.added_to_cart') || 'Adicionado ao carrinho'
+            : isRecurring
+              ? this.t('product.subscribe') || 'Assinar agora'
+              : this.t('product.add_to_cart')}
+      </Button>
+    );
+  }
+
+  renderTabs() {
+    const tabs: Array<['overview' | 'reviews' | 'changelog', string, boolean]> = [
+      ['overview', (this.t('product.tab_overview') as unknown as string) || 'Overview', true],
+    ];
+    if (this.product.changelog) {
+      tabs.push(['changelog', (this.t('product.tab_changelog') as unknown as string) || 'Changelog', true]);
+    }
+    tabs.push(['reviews', `${this.t('product.tab_reviews') || 'Avaliações'} (${this.reviewMeta?.total ?? 0})`, true]);
+
+    return (
+      <nav className="MpProduct-tabs">
+        {tabs.map(([key, label]) => (
+          <button
+            type="button"
+            key={key}
+            className={`MpProduct-tab${this.tab === key ? ' is-active' : ''}`}
+            onclick={() => {
+              this.tab = key;
+              m.redraw();
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+    );
+  }
+
+  renderOverview(p: any) {
+    return (
+      <div className="MpProduct-section">
+        <h2>{this.t('product.tab_overview') || 'Overview'}</h2>
+        {p.description ? (
+          <div className="MpProduct-prose">
+            {p.description.split(/\n{2,}/).map((para: string, i: number) => (
+              <p key={i}>{para}</p>
+            ))}
+          </div>
+        ) : (
+          <p className="MpProduct-prose helpText">{this.t('product.no_description') || 'Sem descrição disponível.'}</p>
+        )}
+
+        {p.features && (
+          <div className="MpProduct-section">
+            <h2>{this.t('product.features') || 'Recursos'}</h2>
+            <pre className="MpProduct-features">{p.features}</pre>
+          </div>
+        )}
+
+        {this.renderScreenshots(p)}
+      </div>
+    );
+  }
+
+  renderScreenshots(p: any) {
+    const shots: string[] = Array.isArray(p.screenshots) ? p.screenshots : [];
+    // Pool unique_per_buyer (ingressos, códigos): screenshots não fazem
+    // sentido — o "produto" é um arquivo único entregue após a compra.
+    // Só mostra a seção se houver screenshots de fato uploadadas.
+    if (p.unique_per_buyer && shots.length === 0) return null;
+    const MAX_THUMBS = 6;
+    const visible = shots.slice(0, MAX_THUMBS);
+    const hidden = Math.max(0, shots.length - MAX_THUMBS);
+
+    return (
+      <div className="MpProduct-section">
+        <h2>{this.t('product.screenshots') || 'Screenshots'}</h2>
+        {shots.length === 0 ? (
+          <div className="MpProduct-screensEmpty">
+            <i className="fas fa-image" />
+            <span>{this.t('product.no_screenshots') || 'Sem screenshots'}</span>
+          </div>
+        ) : (
+          <div className="MpProduct-gallery">
+            {visible.map((s, i) => {
+              const isLast = i === visible.length - 1 && hidden > 0;
+              return (
+                <button
+                  type="button"
+                  key={s}
+                  className="MpProduct-gallery-item"
+                  onclick={(e: Event) => {
+                    e.preventDefault();
+                    this.openLightbox(i);
+                  }}
+                >
+                  <img src={`/assets/marketplace/${s}`} alt="" loading="lazy" />
+                  {isLast && <span className="MpProduct-gallery-more">+{hidden}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {this.lightboxIndex !== null && this.renderLightbox(shots)}
+      </div>
+    );
+  }
+
+  openLightbox(index: number) {
+    this.lightboxIndex = index;
+    document.body.style.overflow = 'hidden';
+    m.redraw();
+  }
+
+  closeLightbox() {
+    this.lightboxIndex = null;
+    document.body.style.overflow = '';
+    m.redraw();
+  }
+
+  moveLightbox(delta: number, total: number) {
+    if (this.lightboxIndex === null) return;
+    this.lightboxIndex = (this.lightboxIndex + delta + total) % total;
+    m.redraw();
+  }
+
+  renderLightbox(shots: string[]) {
+    const idx = this.lightboxIndex!;
+    const src = `/assets/marketplace/${shots[idx]}`;
+    return (
+      <div
+        className="MpLightbox"
+        onclick={() => this.closeLightbox()}
+        onkeydown={(e: KeyboardEvent) => {
+          if (e.key === 'Escape') this.closeLightbox();
+          if (e.key === 'ArrowRight') this.moveLightbox(1, shots.length);
+          if (e.key === 'ArrowLeft') this.moveLightbox(-1, shots.length);
+        }}
+        tabindex="0"
+        oncreate={(vnode: any) => vnode.dom.focus()}
+      >
+        <button
+          type="button"
+          className="MpLightbox-close"
+          onclick={(e: Event) => {
+            e.stopPropagation();
+            this.closeLightbox();
+          }}
+          title="Fechar"
+        >
+          <i className="fas fa-times" />
+        </button>
+        {shots.length > 1 && (
+          <button
+            type="button"
+            className="MpLightbox-nav MpLightbox-nav--prev"
+            onclick={(e: Event) => {
+              e.stopPropagation();
+              this.moveLightbox(-1, shots.length);
+            }}
+          >
+            <i className="fas fa-chevron-left" />
+          </button>
+        )}
+        <img className="MpLightbox-img" src={src} alt="" onclick={(e: Event) => e.stopPropagation()} />
+        {shots.length > 1 && (
+          <button
+            type="button"
+            className="MpLightbox-nav MpLightbox-nav--next"
+            onclick={(e: Event) => {
+              e.stopPropagation();
+              this.moveLightbox(1, shots.length);
+            }}
+          >
+            <i className="fas fa-chevron-right" />
+          </button>
+        )}
+        <div className="MpLightbox-counter">
+          {idx + 1} / {shots.length}
+        </div>
+      </div>
+    );
+  }
+
+  renderChangelog(p: any) {
+    return (
+      <div className="MpProduct-section">
+        <h2>{this.t('product.tab_changelog') || 'Changelog'}</h2>
+        {p.changelog ? (
+          <pre className="MpProduct-features">{p.changelog}</pre>
+        ) : (
+          <p className="MpProduct-prose helpText">{this.t('product.no_changelog') || 'Sem histórico.'}</p>
+        )}
+      </div>
+    );
+  }
+
+  renderReviews() {
+    return (
+      <div className="MpProduct-section">
+        <h2>
+          {this.t('product.reviews_title') || 'Avaliações'}
+          <small> ({this.reviewMeta.total})</small>
+        </h2>
+        {app.session.user && this.renderReviewForm()}
+        {this.reviews.length === 0 ? (
+          <p className="MpProduct-prose helpText">{this.t('product.no_reviews') || 'Ainda sem avaliações.'}</p>
+        ) : (
+          <ul className="MpProduct-reviews">
+            {this.reviews.map((r) => (
+              <li key={r.id} className="MpProduct-review">
+                <div className="MpProduct-reviewAvatar">{r.avatar_url ? <img src={r.avatar_url} alt="" /> : r.user_name.charAt(0).toUpperCase()}</div>
+                <div className="MpProduct-reviewBody">
+                  <div className="MpProduct-reviewHead">
+                    <strong>{r.user_name}</strong>
+                    {this.renderStars(r.rating)}
+                    <span>{this.formatDate(r.created_at)}</span>
+                  </div>
+                  {r.comment && <p>{r.comment}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
+
+  renderInfoCard(p: any) {
+    const items: Array<{ icon: string; label: string; value: any }> = [];
+
+    if (p.package_name) {
+      items.push({ icon: 'fab fa-php', label: 'Package', value: <code>{p.package_name}</code> });
+    }
+    if (p.version) {
+      items.push({ icon: 'fas fa-code-branch', label: this.t('product.version') as unknown as string, value: <strong>{p.version}</strong> });
+    }
+    if (p.version_updated_at) {
+      items.push({
+        icon: 'fas fa-calendar-alt',
+        label: this.t('product.version_updated_at') as unknown as string,
+        value: this.formatDate(p.version_updated_at),
+      });
+    }
+    items.push({
+      icon: 'fas fa-receipt',
+      label: (this.t('discover.billing') as unknown as string) || 'Cobrança',
+      value: this.billingLabel(p),
+    });
+    if (p.reviews_count > 0 || p.rating > 0) {
+      items.push({
+        icon: 'fas fa-star',
+        label: (this.t('product.rating') as unknown as string) || 'Avaliação',
+        value: (
+          <span className="MpProduct-infoRating">
+            <strong>{Number(p.rating).toFixed(1)}</strong> ({p.reviews_count})
+          </span>
+        ),
+      });
+    }
+    if (p.type === 'physical') {
+      items.push({
+        icon: 'fas fa-boxes',
+        label: (this.t('product.stock') as unknown as string) || 'Estoque',
+        value: p.stock > 0 ? `${p.stock} ${this.t('product.units') || 'unidades'}` : this.t('shop.out_of_stock'),
+      });
+    }
+
+    return (
+      <div className="MpProduct-card">
+        <h3>{this.t('product.info') || 'Informações'}</h3>
+        <div className="MpProduct-infoList">
+          {items.map((it, i) => (
+            <div className="MpProduct-infoRow" key={i}>
+              <div className="MpProduct-infoIcon">
+                <i className={it.icon} />
+              </div>
+              <div className="MpProduct-infoContent">
+                <span className="MpProduct-infoLabel">{it.label}</span>
+                <span className="MpProduct-infoValue">{it.value}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  renderRequirementsCard(p: any) {
+    const reqs: string[] = [];
+    if (p.requires_flarum) reqs.push(`Flarum ${p.requires_flarum}`);
+    if (p.requires_php) reqs.push(`PHP ${p.requires_php}`);
+    if (reqs.length === 0 && p.package_name) {
+      reqs.push('Flarum 2.0+', 'PHP 8.1+');
+    }
+    if (reqs.length === 0) return null;
+
+    return (
+      <div className="MpProduct-card">
+        <h3>{this.t('product.requirements') || 'Requisitos'}</h3>
+        <ul className="MpProduct-reqList">
+          {reqs.map((r, i) => (
+            <li key={i}>
+              <i className="fas fa-check-circle" />
+              <span>{r}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  renderReviewForm() {
+    return (
+      <form
+        className="MpProduct-reviewForm"
+        onsubmit={(e: Event) => {
+          e.preventDefault();
+          this.submitReview();
+        }}
+      >
+        <h3>{this.t('product.write_review')}</h3>
+        <label>{this.t('product.your_rating')}</label>
+        <div className="MpProduct-reviewFormStars">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <i
+              key={n}
+              className={`fas fa-star ${this.myRating >= n ? 'active' : ''}`}
+              onclick={() => {
+                this.myRating = n;
+                m.redraw();
+              }}
+            />
+          ))}
+        </div>
+        <textarea
+          rows="3"
+          placeholder={this.t('product.comment_placeholder') as unknown as string}
+          value={this.myComment}
+          oninput={(e: InputEvent) => {
+            this.myComment = (e.target as HTMLTextAreaElement).value;
+            m.redraw();
+          }}
+        />
+        <Button type="submit" className="MpBtn MpBtn--primary" loading={this.submittingReview}>
+          {this.t('product.submit_review')}
+        </Button>
+      </form>
+    );
+  }
+
+  async submitReview() {
+    if (this.submittingReview) return;
+    this.submittingReview = true;
+    try {
+      await api('POST', `/marketplace/products/${this.product.id}/reviews`, {
+        rating: this.myRating,
+        comment: this.myComment,
+      });
+      this.myComment = '';
+      app.alerts.show({ type: 'success' }, this.t('product.review_saved'));
+      await this.load();
+    } catch (e: any) {
+      const err = e?.response?.error;
+      const key = err === 'purchase_required' ? 'purchase_required' : 'review_error';
+      app.alerts.show({ type: 'error' }, this.t('product.' + key));
+    } finally {
+      this.submittingReview = false;
+      m.redraw();
+    }
+  }
+
+  renderStars(rating: number) {
+    return (
+      <span className="MpProduct-stars">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <i key={n} className={`fas fa-star ${rating >= n - 0.25 ? 'active' : ''}`} />
+        ))}
+      </span>
+    );
+  }
+
+  copy(text: string) {
+    navigator.clipboard?.writeText(text);
+    app.alerts.show({ type: 'success' }, this.t('packages.copied') || 'Copiado');
+  }
+}

@@ -1,0 +1,26 @@
+node_modules
+vendor
+js/dist/admin/
+composer.lock
+.vscode/settings.json
+.vscode
+.claude
+.claudeignore
+
+# Relatórios SAST gerados localmente / pela CI (security.yml).
+*.sarif
+
+# Documentation files
+DESIGN_SYSTEM.md
+Avocado Design System
+FLARUM_2.0_CORE_PATTERNS.md
+FLARUM_DIRECTORY_STRUCTURE.md
+FLARUM_IMPLEMENTATION_EXAMPLES.md
+INDEX.md
+CLAUDE.md
+QUICK_REFERENCE.md
+DEAD_CODE_REFACTOR_PLAYBOOK.md
+SECURITY_AUDIT_PLAYBOOK.md
+ERROR_HANDLING_AUDIT.md
+FLARUM_CSS_FONTS_MANAGEMENT.md
+AGENT.md

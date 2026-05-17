@@ -1,0 +1,80 @@
+<?php
+
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Schema\Builder;
+
+return [
+    'up' => function (Builder $schema) {
+        if (! $schema->hasTable('marketplace_license_domains')) {
+            $schema->create('marketplace_license_domains', function (Blueprint $table) {
+                $table->id();
+                $table->string('license_key', 100)->index();
+                $table->string('domain', 255);
+                $table->enum('source', ['auto', 'admin'])->default('auto');
+                $table->boolean('blocked')->default(false);
+                $table->string('first_ip', 45)->nullable();
+                $table->string('last_ip', 45)->nullable();
+                $table->timestamp('first_seen_at')->nullable();
+                $table->timestamp('last_seen_at')->nullable();
+                $table->unsignedInteger('check_count')->default(0);
+                $table->timestamps();
+
+                $table->unique(['license_key', 'domain']);
+            });
+        }
+
+        if (! $schema->hasTable('marketplace_license_telemetry')) {
+            $schema->create('marketplace_license_telemetry', function (Blueprint $table) {
+                $table->id();
+                $table->string('license_key_hint', 16)->index();
+                $table->string('domain', 255)->nullable();
+                $table->string('ip', 45)->nullable();
+                $table->string('user_agent', 512)->nullable();
+                $table->string('php_version', 32)->nullable();
+                $table->string('flarum_version', 32)->nullable();
+                $table->string('package', 200)->nullable();
+                $table->string('result', 32)->nullable();
+                $table->timestamp('recorded_at')->useCurrent();
+
+                $table->index(['license_key_hint', 'recorded_at']);
+            });
+        }
+
+        if (! $schema->hasTable('marketplace_license_payloads')) {
+            $schema->create('marketplace_license_payloads', function (Blueprint $table) {
+                $table->id();
+                $table->string('license_key', 100)->index();
+                $table->string('package', 200);
+                $table->string('domain', 255);
+                $table->mediumText('payload_b64');
+                $table->text('signature_b64');
+                $table->timestamp('expires_at')->nullable()->index();
+                $table->timestamps();
+
+                $table->unique(['license_key', 'package', 'domain'], 'mp_lp_uniq');
+            });
+        }
+
+        if ($schema->hasTable('marketplace_tokens')
+            && ! $schema->hasColumn('marketplace_tokens', 'bound_domain')) {
+            $schema->table('marketplace_tokens', function (Blueprint $table) {
+                $table->string('bound_domain', 255)->nullable()->after('user_id');
+                $table->string('bound_ip', 45)->nullable()->after('bound_domain');
+                $table->timestamp('first_used_at')->nullable()->after('bound_ip');
+            });
+        }
+
+    },
+
+    'down' => function (Builder $schema) {
+        $schema->dropIfExists('marketplace_license_payloads');
+        $schema->dropIfExists('marketplace_license_telemetry');
+        $schema->dropIfExists('marketplace_license_domains');
+        if ($schema->hasTable('marketplace_tokens')
+            && $schema->hasColumn('marketplace_tokens', 'bound_domain')) {
+            $schema->table('marketplace_tokens', function (Blueprint $table) {
+                $table->dropColumn(['bound_domain', 'bound_ip', 'first_used_at']);
+            });
+        }
+    },
+];

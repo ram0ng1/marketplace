@@ -1,0 +1,845 @@
+// ─── MyOrdersPage (/my/orders) ────────────────────────────────────
+
+.MpOrders {
+  .MpPage();
+}
+
+.MpOrders-header {
+  .MpHeader();
+}
+
+.MpOrders-headerTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+
+  > h1 {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    margin: 0;
+    color: var(--mp-title);
+    font-family: inherit;
+    line-height: 1.1;
+  }
+}
+
+.MpOrders-count {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mp-muted);
+}
+
+.MpOrders-section {
+  .MpSection();
+}
+
+// ── Toolbar ────────────────────────────────────────────────────────
+.MpOrders-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.MpOrders-searchWrap {
+  .MpSearchWrap();
+  flex: 1;
+  min-width: 220px;
+  margin-bottom: 0;
+}
+
+.MpOrders-filters {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--mp-surface-2);
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.MpOrders-filter {
+  border: 0;
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mp-muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover { color: var(--mp-title); }
+
+  &.is-active {
+    background: var(--mp-surface-raised);
+    color: var(--mp-title);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+}
+
+.MpOrders-shopBtn {
+  flex-shrink: 0;
+  height: 42px !important;
+  padding: 0 20px !important;
+  white-space: nowrap;
+}
+
+// ── Lista (1 coluna, cards largos) ────────────────────────────────
+.MpOrders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// ── Card ───────────────────────────────────────────────────────────
+.MpOrders-card {
+  border: 1px solid var(--mp-border);
+  border-radius: 18px;
+  background: var(--mp-surface-raised);
+  padding: 18px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.MpOrders-cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+
+  &-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  &-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}
+
+.MpOrders-cardRef {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--mp-title);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  i { color: var(--mp-muted); font-size: 12px; }
+}
+
+.MpOrders-cardDate {
+  font-size: 13px;
+  color: var(--mp-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  i { font-size: 11px; }
+}
+
+.MpOrders-cardTotal {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--mp-title);
+  letter-spacing: -0.2px;
+}
+
+// ── Status chip (reuso do padrão MpSubs) ──────────────────────────
+.MpOrders-statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  &--paid {
+    background: rgba(34, 197, 94, 0.12); color: #15803d;
+    .dot { background: #16a34a; box-shadow: 0 0 0 2px rgba(34,197,94,0.25); }
+  }
+  &--pending {
+    background: rgba(245, 158, 11, 0.14); color: #b45309;
+    .dot { background: #f59e0b; }
+  }
+  &--cancelled {
+    background: rgba(148, 163, 184, 0.14); color: #475569;
+    .dot { background: #94a3b8; }
+  }
+}
+
+// ── Items (produtos linkados) ─────────────────────────────────────
+.MpOrders-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  background: var(--mp-surface-2);
+  border-radius: 14px;
+}
+
+.MpOrders-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border);
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:hover {
+    border-color: var(--primary-color);
+    box-shadow: 0 2px 10px rgba(63,136,246,0.1);
+    text-decoration: none;
+    color: inherit;
+  }
+}
+
+.MpOrders-itemIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  background: var(--mp-icon-bg, var(--mp-surface-2));
+  color: var(--mp-icon-fg, var(--mp-muted));
+  overflow: hidden;
+
+  > img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.MpOrders-itemBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.MpOrders-itemName {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mp-title);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.MpOrders-itemMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--mp-muted);
+
+  code {
+    font-family: SFMono-Regular, Consolas, Menlo, monospace;
+    font-size: 11px;
+    background: var(--mp-surface-2);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+}
+
+.MpOrders-itemPrice {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--mp-title);
+}
+
+// ── Footer ─────────────────────────────────────────────────────────
+.MpOrders-cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+
+  &-meta {
+    font-size: 13px;
+    color: var(--mp-muted);
+    font-weight: 600;
+  }
+
+  &-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary-color);
+    text-decoration: none;
+
+    i { font-size: 10px; }
+
+    &:hover { text-decoration: underline; color: var(--primary-color); }
+  }
+}
+
+// ── Empty / skeleton ──────────────────────────────────────────────
+.MpOrders-empty {
+  .MpEmpty();
+  margin-top: 20px;
+}
+
+.MpOrders-cardSkel {
+  border: 1px solid var(--mp-border);
+  border-radius: 18px;
+  padding: 18px 20px;
+  background: var(--mp-surface-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.MpOrders-skelLine {
+  .MpSkelLine();
+
+  &--full { width: 100%; }
+}
+
+// ── Responsivo ───────────────────────────────────────────────────
+@media (max-width: 640px) {
+  .MpOrders-toolbar {
+    .MpOrders-searchWrap { flex-basis: 100%; }
+  }
+
+  .MpOrders-item {
+    flex-wrap: wrap;
+
+    .MpOrders-itemBody { flex-basis: calc(100% - 52px); }
+    .MpOrders-itemPrice { margin-left: 52px; }
+  }
+}
+
+/* ─── Order Detail (/my/orders/:id) ────────────────────────────── */
+
+.MpOrderDetail {
+  .MpPage();
+  max-width: 960px;
+}
+
+.MpOrderDetail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mp-muted);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  margin-bottom: 20px;
+
+  &:hover { color: var(--primary-color); text-decoration: none; }
+}
+
+.MpOrderDetail-hero {
+  border: 1px solid var(--mp-border);
+  border-radius: 20px;
+  background: var(--mp-surface-raised);
+  padding: 24px 26px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+  box-shadow: var(--mp-shadow);
+}
+
+.MpOrderDetail-heroMain {
+  min-width: 0;
+  flex: 1;
+
+  h1 {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: -0.4px;
+    margin: 0 0 8px;
+    color: var(--mp-title);
+
+    .ref {
+      color: var(--mp-muted);
+      font-weight: 800;
+      font-family: SFMono-Regular, Consolas, Menlo, monospace;
+      font-size: 22px;
+    }
+  }
+}
+
+.MpOrderDetail-heroMeta {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--mp-muted);
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    i { font-size: 11px; }
+  }
+}
+
+.MpOrderDetail-heroStatus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.MpOrderDetail-total {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--mp-title);
+  letter-spacing: -0.3px;
+}
+
+/* ── Body 2 cols ───────────────────────────────────────────── */
+.MpOrderDetail-grid {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 22px;
+}
+
+.MpOrderDetail-main { min-width: 0; }
+
+.MpOrderDetail-section {
+  margin-bottom: 22px;
+
+  > h2 {
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0 0 12px;
+    color: var(--mp-title);
+  }
+}
+
+@media (max-width: 820px) {
+  .MpOrderDetail-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Items do pedido ───────────────────────────────────────── */
+.MpOrderDetail-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.MpOrderDetail-item {
+  border: 1px solid var(--mp-border);
+  border-radius: 16px;
+  background: var(--mp-surface-raised);
+  overflow: hidden;
+
+  &-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.15s;
+
+    &:hover {
+      background: var(--mp-surface-2);
+      text-decoration: none;
+      color: inherit;
+    }
+  }
+
+  &-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    background: var(--mp-icon-bg, var(--mp-surface-2));
+    color: var(--mp-icon-fg, var(--mp-muted));
+    overflow: hidden;
+
+    > img { width: 100%; height: 100%; object-fit: cover; }
+  }
+
+  &-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--mp-title);
+    word-break: break-word;
+  }
+
+  &-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--mp-muted);
+
+    code {
+      font-family: SFMono-Regular, Consolas, Menlo, monospace;
+      font-size: 11px;
+      background: var(--mp-surface-2);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+  }
+
+  &-price {
+    flex-shrink: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--mp-title);
+  }
+
+  /* Sub-bloco: nota/action por tipo */
+  &-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--mp-surface-3);
+    background: var(--mp-surface-2);
+    flex-wrap: wrap;
+
+    &-text {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      min-width: 0;
+
+      > i {
+        font-size: 18px;
+        flex-shrink: 0;
+      }
+
+      strong {
+        display: block;
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--mp-title);
+      }
+      small {
+        display: block;
+        font-size: 12px;
+        color: var(--mp-muted);
+        line-height: 1.35;
+      }
+    }
+
+    &--composer {
+      background: color-mix(in srgb, #8b5cf6 6%, var(--mp-surface-raised));
+      border-top-color: color-mix(in srgb, #8b5cf6 18%, transparent);
+      i { color: #8b5cf6; }
+    }
+    &--service {
+      background: color-mix(in srgb, #ea580c 6%, var(--mp-surface-raised));
+      border-top-color: color-mix(in srgb, #ea580c 18%, transparent);
+      i { color: #ea580c; }
+    }
+    &--download {
+      background: color-mix(in srgb, #3f88f6 6%, var(--mp-surface-raised));
+      border-top-color: color-mix(in srgb, #3f88f6 18%, transparent);
+      i { color: #3f88f6; }
+    }
+    &--disabled {
+      background: color-mix(in srgb, #94a3b8 8%, var(--mp-surface-raised));
+      i { color: #94a3b8; }
+    }
+  }
+}
+
+/* ── Billing card ──────────────────────────────────────────── */
+.MpOrderDetail-billing {
+  border: 1px solid var(--mp-border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: var(--mp-surface-raised);
+  font-size: 14px;
+  color: var(--mp-body);
+  line-height: 1.6;
+
+  > strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--mp-title);
+    font-size: 15px;
+  }
+}
+
+/* ── Summary sidebar ───────────────────────────────────────── */
+.MpOrderDetail-summary {
+  border: 1px solid var(--mp-border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  background: var(--mp-surface-raised);
+  position: sticky;
+  top: 20px;
+
+  > h3 {
+    font-size: 15px;
+    font-weight: 800;
+    margin: 0 0 14px;
+    color: var(--mp-title);
+  }
+
+  &-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    font-size: 14px;
+    color: var(--mp-body);
+
+    strong {
+      font-weight: 700;
+      color: var(--mp-title);
+    }
+
+    &--total {
+      border-top: 1px solid var(--mp-surface-3);
+      margin-top: 8px;
+      padding-top: 14px;
+      font-size: 16px;
+
+      strong { font-size: 18px; font-weight: 900; }
+    }
+  }
+}
+
+/* ── Not found ─────────────────────────────────────────────── */
+.MpOrderDetail-notFound {
+  .MpEmpty();
+}
+
+/* ── Item note: ícone do bloco usa a cor do tema por padrão.
+   Para botões dentro do bloco (MpBtn--primary) o ícone fica branco
+   pra contrastar com o fundo colorido do CTA.                       */
+.MpOrderDetail-item-note-text > i {
+  color: var(--primary-color);
+}
+.MpOrderDetail-item-note .MpBtn--primary i {
+  color: #fff;
+}
+
+/* Variante download: o card inteiro tem fundo colorido (gradient/azul),
+   então TODOS os ícones (texto e botões) precisam ficar brancos pra
+   contrastar com o background.                                        */
+.MpOrderDetail-item-note--download i {
+  color: #fff;
+}
+
+/* ── Item note: variante "ativação manual" pendente ─────────── */
+.MpOrderDetail-item-note--manual {
+  border-left: 4px solid #f59e0b;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.06), transparent 60%);
+
+  .MpOrderDetail-item-note-text {
+    /* Variante manual: força amarelo no ícone, sobrescrevendo a regra
+       genérica acima (mais específica via classe pai).                */
+    > i {
+      color: #b45309;
+    }
+  }
+}
+
+/* ── Item note: variante "ativado" — visual paralelo ao --manual,
+   trocando a paleta amarela por verde (sucesso). Mesma forma
+   (borda lateral + gradient sutil) pra reforçar consistência entre
+   "pendente" e "concluído".                                       */
+.MpOrderDetail-item-note--activated {
+  border-left: 4px solid #22c55e;
+  background: linear-gradient(180deg, rgba(34, 197, 94, 0.07), transparent 60%);
+
+  .MpOrderDetail-item-note-text {
+    > i {
+      /* Sobrescreve regra genérica primary — força verde. */
+      color: #16a34a !important;
+    }
+
+    strong { color: var(--mp-title); }
+    small  { color: var(--mp-muted); }
+  }
+
+  /* Bloco de observação dentro do card ativado: suaviza o card
+     branco-genérico pra combinar com o tom verde do header. */
+  .MpOrderDetail-activation-value {
+    background: rgba(34, 197, 94, 0.06);
+    border-color: rgba(34, 197, 94, 0.18);
+
+    &-label { color: #16a34a; }
+  }
+
+  /* Bloco .MpActNote (Observação) — paleta verde do card ativado. */
+  .MpActNote {
+    background: rgba(34, 197, 94, 0.06);
+    border-color: rgba(34, 197, 94, 0.22);
+
+    &-head {
+      color: #16a34a;
+
+      i { color: #16a34a; }
+    }
+  }
+}
+
+/* ── Bloco "Observação" (admin_notes) — design dedicado, responsivo,
+   reaproveitável fora do card --activated.                           */
+.MpActNote {
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--mp-surface-2);
+  border: 1px solid var(--mp-border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  &-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--mp-muted);
+    line-height: 1;
+
+    i {
+      font-size: 13px;
+      color: var(--primary-color);
+    }
+
+    span {
+      /* Quebra cedo em mobile pra não estourar o card. */
+      word-break: break-word;
+    }
+  }
+
+  &-body {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--mp-title);
+    white-space: pre-wrap;
+    word-break: break-word;
+    /* Garante respiro mesmo em texto longo. */
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 480px) {
+  .MpActNote {
+    padding: 12px 14px;
+
+    &-head {
+      font-size: 11px;
+    }
+
+    &-body {
+      font-size: 13.5px;
+    }
+  }
+}
+
+/* ── Activation values + manual visual ────────────────────── */
+.MpOrderDetail-activation-values {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.MpOrderDetail-activation-value {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--mp-surface-2);
+  border: 1px solid var(--mp-border);
+  border-radius: 10px;
+
+  &-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mp-muted);
+  }
+
+  &-text {
+    font-size: 14px;
+    color: var(--mp-title);
+    word-break: break-word;
+  }
+}
+
+.MpOrderDetail-activation-manual {
+  display: block;
+  margin-top: 10px;
+  padding: 8px;
+  background: var(--mp-surface-raised);
+  border: 1px dashed var(--mp-border);
+  border-radius: 8px;
+  text-decoration: none;
+  position: relative;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover {
+    border-color: var(--primary-color);
+    background: var(--mp-surface-1);
+    text-decoration: none;
+  }
+
+  img {
+    display: block;
+    max-width: 320px;
+    max-height: 220px;
+    border-radius: 6px;
+    object-fit: contain;
+  }
+
+  &-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--primary-color);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+
+    i { font-size: 11px; }
+  }
+}

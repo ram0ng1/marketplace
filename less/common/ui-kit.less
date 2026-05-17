@@ -1,0 +1,151 @@
+// ==========================================================================
+// Marketplace UI kit — Skeleton, EmptyState, ConfirmModal
+// Componentes compartilhados entre forum/ e admin/. Reusa os tokens
+// (--mp-surface, --mp-text, --mp-radius) e responde a dark mode pelos
+// mesmos overrides definidos em common/tokens.less + admin/dark.less.
+// ==========================================================================
+
+// ── Skeleton: shimmer placeholder ─────────────────────────────────────────
+.MarketplaceSkeleton {
+  width: 100%;
+
+  &-block {
+    background: linear-gradient(
+      90deg,
+      var(--mp-surface-alt) 0%,
+      var(--mp-surface) 50%,
+      var(--mp-surface-alt) 100%
+    );
+    background-size: 200% 100%;
+    animation: mpSkeletonShimmer 1.4s ease-in-out infinite;
+    border-radius: var(--mp-radius-xs);
+  }
+
+  &--card {
+    padding: 16px;
+    background: var(--mp-surface-raised);
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius);
+  }
+
+  &--table {
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius);
+    overflow: hidden;
+    background: var(--mp-surface-raised);
+  }
+
+  &-row {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--mp-border);
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &--head {
+      background: var(--mp-surface);
+    }
+  }
+
+  &--form &-formGroup {
+    margin-bottom: 16px;
+  }
+}
+
+@keyframes mpSkeletonShimmer {
+  0%   { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+// ── EmptyState: ícone + título + descrição + CTA ─────────────────────────
+.MarketplaceEmptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 24px;
+  text-align: center;
+  background: var(--mp-surface-raised);
+  border: 1px dashed var(--mp-border-strong);
+  border-radius: var(--mp-radius);
+  margin: 24px 0;
+
+  &-icon {
+    width: 72px;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--mp-surface-alt);
+    color: var(--mp-muted);
+    border-radius: 50%;
+    margin-bottom: 18px;
+
+    i { font-size: 30px; }
+  }
+
+  &-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--mp-text);
+    margin: 0 0 6px;
+  }
+
+  &-description {
+    font-size: 14px;
+    color: var(--mp-muted-strong);
+    margin: 0 0 20px;
+    max-width: 440px;
+    line-height: 1.5;
+  }
+
+  &-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 20px;
+    border-radius: var(--mp-radius-sm);
+    font-weight: 600;
+
+    i { font-size: 13px; }
+  }
+}
+
+// ── ConfirmModal: modal-small com mensagem + actions à direita ───────────
+.MarketplaceConfirmModal {
+  .Modal-body {
+    padding: 22px 26px 18px;
+  }
+
+  &-message {
+    font-size: 14.5px;
+    color: var(--mp-text);
+    line-height: 1.55;
+    margin: 0 0 22px;
+  }
+
+  &-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+
+    .Button {
+      padding: 8px 18px;
+      font-weight: 600;
+      border-radius: var(--mp-radius-sm);
+
+      &--danger {
+        background: var(--mp-danger, #ef4444);
+        color: #fff;
+        border-color: transparent;
+
+        &:hover {
+          background: color-mix(in srgb, var(--mp-danger, #ef4444) 86%, #000);
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,776 @@
+// ─── Marketplace Design System (Mp*) ──────────────────────────────────────
+// Replica o design da avocado-v2 para as telas de clientes do marketplace.
+// Tokens, cards, botões e chips que podem ser reaproveitados entre as
+// páginas /my/packages e /my/downloads.
+//
+// NOTA: tokens centrais (--mp-*) vivem em common/tokens.less com overrides
+// pra [data-theme^=dark]. NÃO redefinir aqui (sobrescreve dark mode).
+
+@keyframes mp-shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position:  400px 0; }
+}
+
+// Shimmer: alpha-cinza sobre o fundo do card pra adaptar light/dark.
+// Light: ~5% e ~10% black sobre cards quase brancos = cinza claro.
+// Dark: 5% e 10% white sobre control-bg dark = highlight sutil.
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--mp-text) 6%, transparent) 25%,
+    color-mix(in srgb, var(--mp-text) 12%, transparent) 50%,
+    color-mix(in srgb, var(--mp-text) 6%, transparent) 75%
+  );
+  background-size: 800px 100%;
+  animation: mp-shimmer 1.4s infinite;
+}
+
+// Pulse: feedback visual quando o usuário clica num link de carrinho
+// estando já dentro de /cart (sem essa pista o clique parece "morto").
+@keyframes mp-cart-pulse {
+  0%   { transform: scale(1);    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary-color) 60%, transparent); }
+  35%  { transform: scale(1.06); box-shadow: 0 0 0 8px color-mix(in srgb, var(--primary-color) 0%, transparent); }
+  60%  { transform: scale(0.97); }
+  100% { transform: scale(1);    box-shadow: 0 0 0 0 transparent; }
+}
+
+.MpCartPulse {
+  animation: mp-cart-pulse 0.6s ease-out;
+}
+
+// ── Add to cart: feedback compõe 3 sinais ─────────────────────────
+//   1. Botão clicado dá uma "batida" (scale 0.95 → 1.04 → 1)
+//   2. Overlay verde com ícone de check aparece sobreposto ao botão
+//      por ~700ms — comunica sucesso no PONTO do clique, antes do
+//      toast aparecer no topo
+//   3. Ícone do carrinho na nav balança (spring bump) — comunica
+//      "o item chegou aqui"
+// O toast (`app.alerts.show`) continua disparando como confirmação
+// textual, mas vira reforço — não mais a única pista visual.
+
+@keyframes mp-add-press {
+  0%   { transform: scale(1); }
+  25%  { transform: scale(0.95); }
+  55%  { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes mp-add-check-in {
+  0%   { opacity: 0; transform: scale(0.4); }
+  20%  { opacity: 1; transform: scale(1.15); }
+  35%  { opacity: 1; transform: scale(1); }
+  78%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+.MpAdd--success {
+  position: relative;
+  animation: mp-add-press 0.9s ease;
+  // Não permite que o overlay vaze pra fora do botão arredondado.
+  overflow: hidden;
+
+  // Camada de sucesso: cobre o botão inteiro com verde + check branco.
+  // pointer-events:none pra não bloquear cliques rápidos sucessivos.
+  &::after {
+    content: '\f00c'; // FontAwesome check
+    font-family: 'Font Awesome 6 Free', 'Font Awesome 5 Free', sans-serif;
+    font-weight: 900;
+    font-size: 1.05em;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: #2ecc71;
+    border-radius: inherit;
+    animation: mp-add-check-in 0.9s ease forwards;
+    pointer-events: none;
+    z-index: 2;
+  }
+}
+
+@keyframes mp-cart-icon-bump {
+  0%   { transform: scale(1)    rotate(0); }
+  25%  { transform: scale(1.25) rotate(-10deg); }
+  50%  { transform: scale(1.15) rotate(8deg); }
+  75%  { transform: scale(1.05) rotate(-3deg); }
+  100% { transform: scale(1)    rotate(0); }
+}
+
+.MpCartIcon--bump {
+  animation: mp-cart-icon-bump 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: center;
+  display: inline-block;
+}
+
+// Reduced motion: troca a animação spring por um fade suave no overlay,
+// mantém o sinal visual sem movimento brusco.
+@media (prefers-reduced-motion: reduce) {
+  .MpAdd--success {
+    animation: none;
+    &::after {
+      animation: none;
+      opacity: 1;
+      transition: opacity 0.6s ease;
+    }
+  }
+  .MpCartIcon--bump {
+    animation: none;
+  }
+}
+
+// ── MpNav-helper (mesma mecânica do AvocadoNav-helper) ────────────
+// Sem o tema Avocado o nav não tem pra onde "escapar" e ficaria em
+// fluxo normal empurrando o conteúdo. Por padrão fica oculto, e só
+// reaparece quando o Avocado está ativo (ele adiciona `avocado-theme`
+// no <html>) — daí seu CSS de header mobile cuida do resto.
+.MpNav-helper { display: none; }
+
+html.avocado-theme {
+  // Desktop: escondido — a sidebar principal já aparece em IndexPage.
+  // Mobile: `height:0; overflow:hidden` + position:absolute faz o
+  // `.App-titleControl` (SelectDropdown) e `.App-primaryControl` (novo
+  // discussão) escaparem pro header do celular. É o que ativa o botão
+  // "Alternar menu suspenso de navegação" em cada página marketplace.
+  .MpNav-helper {
+    @media (min-width: 768px) { display: none; }
+    @media (max-width: 767px) { display: block; height: 0; overflow: hidden; }
+  }
+}
+
+// ── Toggle viewport por item registrado no IndexSidebar ──────────
+// AvocadoHomeNav (desktop, items direto em <nav>) e SelectDropdown
+// (mobile, items dentro de <li>) compartilham a mesma lista de
+// navItems.
+//
+// Mobile: registramos um LinkButton por rota marketplace para que o
+// SelectDropdown mostre dinamicamente o nome da página atual (Flarum
+// usa o LinkButton com active="true" como rótulo do dropdown).
+//
+// Desktop: o item "Loja" (MpHoverNavItem) é o único visível — todos
+// os *.MpNav-mobileItem ficam escondidos.
+@media (max-width: 767px) {
+  // Desktop hover-item NUNCA aparece no mobile (sub-itens vazariam).
+  .MpHoverNavItem,
+  li.item-marketplace-shop { display: none !important; }
+}
+@media (min-width: 768px) {
+  // Desktop: items "*-mobile" precisam fugir do AvocadoHomeNav
+  // (regras `> .LinkButton` com `display: inline-flex !important`,
+  // specificity 0,2,0) e do sidebar do IndexPage. Subimos a
+  // especificidade pra 0,2,1 com tag+classe e usamos !important
+  // para vencer independente da ordem de carga das stylesheets.
+  a.LinkButton.MpNav-mobileItem,
+  button.Button.MpNav-mobileItem,
+  .AvocadoHomeNav > .MpNav-mobileItem,
+  .IndexPage-nav .MpNav-mobileItem,
+  .Header-controls .MpNav-mobileItem,
+  .MpNav-mobileItem,
+  li[class*="item-marketplace-"][class*="-mobile"] { display: none !important; }
+}
+
+
+// ── MpHoverNavItem (Marketplace nav) ──────────────────────────────
+// Item que VISUALMENTE é um LinkButton comum (mesma classe do Flarum),
+// expõe submenu ao hover. A visibilidade é controlada por JS (classe
+// `.is-open`) com delay de 180ms no mouseleave. Não usamos `:hover`
+// puro porque `display:none` remove o elemento do hit-test e quebra
+// a cadeia hover quando o mouse desce do pill para o submenu.
+.MpHoverNavItem {
+  position: relative;
+  display: inline-block;
+
+  > .MpHoverNavItem-trigger { position: relative; }
+
+  &-submenu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-6px) scale(0.97);
+    transform-origin: top center;
+    opacity: 0;
+    min-width: 240px;
+    background: var(--mp-surface-raised);
+    border: 1px solid var(--mp-border, #eaeaf0);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(22, 22, 33, 0.12), 0 4px 10px rgba(22, 22, 33, 0.06);
+    padding: 6px;
+    margin: 0;
+    list-style: none;
+    z-index: 500;
+    transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    // Triângulo apontando para o trigger — deixa visualmente claro que
+    // o submenu emerge do botão "Loja". Cor da borda + fundo casam com
+    // o card pra dar a ilusão de "um corte" no card.
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 7px solid transparent;
+      border-bottom-color: #fff;
+      filter: drop-shadow(0 -1px 0 var(--mp-border, #eaeaf0));
+    }
+
+    // Bridge invisível: 12px acima do submenu cobrindo o gap entre
+    // trigger e menu — sustenta hover sem perder o alvo no caminho.
+    &::before {
+      content: '';
+      position: absolute;
+      top: -12px;
+      left: -8px;
+      right: -8px;
+      height: 12px;
+      background: transparent;
+    }
+
+    > li { list-style: none; margin: 0; padding: 0; }
+    > li > .LinkButton {
+      display: flex !important;
+      align-items: center;
+      gap: 10px !important;
+      width: 100%;
+      height: auto !important;
+      padding: 9px 12px !important;
+      border-radius: 8px !important;
+      background: transparent !important;
+      color: var(--mp-title, #202126) !important;
+      text-decoration: none !important;
+      font-weight: 600 !important;
+      font-size: 14px !important;
+      white-space: nowrap;
+
+      &:hover, &:focus {
+        background: var(--mp-surface-2, #f4f4f7) !important;
+        color: var(--primary-color) !important;
+        text-decoration: none !important;
+      }
+
+      .Button-icon { font-size: 13px !important; width: 18px; text-align: center; margin: 0 !important; }
+    }
+  }
+
+  // JS aplica `.is-open` para abrir; `:focus-within` é fallback a11y.
+  // Anima a entrada com slide-down + fade-in para reforçar o vínculo
+  // visual com o botão "Loja" (origem do menu).
+  &.is-open > &-submenu,
+  &:focus-within > &-submenu {
+    display: block;
+    animation: mp-nav-pop 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+
+  // Em viewport mobile (drawer), submenu empilhado no fluxo normal —
+  // sem animação, posição estática, sem triângulo (não há trigger).
+  @media (max-width: 767px) {
+    display: block;
+
+    &-submenu {
+      display: block !important;
+      position: static;
+      transform: none !important;
+      animation: none !important;
+      opacity: 1 !important;
+      box-shadow: none;
+      border: 0;
+      padding: 4px 0 4px 24px;
+      margin: 0;
+      min-width: 0;
+      background: transparent;
+
+      &::before, &::after { display: none; }
+    }
+  }
+}
+
+@keyframes mp-nav-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+// ── Ajuste para AvocadoHomeNav ─────────────────────────────────────
+// O avocado estiliza como pill apenas filhos diretos do AvocadoHomeNav
+// que casam `.LinkButton` (seletor: `> .LinkButton`). Nosso wrapper é
+// um <div> e quebra esse seletor — então replicamos o pill localmente
+// no TRIGGER quando estivermos dentro da nav do avocado.
+.AvocadoHomeNav .MpHoverNavItem {
+  > .MpHoverNavItem-trigger {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px !important;
+    border-radius: 999px !important;
+    border: none !important;
+    background: var(--avocado-surface-1, var(--mp-surface-2)) !important;
+    box-shadow: none !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--avocado-text-dark, var(--mp-title)) !important;
+    text-decoration: none !important;
+    white-space: nowrap;
+    transition: background 0.16s, color 0.16s;
+
+    .Button-icon { font-size: 12px; margin: 0; }
+    .Button-label { display: flex; }
+
+    &:hover, &:focus {
+      background: color-mix(in srgb, var(--avocado-surface-1, var(--mp-surface-2)) 60%, #d0d0d8) !important;
+      color: var(--primary-color) !important;
+    }
+  }
+
+  // Quando o usuário está numa rota do marketplace, destacar o pill
+  // como "ativo" — mesmo efeito dos outros items da nav.
+  &.is-active > .MpHoverNavItem-trigger {
+    background: color-mix(in srgb, var(--primary-color) 10%, transparent) !important;
+    color: var(--primary-color) !important;
+  }
+
+  // Quando o submenu está aberto, "fixa" o pill com cor de destaque.
+  // Reforça o vínculo visual entre trigger e dropdown e evita que o
+  // botão pareça "morto" depois que o mouse desceu pro menu.
+  &.is-open > .MpHoverNavItem-trigger {
+    background: color-mix(in srgb, var(--primary-color) 14%, transparent) !important;
+    color: var(--primary-color) !important;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-color) 25%, transparent) inset !important;
+  }
+}
+
+// ── Botões ─────────────────────────────────────────────────────────────
+.MpBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 0;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, transform 0.1s ease;
+
+  &:hover { text-decoration: none; }
+  &:active { transform: scale(0.97); }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  // Ícone herda a cor do botão. O Flarum core/temas tendem a forçar cor
+  // primária em `.icon`; sem inherit aqui o ícone de botões coloridos
+  // (primary, dark, success) "some" no fundo da mesma cor.
+  i { font-size: 12px; color: inherit; }
+
+  &--small { height: 34px; padding: 0 14px; font-size: 13px; }
+  &--tiny  { height: 28px; padding: 0 10px; font-size: 12px; }
+
+  &--dark {
+    background: var(--mp-dark);
+    color: #fff;
+    &:hover { background: var(--mp-dark-hvr); color: #fff; }
+  }
+  &--primary {
+    background: var(--primary-color);
+    color: #fff;
+    &:hover { opacity: 0.88; color: #fff; }
+  }
+  &--ghost {
+    background: #f3f3f6;
+    color: var(--mp-text-soft);
+    font-weight: 800;
+    &:hover { background: #eaeaee; color: var(--primary-color); }
+  }
+  &--outline {
+    background: var(--mp-surface-raised);
+    color: var(--mp-text-soft);
+    border: 1px solid var(--mp-border);
+    &:hover { border-color: #c4c5d0; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  }
+  &--success {
+    background: #16a34a;
+    color: #fff;
+    &:hover { background: #15803d; color: #fff; }
+    &:disabled { opacity: 1; cursor: default; }
+  }
+  // Info: usa a cor primária do Flarum/tema — pra que botões de
+  // download/ticket/visualizar combinem com o resto do fórum em vez de
+  // azul fixo que destoa de temas com palette própria.
+  &--info {
+    background: var(--primary-color);
+    color: #fff;
+    &:hover { background: var(--primary-color); color: #fff; opacity: 0.88; }
+    > i { color: #fff; }
+  }
+  // Bloco: ocupa 100% da linha. Usado em listas de ações empilhadas
+  // (ex: TicketPage com botões de download + copiar link).
+  &--block {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+// ── Pulse "Adicionado ao carrinho" ──────────────────────────────
+// Quando o botão de compra muda para o estado success após o clique,
+// dispara um pulse + leve scale-up, pra que a transição não pareça
+// uma simples troca de cor (parece "carimbo de confirmação").
+.MpProduct-buyBtn--added {
+  animation: mp-cart-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+
+  i { animation: mp-check-spin 0.5s ease-out both; }
+}
+
+@keyframes mp-cart-pop {
+  0%   { transform: scale(0.92); box-shadow: 0 0 0 0 color-mix(in srgb, #16a34a 60%, transparent); }
+  60%  { transform: scale(1.04); box-shadow: 0 0 0 12px color-mix(in srgb, #16a34a 0%, transparent); }
+  100% { transform: scale(1);    box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes mp-check-spin {
+  0%   { transform: scale(0) rotate(-90deg); opacity: 0; }
+  60%  { transform: scale(1.4) rotate(0deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+// ── Chips / badges ──────────────────────────────────────────────────────
+.MpChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--mp-surface-2);
+  color: var(--mp-muted);
+  white-space: nowrap;
+
+  i { font-size: 11px; }
+
+  // --sub usa o primary do Flarum — respeita o tema do fórum
+  &--sub {
+    background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+    color: var(--primary-color);
+  }
+  // --ot (composer, serviço) usa roxo fixo pra diferenciar bem do primary
+  &--ot {
+    background: rgba(139, 92, 246, 0.14);
+    color: #8b5cf6;
+  }
+  &--revoked { background: rgba(232,67,147,0.12); color: var(--mp-danger); }
+
+  // --pool: ingressos / códigos únicos / chaves serial. Visual de
+  // urgência leve (verde "estoque limitado") pra diferenciar de --sub
+  // (recorrência) e --ot (composer/serviço).
+  &--pool {
+    background: color-mix(in srgb, #f59e0b 14%, transparent);
+    color: #b45a09;
+    i { color: #d97706; }
+  }
+}
+
+.MpBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+
+  &--disabled { background: rgba(143,143,149,0.14); color: var(--mp-muted); }
+}
+
+// ── Search bar (pill) ──────────────────────────────────────────────────
+.MpSearchWrap() {
+  position: relative;
+  margin-bottom: 24px;
+
+  > i {
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--mp-muted);
+    font-size: 14px;
+  }
+
+  > input {
+    width: 100%;
+    border: 0; outline: 0;
+    height: 42px;
+    border-radius: 999px;
+    background: var(--mp-surface);
+    padding: 0 18px 0 38px;
+    color: var(--mp-text);
+    font-size: 14px;
+    font-weight: 500;
+
+    &::placeholder { color: var(--mp-muted); font-weight: 500; }
+    &:focus {
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 20%, transparent);
+    }
+  }
+}
+
+// ── Layout comum ──────────────────────────────────────────────────────
+.MpPage() {
+  max-width: var(--mp-max-width);
+  margin: 0 auto;
+  padding: 28px 24px 60px;
+  font-family: inherit;
+  color: var(--mp-text);
+  // Sem background fixo — herda do body. Em light o body é branco/claro
+  // e em dark é escuro, então o "card" da página se integra na atmosfera
+  // do tema (igual o Avocado faz com .AvocadoHome / .AvocadoExtensionPage).
+  background: transparent;
+}
+
+.MpHeader() {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+
+  > h1 {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    margin: 0;
+    color: var(--mp-title);
+  }
+}
+
+.MpSection() {
+  margin-top: 30px;
+}
+
+.MpSectionHead() {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 12px;
+  flex-wrap: wrap;
+
+  > h2 {
+    font-size: 37px;
+    font-weight: 900;
+    letter-spacing: -0.8px;
+    color: var(--mp-text);
+    margin: 0;
+  }
+}
+
+.MpSectionCount() {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mp-muted);
+}
+
+// ── Card base (thread-like) ───────────────────────────────────────────
+.MpCard() {
+  border: 1px solid var(--mp-border);
+  border-radius: 21px;
+  padding: 18px;
+  background: var(--mp-surface-raised);
+  display: flex;
+  flex-direction: column;
+}
+
+.MpCardHead() {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.MpCardIcon() {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  background: var(--mp-icon-bg, var(--mp-surface-2));
+  color: var(--mp-icon-fg, var(--mp-muted));
+  overflow: hidden;
+
+  > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.MpCardTitle() {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--mp-title);
+  margin: 0 0 4px;
+  letter-spacing: -0.2px;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.MpCardFoot() {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--mp-surface-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mp-muted);
+  gap: 10px;
+  flex-wrap: wrap;
+
+  i { font-size: 11px; }
+}
+
+// ── Grid responsivo ──────────────────────────────────────────────────
+.MpGrid() {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+// ── Empty state ──────────────────────────────────────────────────────
+// Layout totalmente centralizado:
+//   Linha 1: [ícone] [mensagem]  ← lado a lado, centrados horizontalmente
+//   Linha 2: [botão]              ← sozinho na linha, centrado abaixo
+.MpEmpty() {
+  border: 1px dashed #d8dae2;
+  border-radius: 20px;
+  padding: 32px 24px;
+  color: var(--mp-muted);
+  text-align: center;
+
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    "icon text"
+    "btn  btn";
+  justify-content: center;   // centraliza o grid todo no container
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 16px;
+
+  > i {
+    grid-area: icon;
+    font-size: 22px;
+    color: #c4c5d0;
+  }
+
+  > p {
+    grid-area: text;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    max-width: 520px;
+    line-height: 1.5;
+    text-align: left;
+  }
+
+  > .MpBtn,
+  > a.MpBtn {
+    grid-area: btn;
+    justify-self: center;
+    margin: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  // Em mobile estreito: tudo empilhado, ícone em cima do texto
+  .MpEmpty,
+  .MpShop-empty, .MpDownloads-empty, .MpSubs-empty, .MpComposer-empty,
+  .MpOrders-empty, .MpProduct-notFound {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "icon"
+      "text"
+      "btn";
+
+    > p { text-align: center; }
+  }
+}
+
+// ── Skeleton line ───────────────────────────────────────────────────
+.MpSkelLine() {
+  border-radius: 6px;
+
+  &--sm { height: 10px; width: 40%; }
+  &--md { height: 12px; width: 70%; }
+  &--lg { height: 20px; width: 90%; }
+}
+
+// ───────────────────────────────────────────────────────────────────
+// Responsividade — breakpoints do tema Avocado
+// ───────────────────────────────────────────────────────────────────
+@media (max-width: 1099px) {
+  // Títulos de seção menores
+  .MpShop-sectionHead > h2,
+  .MpProduct-section > h2 { font-size: 33px !important; }
+}
+
+@media (max-width: 991px) {
+  :root { --mp-max-width: 100%; }
+  .MpShop-sectionHead > h2,
+  .MpProduct-section > h2 { font-size: 30px !important; }
+}
+
+@media (max-width: 767px) {
+  .MpBtn { height: 38px; padding: 0 14px; }
+  .MpBtn--small { height: 32px; padding: 0 12px; }
+  .MpShop, .MpProduct, .MpDownloads, .MpComposer {
+    padding: 12px 10px 40px !important;
+  }
+  .MpShop-sectionHead > h2,
+  .MpProduct-section > h2 { font-size: 26px !important; }
+}
+
+
+// ── Login Required placeholder ──────────────────────────────────────────────
+.MpLoginRequired {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  padding: 48px 24px;
+  text-align: center;
+  gap: 12px;
+
+  &-icon {
+    font-size: 48px;
+    color: var(--mp-accent, var(--primary));
+    margin-bottom: 8px;
+  }
+
+  &-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--mp-text, var(--body-color));
+    margin: 0;
+  }
+
+  &-desc {
+    font-size: 15px;
+    color: var(--mp-muted, var(--muted-more));
+    margin: 0 0 8px;
+    max-width: 400px;
+  }
+}

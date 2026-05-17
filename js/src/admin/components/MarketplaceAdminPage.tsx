@@ -1,0 +1,135 @@
+import app from 'flarum/admin/app';
+import ExtensionPage from 'flarum/admin/components/ExtensionPage';
+
+import AdminNav from './AdminNav';
+import DashboardView from './views/DashboardView';
+import ProductsView from './views/ProductsView';
+import PoolView from './views/PoolView';
+import CategoriesView from './views/CategoriesView';
+import OrdersView from './views/OrdersView';
+import OrderDetailView from './views/OrderDetailView';
+import ManualActivationsView from './views/ManualActivationsView';
+import SubscriptionsView from './views/SubscriptionsView';
+import PackagesView from './views/PackagesView';
+import LicensesView from './views/LicensesView';
+import CustomersView from './views/CustomersView';
+import CouponsView from './views/CouponsView';
+import BundlesView from './views/BundlesView';
+import SettingsView from './views/SettingsView';
+
+const THEME_STORAGE_KEY = 'marketplace_admin_theme';
+const THEME_BODY_CLASS = 'MarketplaceAdmin--dark';
+
+function applyTheme(theme: 'dark' | 'light'): void {
+  if (theme === 'dark') {
+    document.body.classList.add(THEME_BODY_CLASS);
+  } else {
+    document.body.classList.remove(THEME_BODY_CLASS);
+  }
+}
+
+function readStoredTheme(): 'dark' | 'light' {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function writeStoredTheme(theme: 'dark' | 'light'): void {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    /* storage disabled */
+  }
+}
+
+export default class MarketplaceAdminPage extends ExtensionPage {
+  theme: 'dark' | 'light' = 'light';
+
+  oninit(vnode: any) {
+    super.oninit(vnode);
+    this.theme = readStoredTheme();
+    applyTheme(this.theme);
+  }
+
+  onremove(vnode: any) {
+    super.onremove?.(vnode);
+    applyTheme('light');
+  }
+
+  toggleTheme(): void {
+    this.theme = this.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(this.theme);
+    writeStoredTheme(this.theme);
+  }
+
+  renderThemeToggle() {
+    const next = this.theme === 'dark' ? 'light' : 'dark';
+    const title = app.translator.trans('ramon-marketplace.admin.theme.switch_to_' + next);
+    return (
+      <button
+        type="button"
+        className="MarketplaceAdmin-themeToggle"
+        title={title as unknown as string}
+        aria-label={title as unknown as string}
+        onclick={() => this.toggleTheme()}
+      >
+        <i className={this.theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon'} />
+      </button>
+    );
+  }
+
+  content() {
+    const tab = (m.route.param('tab') as string) || 'dashboard';
+
+    let child;
+    switch (tab) {
+      case 'products':
+        child = <ProductsView page={this} />;
+        break;
+      case 'pool':
+        child = <ProductsView page={this} />;
+        break;
+      case 'packages':
+        child = <PackagesView page={this} />;
+        break;
+      case 'licenses':
+        child = <PackagesView page={this} />;
+        break;
+      case 'categories':
+        child = <ProductsView page={this} />;
+        break;
+      case 'orders':
+        child = m.route.param('order') ? <OrderDetailView page={this} orderId={Number(m.route.param('order'))} /> : <OrdersView page={this} />;
+        break;
+      case 'manual-activations':
+        child = <ManualActivationsView page={this} />;
+        break;
+      case 'subscriptions':
+        child = <SubscriptionsView page={this} />;
+        break;
+      case 'customers':
+        child = <CustomersView page={this} />;
+        break;
+      case 'coupons':
+        child = <CouponsView page={this} />;
+        break;
+      case 'bundles':
+        child = <BundlesView page={this} />;
+        break;
+      case 'settings':
+        child = <SettingsView page={this} />;
+        break;
+      default:
+        child = <DashboardView page={this} />;
+    }
+
+    return (
+      <div className="MarketplaceAdmin MarketplaceAdminPage">
+        {AdminNav(tab, this.renderThemeToggle())}
+        <div className="MarketplaceAdmin-body">{child}</div>
+      </div>
+    );
+  }
+}
