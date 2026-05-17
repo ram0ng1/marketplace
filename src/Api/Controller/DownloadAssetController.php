@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Flarum\Foundation\Paths;
 use Flarum\Http\Exception\RouteNotFoundException;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response;
 use Laminas\Diactoros\Response\JsonResponse;
 use Laminas\Diactoros\Stream;
@@ -24,6 +25,7 @@ class DownloadAssetController implements RequestHandlerInterface
         protected Paths $paths,
         protected TicketLinkSigner $signer,
         protected CacheRepository $cache,
+        protected FilesystemFactory $filesystem,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -70,7 +72,7 @@ class DownloadAssetController implements RequestHandlerInterface
             ], 410);
         }
 
-        $storageDir = $this->paths->storage . '/marketplace/digital-assets';
+        $storageDir = $this->filesystem->disk('marketplace-private')->path('digital-assets');
         $filePath = $storageDir . '/' . basename($asset->path);
         if (! is_file($filePath)) {
             return new JsonResponse(['error' => 'file_missing'], 500);

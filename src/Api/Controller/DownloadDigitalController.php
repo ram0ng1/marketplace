@@ -8,6 +8,7 @@ use Flarum\Http\Exception\RouteNotFoundException;
 use Flarum\Foundation\Paths;
 use Flarum\Http\RequestUtil;
 use Flarum\User\Exception\PermissionDeniedException;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response;
 use Laminas\Diactoros\Response\JsonResponse;
 use Laminas\Diactoros\Stream;
@@ -24,6 +25,7 @@ class DownloadDigitalController implements RequestHandlerInterface
     public function __construct(
         protected Paths $paths,
         protected AssetClaimer $assets,
+        protected FilesystemFactory $filesystem,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -79,7 +81,7 @@ class DownloadDigitalController implements RequestHandlerInterface
                     'message' => 'Ingresso ainda não foi reservado. Contate o vendedor.',
                 ], 503);
             }
-            $storageDir = $this->paths->storage . '/marketplace/digital-assets';
+            $storageDir = $this->filesystem->disk('marketplace-private')->path('digital-assets');
             $filePath = $storageDir . '/' . basename($asset->path);
             $filename = $asset->filename;
             $mime = $asset->mime_type ?: 'application/octet-stream';
@@ -87,7 +89,7 @@ class DownloadDigitalController implements RequestHandlerInterface
             if (! $item->product?->digital) {
                 return new JsonResponse(['error' => 'not_a_digital_product'], 422);
             }
-            $storageDir = $this->paths->storage . '/marketplace/digital';
+            $storageDir = $this->filesystem->disk('marketplace-private')->path('digital');
             $filePath = $storageDir . '/' . basename($item->product->digital->file_path);
             $filename = $item->product->digital->original_filename ?: basename($filePath);
             $mime = $item->product->digital->mime_type ?: 'application/octet-stream';
