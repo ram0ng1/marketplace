@@ -3,7 +3,7 @@
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
 use Flarum\Http\Exception\RouteNotFoundException;
-use Flarum\Foundation\Paths;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -22,7 +22,7 @@ class UploadProductImageController extends AbstractAdminController
         'image/jpeg', 'image/png', 'image/gif', 'image/webp',
     ];
 
-    public function __construct(protected Paths $paths) {}
+    public function __construct(protected FilesystemFactory $filesystem) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
@@ -60,15 +60,14 @@ class UploadProductImageController extends AbstractAdminController
             return new JsonResponse(['error' => 'invalid_mime', 'detected' => $mime], 422);
         }
 
-        $dir = $this->paths->public . '/assets/marketplace';
-        if (! is_dir($dir)) mkdir($dir, 0775, true);
+        $filename = 'prod_'.$product->id.'_'.bin2hex(random_bytes(4)).'.'.$ext;
 
-        $filename = 'prod_' . $product->id . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-        $file->moveTo($dir . '/' . $filename);
+        $disk = $this->filesystem->disk('marketplace-public');
+        $disk->put($filename, $file->getStream());
 
         $product->image = $filename;
         $product->save();
 
-        return new JsonResponse(['data' => ['image' => $filename, 'url' => '/assets/marketplace/' . $filename]]);
+        return new JsonResponse(['data' => ['image' => $filename, 'url' => '/assets/marketplace/'.$filename]]);
     }
 }

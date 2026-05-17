@@ -4,12 +4,16 @@ namespace Ramon\Marketplace\Frontend;
 
 use Flarum\Foundation\Config;
 use Flarum\Frontend\Document;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Product;
 
 class OgMetaContent
 {
-    public function __construct(protected Config $config) {}
+    public function __construct(
+        protected Config $config,
+        protected SettingsRepositoryInterface $settings,
+    ) {}
 
     public function __invoke(Document $document, ServerRequestInterface $request): void
     {
@@ -62,7 +66,8 @@ class OgMetaContent
         $document->description = $desc;
 
         $document->head[] = '<meta property="og:type"        content="product">';
-        $document->head[] = '<meta property="og:site_name"   content="' . $this->esc($this->config['offline_message'] ?? 'Marketplace') . '">';
+        $siteName = (string) ($this->settings->get('forum_title') ?: 'Marketplace');
+        $document->head[] = '<meta property="og:site_name"   content="' . $this->esc($siteName) . '">';
         $document->head[] = '<meta property="og:url"         content="' . $this->esc($url)   . '">';
         $document->head[] = '<meta property="og:title"       content="' . $this->esc($title) . '">';
         $document->head[] = '<meta property="og:description" content="' . $this->esc($desc)  . '">';

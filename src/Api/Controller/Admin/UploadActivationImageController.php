@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
 use Flarum\Http\Exception\RouteNotFoundException;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -12,6 +13,10 @@ use Ramon\Marketplace\OrderActivation;
 
 class UploadActivationImageController extends AbstractAdminController
 {
+    protected const SUBDIR = 'activation';
+
+    public function __construct(protected FilesystemFactory $filesystem) {}
+
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $activationId = (int) ($request->getQueryParams()['activation_id'] ?? 0);
@@ -48,13 +53,10 @@ class UploadActivationImageController extends AbstractAdminController
             return new JsonResponse(['error' => 'invalid_mime'], 422);
         }
 
-        $destDir = public_path('assets/marketplace/activation');
-        if (! is_dir($destDir)) {
-            mkdir($destDir, 0755, true);
-        }
+        $filename = 'act_'.$activationId.'_f'.($fieldId ?? 0).'_'.bin2hex(random_bytes(6)).'.'.$ext;
 
-        $filename = 'act_' . $activationId . '_f' . ($fieldId ?? 0) . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
-        $file->moveTo($destDir . '/' . $filename);
+        $disk = $this->filesystem->disk('marketplace-public');
+        $disk->put(self::SUBDIR.'/'.$filename, $file->getStream());
 
         $value = $fieldId
             ? ActivationValue::where('activation_id', $activationId)
@@ -72,8 +74,10 @@ class UploadActivationImageController extends AbstractAdminController
         }
 
         if ($value->image_path) {
-            $oldPath = public_path('assets/marketplace/activation/' . basename($value->image_path));
-            if (file_exists($oldPath)) @unlink($oldPath);
+            $oldKey = self::SUBDIR.'/'.basename($value->image_path);
+            if ($disk->exists($oldKey)) {
+                $disk->delete($oldKey);
+            }
         }
 
         $value->image_path = $filename;
@@ -83,7 +87,7 @@ class UploadActivationImageController extends AbstractAdminController
             'data' => [
                 'value_id'   => $value->id,
                 'image_path' => $filename,
-                'image_url'  => '/assets/marketplace/activation/' . $filename,
+                'image_url'  => '/assets/marketplace/activation/'.$filename,
             ],
         ]);
     }

@@ -322,6 +322,17 @@ class MarketplaceUserData extends Type
         $this->anonymize();
     }
 
+    /**
+     * `delete()` executa exatamente o mesmo trabalho de `anonymize()` —
+     * preservamos as linhas (integridade transacional do marketplace),
+     * apenas removendo PII. Espelhamos a descrição para o admin não
+     * achar que existe diferença de efeito entre os dois fluxos.
+     */
+    public static function deleteDescription(): string
+    {
+        return self::anonymizeDescription();
+    }
+
     public static function piiFields(): array
     {
         return [

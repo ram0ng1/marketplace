@@ -2,9 +2,8 @@
 
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
-use Flarum\Foundation\Paths;
 use Flarum\Http\Exception\RouteNotFoundException;
-use Laminas\Diactoros\Response\EmptyResponse;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -14,7 +13,9 @@ use Ramon\Marketplace\Product;
 
 class DeleteVersionController extends AbstractAdminController
 {
-    public function __construct(protected Paths $paths) {}
+    protected const SUBDIR = 'digital';
+
+    public function __construct(protected FilesystemFactory $filesystem) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
@@ -34,18 +35,21 @@ class DeleteVersionController extends AbstractAdminController
 
         $version->delete();
 
-        $base = realpath($this->paths->storage . '/marketplace/digital');
         $stillUsed = DigitalVersion::where('product_id', $productId)
             ->where('file_path', $deletedFilePath)
             ->exists();
-        if (! $stillUsed && $deletedFilePath
-            && $base !== false
+
+        if (! $stillUsed
+            && is_string($deletedFilePath) && $deletedFilePath !== ''
             && ! str_contains($deletedFilePath, "\0")
             && ! str_contains($deletedFilePath, '://')) {
-            $target = realpath($base . DIRECTORY_SEPARATOR . basename($deletedFilePath));
-            if ($target !== false
-                && str_starts_with($target . DIRECTORY_SEPARATOR, $base . DIRECTORY_SEPARATOR)) {
-                @unlink($target);
+            $bn = basename($deletedFilePath);
+            if ($bn !== '' && ! str_starts_with($bn, '.') && $bn === $deletedFilePath) {
+                $disk = $this->filesystem->disk('marketplace-private');
+                $key = self::SUBDIR.'/'.$bn;
+                if ($disk->exists($key)) {
+                    $disk->delete($key);
+                }
             }
         }
 

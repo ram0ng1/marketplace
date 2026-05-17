@@ -1,6 +1,7 @@
 import app from 'flarum/forum/app';
 import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import { formatMoney } from '../../common/utils/currency';
+import { safeHref } from '../../common/utils/safeHref';
 
 declare const m: any;
 
@@ -158,7 +159,7 @@ export default class MpProductEmbedModal extends Modal<Attrs> {
           <button type="button" className="MpBtn MpBtn--ghost MpEmbedModal-close" onclick={() => app.modal.close()}>
             {this.t('close')}
           </button>
-          <a href={meta.url} className="MpBtn MpBtn--primary MpEmbedModal-open" target="_blank" rel="noopener">
+          <a href={safeHref(meta.url)} className="MpBtn MpBtn--primary MpEmbedModal-open" target="_blank" rel="noopener noreferrer">
             {this.t('open')} <i className="fas fa-arrow-right" />
           </a>
         </div>

@@ -118,11 +118,11 @@ export default class SettingsView {
           synced: d.synced ?? 0,
           skipped: d.skipped ?? 0,
           failed: failedCount,
-        }) as any) || `Sincronizados: ${d.synced}, ignorados: ${d.skipped}, falhas: ${failedCount}`
+        }) as unknown as string) || `Sincronizados: ${d.synced}, ignorados: ${d.skipped}, falhas: ${failedCount}`
       );
     } catch (e: any) {
       const code = e?.response?.error || 'stripe_resync_error';
-      app.alerts.show({ type: 'error' }, (app.translator.trans('ramon-marketplace.admin.settings.' + code) as any) || code);
+      app.alerts.show({ type: 'error' }, (app.translator.trans('ramon-marketplace.admin.settings.' + code) as unknown as string) || code);
     } finally {
       this.resyncing = false;
       m.redraw();
@@ -273,8 +273,8 @@ export default class SettingsView {
           </p>
 
           <div className="Form-group" style={{ marginTop: 16 }}>
-            <button type="button" className="Button" disabled={(this as any).resyncing} onclick={() => (this as any).resyncStripe()}>
-              <i className={(this as any).resyncing ? 'fas fa-circle-notch fa-spin' : 'fas fa-sync-alt'} />{' '}
+            <button type="button" className="Button" disabled={this.resyncing} onclick={() => this.resyncStripe()}>
+              <i className={this.resyncing ? 'fas fa-circle-notch fa-spin' : 'fas fa-sync-alt'} />{' '}
               {app.translator.trans('ramon-marketplace.admin.settings.stripe_resync') || 'Re-sincronizar Stripe'}
             </button>
             <p className="helpText">
@@ -684,7 +684,7 @@ export default class SettingsView {
                       { type: 'info', dismissible: true },
                       (app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_switch_done', {
                         to: newMode,
-                      }) as any) ||
+                      }) as unknown as string) ||
                         `Modo trocado para ${newMode}. Cole a nova chave secreta, salve e depois clique em "Re-sincronizar Stripe" para recriar os produtos na conta nova.`
                     );
                   }, 50);

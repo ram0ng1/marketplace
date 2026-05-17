@@ -104,6 +104,8 @@ ramon-marketplace:
       refunds_hint_pending: "em análise"
       go_shop: "Ir à loja"
       go_cart: "Carrinho"
+      partial_load_error: "Algumas seções do seu painel não carregaram. Tente recarregar a página."
+      section_load_failed: "Falha ao carregar"
 
     login_required:
       title: "Faça login para continuar"
@@ -434,6 +436,10 @@ ramon-marketplace:
       download: "Baixar"
       back: "Voltar"
       not_found: "Pedido não encontrado."
+      not_found_hint: "O pedido pode ter sido removido ou pertence a outra conta."
+      load_failed_title: "Não conseguimos carregar o pedido"
+      load_failed_hint: "Verifique sua conexão e tente recarregar a página."
+      retry: "Tentar novamente"
       paid_on: "Pago em {date}"
       go_packages: "Ver em Meus pacotes"
       downloads_used: "downloads usados"
@@ -1567,6 +1573,8 @@ ramon-marketplace:
       stripe_secret_key: "Chave secreta"
       stripe_webhook_secret: "Segredo do webhook"
       stripe_mode_hint: "Ao trocar de modo, a chave atual é preservada automaticamente como backup (para reembolsos de pagamentos antigos). Depois de trocar, cole a chave nova e clique em 'Re-sincronizar Stripe'."
+      stripe_mode_switch_title: "Trocar modo Stripe?"
+      stripe_mode_switch_action: "Trocar modo"
       stripe_mode_switch_confirm: "Você está trocando o modo Stripe de {from} para {to}.\n\nA chave atual será preservada como backup (para que reembolsos de pagamentos feitos em {from} ainda funcionem) e os campos de chave serão limpos para você colar as chaves novas de {to}.\n\nContinuar?"
       stripe_mode_switch_done: "Modo trocado para {to}. Cole a chave secreta nova, salve e depois clique em 'Re-sincronizar Stripe' para recriar os produtos na conta nova."
       webhook_url: "URL do webhook"
@@ -1733,6 +1741,10 @@ ramon-marketplace:
       no_key: "Nenhuma chave foi informada."
       not_digital: "Não é um produto digital."
       subscription_in_bundle: "Assinaturas não podem fazer parte de um bundle."
+
+    confirm:
+      confirm: "Confirmar"
+      cancel: "Cancelar"
 
 flarum-gdpr:
   lib:

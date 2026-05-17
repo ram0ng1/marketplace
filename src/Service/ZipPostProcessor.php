@@ -38,7 +38,7 @@ class ZipPostProcessor
         }
 
         $tmpDir = $this->resolveTmpBase() . '/mp_zip_' . bin2hex(random_bytes(8));
-        @mkdir($tmpDir, 0755, true);
+        @mkdir($tmpDir, 0700, true);
 
         $zip = new ZipArchive();
         if ($zip->open($zipPath, ZipArchive::CHECKCONS) !== true) {
@@ -143,13 +143,32 @@ class ZipPostProcessor
         ];
     }
 
-    public function applyWatermark(string $zipPath, string $licenseKey, ?int $userId = null): void
+    /**
+     * Aplica marca d'água forense (@ext-fp:...) em até 3 arquivos PHP do ZIP
+     * personalizado. Idempotente: se o ZIP já contém o marcador esperado,
+     * retorna sem reescrita — o cache personalizado serve o download imediato
+     * nas chamadas subsequentes. Use `$stableSeed` (ex.: timestamp de
+     * `delivered_at`) para garantir que o fingerprint não mude entre downloads
+     * do mesmo cliente e mantenha o cache válido.
+     */
+    public function applyWatermark(string $zipPath, string $licenseKey, ?int $userId = null, ?int $stableSeed = null): void
     {
         if (! is_file($zipPath)) return;
 
+        $fp = sprintf(
+            '@ext-fp:%s-uid%s-%s',
+            substr(hash('sha256', $licenseKey), 0, 12),
+            $userId !== null ? (string) $userId : 'na',
+            substr(hash('sha256', $licenseKey . '|' . ($userId ?? 'na') . '|' . ($stableSeed ?? 0)), 0, 12)
+        );
+
+        if ($this->zipContainsMarker($zipPath, $fp)) {
+            return;
+        }
+
         $base = $this->resolveTmpBase();
         $tmpDir = $base . '/mp_wm_' . bin2hex(random_bytes(8));
-        @mkdir($tmpDir, 0755, true);
+        @mkdir($tmpDir, 0700, true);
 
         $zip = new ZipArchive();
         if ($zip->open($zipPath, ZipArchive::CHECKCONS) !== true) {
@@ -180,13 +199,6 @@ class ZipPostProcessor
             }
         }
 
-        $fp = sprintf(
-            '@ext-fp:%s-uid%s-%s',
-            substr(hash('sha256', $licenseKey), 0, 12),
-            $userId !== null ? (string) $userId : 'na',
-            date('Ymd-His')
-        );
-
         $phpFiles = [];
         $it = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($tmpDir, FilesystemIterator::SKIP_DOTS)
@@ -201,13 +213,23 @@ class ZipPostProcessor
             return;
         }
 
-        shuffle($phpFiles);
+        sort($phpFiles);
+        $deterministicSeed = (int) hexdec(substr(hash('sha256', $licenseKey . '|' . ($userId ?? 'na') . '|' . ($stableSeed ?? 0)), 0, 8));
         $count = min(3, count($phpFiles));
+        $picked = [];
+        $cursor = $deterministicSeed % count($phpFiles);
+        $step = max(1, intdiv(count($phpFiles), max(1, $count)));
         for ($i = 0; $i < $count; $i++) {
-            $code = @file_get_contents($phpFiles[$i]);
+            $picked[] = $phpFiles[$cursor];
+            $cursor = ($cursor + $step) % count($phpFiles);
+        }
+
+        foreach ($picked as $path) {
+            $code = @file_get_contents($path);
             if (! is_string($code)) continue;
+            if (str_contains($code, $fp)) continue;
             $code = preg_replace('/^(<\?php\s*)/', "$1\n/* $fp */\n", $code, 1);
-            @file_put_contents($phpFiles[$i], $code);
+            @file_put_contents($path, $code);
         }
 
         @unlink($zipPath);
@@ -219,6 +241,28 @@ class ZipPostProcessor
         $this->addDirectoryToZip($newZip, $tmpDir, '');
         $newZip->close();
         $this->rrmdir($tmpDir);
+    }
+
+    protected function zipContainsMarker(string $zipPath, string $marker): bool
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath, ZipArchive::CHECKCONS) !== true) {
+            return false;
+        }
+        try {
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = $zip->getNameIndex($i);
+                if (! is_string($name) || $name === '') continue;
+                if (strtolower(pathinfo($name, PATHINFO_EXTENSION)) !== 'php') continue;
+                $body = $zip->getFromIndex($i, 512);
+                if (is_string($body) && str_contains($body, $marker)) {
+                    return true;
+                }
+            }
+            return false;
+        } finally {
+            $zip->close();
+        }
     }
 
     protected function injectLicenseValidator(string $rootDir, string $marketplaceUrl, ?string $packageName, bool $isSaas = false): bool

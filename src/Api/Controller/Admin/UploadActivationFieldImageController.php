@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
 use Flarum\Http\Exception\RouteNotFoundException;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -23,6 +24,9 @@ class UploadActivationFieldImageController extends AbstractAdminController
     protected const MAX_BYTES = 5 * 1024 * 1024;
     protected const ALLOWED_EXTS  = ['png', 'gif', 'jpg', 'jpeg', 'webp'];
     protected const ALLOWED_MIMES = ['image/png', 'image/gif', 'image/jpeg', 'image/webp'];
+    protected const SUBDIR = 'activation';
+
+    public function __construct(protected FilesystemFactory $filesystem) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
@@ -57,17 +61,16 @@ class UploadActivationFieldImageController extends AbstractAdminController
             return new JsonResponse(['error' => 'invalid_mime'], 422);
         }
 
-        $destDir = public_path('assets/marketplace/activation');
-        if (! is_dir($destDir)) {
-            mkdir($destDir, 0755, true);
-        }
+        $filename = 'fld_'.$fieldId.'_'.bin2hex(random_bytes(6)).'.'.$ext;
 
-        $filename = 'fld_' . $fieldId . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
-        $file->moveTo($destDir . '/' . $filename);
+        $disk = $this->filesystem->disk('marketplace-public');
+        $disk->put(self::SUBDIR.'/'.$filename, $file->getStream());
 
         if ($field->instruction_image_path) {
-            $oldPath = $destDir . '/' . basename($field->instruction_image_path);
-            if (is_file($oldPath)) @unlink($oldPath);
+            $oldKey = self::SUBDIR.'/'.basename($field->instruction_image_path);
+            if ($disk->exists($oldKey)) {
+                $disk->delete($oldKey);
+            }
         }
 
         $field->instruction_image_path = $filename;
@@ -77,7 +80,7 @@ class UploadActivationFieldImageController extends AbstractAdminController
             'data' => [
                 'field_id'               => $field->id,
                 'instruction_image_path' => $filename,
-                'instruction_image_url'  => '/assets/marketplace/activation/' . $filename,
+                'instruction_image_url'  => '/assets/marketplace/activation/'.$filename,
             ],
         ]);
     }

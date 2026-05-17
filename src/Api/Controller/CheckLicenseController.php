@@ -11,6 +11,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Service\ClientIp;
+use Ramon\Marketplace\Service\License\InboundSignature;
 use Ramon\Marketplace\Service\LicenseDomainGuard;
 use Ramon\Marketplace\Service\LicensePayloadBuilder;
 use Ramon\Marketplace\Service\LicenseSigner;
@@ -29,10 +30,16 @@ class CheckLicenseController implements RequestHandlerInterface
         protected CacheRepository $cache,
         protected LicenseDomainGuard $domainGuard,
         protected LicensePayloadBuilder $payloadBuilder,
+        protected InboundSignature $inboundSignature,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
+        $verification = $this->inboundSignature->verify($request);
+        if (! $verification['ok']) {
+            return $this->signatureFailureResponse($verification['error'] ?? 'unsigned_request');
+        }
+
         $body    = (array) $request->getParsedBody();
         $key     = trim((string) ($body['key']     ?? ''));
         $package = trim((string) ($body['package'] ?? ''));
@@ -218,6 +225,23 @@ class CheckLicenseController implements RequestHandlerInterface
             'signature'  => $bundle['signature'],
             'expires_at' => $bundle['expires_at']->toIso8601String(),
         ];
+    }
+
+    /**
+     * Devolve uma resposta 401 não-assinada para falhas de verificação HMAC.
+     * O corpo é cru (sem assinatura Ed25519) porque o cliente ainda não
+     * provou conhecer a `license_key`. `invalid_license` (chave inexistente)
+     * é deliberadamente colapsado no mesmo shape de `bad_signature` para que
+     * varredores anônimos não consigam usar o endpoint como oráculo de
+     * enumeração — todas as falhas inbound parecem iguais.
+     */
+    protected function signatureFailureResponse(string $error): JsonResponse
+    {
+        $code = match ($error) {
+            'unsigned_request', 'stale_timestamp' => $error,
+            default => 'bad_signature',
+        };
+        return new JsonResponse(['error' => $code], 401);
     }
 
     protected function respond(bool $valid, string $reason, array $extra = []): JsonResponse

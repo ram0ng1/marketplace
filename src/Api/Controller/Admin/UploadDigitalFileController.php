@@ -2,24 +2,26 @@
 
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
+use Carbon\Carbon;
 use Flarum\Http\Exception\RouteNotFoundException;
-use Flarum\Foundation\Paths;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
-use Carbon\Carbon;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\DigitalProduct;
 use Ramon\Marketplace\DigitalVersion;
 use Ramon\Marketplace\Job\ProcessUploadedZipJob;
 use Ramon\Marketplace\Product;
-use Ramon\Marketplace\Service\ZipPostProcessor;
 
 class UploadDigitalFileController extends AbstractAdminController
 {
     /** Per-file size cap. Covers theme packs with assets, well below OOM. */
     protected const MAX_BYTES = 512 * 1024 * 1024;
+
+    /** Subdir dentro do disco privado. Mantém compat com `digital->file_path` (filename apenas). */
+    protected const SUBDIR = 'digital';
 
     /** Extensions blocked outright — anything the web server might execute. */
     protected const BLOCKED_EXTS = [
@@ -34,8 +36,7 @@ class UploadDigitalFileController extends AbstractAdminController
     ];
 
     public function __construct(
-        protected Paths $paths,
-        protected ZipPostProcessor $zipProcessor,
+        protected FilesystemFactory $filesystem,
         protected LoggerInterface $logger,
     ) {}
 
@@ -76,9 +77,6 @@ class UploadDigitalFileController extends AbstractAdminController
         $version = trim((string) ($body['version'] ?? ''));
         $changelog = (string) ($body['changelog'] ?? '');
 
-        $dir = $this->paths->storage . '/marketplace/digital';
-        if (! is_dir($dir)) mkdir($dir, 0755, true);
-
         $detectedMime = null;
         try {
             $stream = $file->getStream();
@@ -103,17 +101,18 @@ class UploadDigitalFileController extends AbstractAdminController
         }
         $mimeToStore = $detectedMime ?: 'application/octet-stream';
 
-        $stored = 'dl_' . $product->id . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
-        $file->moveTo($dir . '/' . $stored);
-        $fullPath = $dir . '/' . $stored;
-        @chmod($fullPath, 0640);
+        $stored = 'dl_'.$product->id.'_'.bin2hex(random_bytes(8)).'.'.$ext;
 
+        $disk = $this->filesystem->disk('marketplace-private');
+        $disk->put(self::SUBDIR.'/'.$stored, $file->getStream());
+
+        $storedSize = (int) ($disk->size(self::SUBDIR.'/'.$stored) ?: 0);
         $isZip = strtolower($ext) === 'zip';
 
         $payload = [
             'file_path'         => $stored,
             'original_filename' => $original,
-            'file_size'         => (int) filesize($fullPath),
+            'file_size'         => $storedSize,
             'mime_type'         => $mimeToStore,
             'download_limit'    => max(0, $limit),
             'processing_status' => $isZip ? 'queued' : 'ready',
@@ -135,7 +134,7 @@ class UploadDigitalFileController extends AbstractAdminController
         if ($isZip) {
             ProcessUploadedZipJob::dispatch(
                 $digital->id,
-                $fullPath,
+                $disk->path(self::SUBDIR.'/'.$stored),
                 true,
                 $product->package_name ?: null,
                 $product->isSaas(),
@@ -148,7 +147,7 @@ class UploadDigitalFileController extends AbstractAdminController
                 [
                     'file_path'        => $stored,
                     'original_filename'=> $original,
-                    'file_size'        => (int) filesize($fullPath),
+                    'file_size'        => $storedSize,
                     'mime_type'        => $mimeToStore,
                     'changelog'        => $changelog ?: null,
                     'released_at'      => Carbon::now(),

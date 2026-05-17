@@ -33,7 +33,9 @@ class ShowCartController implements RequestHandlerInterface
                 'has_dual_billing' => $i->product->hasDualBilling(),
                 'price_yearly'   => $i->product->hasDualBilling() ? (float) $i->product->price_yearly : null,
                 'unique_per_buyer' => (bool) $i->product->unique_per_buyer,
-                'pool_available'   => $i->product->isUniquePerBuyer() ? $i->product->availableAssetsCount() : null,
+                'pool_available'   => $i->product->isUniquePerBuyer()
+                    ? (int) ($i->product->pool_available ?? 0)
+                    : null,
             ] : null,
             'bundle'     => $i->bundle ? [
                 'id'    => $i->bundle->id,

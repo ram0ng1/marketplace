@@ -44,10 +44,21 @@ class CartManager
         return $this->scope($request);
     }
 
+    /**
+     * Pré-carrega `pool_available` no produto via `withCount` para que o
+     * controller de leitura do carrinho consiga renderizar a disponibilidade
+     * sem disparar uma query COUNT por item.
+     */
     public function items(ServerRequestInterface $request)
     {
         $s = $this->scope($request);
-        $q = CartItem::with('product.category', 'bundle.products');
+        $q = CartItem::with([
+            'product.category',
+            'product' => fn ($r) => $r->withCount([
+                'digitalAssets as pool_available' => fn ($d) => $d->whereNull('claimed_by_order_item_id'),
+            ]),
+            'bundle.products',
+        ]);
         if ($s['user_id']) {
             $q->where('user_id', $s['user_id']);
         } else {
