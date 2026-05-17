@@ -6,6 +6,7 @@ composer.lock
 .vscode
 .claude
 .claudeignore
+.phpunit.cache/
 tests/integration/
 tests/Integration/audit-final/
 tests/Integration/stripe-purchase/
