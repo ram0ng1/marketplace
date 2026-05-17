@@ -22,21 +22,37 @@ class CartManager
     ) {
     }
 
+    /**
+     * Memoiza o scope por request. Sem isso, `scope()` gera `random_bytes(16)`
+     * em cada chamada quando o cliente é guest sem cookie — e como o handler
+     * de add chama scope() três vezes (controller, add(), totals()), o item
+     * acaba persistido em uma session_key e os totals/items leem outra,
+     * resultando em row órfã + resposta inconsistente (id phantom + count=0).
+     *
+     * @var array<int, array{user_id: ?int, session_key: ?string}>
+     */
+    protected array $scopeCache = [];
+
     protected function scope(ServerRequestInterface $request): array
     {
+        $key = spl_object_id($request);
+        if (isset($this->scopeCache[$key])) {
+            return $this->scopeCache[$key];
+        }
+
         try {
             $actor = RequestUtil::getActor($request);
         } catch (\Throwable) {
             $actor = null;
         }
         if ($actor instanceof User && $actor->exists && !$actor->isGuest()) {
-            return ['user_id' => $actor->id, 'session_key' => null];
+            return $this->scopeCache[$key] = ['user_id' => $actor->id, 'session_key' => null];
         }
         $sessionKey = $request->getCookieParams()['marketplace_cart'] ?? null;
         if (!$sessionKey) {
             $sessionKey = bin2hex(random_bytes(16));
         }
-        return ['user_id' => null, 'session_key' => $sessionKey];
+        return $this->scopeCache[$key] = ['user_id' => null, 'session_key' => $sessionKey];
     }
 
     public function getScopeForSave(ServerRequestInterface $request): array
