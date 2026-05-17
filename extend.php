@@ -148,6 +148,7 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/admin/activity', 'marketplace.admin.activity', A\ActivityFeedController::class)
 
         ->get('/marketplace/admin/products', 'marketplace.admin.products.index', A\ListProductsAdminController::class)
+        ->get('/marketplace/admin/products/{id:[0-9]+}', 'marketplace.admin.products.show', A\ShowProductAdminController::class)
         ->post('/marketplace/admin/products', 'marketplace.admin.products.create', A\CreateProductController::class)
         ->patch('/marketplace/admin/products/{id:[0-9]+}', 'marketplace.admin.products.update', A\UpdateProductController::class)
         ->delete('/marketplace/admin/products/{id:[0-9]+}', 'marketplace.admin.products.delete', A\DeleteProductController::class)
@@ -192,6 +193,7 @@ return array_merge($gdprExtenders, [
         ->post('/marketplace/admin/licenses', 'marketplace.admin.licenses.create', A\CreateLicenseController::class)
         ->post('/marketplace/admin/licenses/check-now', 'marketplace.admin.licenses.check_now', A\CheckNowLicensesController::class)
         ->post('/marketplace/admin/stripe/resync', 'marketplace.admin.stripe.resync', A\ResyncStripeController::class)
+        ->get('/marketplace/admin/licenses/{scope}/{id:[0-9]+}', 'marketplace.admin.licenses.show_by_scope', A\ShowLicenseByScopeController::class)
         ->patch('/marketplace/admin/licenses/{scope}/{id:[0-9]+}', 'marketplace.admin.licenses.update', A\RevokeLicenseController::class)
 
         ->get('/marketplace/admin/refund-requests', 'marketplace.admin.refund_requests.index', A\ListRefundRequestsController::class)
@@ -206,6 +208,7 @@ return array_merge($gdprExtenders, [
         ->delete('/marketplace/admin/coupons/{id:[0-9]+}',           'marketplace.admin.coupons.delete', A\DeleteCouponController::class)
 
         ->get('/marketplace/admin/bundles',                          'marketplace.admin.bundles.index',  A\ListBundlesController::class)
+        ->get('/marketplace/admin/bundles/{id:[0-9]+}',              'marketplace.admin.bundles.show',   A\ShowBundleAdminController::class)
         ->post('/marketplace/admin/bundles',                         'marketplace.admin.bundles.create', A\CreateBundleController::class)
         ->patch('/marketplace/admin/bundles/{id:[0-9]+}',            'marketplace.admin.bundles.update', A\UpdateBundleController::class)
         ->delete('/marketplace/admin/bundles/{id:[0-9]+}',           'marketplace.admin.bundles.delete', A\DeleteBundleController::class)
