@@ -49,7 +49,6 @@ class ListProductsController implements RequestHandlerInterface
             'price'         => (float) $p->price,
             'shipping_cost' => (float) $p->shipping_cost,
             'stock'         => $p->stock,
-            'type'          => $p->type,
             'image'         => $p->image,
             'description'   => $p->description,
             'category'      => $p->category ? [

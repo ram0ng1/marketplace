@@ -25,11 +25,18 @@ class InboundSignature
     public const HEADER_SIGNATURE = 'X-MP-Signature';
 
     /**
+     * Verifica a assinatura HMAC e devolve o modelo de licença resolvido no
+     * mesmo round-trip. O caller usa `model` em vez de re-consultar
+     * `Subscription`/`OrderItem` por `license_key` — economiza duas queries
+     * por chamada em um endpoint que cada extensão instalada bate a cada
+     * page load.
+     *
      * @return array{
      *   ok: bool,
      *   error?: string,
      *   license_key?: string,
-     *   raw_body?: string
+     *   raw_body?: string,
+     *   model?: Subscription|OrderItem|null
      * }
      */
     public function verify(ServerRequestInterface $request): array
@@ -59,13 +66,13 @@ class InboundSignature
             return ['ok' => false, 'error' => 'unsigned_request'];
         }
 
-        $secret = $this->resolveSharedSecret($key);
-        if ($secret === null) {
+        $model = $this->resolveModel($key);
+        if ($model === null) {
             return ['ok' => false, 'error' => 'invalid_license'];
         }
 
         $raw = (string) $request->getBody();
-        $expected = hash_hmac('sha256', $timestamp . "\n" . $raw, $secret);
+        $expected = hash_hmac('sha256', $timestamp . "\n" . $raw, $key);
         if (! hash_equals($expected, strtolower($signatureHeader))) {
             return ['ok' => false, 'error' => 'bad_signature'];
         }
@@ -74,24 +81,21 @@ class InboundSignature
             'ok'          => true,
             'license_key' => $key,
             'raw_body'    => $raw,
+            'model'       => $model,
         ];
     }
 
     /**
-     * Resolve a `license_key` apresentada para o segredo HMAC compartilhado.
-     * Hoje o segredo é a própria chave — mesma string que o stub recebeu no
-     * download. Centralizado aqui para uma futura rotação por par derivado.
+     * Resolve a `license_key` apresentada para o modelo (Subscription ou
+     * OrderItem) que carrega o segredo HMAC compartilhado. Hoje o segredo
+     * é a própria chave — mesma string que o stub recebeu no download.
+     * Centralizado aqui para uma futura rotação por par derivado.
      */
-    protected function resolveSharedSecret(string $licenseKey): ?string
+    protected function resolveModel(string $licenseKey): Subscription|OrderItem|null
     {
         $sub = Subscription::where('license_key', $licenseKey)->first();
-        if ($sub) {
-            return $licenseKey;
-        }
-        $item = OrderItem::where('license_key', $licenseKey)->first();
-        if ($item) {
-            return $licenseKey;
-        }
-        return null;
+        if ($sub) return $sub;
+
+        return OrderItem::where('license_key', $licenseKey)->first();
     }
 }
