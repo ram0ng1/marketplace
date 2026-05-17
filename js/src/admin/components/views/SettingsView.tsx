@@ -93,14 +93,11 @@ export default class SettingsView {
   resyncStripe() {
     if (this.resyncing) return;
     app.modal.show(ConfirmModal as any, {
-      title:
-        (app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_confirm_title') as unknown as string) ||
-        'Re-sincronizar Stripe?',
+      title: (app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_confirm_title') as unknown as string) || 'Re-sincronizar Stripe?',
       message:
         (app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_confirm') as unknown as string) ||
         'Os IDs salvos serão substituídos por novos criados na conta atual. Útil ao trocar de test/live.',
-      confirmLabel:
-        (app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_action') as unknown as string) || 'Re-sincronizar',
+      confirmLabel: (app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_action') as unknown as string) || 'Re-sincronizar',
       onConfirm: () => this.runResync(),
     });
   }
@@ -666,8 +663,7 @@ export default class SettingsView {
               target.value = oldMode;
               app.modal.show(ConfirmModal as any, {
                 title:
-                  (app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_switch_title') as unknown as string) ||
-                  'Trocar modo Stripe?',
+                  (app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_switch_title') as unknown as string) || 'Trocar modo Stripe?',
                 message:
                   (app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_switch_confirm', {
                     from: oldMode,
@@ -696,7 +692,6 @@ export default class SettingsView {
             // Sem chave parecida com o modo antigo — troca direto.
             setting(newMode);
             m.redraw();
-
           }}
         >
           <option value="test">test</option>

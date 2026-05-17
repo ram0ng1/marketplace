@@ -75,9 +75,7 @@ export default class MyMarketplacePage extends Page {
         api('GET', '/marketplace/my/downloads').catch(mark('downloads')),
         api('GET', '/marketplace/my/packages').catch(mark('packages')),
         api('GET', '/marketplace/my/subscriptions').catch(mark('subscriptions')),
-        refundsEnabled
-          ? api('GET', '/marketplace/my/refund-requests').catch(mark('refunds'))
-          : Promise.resolve({ data: [] }),
+        refundsEnabled ? api('GET', '/marketplace/my/refund-requests').catch(mark('refunds')) : Promise.resolve({ data: [] }),
       ]);
 
       const orderList = orders.data ?? [];
@@ -99,7 +97,7 @@ export default class MyMarketplacePage extends Page {
 
       const anyFailure = Object.values(this.sectionErrors).some(Boolean);
       if (anyFailure) {
-        const msg = (app.translator.trans('ramon-marketplace.forum.account.partial_load_error') as unknown) as string;
+        const msg = app.translator.trans('ramon-marketplace.forum.account.partial_load_error') as unknown as string;
         app.alerts.show(
           { type: 'error', dismissible: true } as any,
           msg || 'Algumas seções do seu painel não carregaram. Tente recarregar a página.'
@@ -225,7 +223,17 @@ export default class MyMarketplacePage extends Page {
     );
   }
 
-  renderCard(cfg: { icon: string; color: string; title: any; desc: any; value: number; valueLabel: any; href: string; hint?: string; errored?: boolean }) {
+  renderCard(cfg: {
+    icon: string;
+    color: string;
+    title: any;
+    desc: any;
+    value: number;
+    valueLabel: any;
+    href: string;
+    hint?: string;
+    errored?: boolean;
+  }) {
     return (
       <a href={cfg.href} config={m.route.link} className={'MpAccount-card' + (cfg.errored ? ' is-errored' : '')}>
         <div className="MpAccount-cardIcon" style={{ '--mp-icon-bg': cfg.color + '1f', '--mp-icon-fg': cfg.color } as any}>
@@ -235,7 +243,13 @@ export default class MyMarketplacePage extends Page {
           <h3 className="MpAccount-cardTitle">{cfg.title}</h3>
           <p className="MpAccount-cardDesc">{cfg.desc}</p>
           {cfg.errored && (
-            <span className="MpAccount-cardError" title={String(app.translator.trans('ramon-marketplace.forum.account.section_load_failed') as unknown as string) || 'Falha ao carregar esta seção'}>
+            <span
+              className="MpAccount-cardError"
+              title={
+                String(app.translator.trans('ramon-marketplace.forum.account.section_load_failed') as unknown as string) ||
+                'Falha ao carregar esta seção'
+              }
+            >
               <i className="fas fa-exclamation-triangle" />{' '}
               {(app.translator.trans('ramon-marketplace.forum.account.section_load_failed') as unknown as string) || 'Falha ao carregar'}
             </span>

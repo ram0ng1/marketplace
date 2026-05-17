@@ -336,7 +336,8 @@ export default class ProductsView {
                         className="MarketplaceBadge MarketplaceBadge--private"
                         style={{ marginLeft: 6 }}
                         title={
-                          (app.translator.trans('ramon-marketplace.admin.products.private_hint') as unknown as string) || 'Acesso por convite ou grant direto'
+                          (app.translator.trans('ramon-marketplace.admin.products.private_hint') as unknown as string) ||
+                          'Acesso por convite ou grant direto'
                         }
                       >
                         <i className="fas fa-lock" />

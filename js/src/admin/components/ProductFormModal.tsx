@@ -227,7 +227,12 @@ export default class ProductFormModal extends Modal<Attrs> {
       [
         { k: 'basic' as TabKey, icon: 'fa-info-circle', label: (this.t('tab_basic') as unknown as string) || 'Básico', show: true },
         { k: 'media' as TabKey, icon: 'fa-image', label: (this.t('tab_media') as unknown as string) || 'Mídia', show: true },
-        { k: 'delivery' as TabKey, icon: 'fa-cloud-download-alt', label: (this.t('tab_delivery') as unknown as string) || 'Entrega', show: v.showDelivery },
+        {
+          k: 'delivery' as TabKey,
+          icon: 'fa-cloud-download-alt',
+          label: (this.t('tab_delivery') as unknown as string) || 'Entrega',
+          show: v.showDelivery,
+        },
         { k: 'pool' as TabKey, icon: 'fa-layer-group', label: (this.t('tab_pool') as unknown as string) || 'Pool', show: v.showPool },
         { k: 'billing' as TabKey, icon: 'fa-credit-card', label: (this.t('tab_billing') as unknown as string) || 'Faturamento', show: true },
         { k: 'versions' as TabKey, icon: 'fa-code-branch', label: (this.t('tab_versions') as unknown as string) || 'Versões', show: v.showVersions },
@@ -755,7 +760,9 @@ export default class ProductFormModal extends Modal<Attrs> {
                 <label className="MpActField-mini-label">{this.t('activation_field_label')}</label>
                 <input
                   className="FormControl"
-                  placeholder={(this.t('activation_field_label_placeholder') as unknown as string) || (this.t('activation_field_label') as unknown as string)}
+                  placeholder={
+                    (this.t('activation_field_label_placeholder') as unknown as string) || (this.t('activation_field_label') as unknown as string)
+                  }
                   value={f.label || ''}
                   oninput={(e: InputEvent) => {
                     f.label = (e.target as HTMLInputElement).value;

@@ -58,9 +58,7 @@ export default class ProductPage extends Page {
     if (this.reactivating || !p.existing_subscription_id) return;
     const ok = await confirmAsync({
       title: (this.t('product.reactivate_title') as unknown as string) || 'Reativar assinatura',
-      message:
-        (this.t('product.confirm_reactivate') as unknown as string) ||
-        'Reativar a assinatura? Ela vai voltar a renovar normalmente.',
+      message: (this.t('product.confirm_reactivate') as unknown as string) || 'Reativar a assinatura? Ela vai voltar a renovar normalmente.',
       confirmLabel: (this.t('product.reactivate_action') as unknown as string) || 'Reativar',
     });
     if (!ok) return;
@@ -352,7 +350,11 @@ export default class ProductPage extends Page {
             {/* Seletor mensal × anual — só aparece quando o produto tem
                 ambos preços configurados (admin marcou "ciclo dual"). */}
             {p.has_dual_billing && !p.already_subscribed && (
-              <div className="MpProduct-cycleSwitch" role="radiogroup" aria-label={(this.t('shop.choose_billing') as unknown as string) || 'Escolha o ciclo'}>
+              <div
+                className="MpProduct-cycleSwitch"
+                role="radiogroup"
+                aria-label={(this.t('shop.choose_billing') as unknown as string) || 'Escolha o ciclo'}
+              >
                 <button
                   type="button"
                   role="radio"

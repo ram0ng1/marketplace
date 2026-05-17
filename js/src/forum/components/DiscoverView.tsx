@@ -370,9 +370,7 @@ export default class DiscoverView {
           )}
         </div>
 
-        {p.description && p.description.trim() !== '' && (
-          <p className="MpShop-cardDesc">{p.description}</p>
-        )}
+        {p.description && p.description.trim() !== '' && <p className="MpShop-cardDesc">{p.description}</p>}
 
         <div className="MpShop-cardFoot">
           <span className="MpShop-cardCategory">{p.category?.name || (p.package_name ? p.package_name : '')}</span>
@@ -401,7 +399,8 @@ export default class DiscoverView {
       chips.push({ icon: 'fas fa-sync-alt', label: (this.t('yearly') as unknown as string) || 'Anual', cls: 'MpChip--sub' });
     }
 
-    if (p.type === 'service') chips.push({ icon: 'fas fa-concierge-bell', label: (this.t('service') as unknown as string) || 'Serviço', cls: 'MpChip--ot' });
+    if (p.type === 'service')
+      chips.push({ icon: 'fas fa-concierge-bell', label: (this.t('service') as unknown as string) || 'Serviço', cls: 'MpChip--ot' });
     if (p.package_name) chips.push({ icon: 'fab fa-php', label: 'Composer', cls: 'MpChip--ot' });
     if (p.is_open_source) chips.push({ icon: 'fas fa-code', label: (this.t('oss') as unknown as string) || 'Open source', cls: 'MpChip--sub' });
     // Pool unique_per_buyer: mostra "X restantes" quando o pool está

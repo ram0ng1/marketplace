@@ -88,9 +88,7 @@ export default class MySubscriptionsPage extends Page {
     if (this.reactivating !== null) return;
     const ok = await confirmAsync({
       title: (this.t('reactivate_title') as unknown as string) || 'Reativar assinatura',
-      message:
-        (this.t('confirm_reactivate') as unknown as string) ||
-        'Reativar a assinatura? Ela volta a renovar normalmente no fim do ciclo atual.',
+      message: (this.t('confirm_reactivate') as unknown as string) || 'Reativar a assinatura? Ela volta a renovar normalmente no fim do ciclo atual.',
       confirmLabel: (this.t('reactivate_action') as unknown as string) || 'Reativar',
     });
     if (!ok) return;
