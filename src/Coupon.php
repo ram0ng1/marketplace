@@ -44,14 +44,7 @@ class Coupon extends AbstractModel
         'expires_at'      => 'datetime',
     ];
 
-    /**
-     * Normaliza o `code` para uppercase ANTES de salvar (F-018). Combinado
-     * com a migration que faz UPDATE ...UPPER(code) nos cupons existentes
-     * e o índice unique no `code`, isso permite buscar com
-     * `where('code', strtoupper($input))` em vez de
-     * `whereRaw('UPPER(code) = ?', [...])`, que não usa índice.
-     */
-    protected static function boot(): void
+    public static function boot(): void
     {
         parent::boot();
         static::saving(function (self $coupon) {
@@ -66,11 +59,6 @@ class Coupon extends AbstractModel
         return $this->hasMany(CouponRedemption::class, 'coupon_id');
     }
 
-    /**
-     * Calcula o desconto aplicável ao subtotal (sem frete). Retorna valor
-     * em unidades da moeda da loja (ex.: BRL 12.00 → 12.00). Nunca excede
-     * o subtotal — um cupom de R$50 num carrinho de R$30 dá R$30.
-     */
     public function calculateDiscount(float $subtotal): float
     {
         if ($this->discount_type === 'percent') {
@@ -81,10 +69,6 @@ class Coupon extends AbstractModel
         return (float) round(max(0, min($raw, $subtotal)), 2);
     }
 
-    /**
-     * Verifica elegibilidade temporal + status + limite global de usos.
-     * Regras por-usuário (new_users_only) são validadas no controller.
-     */
     public function isValidNow(): bool
     {
         if (! $this->active) return false;

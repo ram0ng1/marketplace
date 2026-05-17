@@ -6,20 +6,6 @@ use Flarum\Console\AbstractCommand;
 use Flarum\Foundation\Paths;
 use Symfony\Component\Console\Input\InputOption;
 
-/**
- * php flarum marketplace:cleanup-zips [--days=7] [--dry-run]
- *
- * Limpa ZIPs personalizados (com license_key injetada) que ficaram
- * cacheados em `storage/marketplace/personalized/`. Cada download
- * Composer cria um ZIP único por (orderItem, hash da chave) — sem
- * limpeza, isso cresce indefinidamente conforme novos downloads.
- *
- * Estratégia: apaga arquivos com mtime mais velho que --days dias
- * (default 7). Se um cliente baixar de novo, o controller recria.
- *
- * Recomendado rodar via cron diário:
- *   0 3 * * * php /path/flarum marketplace:cleanup-zips --days=7
- */
 class CleanupZipsCommand extends AbstractCommand
 {
     public function __construct(protected Paths $paths)
@@ -40,8 +26,6 @@ class CleanupZipsCommand extends AbstractCommand
     {
         $days   = max(1, (int) $this->input->getOption('days'));
         $dryRun = (bool) $this->input->getOption('dry-run');
-        // Limpa AMBOS buckets — `personalized` (cache do download cliente)
-        // e `admin-preview` (cache da preview obfuscada do admin).
         $dirs = [
             $this->paths->storage . '/marketplace/personalized',
             $this->paths->storage . '/marketplace/admin-preview',
@@ -57,11 +41,6 @@ class CleanupZipsCommand extends AbstractCommand
             if ($baseReal === false) continue;
             foreach ((array) glob($dir . '/*.zip') as $file) {
                 if (! is_file($file)) continue;
-                // §13.3: defesa contra symlink-swap TOCTOU. is_link() check
-                // primeiro pra recusar antes do realpath; depois confirmar
-                // que o realpath ainda está dentro do baseReal (atacante
-                // que conseguiu drop um symlink durante a janela não
-                // consegue persuadir o cron a unlinkar fora).
                 if (is_link($file)) continue;
                 $real = realpath($file);
                 if ($real === false) continue;

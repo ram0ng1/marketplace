@@ -27,13 +27,6 @@ class ListMySubscriptionsController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         if ($actor->isGuest()) throw new NotAuthenticatedException();
 
-        // Catch-up de Subscriptions legados (CLAUDE.md §0 — GET não deve
-        // mutar estado, mas precisamos manter compat com Orders antigos
-        // criados antes do OrderObserver+webhook cobrirem todos os casos).
-        // Mitigação: roda no MÁXIMO 1× por hora por usuário, evitando que
-        // prefetchers/crawlers do navegador disparem mutação em loop e
-        // tornando o pior caso ainda assim seguro. Idempotente — múltiplas
-        // execuções produzem o mesmo estado.
         $syncKey = 'mp.subs.sync.' . (int) $actor->id;
         if (! $this->cache->has($syncKey)) {
             $this->cache->put($syncKey, 1, 3600);
@@ -62,11 +55,6 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                 'license_revoked_at'   => $s->license_revoked_at?->toIso8601String(),
                 'is_one_time'          => false,
                 'order_id'             => $s->order_id,
-                // Serviço (SaaS externo) não usa license_key — também não
-                // tem o que regenerar. Regen é exclusivo de digital/composer.
-                // Cliente NÃO pode regenerar se:
-                //  - admin marcou revoked_by_admin (precisa contatar suporte)
-                //  - admin desligou allow_self_regenerate global
                 'can_regenerate'       => $s->license_revoked_at !== null
                                           && $s->hasAccess()
                                           && $s->product?->type !== 'service'
@@ -74,12 +62,6 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                                           && (bool) $this->settings->get('marketplace.allow_self_regenerate', '1'),
             ])->values();
 
-        // Serviços ONE-TIME (compra única): não geram Subscription mas o
-        // cliente espera ver na área "Assinaturas/Serviços". Buscamos os
-        // OrderItems desses produtos e injetamos como entries virtuais
-        // (id negativo pra distinguir e evitar colisão), com status
-        // refletindo o estado de ativação manual (incomplete=pendente,
-        // active=ativado/sem ativação manual).
         $serviceItems = OrderItem::with('product', 'order.activation')
             ->whereHas('order', fn ($q) => $q
                 ->where('user_id', $actor->id)
@@ -95,11 +77,6 @@ class ListMySubscriptionsController implements RequestHandlerInterface
             $p = $it->product;
             $order = $it->order;
 
-            // Encerramento: pedido cancelado/refundado OU item revogado.
-            // Cobrir os 3 caminhos (admin marca Cancelled, admin marca
-            // payment_status=refunded, ou license_revoked_at via outro
-            // controller). Sem isso, pedido cancelado seguia aparecendo
-            // como "Acesso vitalício" pra sempre.
             $isCancelled = in_array($order?->status, ['Cancelled', 'Refunded'], true)
                         || $order?->payment_status === 'refunded'
                         || $it->license_revoked_at !== null;
@@ -118,8 +95,6 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                 : ($isManualPending ? 'incomplete' : 'active');
 
             return [
-                // ID negativo pra não colidir com Subscription.id; o frontend
-                // usa só pra key= no list, sem mandar de volta pro backend.
                 'id'                   => -1 * $it->id,
                 'product_id'           => $p?->id,
                 'product_name'         => $p?->name ?? $it->product_name,
@@ -147,17 +122,11 @@ class ListMySubscriptionsController implements RequestHandlerInterface
     }
 
     /**
-     * Reconciliação legacy: linka órfãos, cria Subscription para items
-     * recorrentes sem registro, drop de duplicates (placeholder vs
-     * stripe-real), promove `incomplete` quando manual activation foi
-     * concluída. Idempotente.
-     *
-     * Esta lógica vive aqui em vez do OrderObserver/webhook por dois
-     * motivos: (1) cobre cenários antigos onde o webhook chegou antes da
-     * conta existir; (2) duplicates de placeholder são detectados só
-     * cross-row, o que o OrderObserver (per-save) não consegue. Quando
-     * todos os Orders no DB tiverem passado pelo webhook moderno, este
-     * método poderá ser removido.
+     * Reconcilia subscriptions com base nos pedidos pagos do ator. As três
+     * fases (existência, dedup, promoção de incomplete) compartilham a mesma
+     * janela de cache de 1h definida em `handle()`. As decisões de criação
+     * são consultadas em SQL via mapa em memória `(order_id, product_id) =>
+     * keeper_id` para evitar uma query por item de pedido.
      */
     protected function reconcileSubscriptions(int $userId): void
     {
@@ -172,6 +141,8 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                 ->update(['user_id' => $userId]);
         }
 
+        $existingMap = $this->loadExistingSubscriptionMap($myPaidOrders);
+
         $now = Carbon::now();
         foreach ($myPaidOrders as $order) {
             foreach ($order->items as $it) {
@@ -180,10 +151,8 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                 $cycle = $product->billing_cycle ?? 'one_time';
                 if ($cycle === 'one_time') continue;
 
-                $exists = Subscription::where('order_id', $order->id)
-                    ->where('product_id', $product->id)
-                    ->exists();
-                if ($exists) continue;
+                $key = $order->id . '|' . $product->id;
+                if (isset($existingMap[$key])) continue;
 
                 $isManualPending = $product->type === 'service'
                     && $product->manual_activation
@@ -206,19 +175,7 @@ class ListMySubscriptionsController implements RequestHandlerInterface
             }
         }
 
-        $duplicates = Subscription::where('user_id', $userId)
-            ->whereNotNull('order_id')
-            ->get()
-            ->groupBy(fn ($s) => $s->order_id . ':' . $s->product_id)
-            ->filter(fn ($group) => $group->count() > 1);
-        foreach ($duplicates as $group) {
-            $keep = $group->firstWhere('stripe_subscription_id', '!=', null) ?? $group->first();
-            foreach ($group as $sub) {
-                if ($sub->id !== $keep->id) {
-                    $sub->delete();
-                }
-            }
-        }
+        $this->deleteDuplicateSubscriptions($userId);
 
         Subscription::with('order.activation')
             ->where('user_id', $userId)
@@ -230,5 +187,75 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                     $sub->save();
                 }
             });
+    }
+
+    /**
+     * Devolve um mapa `"order_id|product_id" => true` cobrindo toda a página
+     * de pedidos pagos do ator. Substitui o loop com `exists()` por item por
+     * uma única consulta `whereIn`.
+     *
+     * @return array<string, true>
+     */
+    protected function loadExistingSubscriptionMap(iterable $orders): array
+    {
+        $orderIds = [];
+        $productIds = [];
+        foreach ($orders as $order) {
+            $orderIds[] = $order->id;
+            foreach ($order->items as $it) {
+                if ($it->product) {
+                    $productIds[] = $it->product->id;
+                }
+            }
+        }
+        if (! $orderIds || ! $productIds) {
+            return [];
+        }
+
+        $rows = Subscription::query()
+            ->whereIn('order_id', array_values(array_unique($orderIds)))
+            ->whereIn('product_id', array_values(array_unique($productIds)))
+            ->get(['order_id', 'product_id']);
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[$row->order_id . '|' . $row->product_id] = true;
+        }
+        return $map;
+    }
+
+    /**
+     * Detecta duplicatas `(order_id, product_id)` via `HAVING COUNT(*) > 1` e
+     * remove em SQL os rows que não são o "keeper". Mantém a regra original:
+     * prefere a linha com `stripe_subscription_id` preenchido; entre empates,
+     * o `id` mais baixo (criação mais antiga).
+     */
+    protected function deleteDuplicateSubscriptions(int $userId): void
+    {
+        $groups = Subscription::query()
+            ->where('user_id', $userId)
+            ->whereNotNull('order_id')
+            ->select('order_id', 'product_id')
+            ->groupBy('order_id', 'product_id')
+            ->havingRaw('COUNT(*) > 1')
+            ->get();
+
+        foreach ($groups as $group) {
+            $rows = Subscription::query()
+                ->where('user_id', $userId)
+                ->where('order_id', $group->order_id)
+                ->where('product_id', $group->product_id)
+                ->orderByRaw('stripe_subscription_id IS NULL ASC')
+                ->orderBy('id')
+                ->get(['id']);
+            if ($rows->count() <= 1) continue;
+            $keeperId = $rows->first()->id;
+            Subscription::query()
+                ->where('user_id', $userId)
+                ->where('order_id', $group->order_id)
+                ->where('product_id', $group->product_id)
+                ->where('id', '!=', $keeperId)
+                ->delete();
+        }
     }
 }

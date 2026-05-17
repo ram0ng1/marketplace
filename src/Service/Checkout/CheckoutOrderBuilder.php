@@ -1,0 +1,186 @@
+<?php
+
+namespace Ramon\Marketplace\Service\Checkout;
+
+use Flarum\User\User;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Collection;
+use Ramon\Marketplace\ActivationField;
+use Ramon\Marketplace\ActivationValue;
+use Ramon\Marketplace\Coupon;
+use Ramon\Marketplace\Order;
+use Ramon\Marketplace\OrderActivation;
+use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\Service\CurrencyFormatter;
+
+/**
+ * Cria Order + OrderItems (incluindo expansão de bundle e pool unique_per_buyer)
+ * + ActivationValues numa única transação. Toda falha → rollback total.
+ */
+class CheckoutOrderBuilder
+{
+    public function __construct(
+        protected ConnectionInterface $db,
+        protected CurrencyFormatter $currency,
+    ) {}
+
+    /**
+     * @param Collection<int,\Ramon\Marketplace\CartItem> $items
+     * @param Collection<int,ActivationField> $checkoutFields
+     * @param array<int,string> $activationValuesByField
+     */
+    public function build(
+        Collection $items,
+        array $billing,
+        string $notes,
+        array $totals,
+        ?Coupon $coupon,
+        float $discountAmount,
+        Collection $checkoutFields,
+        array $activationValuesByField,
+        ?User $actor,
+    ): Order {
+        return $this->db->transaction(function () use (
+            $items, $billing, $notes, $totals, $coupon, $discountAmount,
+            $checkoutFields, $activationValuesByField, $actor
+        ) {
+            $order = Order::create([
+                'user_id'        => ($actor && ! $actor->isGuest()) ? $actor->id : null,
+                'reference'      => Order::generateReference(),
+                'full_name'      => $billing['full_name'] ?? null,
+                'email'          => $billing['email']     ?? ($actor->email ?? null),
+                'phone'          => $billing['phone']     ?? null,
+                'address1'       => $billing['address1']  ?? null,
+                'address2'       => $billing['address2']  ?? null,
+                'city'           => $billing['city']      ?? null,
+                'postcode'       => $billing['postcode']  ?? null,
+                'country'        => $billing['country']   ?? null,
+                'notes'          => $notes,
+                'currency'       => $this->currency->code(),
+                'coupon_code'    => $coupon?->code,
+                'discount_total' => $discountAmount,
+                'subtotal'       => $totals['subtotal'],
+                'shipping_cost'  => $totals['shipping'],
+                'total'          => $totals['total'],
+                'payment_method' => 'stripe',
+                'payment_status' => 'pending',
+                'status'         => 'Pending',
+            ]);
+
+            foreach ($items as $it) {
+                if ($it->bundle_id && $it->bundle) {
+                    $this->expandBundle($order, $it);
+                    continue;
+                }
+                if (! $it->product) continue;
+                $this->createItem($order, $it);
+            }
+
+            if ($checkoutFields->isNotEmpty()) {
+                $this->persistActivationValues($order, $checkoutFields, $activationValuesByField);
+            }
+
+            return $order;
+        });
+    }
+
+    protected function expandBundle(Order $order, \Ramon\Marketplace\CartItem $cartItem): void
+    {
+        $bundle = $cartItem->bundle;
+        $bundle->loadMissing('products');
+        $children = $bundle->products;
+        if ($children->isEmpty()) return;
+
+        $bundleUnit = (float) $bundle->price;
+        $listSum    = (float) $children->sum(fn ($p) => $p->price * $p->pivot->quantity);
+        $allocated  = 0.0;
+        $childArr   = $children->all();
+
+        foreach ($childArr as $idx => $p) {
+            $share = $listSum > 0
+                ? round(($p->price * $p->pivot->quantity / $listSum) * $bundleUnit, 2)
+                : round($bundleUnit / count($childArr), 2);
+
+            if ($idx === count($childArr) - 1) {
+                $share = round($bundleUnit - $allocated, 2);
+            } else {
+                $allocated += $share;
+            }
+
+            OrderItem::create([
+                'order_id'       => $order->id,
+                'product_id'     => $p->id,
+                'product_name'   => $p->name,
+                'product_type'   => $p->type,
+                'bundle_id'      => $bundle->id,
+                'bundle_name'    => $bundle->name,
+                'quantity'       => $cartItem->quantity * (int) $p->pivot->quantity,
+                'price'          => $share,
+                'download_count' => 0,
+                'download_limit' => $p->isDigital()
+                    ? (int) ($p->digital?->download_limit ?? 5)
+                    : 0,
+                'license_key'    => ($p->isDigital() && $p->package_name && ! $p->isSubscription())
+                    ? OrderItem::generateLicenseKey()
+                    : null,
+            ]);
+
+            if ($p->isPhysical()) {
+                $p->decrement('stock', $cartItem->quantity * $p->pivot->quantity);
+            }
+        }
+    }
+
+    protected function createItem(Order $order, \Ramon\Marketplace\CartItem $cartItem): void
+    {
+        $product = $cartItem->product;
+
+        $isUnique  = (bool) $product->isUniquePerBuyer();
+        $rows      = $isUnique ? max(1, (int) $cartItem->quantity) : 1;
+        $perRowQty = $isUnique ? 1 : (int) $cartItem->quantity;
+
+        for ($i = 0; $i < $rows; $i++) {
+            OrderItem::create([
+                'order_id'       => $order->id,
+                'product_id'     => $product->id,
+                'product_name'   => $product->name,
+                'product_type'   => $product->type,
+                'quantity'       => $perRowQty,
+                'price'          => $product->priceFor($cartItem->selected_cycle),
+                'selected_cycle' => $cartItem->selected_cycle,
+                'download_count' => 0,
+                'download_limit' => $product->isDigital()
+                    ? (int) ($product->digital?->download_limit ?? 5)
+                    : 0,
+                'license_key'    => ($product->isDigital() && $product->package_name && ! $product->isSubscription())
+                    ? OrderItem::generateLicenseKey()
+                    : null,
+            ]);
+        }
+
+        if ($product->isPhysical()) {
+            $product->decrement('stock', $cartItem->quantity);
+        }
+    }
+
+    protected function persistActivationValues(
+        Order $order,
+        Collection $checkoutFields,
+        array $activationValuesByField,
+    ): void {
+        $activation = OrderActivation::create([
+            'order_id'    => $order->id,
+            'status'      => 'pending',
+            'admin_notes' => null,
+        ]);
+        foreach ($checkoutFields as $i => $f) {
+            ActivationValue::create([
+                'activation_id' => $activation->id,
+                'field_id'      => $f->id,
+                'label'         => $f->label,
+                'value'         => trim((string) ($activationValuesByField[$f->id] ?? '')),
+                'sort_order'    => $i,
+            ]);
+        }
+    }
+}

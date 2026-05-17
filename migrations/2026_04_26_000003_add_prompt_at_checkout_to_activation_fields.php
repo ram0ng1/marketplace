@@ -3,14 +3,6 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
-/**
- * prompt_at_checkout: marca fields que devem ser preenchidos pelo CLIENTE
- * no checkout (ex.: domínio desejado, nome do servidor, handle do Discord).
- *
- * Quando true, o field aparece numa seção do checkout para o cliente preencher,
- * e fica read-only no painel admin. Quando false (default), comportamento atual:
- * admin preenche depois do pagamento.
- */
 return [
     'up' => function (Builder $schema) {
         if ($schema->hasTable('marketplace_activation_fields')

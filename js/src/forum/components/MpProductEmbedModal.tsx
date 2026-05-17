@@ -1,6 +1,7 @@
 import app from 'flarum/forum/app';
-import Modal from 'flarum/common/components/Modal';
+import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import { formatMoney } from '../../common/utils/currency';
+import { safeHref } from '../../common/utils/safeHref';
 
 declare const m: any;
 
@@ -36,7 +37,7 @@ function resolveType(meta: Meta): TypeMeta {
   return { key: 'digital', icon: 'fas fa-cloud-download-alt', labelKey: 'digital' };
 }
 
-interface Attrs {
+interface Attrs extends IInternalModalAttrs {
   meta: Meta;
 }
 
@@ -55,11 +56,11 @@ export default class MpProductEmbedModal extends Modal<Attrs> {
   }
 
   t(k: string, vars?: any): string {
-    return app.translator.trans('ramon-marketplace.forum.embed.modal.' + k, vars) as string;
+    return app.translator.trans('ramon-marketplace.forum.embed.modal.' + k, vars) as unknown as string;
   }
 
   tt(k: string): string {
-    return app.translator.trans('ramon-marketplace.forum.embed.' + k) as string;
+    return app.translator.trans('ramon-marketplace.forum.embed.' + k) as unknown as string;
   }
 
   content() {
@@ -158,7 +159,7 @@ export default class MpProductEmbedModal extends Modal<Attrs> {
           <button type="button" className="MpBtn MpBtn--ghost MpEmbedModal-close" onclick={() => app.modal.close()}>
             {this.t('close')}
           </button>
-          <a href={meta.url} className="MpBtn MpBtn--primary MpEmbedModal-open" target="_blank" rel="noopener">
+          <a href={safeHref(meta.url)} className="MpBtn MpBtn--primary MpEmbedModal-open" target="_blank" rel="noopener noreferrer">
             {this.t('open')} <i className="fas fa-arrow-right" />
           </a>
         </div>

@@ -143,20 +143,20 @@ export default class InviteClaimPage extends Page {
 
     if (status === 'expired') {
       return this.renderError(
-        this.t('expired_title') || 'Convite expirado',
-        this.t('expired_desc') || 'A janela de validade deste convite já passou.'
+        (this.t('expired_title') as unknown as string) || 'Convite expirado',
+        (this.t('expired_desc') as unknown as string) || 'A janela de validade deste convite já passou.'
       );
     }
     if (status === 'exhausted') {
       return this.renderError(
-        this.t('exhausted_title') || 'Convite esgotado',
-        this.t('exhausted_desc') || 'Esse convite já foi usado o número máximo de vezes.'
+        (this.t('exhausted_title') as unknown as string) || 'Convite esgotado',
+        (this.t('exhausted_desc') as unknown as string) || 'Esse convite já foi usado o número máximo de vezes.'
       );
     }
     if (status === 'revoked') {
       return this.renderError(
-        this.t('revoked_title') || 'Convite revogado',
-        this.t('revoked_desc') || 'Esse convite foi revogado pelo administrador.'
+        (this.t('revoked_title') as unknown as string) || 'Convite revogado',
+        (this.t('revoked_desc') as unknown as string) || 'Esse convite foi revogado pelo administrador.'
       );
     }
 
@@ -264,16 +264,16 @@ export default class InviteClaimPage extends Page {
       let msg: string;
       if (r.data.duplicate) {
         msg =
-          (r.data.already_purchased ? this.t('claimed_already_purchased') : this.t('claimed_duplicate')) ||
+          ((r.data.already_purchased ? this.t('claimed_already_purchased') : this.t('claimed_duplicate')) as unknown as string) ||
           'Você já tinha acesso — abrindo a extensão.';
       } else if (mode === 'comp') {
-        msg = (this.t('claimed_comp') as string) || 'Presente recebido! Acesso vitalício liberado.';
+        msg = (this.t('claimed_comp') as unknown as string) || 'Presente recebido! Acesso vitalício liberado.';
       } else if (mode === 'trial') {
-        msg = (this.t('claimed_trial') as string) || 'Trial iniciado! Aproveite o período de teste.';
+        msg = (this.t('claimed_trial') as unknown as string) || 'Trial iniciado! Aproveite o período de teste.';
       } else if (mode === 'paid') {
-        msg = (this.t('claimed_paid') as string) || 'Convite aceito! Você já pode comprar a extensão.';
+        msg = (this.t('claimed_paid') as unknown as string) || 'Convite aceito! Você já pode comprar a extensão.';
       } else {
-        msg = (this.t('claimed_free') as string) || 'Convite aceito! Acesso liberado.';
+        msg = (this.t('claimed_free') as unknown as string) || 'Convite aceito! Acesso liberado.';
       }
       app.alerts.show({ type: 'success' }, msg);
       // Hard redirect: garante que SPA recarregue session/orders e o produto

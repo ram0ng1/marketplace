@@ -1,7 +1,9 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
+import { confirmAsync } from '../../../common/components/confirmAsync';
 
 declare const m: any;
 
@@ -188,7 +190,7 @@ export default class SubscriptionsView {
               <>
                 <input
                   className="FormControl"
-                  placeholder={(this.t('manual_placeholder_user') as string) || 'Digite username ou email...'}
+                  placeholder={(this.t('manual_placeholder_user') as unknown as string) || 'Digite username ou email...'}
                   value={this.userSearch}
                   oninput={(e: InputEvent) => {
                     this.userSearch = (e.target as HTMLInputElement).value;
@@ -393,8 +395,13 @@ export default class SubscriptionsView {
   }
 
   async cancel(sub: any, mode: 'now' | 'end_of_period') {
-    const msg = mode === 'now' ? this.t('confirm_cancel_now') : this.t('confirm_cancel_eop');
-    if (!window.confirm(msg as string)) return;
+    const ok = await confirmAsync({
+      title: (this.t('cancel_title') as unknown as string) || 'Cancelar assinatura',
+      message: (mode === 'now' ? this.t('confirm_cancel_now') : this.t('confirm_cancel_eop')) as unknown as string,
+      confirmLabel: (this.t('cancel_action') as unknown as string) || 'Cancelar',
+      danger: mode === 'now',
+    });
+    if (!ok) return;
     try {
       const r = await api('DELETE', `/marketplace/admin/subscriptions/${sub.id}`, { mode });
       Object.assign(sub, r.data);
@@ -419,36 +426,50 @@ export default class SubscriptionsView {
 
     const isTerminal = ['cancelled', 'canceled', 'incomplete_expired', 'unpaid'].includes(sub.status);
 
-    // Confirmação 1 — branch específico do estado.
-    const firstMsg = isTerminal
-      ? (this.t('confirm_resurrect') as string) ||
-        'A assinatura está CANCELADA. Reativar vai criar uma NOVA assinatura no Stripe vinculada ao mesmo cliente. Isso pode gerar cobrança imediata se houver cartão salvo. Continuar?'
-      : (this.t('confirm_reactivate') as string) ||
-        'Reativar a assinatura? O cancelamento agendado será desfeito e ela volta a renovar no fim do ciclo atual.';
-    if (!window.confirm(firstMsg)) return;
+    const firstOk = await confirmAsync({
+      title: isTerminal
+        ? (this.t('confirm_resurrect_title') as unknown as string) || 'Recriar assinatura no Stripe'
+        : (this.t('confirm_reactivate_title') as unknown as string) || 'Reativar assinatura',
+      message: isTerminal
+        ? (this.t('confirm_resurrect') as unknown as string) ||
+          'A assinatura está CANCELADA. Reativar vai criar uma NOVA assinatura no Stripe vinculada ao mesmo cliente. Isso pode gerar cobrança imediata se houver cartão salvo. Continuar?'
+        : (this.t('confirm_reactivate') as unknown as string) ||
+          'Reativar a assinatura? O cancelamento agendado será desfeito e ela volta a renovar no fim do ciclo atual.',
+      confirmLabel: isTerminal ? 'Recriar' : 'Reativar',
+      danger: isTerminal,
+    });
+    if (!firstOk) return;
 
     let body: any = {};
     if (isTerminal) {
-      // Confirmação 2 — modo resurrect. Pergunta se quer trial_end pra
-      // adiar a primeira cobrança (recomendado pra clientes que estão
-      // sendo "convencidos" a voltar — admin define um período de graça).
-      const wantTrial = window.confirm(
-        (this.t('confirm_resurrect_trial') as string) ||
-          'Definir um período de graça antes da primeira cobrança? OK = sim (você informará a data); Cancelar = cobrar agora se houver cartão.'
-      );
+      const wantTrial = await confirmAsync({
+        title: (this.t('confirm_resurrect_trial_title') as unknown as string) || 'Período de graça?',
+        message:
+          (this.t('confirm_resurrect_trial') as unknown as string) ||
+          'Definir um período de graça antes da primeira cobrança? Confirmar = sim (você informará a data); Cancelar = cobrar agora se houver cartão.',
+        confirmLabel: (this.t('confirm_resurrect_trial_yes') as unknown as string) || 'Definir graça',
+        cancelLabel: (this.t('confirm_resurrect_trial_no') as unknown as string) || 'Cobrar agora',
+      });
       if (wantTrial) {
-        const days = window.prompt((this.t('confirm_resurrect_days') as string) || 'Quantos dias de graça antes da primeira cobrança? (1-90)', '7');
+        const days = window.prompt(
+          (this.t('confirm_resurrect_days') as unknown as string) || 'Quantos dias de graça antes da primeira cobrança? (1-90)',
+          '7'
+        );
         const n = Math.max(1, Math.min(90, Number(days) || 0));
         if (n > 0) {
           body.trial_end = Math.floor(Date.now() / 1000) + n * 86400;
         }
       }
 
-      // Confirmação 3 — destrutiva. Última chance.
-      const finalMsg =
-        (this.t('confirm_resurrect_final') as string) ||
-        'Última confirmação: criar nova assinatura Stripe agora? Esta ação substitui o registro Stripe antigo e pode cobrar o cliente.';
-      if (!window.confirm(finalMsg)) return;
+      const finalOk = await confirmAsync({
+        title: (this.t('confirm_resurrect_final_title') as unknown as string) || 'Confirmar recriação',
+        message:
+          (this.t('confirm_resurrect_final') as unknown as string) ||
+          'Última confirmação: criar nova assinatura Stripe agora? Esta ação substitui o registro Stripe antigo e pode cobrar o cliente.',
+        confirmLabel: (this.t('confirm_resurrect_final_action') as unknown as string) || 'Criar agora',
+        danger: true,
+      });
+      if (!finalOk) return;
     }
 
     this.reactivating = sub.id;
@@ -501,7 +522,7 @@ export default class SubscriptionsView {
             </select>
             <input
               className="FormControl"
-              placeholder={this.t('search') as string}
+              placeholder={this.t('search') as unknown as string}
               value={this.search}
               oninput={(e: InputEvent) => {
                 this.search = (e.target as HTMLInputElement).value;
@@ -521,7 +542,7 @@ export default class SubscriptionsView {
         {this.showForm && this.renderManualForm()}
 
         {this.loading ? (
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         ) : this.subs.length === 0 ? (
           <p className="helpText">—</p>
         ) : (
@@ -574,7 +595,7 @@ export default class SubscriptionsView {
                         disabled={this.reactivating === s.id}
                         onclick={() => this.reactivate(s)}
                         style={{ color: 'var(--mp-success)' }}
-                        title={(this.t('reactivate_resume_title') as string) || 'Desfazer cancelamento agendado'}
+                        title={(this.t('reactivate_resume_title') as unknown as string) || 'Desfazer cancelamento agendado'}
                       >
                         <i className={this.reactivating === s.id ? 'fas fa-circle-notch fa-spin' : 'fas fa-redo'} />{' '}
                         {this.t('reactivate') || 'Reativar'}
@@ -587,7 +608,9 @@ export default class SubscriptionsView {
                         disabled={this.reactivating === s.id}
                         onclick={() => this.reactivate(s)}
                         style={{ color: 'var(--mp-warning)' }}
-                        title={(this.t('reactivate_resurrect_title') as string) || 'Criar nova assinatura no Stripe vinculada ao mesmo cliente'}
+                        title={
+                          (this.t('reactivate_resurrect_title') as unknown as string) || 'Criar nova assinatura no Stripe vinculada ao mesmo cliente'
+                        }
                       >
                         <i className={this.reactivating === s.id ? 'fas fa-circle-notch fa-spin' : 'fas fa-magic'} />{' '}
                         {this.t('resurrect') || 'Reativar (recriar)'}

@@ -1,12 +1,13 @@
 import { api } from './api';
 
-type Totals = { subtotal: number; shipping: number; total: number; count: number };
+type Totals = { subtotal: number; shipping: number; total: number; count: number; stripe_fee?: number; discount?: number };
 type Listener = (s: CartState) => void;
 
 export type CartItem = {
   id: number;
   product_id: number;
   quantity: number;
+  selected_cycle?: 'monthly' | 'yearly' | null;
   product: {
     id: number;
     name: string;

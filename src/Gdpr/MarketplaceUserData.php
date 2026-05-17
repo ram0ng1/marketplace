@@ -18,23 +18,6 @@ use Ramon\Marketplace\RefundRequest;
 use Ramon\Marketplace\Review;
 use Ramon\Marketplace\Subscription;
 
-/**
- * GDPR data type for the marketplace.
- *
- * Lista cada coluna PII armazenada pela extensão. Necessária pra o "Exportar
- * meus dados" do flarum/gdpr ser completo (sem isso, o ZIP do usuário sai
- * sem orders, subscriptions, licenças, etc. — violação de GDPR right of access).
- *
- * Registrado em extend.php sob gate `class_exists(\Flarum\Gdpr\Extend\UserData)`
- * pra não quebrar se o admin desinstalar o pacote gdpr.
- *
- * Em PII flow (CLAUDE.md §38.11):
- *   - export(): retorna JSON com todas as orders/subs/licenças do user.
- *   - anonymize(): scrub colunas identificáveis das orders (mantém
- *     registro financeiro mas remove vínculo direto ao indivíduo).
- *   - delete(): scrub adicional de logs e tokens. Orders NÃO são deletadas
- *     porque são registros financeiros com retenção legal própria.
- */
 class MarketplaceUserData extends Type
 {
     public function export(): ?array
@@ -103,7 +86,6 @@ class MarketplaceUserData extends Type
             ->values()
             ->toArray();
 
-        // License keys ativas do user — para puxar domains/telemetry vinculados.
         $licenseKeys = array_values(array_filter(array_merge(
             Subscription::where('user_id', $userId)->whereNotNull('license_key')->pluck('license_key')->all(),
             OrderItem::whereIn('order_id', Order::where('user_id', $userId)->pluck('id'))
@@ -125,7 +107,6 @@ class MarketplaceUserData extends Type
                 ])->values()->toArray()
             : [];
 
-        // Telemetry usa hash truncado — joinamos por hint computado das keys do user.
         $hints = array_map(fn (string $k) => LicenseTelemetry::hint($k), $licenseKeys);
         $telemetry = $hints
             ? LicenseTelemetry::whereIn('license_key_hint', $hints)
@@ -186,7 +167,6 @@ class MarketplaceUserData extends Type
             ->values()
             ->toArray();
 
-        // Reviews — texto do usuário (PII de opinião + identity).
         $reviews = Review::where('user_id', $userId)
             ->orderBy('created_at')
             ->get()
@@ -200,7 +180,6 @@ class MarketplaceUserData extends Type
             ->values()
             ->toArray();
 
-        // Notificações enviadas — subject/body/email/status. PII de comunicação.
         $notifications = NotificationLog::where('user_id', $userId)
             ->orderByDesc('id')
             ->limit(1000)
@@ -217,8 +196,6 @@ class MarketplaceUserData extends Type
             ->values()
             ->toArray();
 
-        // Manual activations: dados que o cliente preencheu no checkout
-        // (nome de licença, email de contato, custom fields). PII clara.
         $myOrderIds = Order::where('user_id', $userId)->pluck('id');
         $activations = $myOrderIds->isNotEmpty()
             ? OrderActivation::whereIn('order_id', $myOrderIds)
@@ -241,7 +218,6 @@ class MarketplaceUserData extends Type
                 ])->values()->toArray()
             : [];
 
-        // Cart items pendentes (cart abandonado mantém PII via session_key).
         $cartItems = CartItem::where('user_id', $userId)
             ->get()
             ->map(fn (CartItem $c) => [
@@ -254,8 +230,6 @@ class MarketplaceUserData extends Type
             ->values()
             ->toArray();
 
-        // Product grants: acesso de cortesia/trial. Cliente pode ver o
-        // que recebeu de graça.
         $grants = ProductGrant::where('user_id', $userId)
             ->get()
             ->map(fn (ProductGrant $g) => [
@@ -287,12 +261,6 @@ class MarketplaceUserData extends Type
         return ['marketplace.json' => $this->encodeForExport($payload)];
     }
 
-    /**
-     * Anonimiza vinculação direta do usuário com dados marketplace, mantendo
-     * registros financeiros (orders/subs) intactos para retenção legal.
-     * Coloca placeholders determinísticos pra que o registro continue
-     * existindo no extrato fiscal mas sem PII do indivíduo.
-     */
     public function anonymize(): void
     {
         $userId = (int) $this->user->id;
@@ -310,11 +278,8 @@ class MarketplaceUserData extends Type
             'notes'     => null,
         ]);
 
-        // Logs/telemetry — IP é PII direto (GDPR considera IP identificável).
         DownloadLog::where('user_id', $userId)->update(['ip' => null]);
 
-        // Telemetry usa hash da key (não user_id direto); para fazer scrub
-        // completo precisaríamos das keys do usuário primeiro.
         $licenseKeys = array_values(array_filter(array_merge(
             Subscription::where('user_id', $userId)->whereNotNull('license_key')->pluck('license_key')->all(),
             OrderItem::whereIn('order_id', Order::where('user_id', $userId)->pluck('id'))
@@ -328,7 +293,6 @@ class MarketplaceUserData extends Type
                 ->update(['first_ip' => null, 'last_ip' => null]);
         }
 
-        // Tokens: revogamos os ativos (acesso encerra) e zeramos bound_*.
         PackageToken::where('user_id', $userId)
             ->whereNull('revoked_at')
             ->update([
@@ -337,41 +301,38 @@ class MarketplaceUserData extends Type
                 'bound_ip'     => null,
             ]);
 
-        // Reviews: scrub do comment mas mantém rating/product_id (sinal
-        // agregado de avaliação não é PII direta).
         Review::where('user_id', $userId)->update(['comment' => null]);
 
-        // NotificationLog: scrub de email/subject/body (mantém type+status+ids).
         NotificationLog::where('user_id', $userId)->update([
             'email'   => $tag,
             'subject' => null,
             'body'    => null,
         ]);
 
-        // ActivationValues: dados free-form preenchidos pelo cliente.
         $myOrderIds = Order::where('user_id', $userId)->pluck('id');
         if ($myOrderIds->isNotEmpty()) {
             ActivationValue::whereIn('order_id', $myOrderIds)->update(['value' => null]);
         }
 
-        // Cart items: dropa rows pendentes.
         CartItem::where('user_id', $userId)->delete();
     }
 
-    /**
-     * Delete: igual a anonymize() — orders/subs nunca somem (retenção fiscal),
-     * mas removemos PII residual ao máximo. DataProcessor do gdpr também
-     * apaga o User row em si, o que desliga o vínculo via FK.
-     */
     public function delete(): void
     {
         $this->anonymize();
     }
 
     /**
-     * Campos PII desta type — usados pelo gdpr para redact serializações
-     * de eventos / message broker payloads.
+     * `delete()` executa exatamente o mesmo trabalho de `anonymize()` —
+     * preservamos as linhas (integridade transacional do marketplace),
+     * apenas removendo PII. Espelhamos a descrição para o admin não
+     * achar que existe diferença de efeito entre os dois fluxos.
      */
+    public static function deleteDescription(): string
+    {
+        return self::anonymizeDescription();
+    }
+
     public static function piiFields(): array
     {
         return [
@@ -380,8 +341,6 @@ class MarketplaceUserData extends Type
             'ip', 'first_ip', 'last_ip', 'user_agent',
             'license_domain', 'domain', 'bound_domain', 'bound_ip',
             'stripe_customer_id', 'stripe_payment_intent', 'stripe_session_id',
-            // Adicionados pra cobrir reviews, notificações e manual-activation
-            // values — todos PII free-form do usuário.
             'comment', 'subject', 'body',
             'value', 'instruction_image_path',
         ];

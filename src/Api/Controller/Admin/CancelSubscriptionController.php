@@ -11,10 +11,6 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Subscription;
 
-/**
- * Admin endpoint para cancelar uma assinatura imediatamente (ou ao fim do período).
- * body: { mode: 'now' | 'end_of_period' }
- */
 class CancelSubscriptionController extends AbstractAdminController
 {
     public function __construct(
@@ -31,7 +27,6 @@ class CancelSubscriptionController extends AbstractAdminController
         $mode = (string) (($request->getParsedBody() ?: [])['mode'] ?? 'now');
 
         if (! $sub->stripe_subscription_id) {
-            // Já é local — apenas marca
             $sub->status = 'cancelled';
             $sub->ended_at = Carbon::now();
             $sub->save();
@@ -42,9 +37,6 @@ class CancelSubscriptionController extends AbstractAdminController
             $this->doCancel($sub, $mode);
             $sub->save();
         } catch (\Throwable $e) {
-            // Stripe não acha a sub na key atual mas existe no outro modo
-            // (cenário típico: admin migrou test→live e ainda tem subs antigas).
-            // Tenta a key alternativa antes de desistir.
             if ($this->isMissingResource($e)) {
                 $altKey = $this->stripe->alternateSecretKey();
                 if ($altKey === '') {
@@ -93,9 +85,6 @@ class CancelSubscriptionController extends AbstractAdminController
         }
     }
 
-    /**
-     * Detecta erros do Stripe que indicam recurso inexistente no modo atual.
-     */
     protected function isMissingResource(\Throwable $e): bool
     {
         if ($e instanceof \Stripe\Exception\InvalidRequestException) {

@@ -13,15 +13,6 @@ use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\ClientIp;
 use Ramon\Marketplace\Service\CouponService;
 
-/**
- * Endpoint público: o cliente digita um código e recebe o desconto
- * calculado sobre o subtotal atual do seu carrinho. Não grava nada —
- * é só preview; a aplicação real acontece no CreateCheckoutController.
- *
- * Rate-limit: 20 tentativas/min por IP+ator. Sem isso, atacante
- * pode iterar candidatos ("PROMO001", "BLACK24"…) descobrindo códigos
- * válidos, especialmente se forem padrões previsíveis.
- */
 class ValidateCouponController implements RequestHandlerInterface
 {
     /** Tentativas permitidas por janela. */
@@ -42,10 +33,6 @@ class ValidateCouponController implements RequestHandlerInterface
         $body  = $request->getParsedBody() ?? [];
         $code  = (string) ($body['code'] ?? '');
 
-        // Rate-limit por IP+ator. Atacante autenticado e anônimo são
-        // bucketizados separadamente; ator anônimo cai sob o IP resolvido
-        // via ClientIp (que respeita trustedProxies — se REMOTE_ADDR cru
-        // fosse usado atrás de proxy, todo guest cairia no bucket do proxy).
         $bucket = sprintf(
             'mp.coupon.try.%s.%s',
             $actor->isGuest() ? 'g' : (string) $actor->id,
@@ -64,11 +51,6 @@ class ValidateCouponController implements RequestHandlerInterface
         try {
             $coupon = $this->coupons->resolve($code, $actor->isGuest() ? null : $actor);
         } catch (\DomainException $e) {
-            // Erro único pra cliente — não diferencia `not_found` /
-            // `expired_or_exhausted` / `not_new_user`, que dava ao atacante
-            // um oracle distinguindo "código não existe" de "código existe
-            // mas esgotado" (F-011). A razão real fica no log do servidor
-            // pra debug legítimo.
             $this->logger->info('[marketplace] coupon validate rejected', [
                 'reason'  => $e->getMessage(),
                 'user_id' => $actor->isGuest() ? null : $actor->id,
@@ -76,7 +58,6 @@ class ValidateCouponController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'invalid_or_inapplicable'], 422);
         }
 
-        // Subtotal atual do carrinho do usuário (se logado) OU do session cart.
         $cartItems = $this->cart->items($request);
         $subtotal = 0.0;
         foreach ($cartItems as $it) {

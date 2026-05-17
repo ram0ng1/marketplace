@@ -8,10 +8,6 @@ use Ramon\Marketplace\Service\PackageRegistry;
 use Ramon\Marketplace\Subscription;
 use Symfony\Component\Console\Input\InputArgument;
 
-/**
- * php flarum marketplace:debug-packages {user_id}
- * Imprime o payload que /my/packages retornaria para o usuário informado.
- */
 class DebugPackagesCommand extends AbstractCommand
 {
     public function __construct(protected PackageRegistry $registry)

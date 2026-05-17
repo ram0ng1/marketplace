@@ -7,8 +7,6 @@ return [
     'up' => function (Builder $schema) {
         if (! $schema->hasColumn('marketplace_products', 'unique_per_buyer')) {
             $schema->table('marketplace_products', function (Blueprint $table) {
-                // Quando true, cada compra consome 1 arquivo do pool (modo
-                // ingressos digitais / códigos únicos / chaves serial).
                 $table->boolean('unique_per_buyer')->default(false)->after('type');
             });
         }
@@ -17,8 +15,8 @@ return [
             $schema->create('marketplace_digital_assets', function (Blueprint $table) {
                 $table->increments('id');
                 $table->integer('product_id')->unsigned();
-                $table->string('filename', 255);            // nome original
-                $table->string('path', 255);                // caminho relativo em storage/
+                $table->string('filename', 255);
+                $table->string('path', 255);
                 $table->bigInteger('file_size')->unsigned()->default(0);
                 $table->string('mime_type', 100)->nullable();
                 $table->integer('claimed_by_order_item_id')->unsigned()->nullable();

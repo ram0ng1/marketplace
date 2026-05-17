@@ -1,4 +1,5 @@
 import app from 'flarum/forum/app';
+import { confirmAsync } from '../../common/components/confirmAsync';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
@@ -88,12 +89,12 @@ export default class PackagesPage extends Page {
   }
 
   get repositoryUrl(): string {
-    const forumUrl = app.forum.attribute('baseUrl') || window.location.origin;
+    const forumUrl = (app.forum.attribute('baseUrl') as string) || window.location.origin;
     return forumUrl.replace(/\/$/, '') + '/api/marketplace/composer';
   }
 
   get authHost(): string {
-    const forumUrl = app.forum.attribute('baseUrl') || window.location.origin;
+    const forumUrl = (app.forum.attribute('baseUrl') as string) || window.location.origin;
     return new URL(forumUrl).host;
   }
 
@@ -121,7 +122,13 @@ export default class PackagesPage extends Page {
   }
 
   async revokeToken(id: number) {
-    if (!window.confirm(this.t('revoke_confirm') as string)) return;
+    const ok = await confirmAsync({
+      title: (this.t('revoke_title') as unknown as string) || 'Revogar token',
+      message: this.t('revoke_confirm') as unknown as string,
+      confirmLabel: (this.t('revoke_action') as unknown as string) || 'Revogar',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api('DELETE', `/marketplace/my/tokens/${id}`);
       await this.load();
@@ -132,7 +139,12 @@ export default class PackagesPage extends Page {
   }
 
   async regenerateLicense(pkg: Package) {
-    if (!window.confirm(this.t('regenerate_confirm') as string)) return;
+    const ok = await confirmAsync({
+      title: (this.t('regenerate_title') as unknown as string) || 'Gerar nova licença',
+      message: this.t('regenerate_confirm') as unknown as string,
+      confirmLabel: (this.t('regenerate_action') as unknown as string) || 'Gerar nova',
+    });
+    if (!ok) return;
     try {
       const r = await api('POST', `/marketplace/licenses/${pkg.license_scope}/${pkg.license_id}/regenerate`);
       pkg.license_key = r.data.license_key;
@@ -200,7 +212,7 @@ export default class PackagesPage extends Page {
             <i className="fas fa-search" />
             <input
               type="text"
-              placeholder={this.t('search_placeholder') as string}
+              placeholder={this.t('search_placeholder') as unknown as string}
               value={this.search}
               oninput={(e: InputEvent) => {
                 this.search = (e.target as HTMLInputElement).value;
@@ -253,7 +265,7 @@ export default class PackagesPage extends Page {
             type="button"
             className="MpBtn MpBtn--ghost MpBtn--small"
             onclick={() => this.copy(`composer require ${p.package_name}`)}
-            title={this.t('copy_require') as string}
+            title={this.t('copy_require') as unknown as string}
           >
             <i className="fas fa-copy" /> require
           </button>
@@ -262,7 +274,7 @@ export default class PackagesPage extends Page {
         {p.license_key && !revoked && (
           <div className="MpComposer-license">
             <i className="fas fa-key" />
-            <code onclick={() => this.copy(p.license_key!)} title={this.t('copy_license') as string}>
+            <code onclick={() => this.copy(p.license_key!)} title={this.t('copy_license') as unknown as string}>
               {p.license_key}
             </code>
             <button type="button" className="MpBtn MpBtn--ghost MpBtn--tiny" onclick={() => this.copy(p.license_key!)}>
@@ -443,7 +455,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
                 this.lastToken = null;
                 m.redraw();
               }}
-              title={this.t('dismiss') as string}
+              title={this.t('dismiss') as unknown as string}
             >
               <i className="fas fa-times" />
             </button>
@@ -453,7 +465,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
         <div className="MpComposer-createToken">
           <input
             className="MpComposer-input"
-            placeholder={this.t('token_name_placeholder') as string}
+            placeholder={this.t('token_name_placeholder') as unknown as string}
             value={this.newName}
             oninput={(e: InputEvent) => {
               this.newName = (e.target as HTMLInputElement).value;

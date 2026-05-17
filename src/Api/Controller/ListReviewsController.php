@@ -25,9 +25,6 @@ class ListReviewsController implements RequestHandlerInterface
                 'user_name'  => $r->user?->username,
                 'avatar_url' => $r->user?->avatar_url,
                 'rating'     => $r->rating,
-                // Defense-in-depth: rows antigas (pré-sanitizer no Create)
-                // podem ter HTML inline. strip_tags na leitura impede
-                // stored XSS se algum cliente renderizar via m.trust.
                 'comment'    => is_string($r->comment) ? strip_tags($r->comment) : null,
                 'created_at' => $r->created_at?->toIso8601String(),
             ]);

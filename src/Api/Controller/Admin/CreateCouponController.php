@@ -45,13 +45,9 @@ class CreateCouponController extends AbstractAdminController
         ]);
         $coupon->save();
 
-        // Best-effort: cria o coupon remoto no Stripe. Se Stripe não está
-        // configurado, seguimos só com local — cupons de pedido one-time
-        // ainda funcionam (aplicamos o desconto antes de chamar Stripe).
         try {
             $this->coupons->ensureStripeCoupon($coupon);
         } catch (\Throwable $e) {
-            // Log silencioso — admin pode reprocessar via "save" depois.
         }
 
         return new JsonResponse(['data' => [

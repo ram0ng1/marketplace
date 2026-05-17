@@ -1,5 +1,7 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
+import EmptyState from '../../../common/components/EmptyState';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
 import PoolDetailView from './PoolDetailView';
@@ -125,7 +127,7 @@ export default class PoolView {
             </select>
             <input
               className="FormControl"
-              placeholder={(this.t('search_placeholder') as string) || 'Buscar produto...'}
+              placeholder={(this.t('search_placeholder') as unknown as string) || 'Buscar produto...'}
               value={this.search}
               oninput={(e: InputEvent) => {
                 this.search = (e.target as HTMLInputElement).value;
@@ -167,22 +169,27 @@ export default class PoolView {
         </div>
 
         {this.loading ? (
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         ) : this.error ? (
-          <div className="MpAdmin-empty">
-            <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-danger)' }} />
-            <h3>{this.t('load_error_title') || 'Falha ao carregar'}</h3>
-            <p>{this.t('load_error_hint') || 'Não foi possível buscar os produtos com pool.'}</p>
-            <button type="button" className="Button Button--primary" onclick={() => this.load()}>
-              <i className="fas fa-sync-alt" /> {this.t('retry') || 'Tentar novamente'}
-            </button>
-          </div>
+          <EmptyState
+            icon="fa-exclamation-triangle"
+            title={(this.t('load_error_title') as unknown as string) || 'Falha ao carregar'}
+            description={(this.t('load_error_hint') as unknown as string) || 'Não foi possível buscar os produtos com pool.'}
+            cta={{
+              label: (this.t('retry') as unknown as string) || 'Tentar novamente',
+              icon: 'fa-sync-alt',
+              onclick: () => this.load(),
+            }}
+          />
         ) : rows.length === 0 ? (
-          <div className="MpAdmin-empty">
-            <i className="fas fa-ticket-alt" />
-            <h3>{this.t('empty_title') || 'Nenhum pool por aqui'}</h3>
-            <p>{this.t('empty_hint') || 'Crie um produto digital, ative o toggle "1 arquivo por comprador" e suba os arquivos do pool.'}</p>
-          </div>
+          <EmptyState
+            icon="fa-ticket-alt"
+            title={(this.t('empty_title') as unknown as string) || 'Nenhum pool por aqui'}
+            description={
+              (this.t('empty_hint') as unknown as string) ||
+              'Crie um produto digital, ative o toggle "1 arquivo por comprador" e suba os arquivos do pool.'
+            }
+          />
         ) : (
           <table className="MarketplaceAdmin-table MpAdmin-poolListTable">
             <thead>

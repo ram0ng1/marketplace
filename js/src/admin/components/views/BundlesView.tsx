@@ -1,7 +1,10 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
+import EmptyState from '../../../common/components/EmptyState';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
+import { confirmAsync } from '../../../common/components/confirmAsync';
 
 declare const m: any;
 
@@ -206,7 +209,13 @@ export default class BundlesView {
   }
 
   async remove(b: Bundle) {
-    if (!window.confirm(this.t('confirm_delete') || 'Deletar bundle?')) return;
+    const ok = await confirmAsync({
+      title: (this.t('confirm_delete_title') as unknown as string) || 'Excluir bundle',
+      message: (this.t('confirm_delete') as unknown as string) || `Excluir o bundle "${b.name}"? Esta ação não pode ser desfeita.`,
+      confirmLabel: (this.t('confirm_delete_action') as unknown as string) || 'Excluir',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api('DELETE', `/marketplace/admin/bundles/${b.id}`);
       this.bundles = this.bundles.filter((x) => x.id !== b.id);
@@ -229,16 +238,16 @@ export default class BundlesView {
    */
   renderHiddenWarning(reasons: string[]) {
     const labels: Record<string, string> = {
-      bundle_inactive: (this.t('hidden_bundle_inactive') as string) || 'Bundle marcado como inativo',
-      physical_disabled: (this.t('hidden_physical_disabled') as string) || 'Físico desativado',
-      digital_disabled: (this.t('hidden_digital_disabled') as string) || 'Digital desativado',
-      pool_disabled: (this.t('hidden_pool_disabled') as string) || 'Pool desativado',
-      composer_disabled: (this.t('hidden_composer_disabled') as string) || 'Composer desativado',
-      product_inactive: (this.t('hidden_product_inactive') as string) || 'Produto inativo',
+      bundle_inactive: (this.t('hidden_bundle_inactive') as unknown as string) || 'Bundle marcado como inativo',
+      physical_disabled: (this.t('hidden_physical_disabled') as unknown as string) || 'Físico desativado',
+      digital_disabled: (this.t('hidden_digital_disabled') as unknown as string) || 'Digital desativado',
+      pool_disabled: (this.t('hidden_pool_disabled') as unknown as string) || 'Pool desativado',
+      composer_disabled: (this.t('hidden_composer_disabled') as unknown as string) || 'Composer desativado',
+      product_inactive: (this.t('hidden_product_inactive') as unknown as string) || 'Produto inativo',
     };
 
     return (
-      <div className="MpBundleHidden" title={(this.t('hidden_in_shop_hint') as string) || 'Não aparece na loja'}>
+      <div className="MpBundleHidden" title={(this.t('hidden_in_shop_hint') as unknown as string) || 'Não aparece na loja'}>
         <i className="fas fa-eye-slash" />
         <div>
           <strong>{this.t('hidden_in_shop') || 'Oculto na loja'}</strong>
@@ -279,7 +288,7 @@ export default class BundlesView {
 
         {this.showForm && this.renderForm()}
 
-        {this.loading ? <LoadingIndicator /> : this.bundles.length === 0 ? this.renderEmpty() : this.renderTable()}
+        {this.loading ? m(Skeleton, { variant: 'table', rows: 5 }) : this.bundles.length === 0 ? this.renderEmpty() : this.renderTable()}
       </div>
     );
   }
@@ -321,7 +330,7 @@ export default class BundlesView {
             <label>{this.t('field_name') || 'Nome do pacote'}</label>
             <input
               className="FormControl"
-              placeholder={(this.t('placeholder_name') as string) || 'ex.: Pacote Starter, Combo Premium'}
+              placeholder={(this.t('placeholder_name') as unknown as string) || 'ex.: Pacote Starter, Combo Premium'}
               value={this.draft.name}
               maxLength="180"
               oninput={(e: InputEvent) => {
@@ -338,7 +347,9 @@ export default class BundlesView {
             <textarea
               className="FormControl"
               rows="2"
-              placeholder={(this.t('placeholder_description') as string) || 'Linha curta explicando o que o cliente recebe ao comprar este pacote.'}
+              placeholder={
+                (this.t('placeholder_description') as unknown as string) || 'Linha curta explicando o que o cliente recebe ao comprar este pacote.'
+              }
               value={this.draft.description}
               oninput={(e: InputEvent) => {
                 this.draft.description = (e.target as HTMLTextAreaElement).value;
@@ -418,7 +429,7 @@ export default class BundlesView {
                     <button
                       type="button"
                       className="MpAdminForm-bundleList-remove"
-                      title={(this.t('remove') as string) || 'Remover'}
+                      title={(this.t('remove') as unknown as string) || 'Remover'}
                       onclick={() => {
                         this.draft.products = this.draft.products.filter((x) => x.product_id !== bp.product_id);
                         m.redraw();
@@ -478,7 +489,7 @@ export default class BundlesView {
                     <button
                       type="button"
                       className="MpAdminForm-uploader-remove"
-                      title={(this.t('remove_image') as string) || 'Remover imagem'}
+                      title={(this.t('remove_image') as unknown as string) || 'Remover imagem'}
                       onclick={() => {
                         this.onFileSelect(null);
                       }}
@@ -635,7 +646,7 @@ export default class BundlesView {
                   <button
                     type="button"
                     className="Button Button--link"
-                    title={(this.t('edit') as string) || 'Editar'}
+                    title={(this.t('edit') as unknown as string) || 'Editar'}
                     onclick={() => this.startEdit(b)}
                   >
                     <i className="fas fa-pen" />
@@ -643,7 +654,7 @@ export default class BundlesView {
                   <button
                     type="button"
                     className="Button Button--link"
-                    title={(this.t('delete') as string) || 'Excluir'}
+                    title={(this.t('delete') as unknown as string) || 'Excluir'}
                     onclick={() => this.remove(b)}
                   >
                     <i className="fas fa-trash" />
@@ -659,14 +670,19 @@ export default class BundlesView {
 
   renderEmpty() {
     return (
-      <div className="MpAdmin-empty">
-        <i className="fas fa-boxes" />
-        <h3>{this.t('empty_title') || 'Nenhum pacote ainda'}</h3>
-        <p>{this.t('empty_hint') || 'Crie pacotes combinando 2 ou mais produtos com preço único — ótimo pra "combos" e bundles promocionais.'}</p>
-        <Button className="Button Button--primary" onclick={() => this.startCreate()}>
-          <i className="fas fa-plus" /> {this.t('create_first') || 'Criar primeiro pacote'}
-        </Button>
-      </div>
+      <EmptyState
+        icon="fa-boxes"
+        title={(this.t('empty_title') as unknown as string) || 'Nenhum pacote ainda'}
+        description={
+          (this.t('empty_hint') as unknown as string) ||
+          'Crie pacotes combinando 2 ou mais produtos com preço único — ótimo pra "combos" e bundles promocionais.'
+        }
+        cta={{
+          label: (this.t('create_first') as unknown as string) || 'Criar primeiro pacote',
+          icon: 'fa-plus',
+          onclick: () => this.startCreate(),
+        }}
+      />
     );
   }
 }

@@ -25,9 +25,6 @@ class ProductInvite extends AbstractModel
     public $timestamps = true;
 
     protected $fillable = [
-        // 'token' não persiste mais — só `token_hash` + `preview`. Mantemos
-        // a entrada no fillable pra retrocompat caso alguma migration de
-        // backfill antiga ainda tente popular durante o roll-forward.
         'product_id', 'token', 'token_hash', 'preview', 'created_by_user_id',
         'max_uses', 'used_count', 'comp', 'trial_days', 'note',
         'expires_at', 'revoked_at',
@@ -49,12 +46,6 @@ class ProductInvite extends AbstractModel
     public const STATUS_EXHAUSTED = 'exhausted';
     public const STATUS_REVOKED   = 'revoked';
 
-    /**
-     * Token URL-safe de 32 bytes random (base64url, ~43 chars).
-     * Plaintext NÃO persiste — só `token_hash` (sha256) + `preview` pra UI.
-     * Cliente recebe o plaintext na criação; admin pode reexibir a URL só
-     * dentro do TTL do response (não há recovery do hash).
-     */
     public static function generateToken(): string
     {
         return rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
@@ -91,7 +82,6 @@ class ProductInvite extends AbstractModel
         return $this->max_uses > 0 && $this->used_count >= $this->max_uses;
     }
 
-    /** Status legível pra UI (não consome o invite, só inspeciona). */
     public function status(): string
     {
         if ($this->isRevoked())   return self::STATUS_REVOKED;
@@ -105,7 +95,6 @@ class ProductInvite extends AbstractModel
         return $this->status() === self::STATUS_AVAILABLE;
     }
 
-    /** Convite em modo "presentear" — claim cria Order $0 mesmo pra produto pago. */
     public function isComp(): bool
     {
         return (bool) $this->comp;

@@ -1,6 +1,6 @@
 import app from 'flarum/admin/app';
 
-export default function AdminNav(current: string) {
+export default function AdminNav(current: string, trailing?: any) {
   const links: Array<[string, string, string]> = [
     ['dashboard', 'fas fa-chart-line', 'dashboard'],
     ['products', 'fas fa-box', 'products'],
@@ -19,20 +19,23 @@ export default function AdminNav(current: string) {
 
   return (
     <nav className="MarketplaceAdminNav">
-      {links.map(([tab, icon, key]) => (
-        <a
-          key={tab}
-          className={'MarketplaceAdminNav-link ' + (current === tab ? 'active' : '')}
-          href={hrefFor(tab)}
-          onclick={(e: MouseEvent) => {
-            e.preventDefault();
-            m.route.set(hrefFor(tab));
-          }}
-        >
-          <i className={icon} />
-          <span>{app.translator.trans('ramon-marketplace.admin.nav.' + key)}</span>
-        </a>
-      ))}
+      <div className="MarketplaceAdminNav-links">
+        {links.map(([tab, icon, key]) => (
+          <a
+            key={tab}
+            className={'MarketplaceAdminNav-link ' + (current === tab ? 'active' : '')}
+            href={hrefFor(tab)}
+            onclick={(e: MouseEvent) => {
+              e.preventDefault();
+              m.route.set(hrefFor(tab));
+            }}
+          >
+            <i className={icon} />
+            <span>{app.translator.trans('ramon-marketplace.admin.nav.' + key)}</span>
+          </a>
+        ))}
+      </div>
+      {trailing && <div className="MarketplaceAdminNav-trailing">{trailing}</div>}
     </nav>
   );
 }

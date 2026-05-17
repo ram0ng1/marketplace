@@ -28,22 +28,55 @@
     "minimum-stability": "dev",
     "prefer-stable": true,
     "require": {
+        "php": "^8.2",
         "flarum/core": "^2.0.0",
         "stripe/stripe-php": "^20.1.0"
+    },
+    "suggest": {
+        "flarum/gdpr": "Permite exportar e anonimizar dados do marketplace (^2.0)."
     },
     "autoload": {
         "psr-4": {
             "Ramon\\Marketplace\\": "src/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5",
+        "mockery/mockery": "^1.6",
+        "laminas/laminas-diactoros": "^3.0"
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit --testdox"
+    },
+    "archive": {
+        "exclude": [
+            "/tests",
+            "/scripts",
+            "/phpunit.xml",
+            "/.github",
+            "/.gitignore",
+            "/.gitattributes",
+            "/.vscode",
+            "/.claude",
+            "/.claudeignore",
+            "/.editorconfig",
+            "*.md",
+            "!README.md"
+        ]
+    },
     "extra": {
         "flarum-extension": {
             "title": "Marketplace",
             "category": "feature",
             "icon": {
-                "name": "fas fa-store",
-                "backgroundColor": "#5a9e5e",
-                "color": "#fff"
+                "image": "icon.svg",
+                "backgroundColor": "#F2EAD2",
+                "color": "#1F5E37"
             }
         }
     }

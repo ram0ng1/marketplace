@@ -3,19 +3,6 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
-/**
- * Hash invite tokens — espelha o padrão de package_tokens
- * (`2026_04_25_000007`).
- *
- * Antes: `marketplace_product_invites.token` em plaintext. DB leak →
- * atacante claima invites não consumidos (free/trial access a produtos
- * privados).
- *
- * Depois: persiste só `token_hash` (sha256 hex) + `preview` para UI
- * ("aBcD…WxYz"). Cliente recebe plaintext UMA vez no momento da criação.
- * `ShowProductInviteController` e `ClaimProductInviteController` passam
- * a fazer `where('token_hash', hash('sha256', $input))`.
- */
 return [
     'up' => function (Builder $schema) {
         if (! $schema->hasTable('marketplace_product_invites')) return;
@@ -45,8 +32,6 @@ return [
                 });
         }
 
-        // Index portable via SchemaManager (sem SHOW INDEX MySQL-only).
-        // Indexa pra lookup-por-hash O(1).
         try {
             $conn   = $schema->getConnection();
             $prefix = $conn->getTablePrefix();
@@ -62,8 +47,6 @@ return [
                 });
             }
         } catch (\Throwable) {
-            // Best-effort: se SchemaManager falhar (ambientes minimal), tentar
-            // add e ignorar erro de duplicate.
             try {
                 $schema->table('marketplace_product_invites', function (Blueprint $t) {
                     $t->index('token_hash');
@@ -71,7 +54,6 @@ return [
             } catch (\Throwable) { /* já existe */ }
         }
 
-        // Apaga plaintext após backfill confirmado.
         if ($schema->hasColumn('marketplace_product_invites', 'token')) {
             $schema->table('marketplace_product_invites', function (Blueprint $t) {
                 $t->dropColumn('token');

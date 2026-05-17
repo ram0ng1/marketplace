@@ -3,6 +3,8 @@
 namespace Ramon\Marketplace;
 
 use Flarum\Foundation\AbstractServiceProvider;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
+use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Observer\OrderObserver;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\Service\AssetClaimer;
@@ -42,10 +44,55 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
 
     public function boot(): void
     {
-        // Observer no Order: dispara claim de assets quando payment_status
-        // vira 'paid', em qualquer caminho (webhook, free, admin manual…).
-        // Sem isso, "estoque fantasma" — assets ficam disponíveis mesmo
-        // após pedido pago se o caminho não chamar claim explicitamente.
         Order::observe($this->container->make(OrderObserver::class));
+        $this->seedDiskGuards();
+    }
+
+    /**
+     * Garante que o disco privado tenha `.htaccess`/`web.config` negando
+     * acesso HTTP direto e que o disco público tenha `index.html` vazio,
+     * bloqueando listagem de diretório quando AllowOverride estiver ativo.
+     * Idempotente: pula gravação se os arquivos já existirem.
+     */
+    protected function seedDiskGuards(): void
+    {
+        try {
+            $factory = $this->container->make(FilesystemFactory::class);
+        } catch (\Throwable $e) {
+            $this->logException($e);
+            return;
+        }
+
+        try {
+            $private = $factory->disk('marketplace-private');
+            if (! $private->exists('.htaccess')) {
+                $private->put('.htaccess', "Require all denied\nDeny from all\n");
+            }
+            if (! $private->exists('web.config')) {
+                $private->put('web.config', '<?xml version="1.0" encoding="UTF-8"?>'."\n"
+                    .'<configuration><system.webServer><authorization>'
+                    .'<deny users="*"/></authorization></system.webServer></configuration>'."\n");
+            }
+        } catch (\Throwable $e) {
+            $this->logException($e);
+        }
+
+        try {
+            $public = $factory->disk('marketplace-public');
+            if (! $public->exists('index.html')) {
+                $public->put('index.html', '');
+            }
+        } catch (\Throwable $e) {
+            $this->logException($e);
+        }
+    }
+
+    protected function logException(\Throwable $e): void
+    {
+        try {
+            $logger = $this->container->make(LoggerInterface::class);
+            $logger->warning('[marketplace] seedDiskGuards failed: '.$e->getMessage());
+        } catch (\Throwable) {
+        }
     }
 }

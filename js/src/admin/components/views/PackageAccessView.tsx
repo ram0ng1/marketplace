@@ -1,6 +1,8 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
 import { api } from '../../../common/utils/api';
+import { confirmAsync } from '../../../common/components/confirmAsync';
 
 interface Attrs {
   productId: number;
@@ -32,11 +34,15 @@ export default class PackageAccessView {
   }
 
   async cancelSub(subId: number, mode: 'now' | 'end_of_period') {
-    const msg =
-      mode === 'now'
+    const ok = await confirmAsync({
+      title: (app.translator.trans('ramon-marketplace.admin.subscriptions.cancel_title') as unknown as string) || 'Cancelar assinatura',
+      message: (mode === 'now'
         ? app.translator.trans('ramon-marketplace.admin.subscriptions.confirm_cancel_now')
-        : app.translator.trans('ramon-marketplace.admin.subscriptions.confirm_cancel_eop');
-    if (!window.confirm(msg as string)) return;
+        : app.translator.trans('ramon-marketplace.admin.subscriptions.confirm_cancel_eop')) as unknown as string,
+      confirmLabel: (app.translator.trans('ramon-marketplace.admin.subscriptions.cancel_action') as unknown as string) || 'Cancelar',
+      danger: mode === 'now',
+    });
+    if (!ok) return;
     try {
       const r = await api('DELETE', `/marketplace/admin/subscriptions/${subId}`, { mode });
       const row = this.data.subscriptions.find((s: any) => s.subscription_id === subId);
@@ -49,7 +55,7 @@ export default class PackageAccessView {
   }
 
   view() {
-    if (this.loading || !this.data) return <LoadingIndicator />;
+    if (this.loading || !this.data) return <Skeleton variant="table" rows={5} />;
     const { product, one_time, subscriptions } = this.data;
 
     return (

@@ -18,15 +18,12 @@ class GetOrderActivationController extends AbstractAdminController
         $order   = Order::with('items.product')->find($orderId);
         if (! $order) throw new RouteNotFoundException();
 
-        // Coleta product_ids dos itens de serviço com manual_activation
         $productIds = $order->items
             ->filter(fn ($it) => $it->product?->type === 'service' && $it->product?->manual_activation)
             ->pluck('product.id')
             ->unique()
             ->values();
 
-        // Campos template do produto (pega os do primeiro produto, suficiente
-        // para pedidos com um serviço; para multi-serviço, poderia expandir)
         $fields = $productIds->isNotEmpty()
             ? ActivationField::whereIn('product_id', $productIds)
                 ->orderBy('product_id')

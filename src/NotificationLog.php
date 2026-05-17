@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Registro de cada e-mail enviado pelo MarketplaceMailer. Permite que o
- * admin veja, por cliente, todo o histórico de notificações disparadas.
  *
  * @property int     $id
  * @property ?int    $user_id

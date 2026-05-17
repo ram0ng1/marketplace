@@ -6,9 +6,6 @@ use Flarum\Database\AbstractModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Arquivo único do "pool" de um produto unique_per_buyer. Cada asset é
- * entregue exatamente uma vez (claim em order_item). Não reaproveita.
- *
  * @property int $id
  * @property int $product_id
  * @property string $filename
@@ -28,7 +25,6 @@ class DigitalAsset extends AbstractModel
     ];
 
     protected $casts = [
-        // FKs como int — DownloadAssetController consulta orderItem via essa FK.
         'product_id'                 => 'integer',
         'claimed_by_order_item_id'   => 'integer',
         'claimed_at'                 => 'datetime',

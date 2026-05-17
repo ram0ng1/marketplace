@@ -12,9 +12,6 @@ class ListProductsAdminController extends AbstractAdminController
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $q = $request->getQueryParams();
-        // withCount substitui as duas queries por-row (`availableAssetsCount`
-        // e `digitalAssets()->count()`) — antes era 2 × N queries no listagem,
-        // agora vem como duas colunas adicionais no SELECT.
         $query = Product::with('category', 'digital')
             ->withCount([
                 'digitalAssets as pool_total',
@@ -22,7 +19,6 @@ class ListProductsAdminController extends AbstractAdminController
             ]);
 
         if (!empty($q['search'])) {
-            // Escape de %, _, \ — sem isso `?search=%` casa tudo.
             $needle = str_replace(['\\','%','_'], ['\\\\','\\%','\\_'], (string) $q['search']);
             $s = '%' . $needle . '%';
             $query->where(fn($w) => $w
@@ -33,7 +29,6 @@ class ListProductsAdminController extends AbstractAdminController
         if (isset($q['type']) && in_array($q['type'], ['physical', 'digital', 'service'], true)) {
             $query->where('type', $q['type']);
         }
-        // Filtro pool: só produtos unique_per_buyer (página de controle de estoque).
         if (!empty($q['pool'])) {
             $query->where('unique_per_buyer', true);
         }
@@ -60,11 +55,8 @@ class ListProductsAdminController extends AbstractAdminController
             'is_saas'         => (bool) $p->is_saas,
             'unique_per_buyer'=> (bool) $p->unique_per_buyer,
             'manual_activation' => (bool) $p->manual_activation,
-            // pool_total/pool_available vêm de withCount (sem N+1).
             'pool_available'  => (bool) $p->unique_per_buyer ? (int) ($p->pool_available ?? 0) : null,
             'pool_total'      => (bool) $p->unique_per_buyer ? (int) ($p->pool_total ?? 0) : null,
-            // Galeria de screenshots — sem isso, abrir o modal de edição
-            // mostrava lista vazia e admin não conseguia editar/apagar.
             'screenshots'     => is_array($p->screenshots) ? $p->screenshots : [],
             'price_yearly'    => $p->price_yearly !== null ? (float) $p->price_yearly : null,
             'stripe_price_id_yearly' => $p->stripe_price_id_yearly,

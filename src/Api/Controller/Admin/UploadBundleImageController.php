@@ -3,7 +3,7 @@
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
 use Flarum\Http\Exception\RouteNotFoundException;
-use Flarum\Foundation\Paths;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -16,7 +16,7 @@ class UploadBundleImageController extends AbstractAdminController
     protected const ALLOWED_EXTS  = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
     protected const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
-    public function __construct(protected Paths $paths) {}
+    public function __construct(protected FilesystemFactory $filesystem) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
@@ -32,11 +32,6 @@ class UploadBundleImageController extends AbstractAdminController
         if ($file->getError() !== UPLOAD_ERR_OK) {
             return new JsonResponse(['error' => 'upload_failed', 'code' => $file->getError()], 422);
         }
-        // PSR-7 permite size null (transfer chunked sem Content-Length).
-        // Sem o null-check, `null > MAX_BYTES` é false e o cap é bypassado
-        // (F-007). Os sibling controllers (UploadProductImageController,
-        // UploadActivationImageController) já fazem essa checagem — mantém
-        // o pipeline simétrico.
         $size = $file->getSize();
         if ($size === null || $size <= 0 || $size > self::MAX_BYTES) {
             return new JsonResponse(['error' => 'file_too_large', 'max_bytes' => self::MAX_BYTES], 422);
@@ -47,7 +42,6 @@ class UploadBundleImageController extends AbstractAdminController
             return new JsonResponse(['error' => 'invalid_extension'], 422);
         }
 
-        // Valida MIME real (bloqueia .php renomeado pra .jpg).
         $stream = $file->getStream();
         $stream->rewind();
         $head = $stream->read(8192);
@@ -57,14 +51,14 @@ class UploadBundleImageController extends AbstractAdminController
             return new JsonResponse(['error' => 'invalid_mime', 'detected' => $mime], 422);
         }
 
-        $dir = $this->paths->public . '/assets/marketplace';
-        if (! is_dir($dir)) mkdir($dir, 0775, true);
-        $filename = 'bundle_' . $bundle->id . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-        $file->moveTo($dir . '/' . $filename);
+        $filename = 'bundle_'.$bundle->id.'_'.bin2hex(random_bytes(4)).'.'.$ext;
+
+        $disk = $this->filesystem->disk('marketplace-public');
+        $disk->put($filename, $file->getStream());
 
         $bundle->image = $filename;
         $bundle->save();
 
-        return new JsonResponse(['data' => ['image' => $filename, 'url' => '/assets/marketplace/' . $filename]]);
+        return new JsonResponse(['data' => ['image' => $filename, 'url' => '/assets/marketplace/'.$filename]]);
     }
 }

@@ -16,12 +16,10 @@ use Ramon\Marketplace\Review;
 
 class CreateReviewController implements RequestHandlerInterface
 {
-    /** Comprimento máximo do comment. DB aceita TEXT (~64KB) mas 2000 chars
-     *  cobrem qualquer review honesta — o resto é stuffing/poison. */
+    /** Max comment length. Anything above this is review stuffing. */
     protected const MAX_COMMENT_LEN = 2000;
 
-    /** Rate-limit por (user, product). 5 alterações/min é mais que suficiente
-     *  pra escrever uma review legítima; bloqueia churn por bot. */
+    /** Rate limit per (user, product) — wide enough for legitimate edits. */
     protected const MAX_PER_MINUTE = 5;
 
     public function __construct(
@@ -44,7 +42,6 @@ class CreateReviewController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'invalid_product'], 422);
         }
 
-        // Rate-limit per (actor, product). Fixed-window por minuto.
         $bucket = sprintf(
             'mp.review.try.%d.%d.%d',
             (int) $actor->id, $productId, floor(time() / 60)
@@ -57,21 +54,11 @@ class CreateReviewController implements RequestHandlerInterface
 
         $body = (array) $request->getParsedBody();
         $rating = max(1, min(5, (int) ($body['rating'] ?? 0)));
-        // Cap de comprimento ANTES do trim — limita o trabalho mesmo
-        // que o cliente envie 10MB de espaço em branco.
         $rawComment = mb_substr((string) ($body['comment'] ?? ''), 0, self::MAX_COMMENT_LEN);
         $comment = trim($rawComment);
 
-        // Sanitizer backend (CLAUDE.md §9.6): strip de tags HTML + remove
-        // null bytes e CR/LF excessivos. Se algum dia o comment for
-        // renderizado em template HTML ou interpolado em email
-        // notification {!! !!}, isto previne XSS armazenado.
-        // strip_tags é tolerante (não quebra texto com `<` solto se for
-        // sintaticamente inválido como tag), mas remove qualquer markup.
         $comment = strip_tags($comment);
         $comment = str_replace(["\0", "\r"], ['', ''], $comment);
-        // Colapsa runs de whitespace pra impedir reviews "vazias" feitas de
-        // 2000 chars de espaços/linebreaks.
         $comment = preg_replace('/\s{3,}/u', "  ", $comment) ?? $comment;
 
         if ((bool) $this->settings->get('marketplace.require_purchase_to_review', true)) {

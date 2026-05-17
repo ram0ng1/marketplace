@@ -1,5 +1,7 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
+import EmptyState from '../../../common/components/EmptyState';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
 
@@ -79,7 +81,7 @@ export default class PoolDetailView {
 
   async deleteAsset(asset: any) {
     if (asset.claimed) return;
-    if (!confirm((this.t('delete_confirm') as string) || 'Remover este arquivo do pool? Só funciona se ainda não foi entregue.')) return;
+    if (!confirm((this.t('delete_confirm') as unknown as string) || 'Remover este arquivo do pool? Só funciona se ainda não foi entregue.')) return;
     try {
       await api('DELETE', `/marketplace/admin/products/${this.attrs.productId}/assets/${asset.id}`);
       await this.load();
@@ -219,7 +221,7 @@ export default class PoolDetailView {
           </div>
           <input
             className="FormControl MpAdmin-poolSearch"
-            placeholder={(this.t('search_files') as string) || 'Buscar arquivo...'}
+            placeholder={(this.t('search_files') as unknown as string) || 'Buscar arquivo...'}
             value={this.search}
             oninput={(e: InputEvent) => (this.search = (e.target as HTMLInputElement).value)}
           />
@@ -227,17 +229,17 @@ export default class PoolDetailView {
 
         {/* Lista */}
         {this.loading ? (
-          <LoadingIndicator />
+          <Skeleton variant="table" rows={5} />
         ) : list.length === 0 ? (
-          <div className="MpAdmin-empty">
-            <i className="fas fa-folder-open" />
-            <h3>{this.t('empty_files_title') || 'Nada por aqui'}</h3>
-            <p>
-              {pool && pool.total === 0
-                ? this.t('empty_files_hint_new') || 'Suba arquivos no uploader acima pra começar.'
-                : this.t('empty_files_hint_filter') || 'Nenhum arquivo bate com o filtro atual.'}
-            </p>
-          </div>
+          <EmptyState
+            icon="fa-folder-open"
+            title={(this.t('empty_files_title') as unknown as string) || 'Nada por aqui'}
+            description={
+              pool && pool.total === 0
+                ? (this.t('empty_files_hint_new') as unknown as string) || 'Suba arquivos no uploader acima pra começar.'
+                : (this.t('empty_files_hint_filter') as unknown as string) || 'Nenhum arquivo bate com o filtro atual.'
+            }
+          />
         ) : (
           <table className="MarketplaceAdmin-table MpAdmin-poolTable">
             <thead>
@@ -298,7 +300,7 @@ export default class PoolDetailView {
                       <button
                         type="button"
                         className="Button Button--icon Button--danger"
-                        title={(this.t('delete') as string) || 'Remover do pool'}
+                        title={(this.t('delete') as unknown as string) || 'Remover do pool'}
                         onclick={() => this.deleteAsset(a)}
                       >
                         <i className="fas fa-trash" />

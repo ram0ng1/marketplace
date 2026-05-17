@@ -10,11 +10,6 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Service\PackageRegistry;
 
-/**
- * GET /api/marketplace/composer/packages.json
- * Retorna o manifesto Composer com todos os pacotes disponíveis para o usuário.
- * Autenticação: HTTP Basic (qualquer username, password = token).
- */
 class ComposerPackagesController implements RequestHandlerInterface
 {
     public function __construct(protected PackageRegistry $registry) {}
@@ -28,7 +23,6 @@ class ComposerPackagesController implements RequestHandlerInterface
             ]);
         }
 
-        // atualiza last_used_at (assíncrono seria melhor, mas simples assim)
         $token->last_used_at = Carbon::now();
         $token->save();
 

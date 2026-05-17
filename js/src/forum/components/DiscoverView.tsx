@@ -25,6 +25,8 @@ type Product = {
   billing_cycle?: 'one_time' | 'monthly' | 'yearly';
   price_yearly?: number | null;
   already_owned?: boolean;
+  unique_per_buyer?: boolean;
+  pool_available?: number;
 };
 
 type Category = {
@@ -97,9 +99,9 @@ export default class DiscoverView {
     try {
       await cartStore.addBundle(bundle.id);
       cartAddFeedback.success(null);
-      app.alerts.show({ type: 'success' }, (this.t('bundle_added') as any) || `Bundle "${bundle.name}" adicionado ao carrinho`);
+      app.alerts.show({ type: 'success' }, (this.t('bundle_added') as unknown as string) || `Bundle "${bundle.name}" adicionado ao carrinho`);
     } catch (e: any) {
-      app.alerts.show({ type: 'error' }, (this.t('bundle_add_error') as any) || 'Erro ao adicionar bundle');
+      app.alerts.show({ type: 'error' }, (this.t('bundle_add_error') as unknown as string) || 'Erro ao adicionar bundle');
     } finally {
       this.addingBundleId = null;
       m.redraw();
@@ -183,7 +185,7 @@ export default class DiscoverView {
     return (
       <a href={app.route('marketplace.bundle', { slug: b.slug })} config={m.route.link} className="MpShop-card MpShop-card--bundle" key={b.id}>
         <div className="MpShop-cardHead">
-          <div className="MpShop-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+          <div className="MpShop-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as unknown as Record<string, string>}>
             {b.image ? <img src={`/assets/marketplace/${b.image}`} alt="" /> : <i className="fas fa-boxes" />}
           </div>
           <div className="MpShop-cardMain">
@@ -201,7 +203,7 @@ export default class DiscoverView {
                 <i className="fas fa-cubes" /> {b.products.length}
               </span>
               {savings > 0 && (
-                <span className="MpChip MpChip--list" title={(this.t('bundle_list_price') as string) || 'Preço de lista'}>
+                <span className="MpChip MpChip--list" title={(this.t('bundle_list_price') as unknown as string) || 'Preço de lista'}>
                   <s>{formatMoney(b.products_total)}</s>
                 </span>
               )}
@@ -248,7 +250,7 @@ export default class DiscoverView {
             <i className="fas fa-search" />
             <input
               type="text"
-              placeholder={this.t('search_placeholder') as string}
+              placeholder={this.t('search_placeholder') as unknown as string}
               value={this.search}
               oninput={(e: InputEvent) => {
                 this.search = (e.target as HTMLInputElement).value;
@@ -298,17 +300,17 @@ export default class DiscoverView {
     // Mantemos o mapa de labels aqui (e não dentro do componente) porque ele
     // depende do translator do app + dos fallbacks específicos da loja.
     const sortOptions = [
-      { key: 'newest', label: (this.t('sort_newest') as any) || 'Mais recentes' },
-      { key: 'price_asc', label: (this.t('sort_price_asc') as any) || 'Menor preço' },
-      { key: 'price_desc', label: (this.t('sort_price_desc') as any) || 'Maior preço' },
-      { key: 'name', label: (this.t('sort_name') as any) || 'Nome' },
+      { key: 'newest', label: (this.t('sort_newest') as unknown as string) || 'Mais recentes' },
+      { key: 'price_asc', label: (this.t('sort_price_asc') as unknown as string) || 'Menor preço' },
+      { key: 'price_desc', label: (this.t('sort_price_desc') as unknown as string) || 'Maior preço' },
+      { key: 'name', label: (this.t('sort_name') as unknown as string) || 'Nome' },
     ];
     return (
       <MpSortDropdown
         options={sortOptions}
         currentKey={this.sort}
         onChange={(k: string) => {
-          this.sort = k as any;
+          this.sort = k as DiscoverView['sort'];
           this.fetch(true);
         }}
       />
@@ -330,7 +332,7 @@ export default class DiscoverView {
     return (
       <a href={productUrl(p)} config={m.route.link} className="MpShop-card" key={p.id}>
         <div className="MpShop-cardHead">
-          <div className="MpShop-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+          <div className="MpShop-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as unknown as Record<string, string>}>
             {p.image ? <img src={`/assets/marketplace/${p.image}`} alt="" /> : <i className={this.iconFor(p)} />}
           </div>
           <div className="MpShop-cardMain">
@@ -360,15 +362,15 @@ export default class DiscoverView {
           {owned && (
             <span
               className="MpShop-ownedBadge"
-              data-tooltip={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
-              aria-label={app.translator.trans('ramon-marketplace.forum.product.already_owned') as string}
+              data-tooltip={app.translator.trans('ramon-marketplace.forum.product.already_owned') as unknown as string}
+              aria-label={app.translator.trans('ramon-marketplace.forum.product.already_owned') as unknown as string}
             >
               <i className="fas fa-check-circle" />
             </span>
           )}
         </div>
 
-        <p className="MpShop-cardDesc">{p.description || this.t('no_description') || 'Sem descrição disponível.'}</p>
+        {p.description && p.description.trim() !== '' && <p className="MpShop-cardDesc">{p.description}</p>}
 
         <div className="MpShop-cardFoot">
           <span className="MpShop-cardCategory">{p.category?.name || (p.package_name ? p.package_name : '')}</span>
@@ -390,16 +392,17 @@ export default class DiscoverView {
     // valor fixo do billing_cycle padrão.
     const hasDual = p.price_yearly != null && Number(p.price_yearly) > 0 && (p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly');
     if (hasDual) {
-      chips.push({ icon: 'fas fa-sync-alt', label: (this.t('monthly_or_yearly') as any) || 'Mensal × Anual', cls: 'MpChip--sub' });
+      chips.push({ icon: 'fas fa-sync-alt', label: (this.t('monthly_or_yearly') as unknown as string) || 'Mensal × Anual', cls: 'MpChip--sub' });
     } else if (p.billing_cycle === 'monthly') {
-      chips.push({ icon: 'fas fa-sync-alt', label: (this.t('monthly') as any) || 'Mensal', cls: 'MpChip--sub' });
+      chips.push({ icon: 'fas fa-sync-alt', label: (this.t('monthly') as unknown as string) || 'Mensal', cls: 'MpChip--sub' });
     } else if (p.billing_cycle === 'yearly') {
-      chips.push({ icon: 'fas fa-sync-alt', label: (this.t('yearly') as any) || 'Anual', cls: 'MpChip--sub' });
+      chips.push({ icon: 'fas fa-sync-alt', label: (this.t('yearly') as unknown as string) || 'Anual', cls: 'MpChip--sub' });
     }
 
-    if (p.type === 'service') chips.push({ icon: 'fas fa-concierge-bell', label: (this.t('service') as any) || 'Serviço', cls: 'MpChip--ot' });
+    if (p.type === 'service')
+      chips.push({ icon: 'fas fa-concierge-bell', label: (this.t('service') as unknown as string) || 'Serviço', cls: 'MpChip--ot' });
     if (p.package_name) chips.push({ icon: 'fab fa-php', label: 'Composer', cls: 'MpChip--ot' });
-    if (p.is_open_source) chips.push({ icon: 'fas fa-code', label: (this.t('oss') as any) || 'Open source', cls: 'MpChip--sub' });
+    if (p.is_open_source) chips.push({ icon: 'fas fa-code', label: (this.t('oss') as unknown as string) || 'Open source', cls: 'MpChip--sub' });
     // Pool unique_per_buyer: mostra "X restantes" quando o pool está
     // limitado/baixo. Inspira urgência (efeito "últimas unidades") sem
     // poluir cards com pool grande.
@@ -410,8 +413,8 @@ export default class DiscoverView {
       // forum.discover.* e devolveria a key bruta.
       const label =
         left > 0
-          ? (app.translator.trans('ramon-marketplace.forum.shop.pool_left', { count: left }) as any) || `${left} restantes`
-          : (app.translator.trans('ramon-marketplace.forum.shop.pool_sold_out') as any) || 'Esgotado';
+          ? (app.translator.trans('ramon-marketplace.forum.shop.pool_left', { count: left }) as unknown as string) || `${left} restantes`
+          : (app.translator.trans('ramon-marketplace.forum.shop.pool_sold_out') as unknown as string) || 'Esgotado';
       chips.push({ icon: 'fas fa-ticket-alt', label, cls: 'MpChip--pool' });
     }
     if (p.rating > 0) chips.push({ icon: 'fas fa-star', label: Number(p.rating).toFixed(1) });

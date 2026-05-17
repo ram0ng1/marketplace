@@ -1,10 +1,10 @@
 import app from 'flarum/admin/app';
-import Modal from 'flarum/common/components/Modal';
+import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
 
-interface Attrs {
+interface Attrs extends IInternalModalAttrs {
   product: any;
 }
 
@@ -189,10 +189,10 @@ export default class ProductInvitesModal extends Modal<Attrs> {
 
   renderInviteRow(i: any) {
     const statusLabel: Record<string, string> = {
-      available: (this.t('status_available') as string) || 'Ativo',
-      expired: (this.t('status_expired') as string) || 'Expirado',
-      exhausted: (this.t('status_exhausted') as string) || 'Esgotado',
-      revoked: (this.t('status_revoked') as string) || 'Revogado',
+      available: (this.t('status_available') as unknown as string) || 'Ativo',
+      expired: (this.t('status_expired') as unknown as string) || 'Expirado',
+      exhausted: (this.t('status_exhausted') as unknown as string) || 'Esgotado',
+      revoked: (this.t('status_revoked') as unknown as string) || 'Revogado',
     };
     const usesLabel = i.max_uses === 0 ? `${i.used_count} / ∞` : `${i.used_count} / ${i.max_uses}`;
 
@@ -235,7 +235,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
             <Button
               className="Button Button--icon"
               icon="fas fa-copy"
-              title={(this.t('copy') as string) || 'Copiar URL'}
+              title={(this.t('copy') as unknown as string) || 'Copiar URL'}
               onclick={() => {
                 navigator.clipboard?.writeText(i.url);
                 app.alerts.show({ type: 'success' }, this.t('copied') || 'URL copiada');
@@ -246,7 +246,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
             <Button
               className="Button Button--icon"
               icon="fas fa-ban"
-              title={(this.t('revoke') as string) || 'Revogar'}
+              title={(this.t('revoke') as unknown as string) || 'Revogar'}
               onclick={() => this.revokeInvite(i.id)}
             />
           )}
@@ -346,7 +346,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
   }
 
   async revokeInvite(id: number) {
-    if (!confirm((this.t('revoke_confirm') as string) || 'Revogar este convite?')) return;
+    if (!confirm((this.t('revoke_confirm') as unknown as string) || 'Revogar este convite?')) return;
     try {
       await api('DELETE', `/marketplace/admin/products/${this.attrs.product.id}/invites/${id}`);
       const r = this.invites.find((x) => x.id === id);
@@ -373,15 +373,15 @@ export default class ProductInvitesModal extends Modal<Attrs> {
       const mode = r.data.mode;
       let msg: string;
       if (r.data.duplicate) {
-        msg = (this.t('grant_duplicate') as string) || `Usuário ${r.data.username} já tinha acesso.`;
+        msg = (this.t('grant_duplicate') as unknown as string) || `Usuário ${r.data.username} já tinha acesso.`;
       } else if (mode === 'comp') {
-        msg = (this.t('grant_success_comp') as string) || `Extensão presenteada a ${r.data.username}.`;
+        msg = (this.t('grant_success_comp') as unknown as string) || `Extensão presenteada a ${r.data.username}.`;
       } else if (mode === 'trial') {
-        msg = (this.t('grant_success_trial') as string) || `Trial liberado para ${r.data.username}.`;
+        msg = (this.t('grant_success_trial') as unknown as string) || `Trial liberado para ${r.data.username}.`;
       } else if (mode === 'paid') {
-        msg = (this.t('grant_success_paid') as string) || `Permissão liberada — ${r.data.username} agora pode comprar.`;
+        msg = (this.t('grant_success_paid') as unknown as string) || `Permissão liberada — ${r.data.username} agora pode comprar.`;
       } else {
-        msg = (this.t('grant_success_free') as string) || `Acesso entregue a ${r.data.username}.`;
+        msg = (this.t('grant_success_free') as unknown as string) || `Acesso entregue a ${r.data.username}.`;
       }
       app.alerts.show({ type: r.data.duplicate ? 'warning' : 'success' }, msg);
       this.grantUsername = '';

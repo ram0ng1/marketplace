@@ -13,21 +13,6 @@ use Ramon\Marketplace\ProductGrant;
 use Ramon\Marketplace\Service\OrderFactory;
 use Ramon\Marketplace\Service\ProductOwnership;
 
-/**
- * POST /marketplace/admin/products/{id}/grants
- *
- * Body:
- *   user_id     (int, obrigatório se username não vier)
- *   username    (str, obrigatório se user_id não vier)
- *   comp        (bool, default false) — presentear: força Order $0 mesmo
- *               em produto pago. Cliente recebe licença vitalícia grátis.
- *   trial_days  (int,  default 0)     — período de teste em dias. Cliente
- *               recebe Order $0 com OrderItem.expires_at futuro + grant
- *               persistente. Após expirar, license é revogada mas o cliente
- *               continua vendo o produto pra comprar.
- *
- * Mesma lógica do claim de invite. Idempotente em todos os caminhos.
- */
 class CreateProductGrantController extends AbstractAdminController
 {
     public function __construct(
@@ -61,7 +46,6 @@ class CreateProductGrantController extends AbstractAdminController
 
         $admin = RequestUtil::getActor($request);
 
-        // Resolve modo idêntico ao claim:
         $isComp  = $comp;
         $isTrial = ! $isComp && $trialDays > 0;
         $isFree  = ! $isComp && ! $isTrial && $product->isFree();
@@ -76,8 +60,6 @@ class CreateProductGrantController extends AbstractAdminController
                 $isTrial ? $trialDays : 0,
             );
 
-            // Trial: ProductGrant não-expirável pro cliente continuar
-            // visualizando após license revogada.
             if ($isTrial && $result['created']) {
                 ProductGrant::firstOrCreate(
                     ['product_id' => $product->id, 'user_id' => $user->id],
@@ -98,7 +80,6 @@ class CreateProductGrantController extends AbstractAdminController
             ], $result['created'] ? 201 : 200);
         }
 
-        // Pago sem comp/trial: só registra permissão de comprar.
         if ($this->factory->findActiveOrder($user, $product)) {
             return new JsonResponse([
                 'data' => [

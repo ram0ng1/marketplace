@@ -21,8 +21,6 @@ class OrderItem extends AbstractModel
 {
     protected $table = 'marketplace_order_items';
 
-    // Flarum's AbstractModel desabilita timestamps por padrão; precisamos
-    // habilitar aqui para que created_at/updated_at sejam preenchidos.
     public $timestamps = true;
 
     protected $fillable = [
@@ -34,10 +32,6 @@ class OrderItem extends AbstractModel
     ];
 
     protected $casts = [
-        // order_id/product_id como int — o `!==` de ownership em download/
-        // refund controllers vai por order->user_id, mas as FKs também
-        // devem ser estritamente tipadas pra evitar PDO emulated-prepares
-        // devolver string.
         'order_id'           => 'integer',
         'product_id'         => 'integer',
         'bundle_id'          => 'integer',
@@ -49,6 +43,7 @@ class OrderItem extends AbstractModel
         'updated_at'         => 'datetime',
         'last_checked_at'    => 'datetime',
         'license_revoked_at' => 'datetime',
+        'revoke_notified_at' => 'datetime',
         'expires_at'         => 'datetime',
         'revoked_by_admin'   => 'bool',
     ];

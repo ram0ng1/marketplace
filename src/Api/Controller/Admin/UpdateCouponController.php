@@ -25,9 +25,6 @@ class UpdateCouponController extends AbstractAdminController
         if (array_key_exists('starts_at', $body))       $coupon->starts_at       = $body['starts_at']  ? Carbon::parse($body['starts_at'])  : null;
         if (array_key_exists('expires_at', $body))      $coupon->expires_at      = $body['expires_at'] ? Carbon::parse($body['expires_at']) : null;
 
-        // Não permitimos editar code/discount porque o Stripe coupon já
-        // foi criado com essas definições — se precisar mudar, delete e
-        // recrie. Isso evita drift entre local e remoto.
 
         $coupon->save();
 

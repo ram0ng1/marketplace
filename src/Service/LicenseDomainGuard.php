@@ -8,19 +8,8 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\LicenseDomain;
 use Ramon\Marketplace\LicenseTelemetry;
 
-/**
- * Camada 5 — controle multi-domínio com limite configurável (default 3).
- *
- * Substitui o `license_domain` único por um pool de até N domínios:
- *   - Primeira chamada de cada domínio "real" (não-dev) tenta inserir.
- *   - Se já há N domínios autorizados, a tentativa é rejeitada e logada.
- *   - Admin pode bloquear/desbloquear/whitelist via painel.
- *   - Mesma key aparecendo em > N domínios em janela curta = sinal de
- *     vazamento → admin é alertado e pode revogar a licença.
- */
 class LicenseDomainGuard
 {
-    /** Sempre passam, não fixam, não contam pro limite. */
     public const DEV_DOMAINS = ['localhost', '127.0.0.1', '::1', '0.0.0.0', ''];
 
     public function __construct(
@@ -33,7 +22,6 @@ class LicenseDomainGuard
         return max(1, (int) $this->settings->get('marketplace.license_max_domains', '3'));
     }
 
-    /** Janela em horas pra contar domínios "novos" como suspeitos. */
     public function suspiciousWindowHours(): int
     {
         return max(1, (int) $this->settings->get('marketplace.license_suspicious_window_h', '24'));
@@ -46,20 +34,11 @@ class LicenseDomainGuard
         return (bool) preg_match('/\.(test|local|localhost)$/', $domain);
     }
 
-    /**
-     * Normaliza domínio pra forma canônica (lowercase + IDN → Punycode).
-     * Sem isso, confusables Unicode (`аpple.com` Cyrillic) passam a regex
-     * ASCII de `isValidHostname` quando vêm pré-codados em `xn--*` mas
-     * casam bucket de outro tenant — risco de cross-tenant em IDN.
-     */
     public static function normalizeDomain(string $domain): string
     {
         $domain = strtolower(trim($domain));
         if ($domain === '') return '';
         if (function_exists('idn_to_ascii')) {
-            // INTL_IDNA_VARIANT_UTS46 + non-transitional + STD3 — RFC 5891
-            // compliant. Falha → string vazia, que vai falhar a regex de
-            // hostname.
             $ascii = @idn_to_ascii(
                 $domain,
                 IDNA_NONTRANSITIONAL_TO_ASCII | IDNA_USE_STD3_RULES,
@@ -70,15 +49,6 @@ class LicenseDomainGuard
         return $domain;
     }
 
-    /**
-     * Aceita apenas hostname "limpo" — sem scheme, userinfo, porta, path
-     * ou caracteres de espaço/controle. IPv4 só se for endereço público
-     * (rejeita loopback/RFC1918/link-local).
-     *
-     * Defesa contra SSRF: o domínio cru entra no `curl_exec` em
-     * LicenseNotifier; valores como "gopher://10.0.0.5:6379/..." ou
-     * "http://169.254.169.254/" não podem ser persistidos.
-     */
     public static function isValidHostname(string $domain): bool
     {
         if ($domain === '' || strlen($domain) > 253) return false;
@@ -100,23 +70,8 @@ class LicenseDomainGuard
         );
     }
 
-    /**
-     * Tenta autorizar `$domain` para `$licenseKey`. Retorna:
-     *   ['allowed' => bool, 'reason' => string, 'count' => int]
-     *
-     * Casos:
-     *   - 'dev'              → sempre allowed=true (não conta)
-     *   - 'existing'         → domínio já autorizado, allowed=true
-     *   - 'blocked'          → admin bloqueou esse domínio, allowed=false
-     *   - 'newly_authorized' → primeiro uso, dentro do limite, registra
-     *   - 'limit_exceeded'   → tentou novo domínio mas já tem N autorizados
-     */
     public function authorize(string $licenseKey, string $domain, ?string $ip = null): array
     {
-        // normalizeDomain aplica IDN → Punycode + lowercase canonical
-        // antes de qualquer lookup ou armazenamento. Garante que
-        // `аpple.com` (Cyrillic) e `apple.com` (Latin) sejam buckets
-        // diferentes em vez de colidirem por confusable.
         $domain = self::normalizeDomain($domain);
 
         if ($this->isDevDomain($domain)) {
@@ -151,7 +106,6 @@ class LicenseDomainGuard
             ];
         }
 
-        // Domínio NOVO: aplica o limite (descontando blocked).
         $activeCount = LicenseDomain::where('license_key', $licenseKey)
             ->where('blocked', false)
             ->count();
@@ -167,7 +121,6 @@ class LicenseDomainGuard
             return ['allowed' => false, 'reason' => 'limit_exceeded', 'count' => $activeCount];
         }
 
-        // Cabe — registra como auto.
         $now = Carbon::now();
         LicenseDomain::create([
             'license_key'   => $licenseKey,
@@ -206,9 +159,6 @@ class LicenseDomainGuard
                     ? LicenseTelemetry::hint((string) $params['license_key'])
                     : '',
                 'domain'           => $params['domain']        ?? null,
-                // GDPR data minimization (CLAUDE.md §30): grava só IP/24 (IPv4)
-                // ou /48 (IPv6). Mantém utilidade pra detecção de anomalia
-                // (correlação geográfica/AS) sem identificar host único.
                 'ip'               => LicenseTelemetry::truncateIp($params['ip'] ?? null),
                 'user_agent'       => substr((string) ($params['user_agent']     ?? ''), 0, 512),
                 'php_version'      => substr((string) ($params['php_version']    ?? ''), 0, 32),
@@ -218,7 +168,6 @@ class LicenseDomainGuard
                 'recorded_at'      => Carbon::now(),
             ]);
         } catch (\Throwable $e) {
-            // Telemetria não pode quebrar o fluxo principal.
             $this->logger->warning('[marketplace] telemetry write failed: ' . $e->getMessage());
         }
     }

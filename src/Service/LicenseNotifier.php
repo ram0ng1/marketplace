@@ -8,23 +8,10 @@ use Ramon\Marketplace\LicenseDomain;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Subscription;
 
-/**
- * Notifica (via HTTP push) o Flarum do cliente que a licença foi revogada
- * ou expirou. Dispara imediatamente — o cliente não precisa aguardar o
- * próximo ciclo de cache nem consulta periódica.
- *
- * O endpoint de destino segue a convenção:
- *   POST https://{license_domain}/api/{short_package}/license/revoke
- * onde {short_package} é a parte depois da `/` em `vendor/name`.
- *
- * Autenticação: HMAC-SHA256 com a própria license_key — só o cliente
- * (que tem a chave nas settings) consegue validar a assinatura.
- */
 class LicenseNotifier
 {
     public const CONNECT_TIMEOUT = 3;
     public const TIMEOUT         = 5;
-    /** Tempo de bloqueio após push falhado — não tenta de novo até expirar. */
     public const FAILED_BACKOFF  = 3600;
 
     public function __construct(
@@ -32,9 +19,6 @@ class LicenseNotifier
         protected CacheRepository $cache,
     ) {}
 
-    /**
-     * Último erro detalhado do push (pra debug na UI admin).
-     */
     protected ?array $lastResult = null;
 
     public function lastResult(): ?array
@@ -47,9 +31,6 @@ class LicenseNotifier
      */
     public function notifyRevoked($record, string $reason = 'revoked'): bool
     {
-        // Camada 5: usa o pool de domínios autorizados em
-        // marketplace_license_domains. Fallback ao campo legacy
-        // license_domain (single) se ainda houver dados antigos.
         $domain = $this->resolvePushDomain($record);
         $licenseKey  = (string) ($record->license_key    ?? '');
         $packageName = (string) ($record->product?->package_name ?? '');
@@ -65,10 +46,6 @@ class LicenseNotifier
             return false;
         }
 
-        // Backoff: se uma push pra esse mesmo (record + reason) falhou
-        // recentemente, NÃO tenta de novo. Sem isso, o sync-licenses (cron
-        // every minute) ficava martelando endpoints que retornam 404
-        // (cliente sem o handler) e enchia o log de spam idêntico.
         $cacheKey = sprintf('mp.notify.failed.%s.%d.%s', $record->getTable(), $record->id, $reason);
         if ($this->cache->has($cacheKey)) {
             $this->lastResult = [
@@ -93,25 +70,9 @@ class LicenseNotifier
         ], JSON_UNESCAPED_SLASHES);
 
         try {
+            $inspected = OutboundUrlGuard::inspect($url);
             $ch = curl_init($url);
-            curl_setopt_array($ch, [
-                CURLOPT_POST           => true,
-                CURLOPT_POSTFIELDS     => $payload,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
-                CURLOPT_TIMEOUT        => self::TIMEOUT,
-                CURLOPT_SSL_VERIFYPEER => true,
-                // SSRF: trava libcurl em HTTPS. Mesmo se um valor com
-                // scheme exótico chegasse à URL, o curl recusa.
-                CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
-                CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
-                CURLOPT_FOLLOWLOCATION => false,
-                CURLOPT_HTTPHEADER     => [
-                    'Content-Type: application/json',
-                    'Accept: application/json',
-                ],
-                CURLOPT_USERAGENT      => 'ramon-marketplace/1.0 license-notifier',
-            ]);
+            curl_setopt_array($ch, $this->curlOpts($payload, $inspected));
             $body  = curl_exec($ch);
             $code  = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $error = curl_error($ch);
@@ -133,10 +94,6 @@ class LicenseNotifier
                 $this->cache->forget($cacheKey);
                 $this->logger->info('[license-notify] push ok', $this->lastResult);
             } else {
-                // Bloqueia novas tentativas por FAILED_BACKOFF segundos.
-                // Cliente que não tem o handler /license/revoke (ZIP antigo
-                // sem o stub novo) só vai aceitar push depois de atualizar
-                // o pacote — sem sentido marteleter a cada minuto.
                 $this->cache->put($cacheKey, 1, self::FAILED_BACKOFF);
                 $this->logger->info('[license-notify] push failed (backing off)', $this->lastResult);
             }
@@ -149,10 +106,35 @@ class LicenseNotifier
     }
 
     /**
-     * Scheme é SEMPRE forçado pra https — caller não pode injetar
-     * gopher://, file://, dict:// etc. via valor do domínio. Combinado
-     * com CURLOPT_PROTOCOLS=HTTPS abaixo, fecha SSRF de scheme.
+     * Opções curl compartilhadas pelos três call-sites de outbound HTTP.
+     * O `CURLOPT_RESOLVE` pinning do IP validado bloqueia DNS rebinding
+     * — a request real conecta no IP exato que o `OutboundUrlGuard`
+     * inspecionou, ignorando uma segunda consulta DNS.
+     *
+     * @param array{host: string, ip: string, port: int} $inspected
+     * @return array<int, mixed>
      */
+    protected function curlOpts(string $payload, array $inspected): array
+    {
+        return [
+            CURLOPT_POST            => true,
+            CURLOPT_POSTFIELDS      => $payload,
+            CURLOPT_RETURNTRANSFER  => true,
+            CURLOPT_CONNECTTIMEOUT  => self::CONNECT_TIMEOUT,
+            CURLOPT_TIMEOUT         => self::TIMEOUT,
+            CURLOPT_SSL_VERIFYPEER  => true,
+            CURLOPT_PROTOCOLS       => CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_FOLLOWLOCATION  => false,
+            CURLOPT_RESOLVE         => [OutboundUrlGuard::curlResolveLine($inspected)],
+            CURLOPT_HTTPHEADER      => [
+                'Content-Type: application/json',
+                'Accept: application/json',
+            ],
+            CURLOPT_USERAGENT       => 'ramon-marketplace/1.0 license-notifier',
+        ];
+    }
+
     protected function buildUrl(string $domain, string $shortPackage): string
     {
         return 'https://' . rtrim($domain, '/') . '/api/' . $shortPackage . '/license/revoke';
@@ -163,24 +145,11 @@ class LicenseNotifier
         return 'https://' . rtrim($domain, '/') . '/api/' . $shortPackage . '/license/recheck';
     }
 
-    /**
-     * Defesa em profundidade: revalida o hostname antes do curl_exec
-     * mesmo quando ele veio do banco. Linhas antigas (pré-validação no
-     * Guard) com `gopher://...`, `10.0.0.5`, `127.1`, etc. são rejeitadas
-     * silenciosamente em vez de virarem requisição SSRF.
-     */
     protected function isPushableDomain(string $domain): bool
     {
         return LicenseDomainGuard::isValidHostname(strtolower(trim($domain)));
     }
 
-    /**
-     * Resolve UM domínio pra push:
-     *  - Se há domínios em marketplace_license_domains (Camada 5), pega
-     *    o mais recentemente visto (last_seen_at) que NÃO esteja blocked.
-     *  - Fallback ao campo legacy `license_domain` (compat com dados
-     *    pré-Camada 5).
-     */
     protected function resolvePushDomain($record): string
     {
         $key = (string) ($record->license_key ?? '');
@@ -195,12 +164,8 @@ class LicenseNotifier
     }
 
     /**
-     * Push de RECHECK pra todos os domínios autorizados — força o cliente
      * a apagar cache local + fazer callRemote() imediato. Resultado: a
-     * telemetria do servidor é atualizada AGORA, sem esperar o TTL natural
-     * de 24h (cliente bem comportado faz só 1 chamada/dia).
      *
-     * Mesmo HMAC do revoke. Cliente recebe → apaga cache → chama remoto →
      * registra telemetria fresca.
      *
      * @param Subscription|OrderItem $record
@@ -240,25 +205,13 @@ class LicenseNotifier
             }
             $url = $this->buildRecheckUrl((string) $domain, $shortPackage);
             try {
+                $inspected = OutboundUrlGuard::inspect($url);
+                $opts = $this->curlOpts($payload, $inspected);
+                $opts[CURLOPT_TIMEOUT]   = self::TIMEOUT + 5;
+                $opts[CURLOPT_USERAGENT] = 'ramon-marketplace/1.0 license-recheck';
+
                 $ch = curl_init($url);
-                curl_setopt_array($ch, [
-                    CURLOPT_POST           => true,
-                    CURLOPT_POSTFIELDS     => $payload,
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
-                    // Recheck dispara callRemote SÍNCRONO no cliente — pode
-                    // demorar mais que revoke. Aumentamos o timeout.
-                    CURLOPT_TIMEOUT        => self::TIMEOUT + 5,
-                    CURLOPT_SSL_VERIFYPEER => true,
-                    CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
-                    CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
-                    CURLOPT_FOLLOWLOCATION => false,
-                    CURLOPT_HTTPHEADER     => [
-                        'Content-Type: application/json',
-                        'Accept: application/json',
-                    ],
-                    CURLOPT_USERAGENT      => 'ramon-marketplace/1.0 license-recheck',
-                ]);
+                curl_setopt_array($ch, $opts);
                 $body = curl_exec($ch);
                 $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 curl_close($ch);
@@ -277,8 +230,6 @@ class LicenseNotifier
     }
 
     /**
-     * Camada 5 — push pra TODOS os domínios autorizados.
-     * Cada cliente que ativou em multiple servers (até `license_max_domains`)
      * recebe o aviso. Retorna número de pushes bem-sucedidos.
      *
      * @param Subscription|OrderItem $record
@@ -297,8 +248,6 @@ class LicenseNotifier
             ->pluck('domain')
             ->all();
 
-        // Fallback: se tabela nova ainda vazia (dados legados), usa o
-        // campo single license_domain.
         if (empty($domains) && ! empty($record->license_domain)) {
             $domains = [(string) $record->license_domain];
         }
@@ -309,9 +258,6 @@ class LicenseNotifier
                 $this->lastResult = ['ok' => false, 'error' => 'invalid_domain', 'domain' => $domain, 'package' => $packageName];
                 continue;
             }
-            // Reusa a lógica única do notifyRevoked passando um "shadow record"
-            // com o domínio sobrescrito. Mais simples: chama curl direto aqui
-            // pra evitar reescrever o método inteiro.
             $shortPackage = basename($packageName);
             $url          = $this->buildUrl((string) $domain, $shortPackage);
             $timestamp    = time();
@@ -325,23 +271,9 @@ class LicenseNotifier
             ], JSON_UNESCAPED_SLASHES);
 
             try {
+                $inspected = OutboundUrlGuard::inspect($url);
                 $ch = curl_init($url);
-                curl_setopt_array($ch, [
-                    CURLOPT_POST           => true,
-                    CURLOPT_POSTFIELDS     => $payload,
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
-                    CURLOPT_TIMEOUT        => self::TIMEOUT,
-                    CURLOPT_SSL_VERIFYPEER => true,
-                    CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
-                    CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
-                    CURLOPT_FOLLOWLOCATION => false,
-                    CURLOPT_HTTPHEADER     => [
-                        'Content-Type: application/json',
-                        'Accept: application/json',
-                    ],
-                    CURLOPT_USERAGENT      => 'ramon-marketplace/1.0 license-notifier',
-                ]);
+                curl_setopt_array($ch, $this->curlOpts($payload, $inspected));
                 $body = curl_exec($ch);
                 $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 curl_close($ch);

@@ -1,4 +1,5 @@
 import app from 'flarum/forum/app';
+import { confirmAsync } from '../../common/components/confirmAsync';
 import Dropdown from 'flarum/common/components/Dropdown';
 import Icon from 'flarum/common/components/Icon';
 import classList from 'flarum/common/utils/classList';
@@ -75,7 +76,13 @@ export default class CartDropdown extends Dropdown {
   }
 
   async confirmClear() {
-    if (!window.confirm(this.t('cart.confirm_clear') as string)) return;
+    const ok = await confirmAsync({
+      title: (this.t('cart.confirm_clear_title') as unknown as string) || 'Esvaziar carrinho',
+      message: this.t('cart.confirm_clear') as unknown as string,
+      confirmLabel: (this.t('cart.confirm_clear_action') as unknown as string) || 'Esvaziar',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await cartStore.clear();
       app.alerts.show({ type: 'success' }, this.t('cart.cleared'));
@@ -100,7 +107,7 @@ export default class CartDropdown extends Dropdown {
               <button
                 type="button"
                 className="MarketplaceCartDropdown-clear"
-                title={this.t('cart.clear') as string}
+                title={this.t('cart.clear') as unknown as string}
                 onclick={(e: Event) => {
                   e.stopPropagation();
                   e.preventDefault();
@@ -167,7 +174,7 @@ export default class CartDropdown extends Dropdown {
                   <button
                     type="button"
                     className="remove"
-                    title={this.t('cart.remove') as string}
+                    title={this.t('cart.remove') as unknown as string}
                     onclick={(e: Event) => {
                       e.stopPropagation();
                       e.preventDefault();

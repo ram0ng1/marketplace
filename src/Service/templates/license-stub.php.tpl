@@ -120,22 +120,44 @@ function detectFlarumVersion(): string
     return '';
 }
 
+/**
+ * POST inbound assinado para /license/check.
+ *
+ * O servidor (CheckLicenseController) exige dois headers:
+ *   X-MP-Timestamp: <unix seconds>
+ *   X-MP-Signature: hex hmac-sha256(timestamp . "\n" . body, license_key)
+ *
+ * Sem essas duas o endpoint responde 401 — antes da assinatura inbound o
+ * /license/check era um oráculo de enumeração de chaves acessível pela
+ * internet. O segredo HMAC é a própria license_key (mesma que o stub já
+ * recebeu no download), então não precisa de configuração extra.
+ */
 function callRemote(string $key): ?array
 {
     if (! function_exists('curl_init') || $key === '') return null;
+
+    $body = http_build_query([
+        'key'            => $key,
+        'package'        => PACKAGE_NAME,
+        'domain'         => detectDomain(),
+        'php_version'    => PHP_VERSION,
+        'flarum_version' => detectFlarumVersion(),
+    ]);
+
+    $timestamp = time();
+    $signature = hash_hmac('sha256', $timestamp . "\n" . $body, $key);
 
     $ch = curl_init(MARKETPLACE_URL . '/api/marketplace/license/check');
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => http_build_query([
-            'key'            => $key,
-            'package'        => PACKAGE_NAME,
-            'domain'         => detectDomain(),
-            'php_version'    => PHP_VERSION,
-            'flarum_version' => detectFlarumVersion(),
-        ]),
-        CURLOPT_HTTPHEADER     => ['Accept: application/json'],
+        CURLOPT_POSTFIELDS     => $body,
+        CURLOPT_HTTPHEADER     => [
+            'Accept: application/json',
+            'Content-Type: application/x-www-form-urlencoded',
+            'X-MP-Timestamp: ' . $timestamp,
+            'X-MP-Signature: ' . $signature,
+        ],
         CURLOPT_TIMEOUT        => 6,
         CURLOPT_CONNECTTIMEOUT => 3,
         CURLOPT_FOLLOWLOCATION => true,

@@ -14,14 +14,6 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Subscription;
 
-/**
- * POST /api/marketplace/my/subscriptions/{id}/reactivate
- *
- * Reverte um cancelamento agendado. A sub precisa estar com
- * `cancel_at_period_end = true` E ainda vigente (status active/trialing
- * /past_due). Se já passou o período, o usuário tem que assinar de novo
- * — daí cai no fluxo normal de Checkout.
- */
 class ReactivateMySubscriptionController implements RequestHandlerInterface
 {
     public function __construct(
@@ -47,7 +39,6 @@ class ReactivateMySubscriptionController implements RequestHandlerInterface
         }
 
         if (! $sub->stripe_subscription_id) {
-            // Sem Stripe (sub manual) — só limpa flags localmente.
             $sub->cancel_at_period_end = false;
             $sub->save();
         } else {
@@ -56,13 +47,6 @@ class ReactivateMySubscriptionController implements RequestHandlerInterface
                 $remoteStatus = (string) ($stripeSub->status ?? '');
                 $validStatuses = [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES];
 
-                // Só sincronizamos local quando o status remoto retornado é
-                // realmente reativável. Se o Stripe acabou retornando
-                // `canceled` / `incomplete_expired` / `unpaid` entre o nosso
-                // pre-check e a chamada de update (race), NÃO gravamos
-                // `cancel_at_period_end=false` — isso geraria drift onde o
-                // local mostra "ativa" e o remoto está terminado.
-                // (CLAUDE.md §38.8 — Stripe é source of truth.)
                 if (! in_array($remoteStatus, $validStatuses, true)) {
                     $this->logger->warning('[marketplace] reactivate: stripe returned non-reactivatable status', [
                         'subscription_id' => $sub->id,

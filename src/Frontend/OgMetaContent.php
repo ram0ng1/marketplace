@@ -4,21 +4,16 @@ namespace Ramon\Marketplace\Frontend;
 
 use Flarum\Foundation\Config;
 use Flarum\Frontend\Document;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Product;
 
-/**
- * Injeta meta tags OpenGraph/Twitter na resposta HTML quando a rota
- * servida é `/extension/{vendor}/{name}` — assim bots do Facebook,
- * Twitter, Discord, Slack etc. geram previews ricos sem precisar
- * executar o JavaScript do SPA.
- *
- * A imagem OG é gerada dinamicamente por OgImageController no endpoint
- * `/api/marketplace/products/{vendor}/{name}/og.png`.
- */
 class OgMetaContent
 {
-    public function __construct(protected Config $config) {}
+    public function __construct(
+        protected Config $config,
+        protected SettingsRepositoryInterface $settings,
+    ) {}
 
     public function __invoke(Document $document, ServerRequestInterface $request): void
     {
@@ -43,8 +38,6 @@ class OgMetaContent
             return;
         }
 
-        // Privado: não emite OG/SEO. Bots crawler verão página comum sem
-        // preview — proteção adicional ao 404 do OgImageController.
         if ($product->isPrivate()) {
             return;
         }
@@ -52,8 +45,6 @@ class OgMetaContent
         $base  = rtrim((string) $this->config->url(), '/');
         $url   = $base . $path;
 
-        // OG image: sempre via endpoint do pacote quando houver package_name;
-        // caso contrário usa uma imagem estática do produto, se existir.
         if ($product->package_name && str_contains($product->package_name, '/')) {
             [$v, $n] = explode('/', $product->package_name, 2);
             $img = $base . '/api/marketplace/products/' . $v . '/' . $n . '/og.png';
@@ -75,7 +66,8 @@ class OgMetaContent
         $document->description = $desc;
 
         $document->head[] = '<meta property="og:type"        content="product">';
-        $document->head[] = '<meta property="og:site_name"   content="' . $this->esc($this->config['offline_message'] ?? 'Marketplace') . '">';
+        $siteName = (string) ($this->settings->get('forum_title') ?: 'Marketplace');
+        $document->head[] = '<meta property="og:site_name"   content="' . $this->esc($siteName) . '">';
         $document->head[] = '<meta property="og:url"         content="' . $this->esc($url)   . '">';
         $document->head[] = '<meta property="og:title"       content="' . $this->esc($title) . '">';
         $document->head[] = '<meta property="og:description" content="' . $this->esc($desc)  . '">';

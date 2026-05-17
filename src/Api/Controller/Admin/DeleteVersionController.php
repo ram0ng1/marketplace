@@ -2,9 +2,8 @@
 
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
-use Flarum\Foundation\Paths;
 use Flarum\Http\Exception\RouteNotFoundException;
-use Laminas\Diactoros\Response\EmptyResponse;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -12,17 +11,11 @@ use Ramon\Marketplace\DigitalProduct;
 use Ramon\Marketplace\DigitalVersion;
 use Ramon\Marketplace\Product;
 
-/**
- * DELETE /marketplace/admin/products/{product}/versions/{version}
- *
- * Remove uma versão específica do histórico. Se for a versão "current" do
- * produto, promove a próxima mais recente (ou desassocia o DigitalProduct).
- * Arquivo físico no disco também é apagado, a menos que outra versão esteja
- * apontando para o mesmo file_path.
- */
 class DeleteVersionController extends AbstractAdminController
 {
-    public function __construct(protected Paths $paths) {}
+    protected const SUBDIR = 'digital';
+
+    public function __construct(protected FilesystemFactory $filesystem) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
@@ -42,24 +35,24 @@ class DeleteVersionController extends AbstractAdminController
 
         $version->delete();
 
-        // Apaga arquivo físico SE nenhuma outra versão apontar pra ele.
-        // §13.4: realpath + prefix check antes do unlink.
-        $base = realpath($this->paths->storage . '/marketplace/digital');
         $stillUsed = DigitalVersion::where('product_id', $productId)
             ->where('file_path', $deletedFilePath)
             ->exists();
-        if (! $stillUsed && $deletedFilePath
-            && $base !== false
+
+        if (! $stillUsed
+            && is_string($deletedFilePath) && $deletedFilePath !== ''
             && ! str_contains($deletedFilePath, "\0")
             && ! str_contains($deletedFilePath, '://')) {
-            $target = realpath($base . DIRECTORY_SEPARATOR . basename($deletedFilePath));
-            if ($target !== false
-                && str_starts_with($target . DIRECTORY_SEPARATOR, $base . DIRECTORY_SEPARATOR)) {
-                @unlink($target);
+            $bn = basename($deletedFilePath);
+            if ($bn !== '' && ! str_starts_with($bn, '.') && $bn === $deletedFilePath) {
+                $disk = $this->filesystem->disk('marketplace-private');
+                $key = self::SUBDIR.'/'.$bn;
+                if ($disk->exists($key)) {
+                    $disk->delete($key);
+                }
             }
         }
 
-        // Se era a versão atual, promove a próxima mais recente
         if ($wasCurrent) {
             $next = DigitalVersion::where('product_id', $productId)
                 ->orderByDesc('released_at')
@@ -76,7 +69,6 @@ class DeleteVersionController extends AbstractAdminController
                 $digital->changelog = $next->changelog;
                 $digital->save();
             } elseif ($digital->exists) {
-                // Nenhuma outra versão — limpa a referência de arquivo
                 $digital->version = null;
                 $digital->file_path = null;
                 $digital->original_filename = null;

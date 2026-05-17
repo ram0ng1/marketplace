@@ -21,11 +21,6 @@ class ListBundlesController extends AbstractAdminController
 
         $rows = Bundle::with('products')->orderByDesc('id')->get()
             ->map(function (Bundle $b) use ($physicalEnabled, $digitalEnabled, $poolEnabled, $composerEnabled) {
-                // Mesma regra do ListBundlesController público (forum):
-                // bundle some da loja se contém produto de tipo desabilitado
-                // OU se algum produto está inativo. Aqui calculamos pra
-                // mostrar warning visual no admin sem o admin precisar
-                // descobrir sozinho por que o bundle não aparece.
                 $hiddenReasons = [];
                 if (! (bool) $b->active) $hiddenReasons[] = 'bundle_inactive';
                 foreach ($b->products as $p) {

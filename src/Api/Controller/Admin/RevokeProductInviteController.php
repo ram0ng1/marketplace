@@ -9,13 +9,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\ProductInvite;
 
-/**
- * DELETE /marketplace/admin/products/{id}/invites/{iid}
- *
- * Soft revoke: marca revoked_at. Token deixa de funcionar imediatamente
- * mas o registro fica pra audit (orders já criadas a partir dele
- * seguem rastreáveis via Order.invite_id).
- */
 class RevokeProductInviteController extends AbstractAdminController
 {
     protected function process(ServerRequestInterface $request): ResponseInterface

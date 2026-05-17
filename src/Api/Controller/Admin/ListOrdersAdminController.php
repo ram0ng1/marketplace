@@ -26,8 +26,6 @@ class ListOrdersAdminController extends AbstractAdminController
             $query->where('payment_status', $q['payment_status']);
         }
         if (!empty($q['search'])) {
-            // Escape de %, _, \ — sem isso, atacante (ou admin com URL
-            // bookmarkada) match arbitrário com `?search=%`.
             $needle = str_replace(['\\','%','_'], ['\\\\','\\%','\\_'], (string) $q['search']);
             $s = '%' . $needle . '%';
             $query->where(fn($w) => $w

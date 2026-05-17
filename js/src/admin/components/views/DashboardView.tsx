@@ -1,5 +1,6 @@
 import app from 'flarum/admin/app';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import Skeleton from '../../../common/components/Skeleton';
 import { api } from '../../../common/utils/api';
 import { formatMoney } from '../../../common/utils/currency';
 
@@ -26,7 +27,7 @@ export default class DashboardView {
   }
 
   view() {
-    if (this.loading || !this.stats) return <LoadingIndicator />;
+    if (this.loading || !this.stats) return <Skeleton variant="table" rows={5} />;
     const s = this.stats;
     return (
       <>

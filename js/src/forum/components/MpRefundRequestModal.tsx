@@ -1,10 +1,10 @@
 import app from 'flarum/forum/app';
-import Modal from 'flarum/common/components/Modal';
+import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import { api } from '../../common/utils/api';
 
 declare const m: any;
 
-interface Attrs {
+interface Attrs extends IInternalModalAttrs {
   orderId: number;
   orderItemId?: number | null;
   productName?: string | null;
@@ -31,7 +31,7 @@ export default class MpRefundRequestModal extends Modal<Attrs> {
   }
 
   t(k: string, vars?: any): string {
-    return app.translator.trans('ramon-marketplace.forum.refund_request.' + k, vars) as string;
+    return app.translator.trans('ramon-marketplace.forum.refund_request.' + k, vars) as unknown as string;
   }
 
   content() {
