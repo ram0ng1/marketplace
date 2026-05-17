@@ -1,0 +1,25 @@
+# Exclui da release composer (composer archive / Packagist tarball) tudo
+# o que é dev-only: testes, scripts de auditoria, workflows, dotfiles de
+# IDE, configs locais. O `composer archive` e o Packagist respeitam
+# `export-ignore` nativamente. Operadores instalando via `composer require`
+# recebem só `src/`, `migrations/`, `js/dist/`, `locale/`, `less/`,
+# `views/`, `extend.php`, `composer.json` e `LICENSE`/`README` se houver.
+
+/tests                  export-ignore
+/scripts                export-ignore
+/phpunit.xml            export-ignore
+/.github                export-ignore
+/.gitignore             export-ignore
+/.gitattributes         export-ignore
+/.vscode                export-ignore
+/.claude                export-ignore
+/.claudeignore          export-ignore
+/.editorconfig          export-ignore
+
+# Documentação interna (CLAUDE.md mora dentro de tests/ agora, mas
+# qualquer playbook .md no root também fica fora do tarball).
+*.md                    export-ignore
+
+# README é exceção — quero que ele apareça no Packagist e no
+# repositório instalado. Negação tem que vir DEPOIS da regra `*.md`.
+README.md               -export-ignore

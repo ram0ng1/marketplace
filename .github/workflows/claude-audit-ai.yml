@@ -1,0 +1,131 @@
+name: Auditoria CLAUDE.md (IA)
+
+# Roda o Claude da Anthropic via API contra o diff atual + o CLAUDE.md
+# do repo. Diferente do `claude-audit.yml` (que é só grep estático), este
+# faz auditoria semântica completa: detecta IDOR, N+1 dinâmico, lógica de
+# autorização quebrada, drift de §51, divergência API↔UI, etc.
+#
+# Pré-requisito: secret `CLAUDE_CODE_OAUTH_TOKEN` no repo (Claude Max /
+# Pro via OAuth, sem precisar de API key separada do console Anthropic).
+#
+# Setup é manual + interativo — rode UMA VEZ na sua máquina:
+#
+#   1. Instale Claude Code se ainda não tiver:
+#        npm install -g @anthropic-ai/claude-code
+#      (ou via Homebrew / Scoop / instalador oficial).
+#
+#   2. Login na sua subscription:
+#        claude /login
+#      Abre o browser, autoriza com sua conta Claude Max/Pro.
+#
+#   3. Gera o token de longa duração:
+#        claude setup-token
+#      É um comando INTERATIVO — precisa rodar direto no seu shell. Se
+#      você estiver dentro do Claude Code, use o prefixo `!` para rodar
+#      no shell host:
+#        ! claude setup-token
+#      Copie o token impresso (começa com `sk-ant-oat01-...`).
+#
+#   4. No GitHub UI: Settings → Secrets and variables → Actions →
+#      New repository secret → Name: `CLAUDE_CODE_OAUTH_TOKEN` →
+#      Value: cole o token gerado no passo 3.
+#
+# Custo: consome do quota da sua subscription Claude Max/Pro, não cobra
+# separado. Pra repos grandes, mantenha o trigger só em PRs com label
+# `audit` ou via `workflow_dispatch` manual (já configurado abaixo).
+
+on:
+  # Roda só quando o autor pede (label "audit" ou trigger manual).
+  # Tira do `pull_request` automático pra evitar custo em cada commit.
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      target_branch:
+        description: 'Branch a auditar (default: HEAD do default branch)'
+        required: false
+        default: ''
+
+permissions: {}
+
+concurrency:
+  group: claude-audit-ai-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit-ia:
+    name: Auditoria semântica via Claude
+    # Só dispara quando a label 'audit' é colocada no PR.
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && contains(github.event.label.name, 'audit'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: Checkout (full history para diff)
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          fetch-depth: 0
+
+      - name: Rodar Claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          # OAuth token vindo da sua subscription Claude Max/Pro.
+          # Não precisa de API key separada do console Anthropic.
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Modelo: opus para auditoria profunda, sonnet para custo menor
+          model: claude-opus-4-7
+          # Ferramentas que o Claude pode usar dentro da CI
+          allowed_tools: 'Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(find:*),Bash(wc:*),Bash(php -l:*)'
+          # Prompt direto — sem precisar de issue/comentário pra disparar
+          direct_prompt: |
+            Você está rodando a auditoria estática + semântica do §48 do
+            playbook em `tests/CLAUDE.md` neste repositório.
+
+            Passos:
+            1. Leia `tests/CLAUDE.md` por inteiro (todos os §0–§55).
+            2. Identifique o diff deste PR/branch:
+               `git diff origin/${{ github.base_ref || 'main' }}...HEAD`.
+            3. Aplique os checks de §0–§55 contra o source modificado E o
+               código já existente que o diff toca.
+            4. Calcule Quality Score (§48.3) e Vibe Coded score (§48.3).
+            5. Imprima o relatório no formato §48.8 (resumo executivo +
+               tabela de achados + breakdown do score + sugestões de fix
+               em ordem de impacto).
+
+            Regras de saída:
+            - Saída inteira em **português brasileiro**.
+            - Markdown puro, sem comentário extra. Comece direto com
+              `## Auditoria CLAUDE.md §48`.
+            - Cite arquivos com path relativo + linha quando reportar
+              achado (ex.: `src/Foo.php:42`).
+            - **Não invente achados.** Se um check falha falso-positivo,
+              não inclua.
+            - Cap em ~2500 palavras.
+
+            Não modifique arquivos. Não rode testes. Só leia + relate.
+
+            IMPORTANTE: Ao final, em uma linha SOZINHA, imprima exatamente:
+              SCORE_BADGE=<numero>/100
+            (ex.: `SCORE_BADGE=92/100`). O step seguinte da CI usa essa
+            linha pra gerar o badge.
+
+      - name: Comentar no PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea  # v7.0.1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            // O claude-code-action já posta como reply na conversation,
+            // mas se o action ficar silencioso (timeout, etc.) avisa o autor.
+            const corpo = '<!-- claude-audit-ai-noop -->\nO step de auditoria por IA terminou. Confira o output do job ou o thread da action acima.';
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo:  context.repo.repo,
+              issue_number: context.issue.number,
+              body: corpo,
+            });
