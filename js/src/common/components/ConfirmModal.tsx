@@ -1,4 +1,4 @@
-import app from 'flarum/forum/app';
+import app from 'flarum/common/app';
 import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import Button from 'flarum/common/components/Button';
 
@@ -32,10 +32,39 @@ export default class ConfirmModal extends Modal<Attrs> {
     return this.attrs.title;
   }
 
+  /**
+   * Renderiza body + footer juntos. O Modal base do Flarum não expõe slot
+   * de footer, então emitimos os botões dentro do mesmo bloco do body.
+   */
   content() {
+    const danger = !!this.attrs.danger;
+    const confirmLabel =
+      this.attrs.confirmLabel ||
+      ((app.translator.trans('ramon-marketplace.lib.confirm.confirm') as unknown) as string) ||
+      'Confirmar';
+    const cancelLabel =
+      this.attrs.cancelLabel ||
+      ((app.translator.trans('ramon-marketplace.lib.confirm.cancel') as unknown) as string) ||
+      'Cancelar';
+
     return (
       <div className="Modal-body">
         <p className="MarketplaceConfirmModal-message">{this.attrs.message}</p>
+        <div className="MarketplaceConfirmModal-actions">
+          <Button className="Button" onclick={() => this.hide()}>
+            {cancelLabel}
+          </Button>
+          <Button
+            className={'Button ' + (danger ? 'Button--danger' : 'Button--primary')}
+            data-confirm-action="confirm"
+            onclick={() => {
+              this.attrs.onConfirm();
+              this.hide();
+            }}
+          >
+            {confirmLabel}
+          </Button>
+        </div>
       </div>
     );
   }
@@ -46,50 +75,4 @@ export default class ConfirmModal extends Modal<Attrs> {
       (this.element.querySelector('[data-confirm-action="confirm"]') as HTMLElement | null)?.focus();
     });
   }
-
-  view() {
-    const base = super.view();
-    return base;
-  }
-
-  /**
-   * Footer custom — Modal do Flarum não renderiza footer por padrão. A gente
-   * intercepta via `content()` e devolve o body+footer juntos para manter o
-   * visual consistente com modais maiores.
-   */
-  componentDid() {}
 }
-
-// Override do content() para incluir footer com os botões padrão.
-(ConfirmModal.prototype as any).content = function () {
-  const danger = !!this.attrs.danger;
-  const confirmLabel =
-    this.attrs.confirmLabel ||
-    (app.translator.trans('ramon-marketplace.lib.confirm.confirm') as unknown as string) ||
-    'Confirmar';
-  const cancelLabel =
-    this.attrs.cancelLabel ||
-    (app.translator.trans('ramon-marketplace.lib.confirm.cancel') as unknown as string) ||
-    'Cancelar';
-
-  return (
-    <div className="Modal-body">
-      <p className="MarketplaceConfirmModal-message">{this.attrs.message}</p>
-      <div className="MarketplaceConfirmModal-actions">
-        <Button className="Button" onclick={() => this.hide()}>
-          {cancelLabel}
-        </Button>
-        <Button
-          className={'Button ' + (danger ? 'Button--danger' : 'Button--primary')}
-          data-confirm-action="confirm"
-          onclick={() => {
-            this.attrs.onConfirm();
-            this.hide();
-          }}
-        >
-          {confirmLabel}
-        </Button>
-      </div>
-    </div>
-  );
-};

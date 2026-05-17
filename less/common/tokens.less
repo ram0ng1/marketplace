@@ -55,7 +55,9 @@
 
   // ── Brand / accent ──────────────────────────────────────────────────────
   --mp-accent:          var(--primary-color, #34a06a);
-  --mp-accent-soft:     color-mix(in srgb, var(--primary-color, #34a06a) 10%, transparent);
+  // Fallback rgba estática (≈ #34a06a @ 10% alpha) — browsers sem color-mix
+  // (Safari < 16.2, Chrome < 111) descartam declarações color-mix por inteiro.
+  --mp-accent-soft:     rgba(52, 160, 106, 0.10);
   --mp-accent-strong:   var(--primary-color, #34a06a);
   --mp-accent-contrast: #fff;
 
@@ -80,6 +82,15 @@
   --mp-max-width:       var(--home-max-width, 1320px);
 }
 
+// Progressive enhancement: usa `color-mix` quando o browser suporta,
+// preservando matiz custom do `--primary-color` do tema. Browsers
+// antigos ficam no rgba estática acima.
+@supports (background: color-mix(in srgb, red, blue)) {
+  :root {
+    --mp-accent-soft: color-mix(in srgb, var(--primary-color, #34a06a) 10%, transparent);
+  }
+}
+
 // ==========================================================================
 // Dark mode token overrides.
 // Gatilhos: [data-theme^=dark] (fórum) e body.dark-mode. O admin do
@@ -90,9 +101,11 @@
 body.dark-mode {
   // Surfaces: card raised = body-bg, surface = um pouco mais claro,
   // surface-alt = ainda mais claro (pra hover/header de tabela).
-  --mp-surface:         color-mix(in srgb, var(--body-bg, #14151a) 88%, #fff);
-  --mp-surface-alt:     color-mix(in srgb, var(--body-bg, #14151a) 78%, #fff);
-  --mp-surface-raised:  var(--control-bg, color-mix(in srgb, var(--body-bg, #14151a) 92%, #fff));
+  // Fallbacks estáticos para browsers sem color-mix — equivalente
+  // ao mix com #14151a, mantém os cards visíveis no dark mode.
+  --mp-surface:         #22232c;
+  --mp-surface-alt:     #2d2e38;
+  --mp-surface-raised:  #1a1b22;
 
   // Bordas: alpha-branco sutil — nunca cinza escuro fixo (resulta em
   // borda invisível na maioria dos temas dark).
@@ -113,19 +126,33 @@ body.dark-mode {
   --mp-shadow-sm:       0 1px 3px rgba(0, 0, 0, 0.35);
   --mp-shadow:          0 10px 24px rgba(0, 0, 0, 0.45);
   --mp-shadow-hover:    0 14px 40px rgba(0, 0, 0, 0.6);
-  --mp-shadow-focus:    0 0 0 2px color-mix(in srgb, var(--primary-color) 35%, transparent);
+  --mp-shadow-focus:    0 0 0 2px rgba(52, 160, 106, 0.35);
 
   // Soft variants dos status — em dark o alpha precisa ser MAIOR pra
   // se ler em fundo escuro (vs fundo claro com mesmo alpha desaparece).
   --mp-danger-soft:     rgba(239, 68, 68, 0.18);
   --mp-warning-soft:    rgba(245, 158, 11, 0.18);
   --mp-info-soft:       rgba(63, 136, 246, 0.18);
-  --mp-accent-soft:     color-mix(in srgb, var(--primary-color) 18%, transparent);
+  --mp-accent-soft:     rgba(52, 160, 106, 0.18);
 
   // Botões "dark" (CTA preto) viram alpha-branco em dark — mesmo padrão
   // do --avocado-btn-dark
   --mp-dark:            rgba(255, 255, 255, 0.10);
   --mp-dark-hvr:        rgba(255, 255, 255, 0.16);
+}
+
+// Progressive enhancement no dark — usa color-mix se disponível pra
+// pegar matizes mais ricos baseados no `--body-bg`/`--primary-color`
+// do tema. Browsers sem suporte ficam nos fallbacks rgba acima.
+@supports (background: color-mix(in srgb, red, blue)) {
+  [data-theme^=dark],
+  body.dark-mode {
+    --mp-surface:        color-mix(in srgb, var(--body-bg, #14151a) 88%, #fff);
+    --mp-surface-alt:    color-mix(in srgb, var(--body-bg, #14151a) 78%, #fff);
+    --mp-surface-raised: var(--control-bg, color-mix(in srgb, var(--body-bg, #14151a) 92%, #fff));
+    --mp-shadow-focus:   0 0 0 2px color-mix(in srgb, var(--primary-color) 35%, transparent);
+    --mp-accent-soft:    color-mix(in srgb, var(--primary-color) 18%, transparent);
+  }
 }
 
 // ==========================================================================

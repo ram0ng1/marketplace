@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
 use Flarum\Http\Exception\RouteNotFoundException;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -11,6 +12,10 @@ use Ramon\Marketplace\Product;
 
 class SaveActivationFieldsController extends AbstractAdminController
 {
+    protected const SUBDIR = 'activation';
+
+    public function __construct(protected FilesystemFactory $filesystem) {}
+
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $productId = (int) ($request->getQueryParams()['product_id'] ?? 0);
@@ -42,13 +47,20 @@ class SaveActivationFieldsController extends AbstractAdminController
             $incomingIds[] = $record->id;
         }
 
+        $disk = $this->filesystem->disk('marketplace-public');
+
         $toDelete = ActivationField::where('product_id', $productId)
             ->when(! empty($incomingIds), fn ($q) => $q->whereNotIn('id', $incomingIds))
             ->get();
         foreach ($toDelete as $f) {
             if ($f->instruction_image_path) {
-                $abs = public_path('assets/marketplace/activation/' . basename($f->instruction_image_path));
-                if (is_file($abs)) @unlink($abs);
+                $bn = basename((string) $f->instruction_image_path);
+                if ($bn !== '' && ! str_starts_with($bn, '.') && $bn === $f->instruction_image_path) {
+                    $key = self::SUBDIR.'/'.$bn;
+                    if ($disk->exists($key)) {
+                        $disk->delete($key);
+                    }
+                }
             }
             $f->delete();
         }

@@ -38,6 +38,18 @@ export default class MyMarketplacePage extends Page {
     refund_requests_pending: 0,
   };
   loading = true;
+  /**
+   * Mapa por seção do hub — recebe `true` quando aquele endpoint falhou
+   * no último `load()`. O render usa pra exibir um badge "Falha ao carregar"
+   * sobre o card afetado, em vez de mostrar "0" como se estivesse vazio.
+   */
+  sectionErrors: Record<'orders' | 'downloads' | 'packages' | 'subscriptions' | 'refunds', boolean> = {
+    orders: false,
+    downloads: false,
+    packages: false,
+    subscriptions: false,
+    refunds: false,
+  };
   private _loadStarted = false;
 
   oninit(vnode: any) {
@@ -50,15 +62,22 @@ export default class MyMarketplacePage extends Page {
 
   async load() {
     this.loading = true;
+    this.sectionErrors = { orders: false, downloads: false, packages: false, subscriptions: false, refunds: false };
     m.redraw();
     try {
       const refundsEnabled = !!app.forum.attribute('marketplace_refund_requests_enabled');
+      const mark = (key: keyof typeof this.sectionErrors) => () => {
+        this.sectionErrors[key] = true;
+        return { data: [] };
+      };
       const [orders, downloads, packages, subs, refunds] = await Promise.all([
-        api('GET', '/marketplace/my/orders').catch(() => ({ data: [] })),
-        api('GET', '/marketplace/my/downloads').catch(() => ({ data: [] })),
-        api('GET', '/marketplace/my/packages').catch(() => ({ data: [] })),
-        api('GET', '/marketplace/my/subscriptions').catch(() => ({ data: [] })),
-        refundsEnabled ? api('GET', '/marketplace/my/refund-requests').catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
+        api('GET', '/marketplace/my/orders').catch(mark('orders')),
+        api('GET', '/marketplace/my/downloads').catch(mark('downloads')),
+        api('GET', '/marketplace/my/packages').catch(mark('packages')),
+        api('GET', '/marketplace/my/subscriptions').catch(mark('subscriptions')),
+        refundsEnabled
+          ? api('GET', '/marketplace/my/refund-requests').catch(mark('refunds'))
+          : Promise.resolve({ data: [] }),
       ]);
 
       const orderList = orders.data ?? [];
@@ -77,6 +96,15 @@ export default class MyMarketplacePage extends Page {
         last_order_date: orderList[0]?.created_at ?? null,
         last_order_reference: orderList[0]?.reference ?? null,
       };
+
+      const anyFailure = Object.values(this.sectionErrors).some(Boolean);
+      if (anyFailure) {
+        const msg = (app.translator.trans('ramon-marketplace.forum.account.partial_load_error') as unknown) as string;
+        app.alerts.show(
+          { type: 'error', dismissible: true } as any,
+          msg || 'Algumas seções do seu painel não carregaram. Tente recarregar a página.'
+        );
+      }
     } finally {
       this.loading = false;
       m.redraw();
@@ -126,6 +154,7 @@ export default class MyMarketplacePage extends Page {
               value: this.stats.orders_count,
               valueLabel: this.t('orders_label') || 'pedidos',
               href: app.route('marketplace.orders'),
+              errored: this.sectionErrors.orders,
             })}
 
             {this.renderCard({
@@ -136,6 +165,7 @@ export default class MyMarketplacePage extends Page {
               value: this.stats.downloads_count,
               valueLabel: this.t('downloads_label') || 'itens',
               href: app.route('marketplace.downloads'),
+              errored: this.sectionErrors.downloads,
             })}
 
             {!!app.forum.attribute('marketplace_composer_enabled') &&
@@ -147,6 +177,7 @@ export default class MyMarketplacePage extends Page {
                 value: this.stats.packages_count,
                 valueLabel: this.t('packages_label') || 'pacotes',
                 href: app.route('marketplace.packages'),
+                errored: this.sectionErrors.packages,
               })}
 
             {this.renderCard({
@@ -161,6 +192,7 @@ export default class MyMarketplacePage extends Page {
                 this.stats.subscriptions_count > this.stats.subscriptions_active
                   ? this.stats.subscriptions_count - this.stats.subscriptions_active + ' ' + (this.t('subs_hint_cancelled') || 'canceladas')
                   : undefined,
+              errored: this.sectionErrors.subscriptions,
             })}
 
             {!!app.forum.attribute('marketplace_refund_requests_enabled') &&
@@ -176,6 +208,7 @@ export default class MyMarketplacePage extends Page {
                   this.stats.refund_requests_pending > 0
                     ? this.stats.refund_requests_pending + ' ' + (this.t('refunds_hint_pending') || 'em análise')
                     : undefined,
+                errored: this.sectionErrors.refunds,
               })}
           </div>
 
@@ -192,18 +225,24 @@ export default class MyMarketplacePage extends Page {
     );
   }
 
-  renderCard(cfg: { icon: string; color: string; title: any; desc: any; value: number; valueLabel: any; href: string; hint?: string }) {
+  renderCard(cfg: { icon: string; color: string; title: any; desc: any; value: number; valueLabel: any; href: string; hint?: string; errored?: boolean }) {
     return (
-      <a href={cfg.href} config={m.route.link} className="MpAccount-card">
+      <a href={cfg.href} config={m.route.link} className={'MpAccount-card' + (cfg.errored ? ' is-errored' : '')}>
         <div className="MpAccount-cardIcon" style={{ '--mp-icon-bg': cfg.color + '1f', '--mp-icon-fg': cfg.color } as any}>
           <i className={cfg.icon} />
         </div>
         <div className="MpAccount-cardBody">
           <h3 className="MpAccount-cardTitle">{cfg.title}</h3>
           <p className="MpAccount-cardDesc">{cfg.desc}</p>
+          {cfg.errored && (
+            <span className="MpAccount-cardError" title={String(app.translator.trans('ramon-marketplace.forum.account.section_load_failed') as unknown as string) || 'Falha ao carregar esta seção'}>
+              <i className="fas fa-exclamation-triangle" />{' '}
+              {(app.translator.trans('ramon-marketplace.forum.account.section_load_failed') as unknown as string) || 'Falha ao carregar'}
+            </span>
+          )}
         </div>
         <div className="MpAccount-cardStat">
-          <strong>{this.loading ? '—' : cfg.value}</strong>
+          <strong>{this.loading ? '—' : cfg.errored ? '—' : cfg.value}</strong>
           <small>{cfg.valueLabel}</small>
           {cfg.hint && <em>{cfg.hint}</em>}
         </div>

@@ -40,6 +40,10 @@ return array_merge($gdprExtenders, [
     (new Extend\ServiceProvider())
         ->register(MarketplaceServiceProvider::class),
 
+    (new Extend\Filesystem())
+        ->disk('marketplace-public', Filesystem\MarketplacePublicDisk::class)
+        ->disk('marketplace-private', Filesystem\MarketplacePrivateDisk::class),
+
     (new Extend\Event())
         ->listen(\Flarum\Settings\Event\Saved::class, Listener\ClearCacheOnShopPathChange::class),
 

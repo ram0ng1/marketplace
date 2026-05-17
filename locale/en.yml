@@ -117,6 +117,8 @@ ramon-marketplace:
       refunds_hint_pending: "under review"
       go_shop: "Go to shop"
       go_cart: "Cart"
+      partial_load_error: "Some sections of your dashboard failed to load. Try reloading the page."
+      section_load_failed: "Failed to load"
 
     login_required:
       title: "Log in to continue"
@@ -447,6 +449,10 @@ ramon-marketplace:
       download: "Download"
       back: "Back"
       not_found: "Order not found."
+      not_found_hint: "It may have been removed or belongs to another account."
+      load_failed_title: "We couldn't load this order"
+      load_failed_hint: "Check your connection and try reloading the page."
+      retry: "Try again"
       paid_on: "Paid on {date}"
       go_packages: "View in My packages"
       downloads_used: "downloads used"
@@ -1590,6 +1596,8 @@ ramon-marketplace:
       stripe_secret_key: "Secret key"
       stripe_webhook_secret: "Webhook secret"
       stripe_mode_hint: "When you switch mode, the current key is automatically preserved as a backup (so refunds for old-mode payments still work). After switching, paste the new key and click 'Re-sync Stripe'."
+      stripe_mode_switch_title: "Switch Stripe mode?"
+      stripe_mode_switch_action: "Switch mode"
       stripe_mode_switch_confirm: "You are switching Stripe mode from {from} to {to}.\n\nThe current key will be preserved as a backup (so refunds for payments made in {from} still work) and the key fields will be cleared so you can paste the new {to} keys.\n\nContinue?"
       stripe_mode_switch_done: "Mode switched to {to}. Paste the new secret key, save, then click 'Re-sync Stripe' to recreate products in the new account."
       webhook_url: "Webhook URL"
@@ -1760,6 +1768,10 @@ ramon-marketplace:
       no_key: "No key was provided."
       not_digital: "Not a digital product."
       subscription_in_bundle: "Subscriptions cannot be part of a bundle."
+
+    confirm:
+      confirm: "Confirm"
+      cancel: "Cancel"
 
 flarum-gdpr:
   lib:

@@ -2,7 +2,6 @@
 
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
-use Illuminate\Support\Facades\DB;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;

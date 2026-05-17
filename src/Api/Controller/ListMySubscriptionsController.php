@@ -121,6 +121,13 @@ class ListMySubscriptionsController implements RequestHandlerInterface
         return new JsonResponse(['data' => $all]);
     }
 
+    /**
+     * Reconcilia subscriptions com base nos pedidos pagos do ator. As três
+     * fases (existência, dedup, promoção de incomplete) compartilham a mesma
+     * janela de cache de 1h definida em `handle()`. As decisões de criação
+     * são consultadas em SQL via mapa em memória `(order_id, product_id) =>
+     * keeper_id` para evitar uma query por item de pedido.
+     */
     protected function reconcileSubscriptions(int $userId): void
     {
         $myPaidOrders = Order::with('items.product')
@@ -134,6 +141,8 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                 ->update(['user_id' => $userId]);
         }
 
+        $existingMap = $this->loadExistingSubscriptionMap($myPaidOrders);
+
         $now = Carbon::now();
         foreach ($myPaidOrders as $order) {
             foreach ($order->items as $it) {
@@ -142,10 +151,8 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                 $cycle = $product->billing_cycle ?? 'one_time';
                 if ($cycle === 'one_time') continue;
 
-                $exists = Subscription::where('order_id', $order->id)
-                    ->where('product_id', $product->id)
-                    ->exists();
-                if ($exists) continue;
+                $key = $order->id . '|' . $product->id;
+                if (isset($existingMap[$key])) continue;
 
                 $isManualPending = $product->type === 'service'
                     && $product->manual_activation
@@ -168,19 +175,7 @@ class ListMySubscriptionsController implements RequestHandlerInterface
             }
         }
 
-        $duplicates = Subscription::where('user_id', $userId)
-            ->whereNotNull('order_id')
-            ->get()
-            ->groupBy(fn ($s) => $s->order_id . ':' . $s->product_id)
-            ->filter(fn ($group) => $group->count() > 1);
-        foreach ($duplicates as $group) {
-            $keep = $group->firstWhere('stripe_subscription_id', '!=', null) ?? $group->first();
-            foreach ($group as $sub) {
-                if ($sub->id !== $keep->id) {
-                    $sub->delete();
-                }
-            }
-        }
+        $this->deleteDuplicateSubscriptions($userId);
 
         Subscription::with('order.activation')
             ->where('user_id', $userId)
@@ -192,5 +187,75 @@ class ListMySubscriptionsController implements RequestHandlerInterface
                     $sub->save();
                 }
             });
+    }
+
+    /**
+     * Devolve um mapa `"order_id|product_id" => true` cobrindo toda a página
+     * de pedidos pagos do ator. Substitui o loop com `exists()` por item por
+     * uma única consulta `whereIn`.
+     *
+     * @return array<string, true>
+     */
+    protected function loadExistingSubscriptionMap(iterable $orders): array
+    {
+        $orderIds = [];
+        $productIds = [];
+        foreach ($orders as $order) {
+            $orderIds[] = $order->id;
+            foreach ($order->items as $it) {
+                if ($it->product) {
+                    $productIds[] = $it->product->id;
+                }
+            }
+        }
+        if (! $orderIds || ! $productIds) {
+            return [];
+        }
+
+        $rows = Subscription::query()
+            ->whereIn('order_id', array_values(array_unique($orderIds)))
+            ->whereIn('product_id', array_values(array_unique($productIds)))
+            ->get(['order_id', 'product_id']);
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[$row->order_id . '|' . $row->product_id] = true;
+        }
+        return $map;
+    }
+
+    /**
+     * Detecta duplicatas `(order_id, product_id)` via `HAVING COUNT(*) > 1` e
+     * remove em SQL os rows que não são o "keeper". Mantém a regra original:
+     * prefere a linha com `stripe_subscription_id` preenchido; entre empates,
+     * o `id` mais baixo (criação mais antiga).
+     */
+    protected function deleteDuplicateSubscriptions(int $userId): void
+    {
+        $groups = Subscription::query()
+            ->where('user_id', $userId)
+            ->whereNotNull('order_id')
+            ->select('order_id', 'product_id')
+            ->groupBy('order_id', 'product_id')
+            ->havingRaw('COUNT(*) > 1')
+            ->get();
+
+        foreach ($groups as $group) {
+            $rows = Subscription::query()
+                ->where('user_id', $userId)
+                ->where('order_id', $group->order_id)
+                ->where('product_id', $group->product_id)
+                ->orderByRaw('stripe_subscription_id IS NULL ASC')
+                ->orderBy('id')
+                ->get(['id']);
+            if ($rows->count() <= 1) continue;
+            $keeperId = $rows->first()->id;
+            Subscription::query()
+                ->where('user_id', $userId)
+                ->where('order_id', $group->order_id)
+                ->where('product_id', $group->product_id)
+                ->where('id', '!=', $keeperId)
+                ->delete();
+        }
     }
 }

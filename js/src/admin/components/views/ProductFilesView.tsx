@@ -156,13 +156,13 @@ export default class ProductFilesView {
       this.lastProcessing = proc;
 
       // Mensagem rica mostrando o que o post-processor fez
-      let msg = this.t('uploaded') as any;
+      let msg: string = (this.t('uploaded') as unknown as string) || 'enviado';
       if (proc) {
         const parts: string[] = [];
-        if (proc.license_injected) parts.push((this.t('license_injected') as any) || 'licença injetada');
+        if (proc.license_injected) parts.push((this.t('license_injected') as unknown as string) || 'licença injetada');
         if (proc.obfuscated_count)
-          parts.push((this.t('obfuscated_n', { n: proc.obfuscated_count }) as any) || `${proc.obfuscated_count} PHP ofuscados`);
-        if (proc.normalized) parts.push((this.t('paths_normalized') as any) || 'paths normalizados');
+          parts.push((this.t('obfuscated_n', { n: proc.obfuscated_count }) as unknown as string) || `${proc.obfuscated_count} PHP ofuscados`);
+        if (proc.normalized) parts.push((this.t('paths_normalized') as unknown as string) || 'paths normalizados');
         if (parts.length) msg = msg + ' — ' + parts.join(', ');
       }
       app.alerts.show({ type: 'success' }, msg);
@@ -276,9 +276,9 @@ export default class ProductFilesView {
 
   renderProgress() {
     const stages: Array<['uploading' | 'processing' | 'done', string, string]> = [
-      ['uploading', 'fa-cloud-upload-alt', (this.t('stage_uploading') as any) || 'Enviando arquivo'],
-      ['processing', 'fa-cogs', (this.t('stage_processing') as any) || 'Analisando ZIP & injetando licença'],
-      ['done', 'fa-check-circle', (this.t('stage_done') as any) || 'Concluído'],
+      ['uploading', 'fa-cloud-upload-alt', (this.t('stage_uploading') as unknown as string) || 'Enviando arquivo'],
+      ['processing', 'fa-cogs', (this.t('stage_processing') as unknown as string) || 'Analisando ZIP & injetando licença'],
+      ['done', 'fa-check-circle', (this.t('stage_done') as unknown as string) || 'Concluído'],
     ];
     const currentIdx = stages.findIndex(([s]) => s === this.uploadStage);
 

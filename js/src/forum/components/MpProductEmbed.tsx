@@ -1,25 +1,9 @@
 import app from 'flarum/forum/app';
 import { formatMoney } from '../../common/utils/currency';
+import { safeHref } from '../../common/utils/safeHref';
 import MpProductEmbedModal from './MpProductEmbedModal';
 
 declare const m: any;
-
-/**
- * Sanitiza href/src antes de render. Hoje o backend (OembedController)
- * só retorna same-origin URLs, mas defense-in-depth: scheme allowlist
- * estrito + same-origin check. Sem isso, se o backend mudar pra aceitar
- * upstream marketplaces, javascript:/data: URLs viram XSS via click.
- */
-function safeHref(url: string | null | undefined): string {
-  if (!url) return '#';
-  try {
-    const u = new URL(url, location.origin);
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '#';
-    return u.href;
-  } catch {
-    return '#';
-  }
-}
 
 type Meta = {
   found: boolean;

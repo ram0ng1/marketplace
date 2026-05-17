@@ -1,19 +1,110 @@
 import app from 'flarum/admin/app';
 import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import Button from 'flarum/common/components/Button';
+import type Mithril from 'mithril';
 import { api } from '../../common/utils/api';
 import { confirmAsync } from '../../common/components/confirmAsync';
 
+/** Categoria mínima necessária no select; campos extras vêm livres do backend. */
+export type CategoryRef = { id: number; name: string };
+
+/**
+ * Shape do produto recebido em `attrs.product` (edição) — qualquer campo extra
+ * do backend é tolerado via `[key: string]: unknown`. Mantemos só o que a modal
+ * realmente lê para preservar autocomplete sem brigar com a API.
+ */
+export type ProductAttrs = {
+  id?: number;
+  download_limit?: number;
+  package_name?: string | null;
+  file_path?: string | null;
+  original_filename?: string | null;
+  image?: string | null;
+  screenshots?: string[];
+  version_updated_at?: string | null;
+  [key: string]: unknown;
+};
+
 interface Attrs extends IInternalModalAttrs {
-  product: any | null;
-  categories: any[];
+  product: ProductAttrs | null;
+  categories: CategoryRef[];
   onSaved: () => void;
 }
+
+type Visibility = 'public' | 'private';
+type BillingCycle = 'one_time' | 'monthly' | 'yearly';
+type ProductType = 'physical' | 'digital' | 'service';
+
+/** Estado do formulário do modal; espelha os campos do `products` no backend. */
+type ProductForm = {
+  name: string;
+  category_id: number;
+  price: number;
+  shipping_cost: number;
+  stock: number;
+  type: ProductType;
+  description: string;
+  features: string;
+  active: boolean;
+  is_open_source: boolean;
+  is_saas: boolean;
+  unique_per_buyer: boolean;
+  manual_activation: boolean;
+  version: string;
+  changelog: string;
+  package_name: string;
+  billing_cycle: BillingCycle;
+  stripe_price_id: string;
+  price_yearly: number | null;
+  stripe_price_id_yearly: string;
+  screenshots: string[];
+  visibility: Visibility;
+  image?: string | null;
+  file_path?: string | null;
+  original_filename?: string | null;
+  version_updated_at?: string | null;
+};
+
+type ActivationField = {
+  id?: number;
+  label: string;
+  type?: string;
+  required?: boolean;
+  prompt_at_checkout?: boolean;
+  instruction_image_path?: string | null;
+  instruction_image_url?: string | null;
+};
+
+type VersionRow = {
+  id: number;
+  version: string;
+  changelog: string | null;
+  released_at: string | null;
+  file_path: string | null;
+  file_size: number;
+  is_current: boolean;
+};
+
+type PoolAsset = {
+  id: number;
+  filename: string;
+  file_size: number;
+  claimed: boolean;
+  claimed_at: string | null;
+  order_id?: number | null;
+};
+
+type PoolState = {
+  available: number;
+  claimed: number;
+  total: number;
+  assets: PoolAsset[];
+};
 
 type TabKey = 'basic' | 'media' | 'delivery' | 'pool' | 'billing' | 'versions';
 
 export default class ProductFormModal extends Modal<Attrs> {
-  form: any = {
+  form: ProductForm = {
     name: '',
     category_id: 0,
     price: 0,
@@ -32,18 +123,18 @@ export default class ProductFormModal extends Modal<Attrs> {
     package_name: '',
     billing_cycle: 'one_time',
     stripe_price_id: '',
-    price_yearly: null as number | null,
+    price_yearly: null,
     stripe_price_id_yearly: '',
-    screenshots: [] as string[],
-    visibility: 'public' as 'public' | 'private',
+    screenshots: [],
+    visibility: 'public',
   };
   saving = false;
   deletingFile = false;
-  activationFields: any[] = [];
+  activationFields: ActivationField[] = [];
   activationFieldsLoaded = false;
   actFieldsSaving = false;
   versionsLoaded = false;
-  versions: any[] = [];
+  versions: VersionRow[] = [];
   editingVersion: string | null = null;
   editingChangelog = '';
   digitalFile: File | null = null;
@@ -53,16 +144,16 @@ export default class ProductFormModal extends Modal<Attrs> {
   composerEnabled = false;
   activeTab: TabKey = 'basic';
   dragOver: 'image' | 'digital' | null = null;
-  assetsPool: { available: number; claimed: number; total: number; assets: any[] } | null = null;
+  assetsPool: PoolState | null = null;
   assetsLoading = false;
   poolUploading = false;
   poolFiles: File[] = [];
 
-  oninit(vnode: any) {
+  oninit(vnode: Mithril.Vnode<Attrs, this>) {
     super.oninit(vnode);
     if (this.attrs.product) {
       Object.assign(this.form, this.attrs.product);
-      this.downloadLimit = this.attrs.product.download_limit || 5;
+      this.downloadLimit = Number(this.attrs.product.download_limit) || 5;
       this.composerEnabled = !!this.attrs.product.package_name;
     } else if (this.attrs.categories.length) {
       this.form.category_id = this.attrs.categories[0].id;
@@ -297,7 +388,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           <select
             className="FormControl"
             value={this.form.visibility || 'public'}
-            onchange={(e: Event) => (this.form.visibility = (e.target as HTMLSelectElement).value as any)}
+            onchange={(e: Event) => (this.form.visibility = (e.target as HTMLSelectElement).value as Visibility)}
           >
             <option value="public">{this.t('visibility_public') || 'Pública — aparece na loja'}</option>
             <option value="private">{this.t('visibility_private') || 'Privada — só por convite'}</option>
@@ -478,15 +569,15 @@ export default class ProductFormModal extends Modal<Attrs> {
       const fd = new FormData();
       fd.append('file', file);
       try {
-        const r = await app.request({
+        const r = (await app.request({
           method: 'POST',
           url: app.forum.attribute('apiUrl') + `/marketplace/admin/products/${productId}/screenshots`,
-          serialize: (x: any) => x,
+          serialize: (x: unknown) => x,
           body: fd,
-        });
-        this.form.screenshots = (r as any).data.screenshots;
+        })) as { data: { screenshots: string[] } };
+        this.form.screenshots = r.data.screenshots;
       } catch {
-        app.alerts.show({ type: 'error' }, (this.t('screenshot_upload_error') as any) || 'Falha no upload');
+        app.alerts.show({ type: 'error' }, (this.t('screenshot_upload_error') as unknown as string) || 'Falha no upload');
       }
     }
     m.redraw();
@@ -503,15 +594,15 @@ export default class ProductFormModal extends Modal<Attrs> {
     });
     if (!ok) return;
     try {
-      const r = await app.request({
+      const r = (await app.request({
         method: 'DELETE',
         url: app.forum.attribute('apiUrl') + `/marketplace/admin/products/${productId}/screenshots`,
         body: { filename },
-      });
-      this.form.screenshots = (r as any).data.screenshots;
+      })) as { data: { screenshots: string[] } };
+      this.form.screenshots = r.data.screenshots;
       m.redraw();
     } catch {
-      app.alerts.show({ type: 'error' }, (this.t('screenshot_remove_error') as any) || 'Falha ao remover');
+      app.alerts.show({ type: 'error' }, (this.t('screenshot_remove_error') as unknown as string) || 'Falha ao remover');
     }
   }
 
@@ -609,7 +700,7 @@ export default class ProductFormModal extends Modal<Attrs> {
       const resp = await fetch(app.forum.attribute('apiUrl') + `/marketplace/admin/activation-field-image?field_id=${field.id}`, {
         method: 'POST',
         credentials: 'include',
-        headers: { 'X-CSRF-Token': (app.session as any).csrfToken },
+        headers: { 'X-CSRF-Token': app.session.csrfToken },
         body: fd,
       });
       if (!resp.ok) throw new Error('upload_failed');
@@ -1011,7 +1102,7 @@ export default class ProductFormModal extends Modal<Attrs> {
               checked={this.form.unique_per_buyer}
               onchange={(e: Event) => {
                 this.form.unique_per_buyer = (e.target as HTMLInputElement).checked;
-                if (this.form.unique_per_buyer && (this as any).attrs.product?.id && !this.assetsPool) this.loadAssets();
+                if (this.form.unique_per_buyer && this.attrs.product?.id && !this.assetsPool) this.loadAssets();
               }}
             />
             <span className="MarketplaceToggle-track" />
@@ -1028,7 +1119,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   renderBilling() {
-    const hasYearlyValue = this.form.price_yearly !== null && this.form.price_yearly !== undefined && this.form.price_yearly !== '';
+    const hasYearlyValue = this.form.price_yearly !== null && this.form.price_yearly !== undefined;
     const isRecurring = this.form.billing_cycle && this.form.billing_cycle !== 'one_time';
 
     return (
@@ -1044,7 +1135,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           <select
             className="FormControl"
             value={this.form.billing_cycle || 'one_time'}
-            onchange={(e: Event) => (this.form.billing_cycle = (e.target as HTMLSelectElement).value)}
+            onchange={(e: Event) => (this.form.billing_cycle = (e.target as HTMLSelectElement).value as BillingCycle)}
           >
             <option value="one_time">{this.t('billing_one_time')}</option>
             <option value="monthly">{this.t('billing_monthly')}</option>
@@ -1375,14 +1466,16 @@ export default class ProductFormModal extends Modal<Attrs> {
     m.redraw();
   }
 
-  startEditVersion(v: any) {
+  startEditVersion(v: VersionRow) {
     this.editingVersion = v.version;
     this.editingChangelog = v.changelog || '';
   }
 
-  async saveVersionEdit(v: any) {
+  async saveVersionEdit(v: VersionRow) {
+    const productId = this.attrs.product?.id;
+    if (!productId) return;
     try {
-      await api('PATCH', `/marketplace/admin/products/${this.attrs.product.id}/versions/${encodeURIComponent(v.version)}`, {
+      await api('PATCH', `/marketplace/admin/products/${productId}/versions/${encodeURIComponent(v.version)}`, {
         changelog: this.editingChangelog,
       });
       v.changelog = this.editingChangelog;
@@ -1394,7 +1487,9 @@ export default class ProductFormModal extends Modal<Attrs> {
     m.redraw();
   }
 
-  async makeCurrent(v: any) {
+  async makeCurrent(v: VersionRow) {
+    const productId = this.attrs.product?.id;
+    if (!productId) return;
     const ok = await confirmAsync({
       title: (this.t('confirm_make_current_title') as unknown as string) || 'Definir versão atual',
       message: this.t('confirm_make_current', { version: v.version }) as unknown as string,
@@ -1402,7 +1497,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     });
     if (!ok) return;
     try {
-      await api('PATCH', `/marketplace/admin/products/${this.attrs.product.id}/versions/${encodeURIComponent(v.version)}`, {
+      await api('PATCH', `/marketplace/admin/products/${productId}/versions/${encodeURIComponent(v.version)}`, {
         make_current: true,
       });
       await this.loadVersions();
@@ -1417,7 +1512,9 @@ export default class ProductFormModal extends Modal<Attrs> {
     m.redraw();
   }
 
-  async deleteVersion(v: any) {
+  async deleteVersion(v: VersionRow) {
+    const productId = this.attrs.product?.id;
+    if (!productId) return;
     const ok = await confirmAsync({
       title: (this.t('confirm_delete_version_title') as unknown as string) || 'Excluir versão',
       message: this.t('confirm_delete_version', { version: v.version }) as unknown as string,
@@ -1426,7 +1523,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     });
     if (!ok) return;
     try {
-      await api('DELETE', `/marketplace/admin/products/${this.attrs.product.id}/versions/${encodeURIComponent(v.version)}`);
+      await api('DELETE', `/marketplace/admin/products/${productId}/versions/${encodeURIComponent(v.version)}`);
       await this.loadVersions();
       app.alerts.show({ type: 'success' }, this.t('version_deleted'));
       this.attrs.onSaved?.();
@@ -1561,12 +1658,12 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   async loadAssets() {
-    const productId = (this as any).attrs.product?.id;
+    const productId = this.attrs.product?.id;
     if (!productId) return;
     this.assetsLoading = true;
     try {
       const r = await api('GET', `/marketplace/admin/products/${productId}/assets`);
-      this.assetsPool = r.data;
+      this.assetsPool = r.data as PoolState;
     } catch (e) {
       this.assetsPool = { available: 0, claimed: 0, total: 0, assets: [] };
     } finally {
@@ -1576,7 +1673,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   async uploadAssets() {
-    const productId = (this as any).attrs.product?.id;
+    const productId = this.attrs.product?.id;
     if (!productId || this.poolFiles.length === 0 || this.poolUploading) return;
     this.poolUploading = true;
     try {
@@ -1601,7 +1698,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   async deleteAsset(assetId: number) {
-    const productId = (this as any).attrs.product?.id;
+    const productId = this.attrs.product?.id;
     if (!productId) return;
     if (!confirm((this.t('asset_delete_confirm') as unknown as string) || 'Remover este arquivo do pool?')) return;
     try {
@@ -1613,7 +1710,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   renderAssetsPool() {
-    const productId = (this as any).attrs.product?.id;
+    const productId = this.attrs.product?.id;
     if (!productId) {
       return (
         <div className="MpAdmin-poolHint helpText" style={{ marginTop: 12 }}>

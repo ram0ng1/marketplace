@@ -1,4 +1,4 @@
-import app from 'flarum/forum/app';
+import app from 'flarum/common/app';
 
 /**
  * Retorna o path configurado pelo admin para a página inicial da loja.

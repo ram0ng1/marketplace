@@ -70,23 +70,9 @@ class LicenseNotifier
         ], JSON_UNESCAPED_SLASHES);
 
         try {
+            $inspected = OutboundUrlGuard::inspect($url);
             $ch = curl_init($url);
-            curl_setopt_array($ch, [
-                CURLOPT_POST           => true,
-                CURLOPT_POSTFIELDS     => $payload,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
-                CURLOPT_TIMEOUT        => self::TIMEOUT,
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
-                CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
-                CURLOPT_FOLLOWLOCATION => false,
-                CURLOPT_HTTPHEADER     => [
-                    'Content-Type: application/json',
-                    'Accept: application/json',
-                ],
-                CURLOPT_USERAGENT      => 'ramon-marketplace/1.0 license-notifier',
-            ]);
+            curl_setopt_array($ch, $this->curlOpts($payload, $inspected));
             $body  = curl_exec($ch);
             $code  = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $error = curl_error($ch);
@@ -117,6 +103,36 @@ class LicenseNotifier
             $this->logger->warning('[license-notify] exception', $this->lastResult);
             return false;
         }
+    }
+
+    /**
+     * Opções curl compartilhadas pelos três call-sites de outbound HTTP.
+     * O `CURLOPT_RESOLVE` pinning do IP validado bloqueia DNS rebinding
+     * — a request real conecta no IP exato que o `OutboundUrlGuard`
+     * inspecionou, ignorando uma segunda consulta DNS.
+     *
+     * @param array{host: string, ip: string, port: int} $inspected
+     * @return array<int, mixed>
+     */
+    protected function curlOpts(string $payload, array $inspected): array
+    {
+        return [
+            CURLOPT_POST            => true,
+            CURLOPT_POSTFIELDS      => $payload,
+            CURLOPT_RETURNTRANSFER  => true,
+            CURLOPT_CONNECTTIMEOUT  => self::CONNECT_TIMEOUT,
+            CURLOPT_TIMEOUT         => self::TIMEOUT,
+            CURLOPT_SSL_VERIFYPEER  => true,
+            CURLOPT_PROTOCOLS       => CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_FOLLOWLOCATION  => false,
+            CURLOPT_RESOLVE         => [OutboundUrlGuard::curlResolveLine($inspected)],
+            CURLOPT_HTTPHEADER      => [
+                'Content-Type: application/json',
+                'Accept: application/json',
+            ],
+            CURLOPT_USERAGENT       => 'ramon-marketplace/1.0 license-notifier',
+        ];
     }
 
     protected function buildUrl(string $domain, string $shortPackage): string
@@ -189,23 +205,13 @@ class LicenseNotifier
             }
             $url = $this->buildRecheckUrl((string) $domain, $shortPackage);
             try {
+                $inspected = OutboundUrlGuard::inspect($url);
+                $opts = $this->curlOpts($payload, $inspected);
+                $opts[CURLOPT_TIMEOUT]   = self::TIMEOUT + 5;
+                $opts[CURLOPT_USERAGENT] = 'ramon-marketplace/1.0 license-recheck';
+
                 $ch = curl_init($url);
-                curl_setopt_array($ch, [
-                    CURLOPT_POST           => true,
-                    CURLOPT_POSTFIELDS     => $payload,
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
-                    CURLOPT_TIMEOUT        => self::TIMEOUT + 5,
-                    CURLOPT_SSL_VERIFYPEER => true,
-                    CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
-                    CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
-                    CURLOPT_FOLLOWLOCATION => false,
-                    CURLOPT_HTTPHEADER     => [
-                        'Content-Type: application/json',
-                        'Accept: application/json',
-                    ],
-                    CURLOPT_USERAGENT      => 'ramon-marketplace/1.0 license-recheck',
-                ]);
+                curl_setopt_array($ch, $opts);
                 $body = curl_exec($ch);
                 $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 curl_close($ch);
@@ -265,23 +271,9 @@ class LicenseNotifier
             ], JSON_UNESCAPED_SLASHES);
 
             try {
+                $inspected = OutboundUrlGuard::inspect($url);
                 $ch = curl_init($url);
-                curl_setopt_array($ch, [
-                    CURLOPT_POST           => true,
-                    CURLOPT_POSTFIELDS     => $payload,
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
-                    CURLOPT_TIMEOUT        => self::TIMEOUT,
-                    CURLOPT_SSL_VERIFYPEER => true,
-                    CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
-                    CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
-                    CURLOPT_FOLLOWLOCATION => false,
-                    CURLOPT_HTTPHEADER     => [
-                        'Content-Type: application/json',
-                        'Accept: application/json',
-                    ],
-                    CURLOPT_USERAGENT      => 'ramon-marketplace/1.0 license-notifier',
-                ]);
+                curl_setopt_array($ch, $this->curlOpts($payload, $inspected));
                 $body = curl_exec($ch);
                 $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 curl_close($ch);

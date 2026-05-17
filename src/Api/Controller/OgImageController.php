@@ -4,6 +4,8 @@ namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Foundation\Paths;
 use Flarum\Settings\SettingsRepositoryInterface;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Laminas\Diactoros\Response;
 use Laminas\Diactoros\Response\JsonResponse;
 use Laminas\Diactoros\Stream;
@@ -17,6 +19,7 @@ class OgImageController implements RequestHandlerInterface
     public const W = 1200;
     public const H = 630;
     public const CACHE_TTL = 3600;
+    protected const CACHE_SUBDIR = 'og';
 
     protected const PALETTE = [
         ['accent' => [78,  196, 106], 'tint' => [78,  196, 106, 22]],
@@ -37,6 +40,7 @@ class OgImageController implements RequestHandlerInterface
     public function __construct(
         protected Paths $paths,
         protected SettingsRepositoryInterface $settings,
+        protected FilesystemFactory $filesystem,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -67,30 +71,37 @@ class OgImageController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'gd_not_installed'], 500);
         }
 
-        $cacheDir  = $this->paths->storage . '/marketplace/og';
-        @mkdir($cacheDir, 0775, true);
-
         $stamp = $product->updated_at?->getTimestamp() ?? 0;
         $vis   = ($product->active ? '1' : '0') . '|' . ($product->visibility ?? 'public') . '|' . ($product->private ? '1' : '0');
         $key   = md5($package . '|' . $stamp . '|' . $vis);
-        $cacheFile = $cacheDir . '/' . $key . '.png';
+        $cacheKey = self::CACHE_SUBDIR.'/'.$key.'.png';
 
-        if (is_file($cacheFile) && (time() - filemtime($cacheFile)) < self::CACHE_TTL) {
-            return $this->serveFile($cacheFile);
+        $disk = $this->filesystem->disk('marketplace-public');
+
+        if ($disk->exists($cacheKey)) {
+            $age = time() - (int) $disk->lastModified($cacheKey);
+            if ($age >= 0 && $age < self::CACHE_TTL) {
+                return $this->serveFromDisk($disk, $cacheKey);
+            }
         }
 
         $png = $this->render($product);
-        @file_put_contents($cacheFile, $png);
+        try {
+            $disk->put($cacheKey, $png);
+        } catch (\Throwable) {
+        }
 
         return $this->serveBinary($png);
     }
 
-    protected function serveFile(string $path): ResponseInterface
+    protected function serveFromDisk(Filesystem $disk, string $key): ResponseInterface
     {
-        return new Response(new Stream(fopen($path, 'rb')), 200, [
-            'Content-Type'  => 'image/png',
-            'Content-Length'=> (string) filesize($path),
-            'Cache-Control' => 'public, max-age=' . self::CACHE_TTL,
+        $stream = $disk->readStream($key);
+        $size = (int) ($disk->size($key) ?: 0);
+        return new Response(new Stream($stream), 200, [
+            'Content-Type'   => 'image/png',
+            'Content-Length' => (string) $size,
+            'Cache-Control'  => 'public, max-age=' . self::CACHE_TTL,
         ]);
     }
 
