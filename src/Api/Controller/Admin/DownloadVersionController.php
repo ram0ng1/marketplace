@@ -6,6 +6,7 @@ use Flarum\Foundation\Paths;
 use Flarum\Http\Exception\RouteNotFoundException;
 use Flarum\Http\RequestUtil;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response;
 use Laminas\Diactoros\Response\JsonResponse;
 use Laminas\Diactoros\Response\TextResponse;
@@ -31,6 +32,7 @@ class DownloadVersionController extends AbstractAdminController
         protected CacheRepository $cache,
         protected LoggerInterface $logger,
         protected LicenseObfuscator $obfuscator,
+        protected FilesystemFactory $filesystem,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -79,7 +81,7 @@ class DownloadVersionController extends AbstractAdminController
             }
         }
 
-        $storageDir = $this->paths->storage . '/marketplace/digital';
+        $storageDir = $this->filesystem->disk('marketplace-private')->path('digital');
         $filePath   = $storageDir . '/' . basename((string) $row->file_path);
 
         if (! is_file($filePath)) {
