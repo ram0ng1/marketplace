@@ -108,9 +108,7 @@ export default class CouponsView {
   remove(c: Coupon) {
     app.modal.show(ConfirmModal as any, {
       title: (this.t('confirm_delete_title') as unknown as string) || 'Excluir cupom',
-      message:
-        (this.t('confirm_delete') as unknown as string) ||
-        `Excluir o cupom ${c.code}? Esta ação não pode ser desfeita.`,
+      message: (this.t('confirm_delete') as unknown as string) || `Excluir o cupom ${c.code}? Esta ação não pode ser desfeita.`,
       confirmLabel: (this.t('confirm_delete_action') as unknown as string) || 'Excluir',
       danger: true,
       onConfirm: async () => {

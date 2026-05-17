@@ -189,8 +189,8 @@ export default class LicensesView {
     const willRevoke = !lic.license_revoked_at;
     const ok = await confirmAsync({
       title: willRevoke
-        ? ((this.t('confirm_revoke_title') as unknown as string) || 'Revogar licença')
-        : ((this.t('confirm_reactivate_title') as unknown as string) || 'Reativar licença'),
+        ? (this.t('confirm_revoke_title') as unknown as string) || 'Revogar licença'
+        : (this.t('confirm_reactivate_title') as unknown as string) || 'Reativar licença',
       message: (willRevoke ? this.t('confirm_revoke') : this.t('confirm_reactivate')) as unknown as string,
       confirmLabel: willRevoke ? 'Revogar' : 'Reativar',
       danger: willRevoke,
@@ -357,11 +357,7 @@ export default class LicensesView {
         {this.loading ? (
           <Skeleton variant="table" rows={5} />
         ) : this.licenses.length === 0 ? (
-          <EmptyState
-            icon="fa-key"
-            title={this.t('empty') as unknown as string}
-            description={this.t('empty_hint') as unknown as string}
-          />
+          <EmptyState icon="fa-key" title={this.t('empty') as unknown as string} description={this.t('empty_hint') as unknown as string} />
         ) : (
           <table className="MarketplaceAdmin-table MarketplaceAdmin-licensesTable">
             <thead>

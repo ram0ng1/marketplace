@@ -69,8 +69,7 @@ app.initializers.add('ramon-marketplace', () => {
    * `forums` carrega os atributos serializeToForum.
    */
   let shopPath = '/shop';
-  const forumResource = ((app.data as any)?.resources ?? [])
-    .find((r: any) => r?.type === 'forums');
+  const forumResource = ((app.data as any)?.resources ?? []).find((r: any) => r?.type === 'forums');
   const raw = forumResource?.attributes?.marketplace_shop_path;
   if (typeof raw === 'string') {
     const trimmed = raw.trim();

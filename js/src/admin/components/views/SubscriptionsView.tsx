@@ -428,13 +428,13 @@ export default class SubscriptionsView {
 
     const firstOk = await confirmAsync({
       title: isTerminal
-        ? ((this.t('confirm_resurrect_title') as unknown as string) || 'Recriar assinatura no Stripe')
-        : ((this.t('confirm_reactivate_title') as unknown as string) || 'Reativar assinatura'),
+        ? (this.t('confirm_resurrect_title') as unknown as string) || 'Recriar assinatura no Stripe'
+        : (this.t('confirm_reactivate_title') as unknown as string) || 'Reativar assinatura',
       message: isTerminal
-        ? ((this.t('confirm_resurrect') as unknown as string) ||
-          'A assinatura está CANCELADA. Reativar vai criar uma NOVA assinatura no Stripe vinculada ao mesmo cliente. Isso pode gerar cobrança imediata se houver cartão salvo. Continuar?')
-        : ((this.t('confirm_reactivate') as unknown as string) ||
-          'Reativar a assinatura? O cancelamento agendado será desfeito e ela volta a renovar no fim do ciclo atual.'),
+        ? (this.t('confirm_resurrect') as unknown as string) ||
+          'A assinatura está CANCELADA. Reativar vai criar uma NOVA assinatura no Stripe vinculada ao mesmo cliente. Isso pode gerar cobrança imediata se houver cartão salvo. Continuar?'
+        : (this.t('confirm_reactivate') as unknown as string) ||
+          'Reativar a assinatura? O cancelamento agendado será desfeito e ela volta a renovar no fim do ciclo atual.',
       confirmLabel: isTerminal ? 'Recriar' : 'Reativar',
       danger: isTerminal,
     });
@@ -608,7 +608,9 @@ export default class SubscriptionsView {
                         disabled={this.reactivating === s.id}
                         onclick={() => this.reactivate(s)}
                         style={{ color: 'var(--mp-warning)' }}
-                        title={(this.t('reactivate_resurrect_title') as unknown as string) || 'Criar nova assinatura no Stripe vinculada ao mesmo cliente'}
+                        title={
+                          (this.t('reactivate_resurrect_title') as unknown as string) || 'Criar nova assinatura no Stripe vinculada ao mesmo cliente'
+                        }
                       >
                         <i className={this.reactivating === s.id ? 'fas fa-circle-notch fa-spin' : 'fas fa-magic'} />{' '}
                         {this.t('resurrect') || 'Reativar (recriar)'}

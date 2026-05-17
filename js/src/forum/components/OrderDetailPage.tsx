@@ -169,16 +169,16 @@ export default class OrderDetailPage extends Page {
         ? (this.t('order.load_failed_title') as unknown as string) || 'Não conseguimos carregar o pedido'
         : (this.t('order.not_found') as unknown as string) || 'Pedido não encontrado.';
       const hint = isFetchFailed
-        ? (this.t('order.load_failed_hint') as unknown as string) ||
-          'Verifique sua conexão e tente recarregar a página.'
-        : (this.t('order.not_found_hint') as unknown as string) ||
-          'O pedido pode ter sido removido ou pertence a outra conta.';
+        ? (this.t('order.load_failed_hint') as unknown as string) || 'Verifique sua conexão e tente recarregar a página.'
+        : (this.t('order.not_found_hint') as unknown as string) || 'O pedido pode ter sido removido ou pertence a outra conta.';
       return (
         <div className="MpOrderDetail">
           {MpNavHelper()}
           <div className={'MpOrderDetail-notFound' + (isFetchFailed ? ' is-fetchFailed' : '')}>
             <i className={isFetchFailed ? 'fas fa-cloud-rain' : 'fas fa-exclamation-triangle'} />
-            <p><strong>{title}</strong></p>
+            <p>
+              <strong>{title}</strong>
+            </p>
             <p className="MpOrderDetail-notFoundHint">{hint}</p>
             {isFetchFailed && (
               <button type="button" className="MpBtn MpBtn--outline" onclick={() => location.reload()}>

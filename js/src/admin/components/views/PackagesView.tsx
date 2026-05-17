@@ -178,11 +178,7 @@ export default class PackagesView {
             }}
           />
         ) : this.packages.length === 0 ? (
-          <EmptyState
-            icon="fab fa-php"
-            title={this.t('empty') as unknown as string}
-            description={this.t('empty_hint') as unknown as string}
-          />
+          <EmptyState icon="fab fa-php" title={this.t('empty') as unknown as string} description={this.t('empty_hint') as unknown as string} />
         ) : (
           <table className="MarketplaceAdmin-table">
             <thead>
@@ -239,7 +235,12 @@ export default class PackagesView {
                   <td>{p.one_time_buyers || '—'}</td>
                   <td>{p.one_time_revenue > 0 ? formatMoney(p.one_time_revenue) : '—'}</td>
                   <td>
-                    <button type="button" className="Button Button--text" onclick={() => (this.showing = p)} title={this.t('view_access') as unknown as string}>
+                    <button
+                      type="button"
+                      className="Button Button--text"
+                      onclick={() => (this.showing = p)}
+                      title={this.t('view_access') as unknown as string}
+                    >
                       <i className="fas fa-users" /> {this.t('view_access')}
                     </button>
                     <button

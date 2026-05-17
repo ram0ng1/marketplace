@@ -288,7 +288,7 @@ export default class BundlesView {
 
         {this.showForm && this.renderForm()}
 
-        {this.loading ? m(Skeleton, { variant: "table", rows: 5 }) : this.bundles.length === 0 ? this.renderEmpty() : this.renderTable()}
+        {this.loading ? m(Skeleton, { variant: 'table', rows: 5 }) : this.bundles.length === 0 ? this.renderEmpty() : this.renderTable()}
       </div>
     );
   }
@@ -347,7 +347,9 @@ export default class BundlesView {
             <textarea
               className="FormControl"
               rows="2"
-              placeholder={(this.t('placeholder_description') as unknown as string) || 'Linha curta explicando o que o cliente recebe ao comprar este pacote.'}
+              placeholder={
+                (this.t('placeholder_description') as unknown as string) || 'Linha curta explicando o que o cliente recebe ao comprar este pacote.'
+              }
               value={this.draft.description}
               oninput={(e: InputEvent) => {
                 this.draft.description = (e.target as HTMLTextAreaElement).value;

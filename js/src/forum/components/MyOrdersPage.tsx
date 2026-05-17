@@ -198,7 +198,10 @@ export default class MyOrdersPage extends Page {
           </div>
           <div className="MpOrders-cardHead-right">
             {o.payment_method === 'grant' && (
-              <span className="MarketplaceBadge MarketplaceBadge--private" title={(this.t('grant_hint') as unknown as string) || 'Acesso de cortesia'}>
+              <span
+                className="MarketplaceBadge MarketplaceBadge--private"
+                title={(this.t('grant_hint') as unknown as string) || 'Acesso de cortesia'}
+              >
                 <i className="fas fa-gift" /> {this.t('grant_label') || 'Cortesia'}
               </span>
             )}

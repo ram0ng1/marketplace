@@ -236,8 +236,8 @@ export default class PoolDetailView {
             title={(this.t('empty_files_title') as unknown as string) || 'Nada por aqui'}
             description={
               pool && pool.total === 0
-                ? ((this.t('empty_files_hint_new') as unknown as string) || 'Suba arquivos no uploader acima pra começar.')
-                : ((this.t('empty_files_hint_filter') as unknown as string) || 'Nenhum arquivo bate com o filtro atual.')
+                ? (this.t('empty_files_hint_new') as unknown as string) || 'Suba arquivos no uploader acima pra começar.'
+                : (this.t('empty_files_hint_filter') as unknown as string) || 'Nenhum arquivo bate com o filtro atual.'
             }
           />
         ) : (

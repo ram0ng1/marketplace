@@ -39,13 +39,8 @@ export default class ConfirmModal extends Modal<Attrs> {
   content() {
     const danger = !!this.attrs.danger;
     const confirmLabel =
-      this.attrs.confirmLabel ||
-      ((app.translator.trans('ramon-marketplace.lib.confirm.confirm') as unknown) as string) ||
-      'Confirmar';
-    const cancelLabel =
-      this.attrs.cancelLabel ||
-      ((app.translator.trans('ramon-marketplace.lib.confirm.cancel') as unknown) as string) ||
-      'Cancelar';
+      this.attrs.confirmLabel || (app.translator.trans('ramon-marketplace.lib.confirm.confirm') as unknown as string) || 'Confirmar';
+    const cancelLabel = this.attrs.cancelLabel || (app.translator.trans('ramon-marketplace.lib.confirm.cancel') as unknown as string) || 'Cancelar';
 
     return (
       <div className="Modal-body">
