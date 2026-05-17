@@ -2,17 +2,23 @@
 
 namespace Ramon\Marketplace\Job;
 
+use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\DigitalProduct;
 use Ramon\Marketplace\Service\ZipPostProcessor;
 
+/**
+ * Flarum 2 não inclui `illuminate/foundation`, então o trait
+ * `Dispatchable` não está disponível. O caller injeta
+ * `Illuminate\Contracts\Bus\Dispatcher` e chama `dispatch(new $job)` —
+ * mesmo padrão de [[ProcessStripeEventJob]].
+ */
 class ProcessUploadedZipJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, SerializesModels;
+    use Queueable, InteractsWithQueue, SerializesModels;
 
     public int $tries = 1;
     public int $timeout = 600;
