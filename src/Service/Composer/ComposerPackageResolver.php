@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Service\Composer;
 
 use Flarum\Foundation\Paths;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Ramon\Marketplace\DigitalVersion;
 use Ramon\Marketplace\OrderItem;
 
@@ -16,11 +17,12 @@ class ComposerPackageResolver
 {
     public function __construct(
         protected Paths $paths,
+        protected FilesystemFactory $filesystem,
     ) {}
 
     public function resolve(OrderItem $item, string $requestedVersion): ?string
     {
-        $storageDir = $this->paths->storage . '/marketplace/digital';
+        $storageDir = $this->storageDir();
 
         $filePath = null;
         if ($requestedVersion !== '') {
@@ -41,6 +43,6 @@ class ComposerPackageResolver
 
     public function storageDir(): string
     {
-        return $this->paths->storage . '/marketplace/digital';
+        return $this->filesystem->disk('marketplace-private')->path('digital');
     }
 }
