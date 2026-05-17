@@ -7,6 +7,8 @@ composer.lock
 .claude
 .claudeignore
 tests/integration/
+tests/Integration/audit-final/
+tests/Integration/stripe-purchase/
 
 # Relatórios SAST gerados localmente / pela CI (security.yml).
 *.sarif

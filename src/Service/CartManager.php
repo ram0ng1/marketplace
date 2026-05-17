@@ -5,7 +5,6 @@ namespace Ramon\Marketplace\Service;
 use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
-use Illuminate\Database\ConnectionInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Bundle;
 use Ramon\Marketplace\CartItem;
@@ -18,7 +17,6 @@ class CartManager
     public function __construct(
         protected SettingsRepositoryInterface $settings,
         protected ProductOwnership $ownership,
-        protected ConnectionInterface $db,
     ) {
     }
 
@@ -200,7 +198,7 @@ class CartManager
 
         $s = $this->scope($request);
 
-        return $this->db->transaction(function () use ($s, $product, $productId, $qty, $effectiveCycle) {
+        return CartItem::query()->getConnection()->transaction(function () use ($s, $product, $productId, $qty, $effectiveCycle) {
             $q = CartItem::where('product_id', $productId);
             if ($s['user_id']) {
                 $q->where('user_id', $s['user_id']);
