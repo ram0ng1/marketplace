@@ -66,14 +66,35 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          model: claude-opus-4-7
-          allowed_tools: 'Read,Grep,Glob,Write,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(find:*),Bash(wc:*),Bash(php -l:*),Bash(cat:*)'
-          direct_prompt: |
+          # Mantém um único comentário no PR que vai sendo atualizado.
+          use_sticky_comment: 'true'
+          # Mostra progresso parcial (comentário do PR vai sendo atualizado
+          # enquanto Claude trabalha — útil pra auditoria longa).
+          track_progress: 'true'
+          # Model, max-turns e allowed-tools agora vão via CLI args (mudança
+          # de API do action v1).
+          claude_args: |
+            --model claude-opus-4-7
+            --max-turns 60
+            --allowedTools "Read,Grep,Glob,Write,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(find:*),Bash(wc:*),Bash(php -l:*),Bash(cat:*),Bash(ls:*),Bash(mkdir:*)"
+          prompt: |
             Você está rodando a auditoria semântica do §48 do playbook
             `tests/CLAUDE.md` neste repositório. NÃO é grep estático — é
             análise de código profunda.
 
-            Passos:
+            **PASSO 0 — OBRIGATÓRIO, ANTES DE QUALQUER ANÁLISE:**
+            Crie imediatamente DOIS arquivos placeholder com a tool `Write`
+            (mesmo conteúdo bobo serve), pra garantir artefato mesmo se você
+            ficar sem turnos no meio:
+              1. `.audit-out/relatorio.md` com o texto:
+                 `## Auditoria CLAUDE.md §48\n\n_Análise em andamento — Claude
+                 esgotou turnos antes de terminar. Veja log do workflow._`
+              2. `.audit-out/score.txt` com o texto: `0`
+            Só depois disso comece a análise. Ao final, sobrescreva os DOIS
+            arquivos com o conteúdo real. Esse padrão "placeholder → análise →
+            overwrite" é não-negociável.
+
+            Passos da análise (depois do Passo 0):
             1. Leia `tests/CLAUDE.md` por inteiro (todos os §0–§55).
             2. Defina o escopo de leitura — **varra recursivamente** os
                diretórios/arquivos a seguir:
@@ -106,7 +127,7 @@ jobs:
                - Vibe Coded score (§48.3, heurísticas)
             6. Determine veredito (§48.4).
 
-            Saída:
+            Saída final (sobrescrevendo os placeholders do Passo 0):
             - Tudo em **português brasileiro**.
             - Markdown puro. Começo direto com `## Auditoria CLAUDE.md §48`.
             - Estrutura §48.8: veredito → resumo executivo (3-4 frases) →
@@ -116,9 +137,8 @@ jobs:
             - **Não invente achados.** Se um check passa, não force finding.
             - Cap ~3000 palavras.
 
-            **CRÍTICO — passos obrigatórios para a CI:**
-            Use a tool `Write` para gravar DOIS arquivos:
-            1. `.audit-out/relatorio.md` — o relatório completo em markdown.
+            **Última ação:** Use `Write` para sobrescrever:
+            1. `.audit-out/relatorio.md` — o relatório completo final.
             2. `.audit-out/score.txt` — UMA ÚNICA LINHA com apenas o número
                do Quality Score, ex: `92` (sem `/100`, sem texto extra).
 
