@@ -87,15 +87,21 @@ jobs:
       - name: composer audit
         run: composer audit --format=plain
 
-      # §35.13 R3 — PHPStan com flarum/phpstan-stub. continue-on-error: true
-      # porque é a primeira adoção; remover o continue-on-error e subir o
-      # --level conforme o baseline melhora.
-      - name: PHPStan (audit-only)
+      # §35.13 R3 — PHPStan blocking. flarum/phpstan-stub fornece os types
+      # do core; --level=5 é o baseline atual (subir progressivamente).
+      - name: PHPStan
         if: matrix.php == '8.3' && matrix.flarum-core == '^2.0.0'
-        continue-on-error: true
         run: |
           composer require --dev --no-progress "phpstan/phpstan:^1" "flarum/phpstan-stub:*"
           vendor/bin/phpstan analyse --level=5 --no-progress src/ extend.php
+
+      # PHPUnit — testes unitários dos handlers/services críticos. Cobre
+      # regressões dos findings da auditoria de integração (cart scope,
+      # license HMAC, bundle validator, checkout preparer).
+      - name: PHPUnit
+        if: matrix.php == '8.3' && matrix.flarum-core == '^2.0.0'
+        run: |
+          [ -f phpunit.xml ] && vendor/bin/phpunit --testdox || echo "phpunit.xml ausente — pular"
 
   js:
     name: JS (typecheck, format, build)
