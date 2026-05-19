@@ -134,19 +134,18 @@ class SyncLicensesCommand extends AbstractCommand
     }
 
     /**
+     * Sincroniza assinaturas Stripe → locais paginando pelo Stripe e
+     * batch-load das linhas locais por `whereIn(stripe_subscription_id)`.
+     *
+     * Histórico: a versão anterior carregava TODA a tabela
+     * `marketplace_subscriptions` em memória (`->get()->keyBy(...)`),
+     * estourando `memory_limit` em marketplaces com milhares de subs ativas.
+     *
      * @return array{int,int,int,int} [synced, revoked, recovered, pushed]
      */
     protected function syncFromStripeBatches(): array
     {
         $synced = $revoked = $recovered = $pushed = 0;
-
-        $locals = Subscription::query()
-            ->whereNotNull('stripe_subscription_id')
-            ->with('product')
-            ->get()
-            ->keyBy('stripe_subscription_id');
-
-        if ($locals->isEmpty()) return [0, 0, 0, 0];
 
         $startingAfter = null;
         do {
@@ -156,6 +155,22 @@ class SyncLicensesCommand extends AbstractCommand
                 $this->logger->error('[sync-licenses] stripe list failed: ' . $e->getMessage());
                 break;
             }
+
+            $remoteIds = array_values(array_filter(array_map(
+                fn ($r) => (string) ($r->id ?? ''),
+                $page->data
+            )));
+
+            if (empty($remoteIds)) {
+                $startingAfter = null;
+                continue;
+            }
+
+            $locals = Subscription::query()
+                ->whereIn('stripe_subscription_id', $remoteIds)
+                ->with('product')
+                ->get()
+                ->keyBy('stripe_subscription_id');
 
             foreach ($page->data as $remote) {
                 $sub = $locals->get($remote->id);

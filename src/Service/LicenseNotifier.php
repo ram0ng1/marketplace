@@ -2,7 +2,11 @@
 
 namespace Ramon\Marketplace\Service;
 
+use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Psr7\Request as GuzzleRequest;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\LicenseDomain;
 use Ramon\Marketplace\OrderItem;
@@ -17,6 +21,7 @@ class LicenseNotifier
     public function __construct(
         protected LoggerInterface $logger,
         protected CacheRepository $cache,
+        protected ClientInterface $http,
     ) {}
 
     protected ?array $lastResult = null;
@@ -59,26 +64,13 @@ class LicenseNotifier
 
         $shortPackage = basename($packageName);
         $url          = $this->buildUrl($domain, $shortPackage);
-        $timestamp    = time();
-        $signature    = hash_hmac('sha256', $packageName . '|' . $timestamp . '|' . $reason, $licenseKey);
-
-        $payload = json_encode([
-            'package'   => $packageName,
-            'timestamp' => $timestamp,
-            'reason'    => $reason,
-            'signature' => $signature,
-        ], JSON_UNESCAPED_SLASHES);
+        $payload      = $this->signPayload($packageName, $reason, $licenseKey);
 
         try {
-            $inspected = OutboundUrlGuard::inspect($url);
-            $ch = curl_init($url);
-            curl_setopt_array($ch, $this->curlOpts($payload, $inspected));
-            $body  = curl_exec($ch);
-            $code  = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $error = curl_error($ch);
-            curl_close($ch);
-
-            $ok = is_string($body) && $code >= 200 && $code < 300;
+            $response = $this->sendSignedPush($url, $payload, 'license-notifier', self::TIMEOUT);
+            $code     = $response->getStatusCode();
+            $body     = (string) $response->getBody();
+            $ok       = $code >= 200 && $code < 300;
 
             $this->lastResult = [
                 'ok'      => $ok,
@@ -86,8 +78,8 @@ class LicenseNotifier
                 'http'    => $code,
                 'domain'  => $domain,
                 'package' => $packageName,
-                'error'   => $error !== '' ? $error : ($ok ? null : 'http_' . $code),
-                'body'    => is_string($body) ? substr($body, 0, 300) : null,
+                'error'   => $ok ? null : 'http_' . $code,
+                'body'    => substr($body, 0, 300),
             ];
 
             if ($ok) {
@@ -106,33 +98,55 @@ class LicenseNotifier
     }
 
     /**
-     * Opções curl compartilhadas pelos três call-sites de outbound HTTP.
-     * O `CURLOPT_RESOLVE` pinning do IP validado bloqueia DNS rebinding
-     * — a request real conecta no IP exato que o `OutboundUrlGuard`
-     * inspecionou, ignorando uma segunda consulta DNS.
-     *
-     * @param array{host: string, ip: string, port: int} $inspected
-     * @return array<int, mixed>
+     * Constrói o payload assinado por HMAC. Centralizado para os três
+     * call-sites de outbound push compartilharem a mesma serialização.
      */
-    protected function curlOpts(string $payload, array $inspected): array
+    protected function signPayload(string $packageName, string $reason, string $licenseKey): string
     {
-        return [
-            CURLOPT_POST            => true,
-            CURLOPT_POSTFIELDS      => $payload,
-            CURLOPT_RETURNTRANSFER  => true,
-            CURLOPT_CONNECTTIMEOUT  => self::CONNECT_TIMEOUT,
-            CURLOPT_TIMEOUT         => self::TIMEOUT,
-            CURLOPT_SSL_VERIFYPEER  => true,
-            CURLOPT_PROTOCOLS       => CURLPROTO_HTTPS,
-            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
-            CURLOPT_FOLLOWLOCATION  => false,
-            CURLOPT_RESOLVE         => [OutboundUrlGuard::curlResolveLine($inspected)],
-            CURLOPT_HTTPHEADER      => [
-                'Content-Type: application/json',
-                'Accept: application/json',
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $packageName . '|' . $timestamp . '|' . $reason, $licenseKey);
+
+        return (string) json_encode([
+            'package'   => $packageName,
+            'timestamp' => $timestamp,
+            'reason'    => $reason,
+            'signature' => $signature,
+        ], JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Envia o payload assinado via Guzzle injetado (cliente HTTP do framework).
+     *
+     * Em vez de `curl_init`/`curl_setopt_array` cru, usamos o ClientInterface
+     * que respeita middleware Guzzle global, é mockável em testes (fechamento
+     * por handler stack) e segue a convenção Flarum/Laravel para outbound.
+     *
+     * O `CURLOPT_RESOLVE` pinning do IP validado pelo `OutboundUrlGuard`
+     * bloqueia DNS rebinding — a request real conecta no IP exato que
+     * inspecionamos. Passado via `curl` option do Guzzle.
+     */
+    protected function sendSignedPush(string $url, string $payload, string $uaTag, int $timeout): ResponseInterface
+    {
+        $inspected = OutboundUrlGuard::inspect($url);
+
+        $request = new GuzzleRequest('POST', $url, [
+            'Content-Type' => 'application/json',
+            'Accept'       => 'application/json',
+            'User-Agent'   => 'ramon-marketplace/1.0 ' . $uaTag,
+        ], $payload);
+
+        return $this->http->send($request, [
+            'connect_timeout' => self::CONNECT_TIMEOUT,
+            'timeout'         => $timeout,
+            'verify'          => true,
+            'allow_redirects' => false,
+            'http_errors'     => false,
+            'curl'            => [
+                CURLOPT_PROTOCOLS       => CURLPROTO_HTTPS,
+                CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+                CURLOPT_RESOLVE         => [OutboundUrlGuard::curlResolveLine($inspected)],
             ],
-            CURLOPT_USERAGENT       => 'ramon-marketplace/1.0 license-notifier',
-        ];
+        ]);
     }
 
     protected function buildUrl(string $domain, string $shortPackage): string
@@ -164,9 +178,9 @@ class LicenseNotifier
     }
 
     /**
-     * a apagar cache local + fazer callRemote() imediato. Resultado: a
-     *
-     * registra telemetria fresca.
+     * Itera todos os domínios cadastrados pra licença e dispara push de
+     * recheck — usado para forçar revalidação imediata (admin "check-now"
+     * ou quando uma assinatura volta da revogação).
      *
      * @param Subscription|OrderItem $record
      * @return int número de pushes bem-sucedidos
@@ -187,16 +201,9 @@ class LicenseNotifier
             $domains = [(string) $record->license_domain];
         }
 
-        $okCount = 0;
+        $payload = $this->signPayload($packageName, $reason, $key);
         $shortPackage = basename($packageName);
-        $timestamp = time();
-        $signature = hash_hmac('sha256', $packageName . '|' . $timestamp . '|' . $reason, $key);
-        $payload = json_encode([
-            'package'   => $packageName,
-            'timestamp' => $timestamp,
-            'reason'    => $reason,
-            'signature' => $signature,
-        ], JSON_UNESCAPED_SLASHES);
+        $okCount = 0;
 
         foreach (array_unique($domains) as $domain) {
             if (! $this->isPushableDomain((string) $domain)) {
@@ -205,17 +212,9 @@ class LicenseNotifier
             }
             $url = $this->buildRecheckUrl((string) $domain, $shortPackage);
             try {
-                $inspected = OutboundUrlGuard::inspect($url);
-                $opts = $this->curlOpts($payload, $inspected);
-                $opts[CURLOPT_TIMEOUT]   = self::TIMEOUT + 5;
-                $opts[CURLOPT_USERAGENT] = 'ramon-marketplace/1.0 license-recheck';
-
-                $ch = curl_init($url);
-                curl_setopt_array($ch, $opts);
-                $body = curl_exec($ch);
-                $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                curl_close($ch);
-                $ok = is_string($body) && $code >= 200 && $code < 300;
+                $response = $this->sendSignedPush($url, $payload, 'license-recheck', self::TIMEOUT + 5);
+                $code = $response->getStatusCode();
+                $ok   = $code >= 200 && $code < 300;
                 if ($ok) {
                     $okCount++;
                     $this->lastResult = ['ok' => true, 'url' => $url, 'http' => $code, 'domain' => $domain, 'package' => $packageName];
@@ -230,9 +229,12 @@ class LicenseNotifier
     }
 
     /**
-     * recebe o aviso. Retorna número de pushes bem-sucedidos.
+     * Itera todos os domínios cadastrados pra licença e dispara push de
+     * revoke — usado quando a assinatura entra em estado terminal e cada
+     * domínio do cliente precisa receber o aviso.
      *
      * @param Subscription|OrderItem $record
+     * @return int número de pushes bem-sucedidos
      */
     public function notifyRevokedAll($record, string $reason = 'revoked'): int
     {
@@ -242,42 +244,28 @@ class LicenseNotifier
         $packageName = (string) ($record->product?->package_name ?? '');
         if ($packageName === '') return 0;
 
-        $licenseKey = $key;
         $domains = LicenseDomain::where('license_key', $key)
             ->where('blocked', false)
             ->pluck('domain')
             ->all();
-
         if (empty($domains) && ! empty($record->license_domain)) {
             $domains = [(string) $record->license_domain];
         }
 
+        $payload = $this->signPayload($packageName, $reason, $key);
+        $shortPackage = basename($packageName);
         $okCount = 0;
+
         foreach (array_unique($domains) as $domain) {
             if (! $this->isPushableDomain((string) $domain)) {
                 $this->lastResult = ['ok' => false, 'error' => 'invalid_domain', 'domain' => $domain, 'package' => $packageName];
                 continue;
             }
-            $shortPackage = basename($packageName);
-            $url          = $this->buildUrl((string) $domain, $shortPackage);
-            $timestamp    = time();
-            $signature    = hash_hmac('sha256', $packageName . '|' . $timestamp . '|' . $reason, $licenseKey);
-
-            $payload = json_encode([
-                'package'   => $packageName,
-                'timestamp' => $timestamp,
-                'reason'    => $reason,
-                'signature' => $signature,
-            ], JSON_UNESCAPED_SLASHES);
-
+            $url = $this->buildUrl((string) $domain, $shortPackage);
             try {
-                $inspected = OutboundUrlGuard::inspect($url);
-                $ch = curl_init($url);
-                curl_setopt_array($ch, $this->curlOpts($payload, $inspected));
-                $body = curl_exec($ch);
-                $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                curl_close($ch);
-                $ok = is_string($body) && $code >= 200 && $code < 300;
+                $response = $this->sendSignedPush($url, $payload, 'license-notifier', self::TIMEOUT);
+                $code = $response->getStatusCode();
+                $ok   = $code >= 200 && $code < 300;
                 if ($ok) {
                     $okCount++;
                     $this->lastResult = ['ok' => true, 'url' => $url, 'http' => $code, 'domain' => $domain, 'package' => $packageName];

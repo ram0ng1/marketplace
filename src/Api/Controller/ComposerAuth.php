@@ -79,28 +79,36 @@ class ComposerAuth
     }
 
     /**
-     * Resolve o domínio do cliente, preferindo o cabeçalho explícito
-     * `X-MP-Domain` (enviado pelo helper Composer da extensão) e caindo
-     * para o `Host` da requisição quando o cabeçalho está ausente. String
-     * vazia só ocorre quando nem o `Host` está presente — situação que o
-     * caller trata como rejeição quando o token já tem bind.
+     * Resolve o domínio do cliente para enforcement de binding.
+     *
+     * O `Host` da requisição é a fonte AUTORITATIVA — validado pelo TLS
+     * terminator do marketplace (SNI/cert) e não-forjável por um atacante
+     * que esteja simplesmente rejogando um token roubado contra outro alvo.
+     *
+     * `X-MP-Domain` é puramente client-supplied: anyone com um token roubado
+     * pode forjá-lo para qualquer valor. Mantemos como fallback APENAS
+     * quando o `Host` está genuinamente ausente (HTTP/1.0 callers em
+     * laboratórios — raro em produção), nunca como override.
+     *
+     * @see https://github.com/ram0ng1/marketplace findings/2026-05-19 §F1
      */
     protected static function detectDomain(ServerRequestInterface $request): string
     {
-        $custom = $request->getHeaderLine('X-MP-Domain');
-        if ($custom) return strtolower(trim($custom));
-
         $host = $request->getHeaderLine('Host');
         if (! $host) {
             $uriHost = $request->getUri()->getHost();
             if ($uriHost) $host = $uriHost;
         }
-        if (! $host) return '';
+        if ($host !== '') {
+            $host = strtolower(trim($host));
+            $host = preg_replace('/:\d+$/', '', $host) ?? $host;
+            return $host;
+        }
 
-        $host = strtolower(trim($host));
-        $host = preg_replace('/:\d+$/', '', $host) ?? $host;
+        $custom = $request->getHeaderLine('X-MP-Domain');
+        if ($custom !== '') return strtolower(trim($custom));
 
-        return $host;
+        return '';
     }
 
     protected static function isDevDomain(string $domain): bool

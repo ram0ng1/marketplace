@@ -10,7 +10,7 @@ namespace Ramon\Marketplace;
 use Flarum\Extend;
 use Flarum\Foundation\Config;
 use Flarum\Settings\SettingsRepositoryInterface;
-use Illuminate\Container\Container;
+use Illuminate\Contracts\Container\Container;
 use Ramon\Marketplace\Api\Controller as C;
 use Ramon\Marketplace\Api\Controller\Admin as A;
 
@@ -19,9 +19,15 @@ use Ramon\Marketplace\Api\Controller\Admin as A;
  * container já existe nessa fase, mas service providers ainda não rodaram,
  * resolvemos SettingsRepositoryInterface e Config diretamente do container
  * (sem o helper global resolve()/app(), proibidos pela convenção Flarum).
+ *
+ * Importamos a INTERFACE `Illuminate\Contracts\Container\Container` para tipo;
+ * a chamada estática `\Illuminate\Container\Container::getInstance()` na classe
+ * concreta é inevitável aqui (parse-time, antes do DI cycle), mas o tipo
+ * exposto no escopo é o contrato — alinhando com a convenção Flarum.
  */
 $boot = (function (): Support\BootSettings {
-    $container = Container::getInstance();
+    /** @var Container $container */
+    $container = \Illuminate\Container\Container::getInstance();
     $settings = null;
     $config = null;
     try { $settings = $container->make(SettingsRepositoryInterface::class); } catch (\Throwable) {}
