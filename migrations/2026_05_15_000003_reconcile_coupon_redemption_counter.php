@@ -2,6 +2,11 @@
 
 use Illuminate\Database\Schema\Builder;
 
+/**
+ * Data migration (reconciliação do contador times_redeemed a partir das redemptions reais). Forma raw Builder usada por §26 —
+ * `Flarum\Database\Migration` cobre DDL, não DML; backfills / re-hashes /
+ * normalização de linhas existentes precisam da closure crua.
+ */
 return [
     'up' => function (Builder $schema) {
         if (! $schema->hasTable('marketplace_coupons')) return;

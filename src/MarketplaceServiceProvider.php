@@ -9,6 +9,7 @@ use Ramon\Marketplace\Observer\OrderObserver;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CartManager;
+use Ramon\Marketplace\Service\ClientIp;
 use Ramon\Marketplace\Service\CurrencyFormatter;
 use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Service\LicenseObfuscator;
@@ -18,9 +19,11 @@ use Ramon\Marketplace\Service\PackageRegistry;
 use Ramon\Marketplace\Service\ProductOwnership;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Service\TicketLinkSigner;
+use Ramon\Marketplace\Service\Tz;
 use Ramon\Marketplace\Service\MarketplaceMailer;
 use Ramon\Marketplace\Service\UserProvisioner;
 use Ramon\Marketplace\Service\ZipPostProcessor;
+use Ramon\Marketplace\Support\BootSettings;
 
 class MarketplaceServiceProvider extends AbstractServiceProvider
 {
@@ -40,6 +43,9 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
         $this->container->singleton(MarketplaceMailer::class);
         $this->container->singleton(ProductOwnership::class);
         $this->container->singleton(OrderFactory::class);
+        $this->container->singleton(Tz::class);
+        $this->container->singleton(ClientIp::class);
+        $this->container->singleton(BootSettings::class);
     }
 
     public function boot(): void

@@ -3,6 +3,14 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
+/**
+ * Adiciona github_repo/github_permission em marketplace_products e o
+ * conjunto github_username/status/invitation_id/invitation_url/invited_at/last_error
+ * em marketplace_order_items. Forma raw Builder usada por §26 — a migração
+ * altera várias tabelas
+ * atomicamente, padrão que `Flarum\Database\Migration` helpers não expressam
+ * (cada helper opera em UMA tabela por chamada).
+ */
 return [
     'up' => function (Builder $schema) {
         if ($schema->hasTable('marketplace_products') && ! $schema->hasColumn('marketplace_products', 'github_repo')) {

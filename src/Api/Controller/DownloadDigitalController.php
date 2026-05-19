@@ -19,6 +19,7 @@ use Ramon\Marketplace\DigitalAsset;
 use Ramon\Marketplace\DownloadLog;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Service\AssetClaimer;
+use Ramon\Marketplace\Service\ClientIp;
 
 class DownloadDigitalController implements RequestHandlerInterface
 {
@@ -26,6 +27,7 @@ class DownloadDigitalController implements RequestHandlerInterface
         protected Paths $paths,
         protected AssetClaimer $assets,
         protected FilesystemFactory $filesystem,
+        protected ClientIp $clientIp,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -73,6 +75,9 @@ class DownloadDigitalController implements RequestHandlerInterface
         $filename = null;
         $mime = null;
 
+        $disk = $this->filesystem->disk('marketplace-private');
+        $relative = null;
+
         if ($isUnique) {
             $asset = DigitalAsset::where('claimed_by_order_item_id', $item->id)->first();
             if (! $asset) {
@@ -81,41 +86,39 @@ class DownloadDigitalController implements RequestHandlerInterface
                     'message' => 'Ingresso ainda não foi reservado. Contate o vendedor.',
                 ], 503);
             }
-            $storageDir = $this->filesystem->disk('marketplace-private')->path('digital-assets');
-            $filePath = $storageDir . '/' . basename($asset->path);
+            $relative = 'digital-assets/' . basename($asset->path);
             $filename = $asset->filename;
             $mime = $asset->mime_type ?: 'application/octet-stream';
         } else {
             if (! $item->product?->digital) {
                 return new JsonResponse(['error' => 'not_a_digital_product'], 422);
             }
-            $storageDir = $this->filesystem->disk('marketplace-private')->path('digital');
-            $filePath = $storageDir . '/' . basename($item->product->digital->file_path);
-            $filename = $item->product->digital->original_filename ?: basename($filePath);
+            $relative = 'digital/' . basename($item->product->digital->file_path);
+            $filename = $item->product->digital->original_filename ?: basename($relative);
             $mime = $item->product->digital->mime_type ?: 'application/octet-stream';
         }
 
-        if (! is_file($filePath)) {
+        if (! $disk->exists($relative)) {
             return new JsonResponse(['error' => 'file_missing'], 500);
         }
 
         $safeFilename = preg_replace('/[\r\n"]+/', '', $filename) ?: 'download';
         $disp = 'attachment; filename="' . $safeFilename . '"; filename*=UTF-8\'\'' . rawurlencode($safeFilename);
 
-        $fh = @fopen($filePath, 'rb');
-        if (! $fh) return new JsonResponse(['error' => 'file_unreadable'], 500);
+        $fh = $disk->readStream($relative);
+        if (! is_resource($fh)) return new JsonResponse(['error' => 'file_unreadable'], 500);
 
         $item->increment('download_count');
         DownloadLog::create([
             'order_item_id' => $item->id,
             'user_id'       => $actor->id,
-            'ip'            => \Ramon\Marketplace\Service\ClientIp::resolve($request),
+            'ip'            => $this->clientIp->forRequest($request),
             'downloaded_at' => Carbon::now(),
         ]);
 
         $headers = [
             'Content-Type'           => $mime,
-            'Content-Length'         => (string) filesize($filePath),
+            'Content-Length'         => (string) $disk->size($relative),
             'Content-Disposition'    => $disp,
             'Cache-Control'          => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',

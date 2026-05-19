@@ -25,6 +25,7 @@ class ValidateCouponController implements RequestHandlerInterface
         protected CouponService $coupons,
         protected CacheRepository $cache,
         protected LoggerInterface $logger,
+        protected ClientIp $clientIp,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -36,7 +37,7 @@ class ValidateCouponController implements RequestHandlerInterface
         $bucket = sprintf(
             'mp.coupon.try.%s.%s',
             $actor->isGuest() ? 'g' : (string) $actor->id,
-            substr(hash('sha256', ClientIp::resolve($request)), 0, 16),
+            substr(hash('sha256', $this->clientIp->forRequest($request)), 0, 16),
         );
         $tries = (int) $this->cache->get($bucket, 0);
         if ($tries >= self::MAX_ATTEMPTS) {

@@ -31,6 +31,7 @@ class CheckLicenseController implements RequestHandlerInterface
         protected LicenseDomainGuard $domainGuard,
         protected LicensePayloadBuilder $payloadBuilder,
         protected InboundSignature $inboundSignature,
+        protected ClientIp $clientIp,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -45,7 +46,7 @@ class CheckLicenseController implements RequestHandlerInterface
         $package = trim((string) ($body['package'] ?? ''));
         $domain  = strtolower(trim((string) ($body['domain']  ?? '')));
 
-        $ip = ClientIp::resolve($request);
+        $ip = $this->clientIp->forRequest($request);
         $ua = (string) ($request->getHeaderLine('User-Agent') ?? '');
         $phpVer    = (string) ($body['php_version']    ?? '');
         $flarumVer = (string) ($body['flarum_version'] ?? '');

@@ -8,10 +8,26 @@
 namespace Ramon\Marketplace;
 
 use Flarum\Extend;
+use Flarum\Foundation\Config;
+use Flarum\Settings\SettingsRepositoryInterface;
+use Illuminate\Container\Container;
 use Ramon\Marketplace\Api\Controller as C;
 use Ramon\Marketplace\Api\Controller\Admin as A;
 
-$boot            = Support\BootSettings::load();
+/**
+ * extend.php é o manifesto parseado uma vez no boot do Flarum. Como o
+ * container já existe nessa fase, mas service providers ainda não rodaram,
+ * resolvemos SettingsRepositoryInterface e Config diretamente do container
+ * (sem o helper global resolve()/app(), proibidos pela convenção Flarum).
+ */
+$boot = (function (): Support\BootSettings {
+    $container = Container::getInstance();
+    $settings = null;
+    $config = null;
+    try { $settings = $container->make(SettingsRepositoryInterface::class); } catch (\Throwable) {}
+    try { $config = $container->make(Config::class); } catch (\Throwable) {}
+    return new Support\BootSettings($settings, $config);
+})();
 $shopPath        = $boot->shopPath();
 $refundsEnabled  = $boot->refundsEnabled();
 $composerEnabled = $boot->composerEnabled();

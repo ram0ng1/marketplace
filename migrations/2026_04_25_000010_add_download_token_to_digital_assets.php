@@ -3,6 +3,13 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
+/**
+ * Adiciona coluna download_token em marketplace_digital_assets, faz backfill
+ * dos tokens existentes e cria índice único associado. Forma raw Builder usada por §26 — a migração
+ * combina ADD COLUMN com índice
+ * atomicamente, padrão que `Flarum\Database\Migration` helpers não expressam
+ * (cada helper opera em UMA tabela por chamada).
+ */
 return [
     'up' => function (Builder $schema) {
         if (! $schema->hasTable('marketplace_digital_assets')) return;

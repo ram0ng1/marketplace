@@ -10,12 +10,15 @@ use Flarum\Settings\SettingsRepositoryInterface;
  *
  * Resolve as configurações usadas pelo extend.php uma única vez, evitando
  * múltiplos acessos ao container ao longo da cadeia de extenders.
+ *
+ * Registrado como singleton em {@see \Ramon\Marketplace\MarketplaceServiceProvider}.
+ * O extend.php obtém a instância via container (não via helper global).
  */
 class BootSettings
 {
     private array $cache;
 
-    public function __construct(?SettingsRepositoryInterface $settings, ?Config $config)
+    public function __construct(?SettingsRepositoryInterface $settings = null, ?Config $config = null)
     {
         $this->cache = [
             'shop_path'        => $settings ? (string) $settings->get('marketplace.shop_path', '/shop') : '/shop',
@@ -23,21 +26,6 @@ class BootSettings
             'composer_enabled' => $settings ? (bool)   $settings->get('marketplace.composer_enabled', '1') : true,
             'debug'            => $config   ? (bool)   ($config['debug'] ?? false) : false,
         ];
-    }
-
-    public static function load(): self
-    {
-        $settings = null;
-        $config = null;
-        try {
-            $settings = resolve(SettingsRepositoryInterface::class);
-        } catch (\Throwable) {
-        }
-        try {
-            $config = resolve(Config::class);
-        } catch (\Throwable) {
-        }
-        return new self($settings, $config);
     }
 
     public function shopPath(): string
