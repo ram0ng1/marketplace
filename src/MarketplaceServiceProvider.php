@@ -3,6 +3,8 @@
 namespace Ramon\Marketplace;
 
 use Flarum\Foundation\AbstractServiceProvider;
+use GuzzleHttp\Client as GuzzleClient;
+use GuzzleHttp\ClientInterface as GuzzleClientInterface;
 use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Observer\OrderObserver;
@@ -46,6 +48,21 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
         $this->container->singleton(Tz::class);
         $this->container->singleton(ClientIp::class);
         $this->container->singleton(BootSettings::class);
+
+        $this->registerGuzzleClient();
+    }
+
+    /**
+     * Guzzle não vem bindado pelo Flarum core; registramos `ClientInterface`
+     * como singleton para que `LicenseNotifier` (e qualquer outro consumidor)
+     * injete via DI em vez de `new Client()` inline, seguindo a convenção
+     * do framework.
+     */
+    protected function registerGuzzleClient(): void
+    {
+        if (! $this->container->bound(GuzzleClientInterface::class)) {
+            $this->container->singleton(GuzzleClientInterface::class, fn () => new GuzzleClient());
+        }
     }
 
     public function boot(): void

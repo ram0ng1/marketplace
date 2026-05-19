@@ -47,13 +47,7 @@ class PackageRegistry
             ->whereHas('product', fn ($q) => $q->whereNotNull('package_name'))
             ->get();
 
-        $subItems = $subs->map(function (Subscription $sub) {
-            if (! $sub->order_id) return null;
-            return OrderItem::with('order', 'product.digital')
-                ->where('order_id', $sub->order_id)
-                ->where('product_id', $sub->product_id)
-                ->first();
-        })->filter();
+        $subItems = $this->resolveSubscriptionItems($subs);
 
         return $oneTime->merge($subItems)
             ->filter(fn ($it) => $it->product?->package_name)
@@ -63,21 +57,49 @@ class PackageRegistry
     }
 
     /**
+     * Resolve em UMA query os OrderItem cobertos pelas assinaturas ativas.
+     *
+     * Antes: `->map(fn(Sub) => OrderItem::where(order_id)->where(product_id)->first())`
+     * disparava N queries (uma por assinatura). Agora batch-load via
+     * `whereIn(order_id)` e match em memória pelo par `(order_id, product_id)`.
+     *
+     * @param \Illuminate\Support\Collection<int,Subscription> $subs
+     * @return \Illuminate\Support\Collection<int,OrderItem>
+     */
+    protected function resolveSubscriptionItems($subs)
+    {
+        $orderIds = $subs->pluck('order_id')->filter()->unique()->values();
+        if ($orderIds->isEmpty()) {
+            return collect();
+        }
+
+        $items = OrderItem::with('order', 'product.digital')
+            ->whereIn('order_id', $orderIds)
+            ->get()
+            ->keyBy(fn (OrderItem $it) => $it->order_id . ':' . $it->product_id);
+
+        return $subs->map(function (Subscription $sub) use ($items) {
+            if (! $sub->order_id) return null;
+            return $items->get($sub->order_id . ':' . $sub->product_id);
+        })->filter();
+    }
+
+    /**
      * Gera o payload packages.json no formato Composer v1 "inline packages".
      * Funciona com Composer 1.x e 2.x sem configuração extra.
      */
     public function buildPackagesJson(User $user): array
     {
         $packages = [];
+        $items = $this->itemsForUser($user);
+        $versionsByProduct = $this->loadVersionsForItems($items);
 
-        foreach ($this->itemsForUser($user) as $item) {
+        foreach ($items as $item) {
             $product = $item->product;
             if (! $product || ! $product->package_name) continue;
             $packageName = $product->package_name;
 
-            $versions = DigitalVersion::where('product_id', $product->id)
-                ->orderBy('released_at')
-                ->get();
+            $versions = $versionsByProduct->get($product->id, collect());
 
             if ($versions->isEmpty() && $product->digital) {
                 $versions = collect([(object) [
@@ -126,6 +148,29 @@ class PackageRegistry
         }
 
         return ['packages' => $packages];
+    }
+
+    /**
+     * Batch-load todas as versões de produtos cobertos por `$items` numa
+     * única query (evita N+1 contra `marketplace_digital_versions`).
+     *
+     * @param \Illuminate\Support\Collection<int,OrderItem> $items
+     * @return \Illuminate\Support\Collection<int,\Illuminate\Support\Collection<int,DigitalVersion>>
+     */
+    protected function loadVersionsForItems($items)
+    {
+        $productIds = $items
+            ->map(fn ($it) => $it->product?->id)
+            ->filter()
+            ->unique()
+            ->values();
+        if ($productIds->isEmpty()) {
+            return collect();
+        }
+        return DigitalVersion::whereIn('product_id', $productIds)
+            ->orderBy('released_at')
+            ->get()
+            ->groupBy('product_id');
     }
 
     protected function downloadUrl(int $orderItemId, ?string $version = null): string
