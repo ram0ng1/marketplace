@@ -22,11 +22,12 @@ class CheckNowLicensesController extends AbstractAdminController
         protected StripeCheckout $stripe,
         protected LicenseNotifier $notifier,
         protected LoggerInterface $logger,
+        protected Tz $tz,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
-        $startedAt = Tz::now();
+        $startedAt = $this->tz->now();
         $stats = ['synced' => 0, 'revoked' => 0, 'expired' => 0, 'pushed' => 0,
                   'repushed' => 0, 'rechecked' => 0, 'failed' => 0,
                   'revoked_no_domain' => 0, 'errors' => [], 'push_failures' => []];
@@ -40,8 +41,8 @@ class CheckNowLicensesController extends AbstractAdminController
         $this->recheckActiveLicenses($keysWithDomains, $stats);
 
         return new JsonResponse(['data' => [
-            'started_at'        => Tz::iso($startedAt),
-            'finished_at'       => Tz::iso(Tz::now()),
+            'started_at'        => $this->tz->iso($startedAt),
+            'finished_at'       => $this->tz->iso($this->tz->now()),
             'synced'            => $stats['synced'],
             'revoked'           => $stats['revoked'],
             'expired'           => $stats['expired'],

@@ -21,11 +21,12 @@ class ComposerDownloadController implements RequestHandlerInterface
         protected ComposerDownloadGate $gate,
         protected ComposerPackageResolver $resolver,
         protected ComposerPersonalizer $personalizer,
+        protected ComposerAuth $auth,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $token = ComposerAuth::resolveToken($request);
+        $token = $this->auth->resolveToken($request);
         if (! $token) {
             return new TextResponse('Unauthorized', 401, [
                 'WWW-Authenticate' => 'Basic realm="Marketplace Composer"',
@@ -60,7 +61,7 @@ class ComposerDownloadController implements RequestHandlerInterface
 
         $filePath = $this->personalizer->personalize($filePath, $item, $token);
 
-        $fh = @fopen($filePath, 'rb');
+        $fh = $this->openCachedZip($filePath);
         if (! $fh) return new TextResponse('File unreadable', 500);
         $stream = new Stream($fh);
         $filename = basename($item->product->digital->original_filename ?: $filePath);
@@ -72,5 +73,20 @@ class ComposerDownloadController implements RequestHandlerInterface
             'Content-Disposition' => 'attachment; filename="' . $safe . '"',
             'Cache-Control'       => 'private, no-store',
         ]);
+    }
+
+    /**
+     * Abre o ZIP personalizado retornado por `ComposerPersonalizer::personalize()`.
+     *
+     * §54 exception: o resultado vive em `paths->storage/marketplace/personalized/`
+     * (cache fora de qualquer disco Flarum registrado). `fopen` nativo é a
+     * primitiva correta — `$disk->readStream()` não se aplica a paths que não
+     * estão sob uma raiz Flysystem gerenciada.
+     *
+     * @return resource|false
+     */
+    protected function openCachedZip(string $filePath)
+    {
+        return @fopen($filePath, 'rb');
     }
 }

@@ -3,6 +3,11 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
+/**
+ * Data migration (rehash de tokens de convite para SHA256 e geração de preview). Forma raw Builder usada por §26 —
+ * `Flarum\Database\Migration` cobre DDL, não DML; backfills / re-hashes /
+ * normalização de linhas existentes precisam da closure crua.
+ */
 return [
     'up' => function (Builder $schema) {
         if (! $schema->hasTable('marketplace_product_invites')) return;

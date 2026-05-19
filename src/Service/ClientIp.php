@@ -5,16 +5,27 @@ namespace Ramon\Marketplace\Service;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
+/**
+ * Resolve o IP do cliente respeitando a setting `marketplace.trust_forwarded_for`.
+ *
+ * Registrado como singleton em {@see \Ramon\Marketplace\MarketplaceServiceProvider};
+ * injete via construtor onde precisar.
+ */
 class ClientIp
 {
-    public static function resolve(ServerRequestInterface $request): string
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+    ) {
+    }
+
+    public function forRequest(ServerRequestInterface $request): string
     {
         $ip = $request->getAttribute('ipAddress');
         if (is_string($ip) && $ip !== '') {
             return $ip;
         }
 
-        if (self::trustForwardedHeaders()) {
+        if ($this->trustForwardedHeaders()) {
             $xff = $request->getHeaderLine('X-Forwarded-For');
             if ($xff !== '') {
                 $first = trim(explode(',', $xff)[0] ?? '');
@@ -37,12 +48,10 @@ class ClientIp
         return $remote !== '' ? $remote : 'unknown';
     }
 
-    protected static function trustForwardedHeaders(): bool
+    protected function trustForwardedHeaders(): bool
     {
         try {
-            /** @var SettingsRepositoryInterface $settings */
-            $settings = resolve(SettingsRepositoryInterface::class);
-            return (bool) $settings->get('marketplace.trust_forwarded_for', '0');
+            return (bool) $this->settings->get('marketplace.trust_forwarded_for', '0');
         } catch (\Throwable) {
             return false;
         }

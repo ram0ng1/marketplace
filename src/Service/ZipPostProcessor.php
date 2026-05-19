@@ -40,13 +40,52 @@ class ZipPostProcessor
         $tmpDir = $this->resolveTmpBase() . '/mp_zip_' . bin2hex(random_bytes(8));
         @mkdir($tmpDir, 0700, true);
 
+        $hasBackslash = $this->extractAndValidate($zipPath, $tmpDir);
+
+        if ($hasBackslash) {
+            $this->normalizeFilesystemPaths($tmpDir);
+        }
+
+        $marketplaceUrl  = $this->resolveMarketplaceUrl();
+        $extensionRoot   = $this->detectExtensionRoot($tmpDir);
+        $licenseInjected = $this->injectLicenseValidator($tmpDir, $marketplaceUrl, $packageName, $isSaas);
+
+        $this->stripUnwantedFiles($extensionRoot);
+        if ($extensionRoot !== $tmpDir) {
+            $this->stripUnwantedFiles($tmpDir);
+        }
+
+        $integrityResult = $this->runIntegrityInjection($extensionRoot);
+
+        [$obfuscated, $injected, $total] = $this->processPhpFiles($tmpDir, $marketplaceUrl, $obfuscate);
+
+        $this->repackZip($zipPath, $tmpDir);
+
+        return [
+            'normalized'       => $hasBackslash,
+            'obfuscated_count' => $obfuscated,
+            'injected_count'   => $injected,
+            'total_files'      => $total,
+            'marketplace_url'  => $marketplaceUrl,
+            'license_injected' => $licenseInjected,
+            'integrity'        => $integrityResult,
+        ];
+    }
+
+    /**
+     * Abre o ZIP, valida entries (zip-slip / zip-bomb / stream wrappers),
+     * extrai pra `$tmpDir` e confirma que nada escapou da sandbox.
+     *
+     * @return bool true quando há entries com `\\` (precisa de normalização posterior).
+     */
+    protected function extractAndValidate(string $zipPath, string $tmpDir): bool
+    {
         $zip = new ZipArchive();
         if ($zip->open($zipPath, ZipArchive::CHECKCONS) !== true) {
             throw new \RuntimeException('Failed to open ZIP for processing');
         }
 
         $hasBackslash = $this->validateZipEntries($zip);
-
         $zip->extractTo($tmpDir);
         $zip->close();
 
@@ -63,43 +102,40 @@ class ZipPostProcessor
             }
         }
 
-        if ($hasBackslash) {
-            $this->normalizeFilesystemPaths($tmpDir);
-        }
+        return $hasBackslash;
+    }
 
-        $marketplaceUrl = $this->resolveMarketplaceUrl();
-
-        $extensionRoot = $this->detectExtensionRoot($tmpDir);
-
-        $licenseInjected = $this->injectLicenseValidator($tmpDir, $marketplaceUrl, $packageName, $isSaas);
-
-        $this->stripUnwantedFiles($extensionRoot);
-        if ($extensionRoot !== $tmpDir) {
-            $this->stripUnwantedFiles($tmpDir);
-        }
-
-        $integrityResult = ['hashed' => 0, 'injected' => 0, 'namespace' => null];
+    /** @return array{hashed:int, injected:int, namespace:?string} */
+    protected function runIntegrityInjection(string $extensionRoot): array
+    {
         try {
-            $integrityResult = $this->integrity->inject($extensionRoot);
+            return $this->integrity->inject($extensionRoot);
         } catch (\Throwable $e) {
             $this->logger->warning('[marketplace] integrity injection failed: '.$e->getMessage());
+            return ['hashed' => 0, 'injected' => 0, 'namespace' => null];
         }
+    }
 
+    /**
+     * Itera os arquivos PHP do diretório, injeta o placeholder de URL do
+     * marketplace e (opcionalmente) ofusca via `php_strip_whitespace`.
+     *
+     * @return array{0:int,1:int,2:int} [obfuscated_count, injected_count, total_files]
+     */
+    protected function processPhpFiles(string $tmpDir, string $marketplaceUrl, bool $obfuscate): array
+    {
         $obfuscated = 0;
         $injected   = 0;
         $total      = 0;
+
         $it = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($tmpDir, FilesystemIterator::SKIP_DOTS)
         );
 
         foreach ($it as $file) {
-            if (! $file->isFile()) {
-                continue;
-            }
+            if (! $file->isFile()) continue;
             $total++;
-            if (strtolower($file->getExtension()) !== 'php') {
-                continue;
-            }
+            if (strtolower($file->getExtension()) !== 'php') continue;
 
             if ($marketplaceUrl !== '') {
                 $raw = @file_get_contents($file->getPathname());
@@ -110,9 +146,7 @@ class ZipPostProcessor
                 }
             }
 
-            if (! $obfuscate) {
-                continue;
-            }
+            if (! $obfuscate) continue;
 
             $stripped = @php_strip_whitespace($file->getPathname());
             if ($stripped !== false && $stripped !== '' && str_starts_with(ltrim($stripped), '<?php')) {
@@ -121,6 +155,15 @@ class ZipPostProcessor
             }
         }
 
+        return [$obfuscated, $injected, $total];
+    }
+
+    /**
+     * Substitui o ZIP original pela árvore processada em `$tmpDir` e
+     * limpa o diretório temporário em qualquer caminho de saída.
+     */
+    protected function repackZip(string $zipPath, string $tmpDir): void
+    {
         @unlink($zipPath);
         $newZip = new ZipArchive();
         if ($newZip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -131,16 +174,6 @@ class ZipPostProcessor
         $newZip->close();
 
         $this->rrmdir($tmpDir);
-
-        return [
-            'normalized'       => $hasBackslash,
-            'obfuscated_count' => $obfuscated,
-            'injected_count'   => $injected,
-            'total_files'      => $total,
-            'marketplace_url'  => $marketplaceUrl,
-            'license_injected' => $licenseInjected,
-            'integrity'        => $integrityResult,
-        ];
     }
 
     /**
@@ -335,6 +368,44 @@ class ZipPostProcessor
         $tokens = @token_get_all($code, TOKEN_PARSE);
         if (! is_array($tokens) || count($tokens) < 3) return null;
 
+        $points = $this->findInjectionPoints($tokens, $code);
+        if ($points === null) return null;
+
+        $exprText = substr($code, $points['exprStartByte'], $points['semiByte'] - $points['exprStartByte']);
+        $wrapped  = '\\MpLicense_' . $nsHash . '\\gate(' . $exprText . ')';
+
+        $injection = "\n" . self::LICENSE_REQUIRE_MARKER
+                   . "\nrequire_once __DIR__ . '/" . self::LICENSE_DIR_IN_ZIP . "/license.php';\n";
+
+        $newCode = substr($code, 0, $points['exprStartByte'])
+                 . $wrapped
+                 . substr($code, $points['semiByte']);
+
+        if ($points['injectAfterEndByte'] > $points['exprStartByte']) {
+            return null;
+        }
+        $newCode = substr($newCode, 0, $points['injectAfterEndByte'])
+                 . $injection
+                 . substr($newCode, $points['injectAfterEndByte']);
+
+        $check = @token_get_all($newCode, TOKEN_PARSE);
+        if (! is_array($check) || count($check) < 3) return null;
+
+        return $newCode;
+    }
+
+    /**
+     * Caminha a stream de tokens identificando os pontos de byte onde a
+     * injeção pode acontecer com segurança no `extend.php` da extensão.
+     *
+     * Devolve null quando a estrutura esperada (open-tag + return + ;)
+     * não é encontrada — o caller deve usar o fallback shim nesse caso.
+     *
+     * @param  list<array{0:int,1:string,2:int}|string> $tokens
+     * @return array{exprStartByte:int, semiByte:int, injectAfterEndByte:int}|null
+     */
+    protected function findInjectionPoints(array $tokens, string $code): ?array
+    {
         $offsets = [];
         $byteOffset = 0;
         foreach ($tokens as $i => $tok) {
@@ -342,8 +413,6 @@ class ZipPostProcessor
             $text = is_array($tok) ? $tok[1] : $tok;
             $byteOffset += strlen($text);
         }
-        $totalBytes = $byteOffset;
-        $count = count($tokens);
 
         $depth = 0;
         $openTagEndIdx = null;
@@ -351,16 +420,15 @@ class ZipPostProcessor
         $returnIdx = null;
         $semiIdx = null;
         $insideNsOrUse = false;
+        $count = count($tokens);
 
         for ($i = 0; $i < $count; $i++) {
             $tok = $tokens[$i];
 
             if (is_string($tok)) {
-                if ($tok === '{') {
-                    $depth++;
-                } elseif ($tok === '}') {
-                    $depth--;
-                } elseif ($tok === ';' && $depth === 0) {
+                if ($tok === '{')      { $depth++; continue; }
+                if ($tok === '}')      { $depth--; continue; }
+                if ($tok === ';' && $depth === 0) {
                     if ($insideNsOrUse) {
                         $lastTopLevelStmtEndIdx = $i;
                         $insideNsOrUse = false;
@@ -374,20 +442,15 @@ class ZipPostProcessor
             }
 
             $tid = $tok[0];
-
             if ($tid === T_OPEN_TAG && $openTagEndIdx === null) {
                 $openTagEndIdx = $i;
                 continue;
             }
-
-            if ($depth === 0) {
-                if ($tid === T_NAMESPACE || $tid === T_USE) {
-                    $insideNsOrUse = true;
-                    continue;
-                }
-                if ($tid === T_RETURN && $returnIdx === null) {
-                    $returnIdx = $i;
-                }
+            if ($depth !== 0) continue;
+            if ($tid === T_NAMESPACE || $tid === T_USE) {
+                $insideNsOrUse = true;
+            } elseif ($tid === T_RETURN && $returnIdx === null) {
+                $returnIdx = $i;
             }
         }
 
@@ -407,30 +470,12 @@ class ZipPostProcessor
                && in_array($tokens[$exprStartIdx][0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
             $exprStartIdx++;
         }
-        $exprStartByte = $offsets[$exprStartIdx];
-        $semiByte      = $offsets[$semiIdx];
-        $exprText      = substr($code, $exprStartByte, $semiByte - $exprStartByte);
 
-        $wrapped = '\\MpLicense_' . $nsHash . '\\gate(' . $exprText . ')';
-
-        $injection = "\n" . self::LICENSE_REQUIRE_MARKER
-                   . "\nrequire_once __DIR__ . '/" . self::LICENSE_DIR_IN_ZIP . "/license.php';\n";
-
-        $newCode = substr($code, 0, $exprStartByte)
-                 . $wrapped
-                 . substr($code, $semiByte);
-
-        if ($injectAfterEndByte > $exprStartByte) {
-            return null;
-        }
-        $newCode = substr($newCode, 0, $injectAfterEndByte)
-                 . $injection
-                 . substr($newCode, $injectAfterEndByte);
-
-        $check = @token_get_all($newCode, TOKEN_PARSE);
-        if (! is_array($check) || count($check) < 3) return null;
-
-        return $newCode;
+        return [
+            'exprStartByte'      => $offsets[$exprStartIdx],
+            'semiByte'           => $offsets[$semiIdx],
+            'injectAfterEndByte' => $injectAfterEndByte,
+        ];
     }
 
     /**

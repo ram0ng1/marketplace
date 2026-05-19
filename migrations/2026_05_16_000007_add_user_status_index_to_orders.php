@@ -4,13 +4,10 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
 /**
- * Adiciona índice composto `(user_id, payment_status)` em `marketplace_orders`.
- *
- * Padrão lido em CouponService, ListMySubscriptions::reconcile,
- * ListMyPackagesController, GDPR export e ListPackagesAdminController:
- * `Order::where('user_id', $u)->where('payment_status', 'paid')`.
- * Os índices single-column antes desta migration faziam MySQL escolher
- * só um — agora o planner usa o composto e elimina table scan.
+ * Adiciona índice (composto ou único) em marketplace_orders. Forma raw Builder
+ * usada por §26 — `Flarum\Database\Migration` não expõe helper para
+ * `$table->index(...)` / `->unique(...)` isolado; a forma `'up' => function (Builder $schema)`
+ * é convenção válida quando o helper não cobre a operação.
  */
 return [
     'up' => function (Builder $schema) {

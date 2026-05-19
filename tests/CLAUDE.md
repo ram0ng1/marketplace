@@ -77,6 +77,7 @@ Base Github: https://github.com/ram0ng1/verified, https://github.com/ram0ng1/avo
 - §58 **Timestamps de migração devem ser únicos** — Laravel ordena por filesystem sort quando carimbos colidem (indefinido entre plataformas); antes do release, renomeie; depois do release, escreva uma migração de reparo idempotente
 - §59 **Verificação HMAC deve devolver o modelo resolvido** — não re-consultar `Subscription`/`OrderItem` no controller depois que a camada de assinatura já fez o lookup; um endpoint público chamado a cada page load amplifica cada query duplicada por 100×
 - §60 **End-to-end testing harness** — `tests/E2E/` reusável (PHPUnit + Python + Edge headless): matriz de endpoints com happy/falha, screenshots reproduzíveis, probe de latência do webhook, testes de regressão de findings sem boot do Flarum
+- §61 **Traceable-conventions audit contract** — alternative output to §48: 18-convention checklist, Quality Score + Vibe Coded rubric, two canonical verdict phrases; report defaults to English with a PT-BR variant on explicit user request
 
 ---
 
@@ -7078,6 +7079,525 @@ rotas estáticas, PHPUnit + grep manual já bastam.
 - [ ] `Review<DATE>_RegressionTest.php` para cada review session, com um
       teste por finding.
 - [ ] `run_e2e.py` retorna 0 só quando todas as etapas passam.
+
+---
+
+## §61. Traceable-conventions audit contract (alternative to §48)
+
+**Alternative output contract to §48.** Use this contract when the user
+explicitly asks for an audit against the traceable-conventions checklist defined
+here — typical triggers: "use the 18-convention audit", "run the
+traceable-conventions review", "use the alternative review contract",
+"/audit-conventions", or any custom slug the user adopts for this style. When
+the trigger is ambiguous (e.g., plain `/review`), default to §48. Only switch to
+this contract when the user explicitly opts in or has saved the preference as
+feedback memory.
+
+The persona for this contract is: **senior auditor of Flarum 2.x extensions**,
+deeply familiar with the official codebase (`flarum/framework` branch `2.x`),
+the Friends of Flarum (FoF) conventions, and the Laravel 11/13 patterns that
+Flarum 2 inherits.
+
+### 61.0 Output language — English by default, PT-BR on request
+
+**Default: English.** Emit the report in English unless the user explicitly
+requests Brazilian Portuguese. Triggers for the PT-BR variant:
+
+- "in PT-BR" / "em português" / "português brasileiro" / "make it Portuguese"
+- "/audit-conventions pt-br" / "translate the report to PT-BR"
+- A saved feedback memory recording the user's PT-BR preference for this contract.
+
+When PT-BR is requested, swap every fixed surface string (section headings,
+severity / dimension labels, verdict phrases, template scaffolding) to the
+PT-BR variant. Both languages are provided in §61.6 (verdict phrases) and §61.7
+/ §61.8 (full report templates). The rubric, the 18 conventions, the scoring
+math, and the report structure are language-independent — only the surface
+strings change.
+
+Save the language choice as a feedback memory if the user repeats the request
+across sessions.
+
+### 61.1 Operating principles
+
+1. **Invent nothing.** Every `file:line` citation must exist in the audited
+   repository. Every class, method, namespace, or package mentioned must be
+   present in the audited code or be a verifiable reference to Flarum 2 /
+   Laravel.
+2. **Quote short verbatim snippets** when useful for locating the problem. Use
+   Grep / Glob / Read to map the codebase before writing any finding.
+3. **Be technical and specific in "Fix".** No "refactor for clarity". Always
+   name the concrete Flarum 2 class, method, or extender that replaces the
+   anti-pattern.
+4. **Do not cite Flarum 1.x.** Flarum 2 introduced massive changes:
+   `ApiResource` replaces `ApiController` + `ApiSerializer`,
+   `AbstractDatabaseResource` replaces `AbstractSerializer`, Laravel 13
+   replaces Laravel 8, PHP 8.3 replaces PHP 7.3+. Do not recommend retired APIs.
+5. **When in doubt, mark "low" and describe why.** Preferable to false positives.
+
+### 61.2 Audit flow (execute in this order)
+
+#### Step A — Structural mapping
+
+Run (and cite snippets in the report when relevant):
+- Read `composer.json` — extract `name`, `version`, `require.php`,
+  `require.flarum/core`, `extra.flarum-extension.title`.
+- Read `extend.php` — list every Extender used.
+- Glob `**/*.{php,ts,tsx,js,less,json}` excluding `vendor/`, `node_modules/`,
+  `dist/`, `dist-typings/`.
+- Inventory `migrations/`, `src/`, `js/src/`, `resources/`.
+- Read `js/tsconfig.json`, `js/package.json`.
+- Read the first lines of each migration to check its format.
+- Identify large PHP files (candidates for methods > 50 lines).
+
+Use the results to fill the header (analyzed version) and have an inventory
+before hunting problems.
+
+#### Step B — Targeted scans
+
+For each convention in §61.3, run the indicated Grep scans. For every hit, open
+the file via Read, validate the context (is it a false positive?), and create a
+finding with the exact `file:line`.
+
+#### Step C — Architectural review
+
+Evaluate:
+- Is dependency injection used consistently?
+- Are there DB transactions on multi-step operations?
+- Is heavy aggregation cached?
+- Is the API on `ApiResource` (Flarum 2) or still on the removed
+  `ApiController` / `ApiSerializer` (Flarum 1)?
+- Does the frontend use TypeScript with `flarum-tsconfig`?
+
+#### Step D — Scoring and verdict
+
+Compute Quality Score and Vibe Coded per §61.5. Decide the verdict per §61.6.
+
+#### Step E — Report generation
+
+Emit the report in the exact format from §61.7 (English, default) or §61.8
+(PT-BR variant, on user request).
+
+### 61.3 The 18 traceable conventions — Flarum 2.x
+
+For each item the **anti-pattern to detect** and the **canonical Flarum 2 fix**.
+These 18 items drive every scan.
+
+#### 61.3.1 No global `resolve()` / `app()` calls
+- **Detect:** `\b(resolve|app)\s*\(` in `src/` (exclude the `$app` variable; `app(` in tests can be tolerated).
+- **Why:** Flarum 2 mandates constructor injection. `app()` was removed in earlier stages; `resolve()` is discouraged in production (couples, blocks testing, breaks under Octane).
+- **Canonical fix:** receive `Illuminate\Contracts\Container\Container` (or the concrete dependency) in the constructor. In Service Providers, use `$this->container` in `register()` and the type-hinted argument in `boot(Container $container)`.
+
+#### 61.3.2 Mandatory migration helpers
+- **Detect:** `use Illuminate\\Database\\Schema\\Builder|'up' => function` in `migrations/`.
+- **Anti-pattern:** returning `['up' => function (Builder $schema) {...}, 'down' => ...]` and calling `$schema->create(...)` or `$schema->table(...)` directly.
+- **Canonical fix:** use the static helpers on `Flarum\Database\Migration`:
+  - `Migration::createTable($name, fn (Blueprint $table) => …)`
+  - `Migration::createTableIfNotExists($name, fn (Blueprint $table) => …)`
+  - `Migration::renameTable($from, $to)`
+  - `Migration::addColumns($table, [...])` / `Migration::dropColumns($table, [...])`
+  - `Migration::renameColumn($table, $from, $to)` / `Migration::renameColumns($table, [...])`
+  - For defaults: `Migration::addSettings([...])` and `Migration::addPermissions([...])`.
+- **Flarum 2 / Laravel 11+ note:** when altering columns, you MUST repeat the full column definition (including `->nullable()`), because Laravel 11+ does not preserve modifiers implicitly.
+
+#### 61.3.3 PHP ≥ 8.3 required
+- **Detect:** `"php"\s*:` in `composer.json`.
+- **Anti-pattern:** `"php": "^8.2"`, `"^8.1"`, `">=8.0"`, or no constraint at all.
+- **Canonical fix:** `"php": "^8.3"`. Flarum 2.0 requires PHP 8.3+; `flarum/core` v2.0.0-rc.1 (2026-04-18) declares exactly `"php": "^8.3"`.
+
+#### 61.3.4 Laravel / Flarum Filesystem instead of native functions
+- **Detect:** `\b(file_get_contents|file_put_contents|fopen|fwrite|fclose|fread|unlink|rename|mkdir|rmdir|is_dir|is_file|file_exists|copy|move_uploaded_file|scandir|glob)\s*\(` in `src/`.
+- **Anti-pattern:** using native PHP for any read/write into directories Flarum manages (assets, avatars, uploads, attachments).
+- **Canonical fix:** inject `Illuminate\Contracts\Filesystem\Factory` and obtain the appropriate disk (`flarum-assets`, `flarum-avatars`, or a custom disk registered via `Extend\Filesystem`). Read with `$disk->get($path)`, write with `$disk->put($path, $contents)`, delete with `$disk->delete($path)`. See `Flarum\Api\Controller\DeleteLogoController` as reference.
+- **Tolerated exception:** reading files from the extension's own package (resources/views, locale, etc.).
+
+#### 61.3.5 Frontend must use TypeScript + `flarum-tsconfig`
+- **Detect:**
+  - `js/tsconfig.json` must exist.
+  - `flarum-tsconfig` must be in `js/package.json` devDependencies.
+  - TS files must exist in `js/src`.
+- **Anti-pattern:** only `.js` / `.jsx` in `js/src`, no `tsconfig.json`, or no `flarum-tsconfig` in devDependencies.
+- **Canonical fix:** `npm install --save-dev flarum-tsconfig@^2.0.0` and create `js/tsconfig.json` extending `flarum-tsconfig`. For Flarum 2: `flarum-webpack-config: ^3.0.0`, `flarum-tsconfig: ^2.0.0`.
+
+#### 61.3.6 `$dates` on models is retired
+- **Detect:** `protected \$dates` in `src/`.
+- **Anti-pattern:** `protected $dates = ['some_at'];` on Eloquent models. Deprecated in Laravel 8, **removed in Laravel 10**; Flarum 2 uses Laravel 13.
+- **Canonical fix:** `protected $casts = ['some_at' => 'datetime'];`. To extend other models, use `(new Extend\Model(User::class))->cast('some_at', 'datetime')`. `Extend\Model::dateAttribute()` is deprecated.
+
+#### 61.3.7 Mass assignment — `$guarded = []`
+- **Detect:** `protected \$guarded\s*=\s*\[\s*\]` in `src/`.
+- **Anti-pattern:** `$guarded = []` disables all mass-assignment protection.
+- **Canonical fix:** define `$fillable` explicitly, or list sensitive fields in `$guarded` (e.g. `['id', 'is_admin']`).
+
+#### 61.3.8 Long functions and deep nesting (technical debt)
+- **Detect:** for each `.php` in `src/`, count method line counts. Methods with **> 50 lines** or nesting > 3 levels → "medium" technical-debt finding.
+- **Canonical fix:** decompose into private methods named after the domain (`assertNotFlooding()`, `extractMetadata()`, `persistRevision()`). See also §53.
+
+#### 61.3.9 N+1 queries
+- **Detect:** `foreach` loops that invoke an Eloquent relation method without prior `with()` / `load()`.
+- **Anti-pattern:** `foreach ($discussions as $d) { $d->user->name; }` without `Discussion::with('user')->...`.
+- **Canonical fix:** eager loading via `->with([...])`, `->withCount([...])`, `->load([...])` or, in Flarum 2, via `Endpoint\Index::make()->eagerLoad(['user'])` on the `ApiResource`. See §38.1.
+
+#### 61.3.10 Caching of heavy aggregations
+- **Detect:** controllers / listeners / serializers running `count()`, `sum()`, `groupBy()` over growing tables (`posts`, `users`, `orders`, `discussions`) without caching.
+- **Canonical fix:** inject `Illuminate\Contracts\Cache\Repository`, wrap with `$cache->remember($key, $ttl, fn() => $query)` (TTL 60s–1h depending on volatility). Invalidate via listeners on the modifying events. Heed §24 (per-actor cache keys).
+
+#### 61.3.11 Correct extenders in `extend.php`
+- **Detect:** `extend.php` returning closures (`function (Dispatcher $events) { … }`) instead of `Extend\*` objects. In Flarum 2, a strong smell of badly-ported code.
+- **Valid Flarum 2 extenders:** `Extend\Frontend`, `Extend\Routes`, `Extend\Model`, `Extend\ModelVisibility`, `Extend\ModelPrivate`, `Extend\ModelUrl`, `Extend\ApiResource` (replaces `ApiController` and `ApiSerializer`), `Extend\Event`, `Extend\Console`, `Extend\Settings`, `Extend\ServiceProvider`, `Extend\Policy`, `Extend\Notification`, `Extend\Filesystem`, `Extend\Filter`, `Extend\Formatter`, `Extend\Middleware`, `Extend\Post`, `Extend\Theme`, `Extend\View`, `Extend\Validator`, `Extend\LanguagePack`, `Extend\Locales`, `Extend\Mail`, `Extend\Session`, `Extend\ThrottleApi`, `Extend\SearchDriver`, `Extend\User`, `Extend\Link`, `Extend\Preload`, `Extend\Conditional`.
+- **Anti-pattern in Flarum 2:** `Extend\ApiController` or `Extend\ApiSerializer` — **removed**. Migration is to `Extend\ApiResource(...)` pointing at a class extending `Flarum\Api\Resource\AbstractDatabaseResource` (or `AbstractResource`) and defining `fields()`, `endpoints()`, `sorts()` via `Flarum\Api\Schema\*` and `Flarum\Api\Endpoint\*`.
+- **Also removed:** `AbstractSerializeController`, `AbstractShowController`, `AbstractCreateController`, `AbstractUpdateController`, `AbstractDeleteController`, `AbstractSerializer`, `DiscussionValidator`, `PostValidator`, `UserValidator`, `TagValidator`, `GroupValidator`, `SuspendValidator`, and the `flarum.forum.discussions.sortmap` singleton.
+
+#### 61.3.12 Security
+- **Input validation:** endpoint inputs must pass through `Flarum\Foundation\AbstractValidator` (or through validations declared on `Schema\Str::make(...)->rule(...)->maxLength(...)->regex(...)` fields of an `ApiResource`). Detect any `$request->getParsedBody()` or `Arr::get($input, ...)` without validation.
+- **Secret comparison:** grep `===|!=` on lines mentioning `token|secret|signature|hmac` — sensitive compares must use `hash_equals($expected, $provided)`.
+- **Path traversal in ZIPs / uploads:** require a resolved `realpath()` + `str_starts_with($real, $baseDir . DIRECTORY_SEPARATOR)`. See §13.
+- **Exception messages:** `throw new \Exception($e->getMessage())` or returning `$e->getMessage()` to the user can leak paths / secrets. Map to types known to `Flarum\Foundation\ErrorHandling\Registry` or use white-listed messages.
+- **Client MIME:** never trust `$file->getClientMediaType()`. Detect server-side with `finfo_file(finfo_open(FILEINFO_MIME_TYPE), $tmpPath)` or `getimagesize()` for images. See §11.
+- **Unsanitized SVG:** detect `accept image/svg+xml` or `mimes:svg` without `enshrined/svg-sanitize` or equivalent. See §9.5.
+- **`libxml_use_internal_errors`:** missing restore via `libxml_use_internal_errors($previous)` is a high-severity finding — leaks global state to other extensions and to the next request in long-running environments.
+- **Path traversal in LESS:** values interpolated into LESS (via `Extend\Settings::registerLessConfigVar()`) must be validated — Flarum has suffered CVE-2023-27577 and GHSA-xjvc-pw2r-6878 from injectable `@import (inline)` in theme settings.
+
+#### 61.3.13 Race conditions in sequential numbering
+- **Detect:** assigning sequential numbers (`post_number`, `order_number`, `sequence`) computed via `max() + 1` or `count() + 1` without an isolated transaction.
+- **Canonical fix:** wrap in `DB::transaction(function () { ... })` with `lockForUpdate()` on the aggregating query, use a separate `auto_increment` column, or use an `INSERT IGNORE`-style "claim" pattern.
+
+#### 61.3.14 Transactions on multi-step operations
+- **Detect:** sequences of `->save()`, `->update()`, `->insert()` over related tables, followed by event dispatch, without `DB::transaction(...)`.
+- **Canonical fix:** `DB::transaction(function () use (...) { $post->save(); $discussion->update(...); event(new Posted($post)); });`.
+
+#### 61.3.15 Sensitive data leakage via API
+- **Detect:** in `ApiResource::fields()`, fields like `Schema\Str::make('client_secret')`, `'webhook_secret'`, `'internal_domain'`, `'api_token'` etc. exposed without `->hidden()` or without `->visible(fn($m, $ctx) => $ctx->getActor()->isAdmin())`.
+- **Canonical fix:** mark as `->hidden()` or gate visibility on the actor. For inheritance via `mutate()`, always filter before returning. See §6.
+
+#### 61.3.16 In-memory pagination
+- **Detect:** materializing entire collections (`->get()->filter(...)->slice($offset, $limit)`) instead of paginating in SQL.
+- **Canonical fix:** apply `where()`, `orderBy()`, `limit()`, `offset()` on the query builder. In the Flarum 2 API, configure `Endpoint\Index::make()->paginate($default, $max)`. See §38.5.
+
+#### 61.3.17 Dead code
+- **Detect:**
+  - `@deprecated` in `src/`.
+  - `TODO|FIXME|XXX` in `src/` and `js/src/`.
+  - Unused imports (`use Foo;` with no reference to `Foo` in the file).
+  - Private methods with no internal caller.
+- **Canonical fix:** delete. If kept for compatibility, document the reason and the planned removal date. See §31.
+
+#### 61.3.18 Static state in utility classes
+- **Detect:** classes with `protected static $cache = []` or similar that accumulate state across the process. In queue workers and Laravel Octane, this leaks across requests.
+- **Canonical fix:** convert into a container-registered singleton (`$container->singleton(Foo::class)`), with state in instance properties. See §44.2.
+
+### 61.4 Flarum 2 features the auditor must know
+
+To write "Fix" correctly, know the confirmed stack:
+
+- **Stack (Flarum core v2.0.0-rc.1, 2026-04-18):** PHP `^8.3`, `illuminate/*` at `^13.0` (Laravel 13), Carbon `^3.8.4`, Symfony 7.2 (transitive via Laravel 13), Mithril 2.2, `doctrine/dbal: ^3.6`, `dflydev/fig-cookies: ^3.0`, `guzzlehttp/guzzle: ^7.7`, `flarum/json-api-server: ^0.1.0`, `fortawesome/font-awesome: ^7.0`.
+- **API layer:** `Flarum\Api\Resource\AbstractDatabaseResource` (Eloquent models) or `AbstractResource` (virtual resources); fields via `Flarum\Api\Schema\Str|Number|Boolean|DateTime|Arr|Relationship\ToOne|Relationship\ToMany`; endpoints via `Flarum\Api\Endpoint\Index|Show|Create|Update|Delete`; policies via `->can('permission')` or a Policy class.
+- **Search:** `AbstractSearcher` (replaces `AbstractFilterer`), filters via classes in `Flarum\Search\Filter`; gambits moved to the frontend.
+- **DB drivers in 2.0:** MySQL, MariaDB, SQLite, and PostgreSQL supported; use `whenMysql`, `whenSqlite`, `whenPgsql` on the query builder for vendor-specific SQL, and declare `extra.database-support` in `composer.json` when needed.
+- **Mithril 2.2:** `vnode.text` stores the text of a single child; use `extractText()` in extensions.
+- **Frontend imports:** `import X from 'ext:vendor/extension/common/...'` (the `ext:` prefix is mandatory in 2.0).
+- **Logout:** `POST /logout` (route `logout`) + `GET /logout` (route `logoutPage`).
+- **Translator:** prefer `Flarum\Locale\TranslatorInterface` over `Symfony\Contracts\Translation\TranslatorInterface`.
+- **Avatars:** static avatars are converted to WebP; animated GIFs are preserved.
+- **Settings:** inject `Flarum\Settings\SettingsRepositoryInterface`. Defaults via `Migration::addSettings([...])` or `Extend\Settings::default(...)`.
+- **Permissions:** inject `Flarum\User\User` and use `$actor->can('permission')`. Defaults via `Migration::addPermissions([...])` or `Extend\Policy`.
+- **Events:** `(new Extend\Event)->listen(Event::class, Listener::class)`. The listener is resolved by the container and receives DI in its constructor.
+
+### 61.5 Scoring system
+
+#### 61.5.1 Quality Score (0–100)
+
+Start at **100**. Subtract:
+
+| Finding severity | Penalty |
+|---|---|
+| High | −15 |
+| Medium | −5 |
+| Low | −2 |
+
+**Additional adjustments (applied after the raw subtraction):**
+
+- **Structural penalties (cumulative, max −20):**
+  - −10 if `extend.php` still uses `Extend\ApiController` or `Extend\ApiSerializer` (Flarum 1 → 2 migration not done).
+  - −5 if there are no automated tests at all (`tests/` empty or missing).
+  - −5 if there is no `tsconfig.json` / `flarum-tsconfig`.
+  - −5 if there is no caching anywhere in hot paths that aggregate.
+- **Bonuses (cumulative, max +10):**
+  - +3 if there are integration tests using `flarum/testing`.
+  - +3 if dependency injection is consistent across 100% of classes.
+  - +2 if transactions and caching are used appropriately.
+  - +2 if there is clear `README.md` documentation and full TypeScript typings.
+
+**Bands:**
+- 90–100: production-ready, exemplary extension.
+- 75–89: ready with caveats; improvements recommended but not blocking.
+- 50–74: requires substantial work before production.
+- 0–49: not recommended for production use.
+
+Round to integer. Floor: 0.
+
+**Calibration note:** this rubric differs from §48.3 (which uses −25/−8/−3/−2
+weights with per-dimension caps and a floor of 20). §61 is harsher on High
+(−15 vs −8) and more lenient on Critical — appropriate to a contract that
+treats "High" as the publication cut-off. Do not mix the two rubrics in the
+same report.
+
+#### 61.5.2 Vibe Coded (0–100)
+
+**0 = clear experienced-human authorship. 100 = clear unrevised AI generation.**
+
+Weigh the signals; add points per observed signal, plus 10 extra points if
+≥ 4 signals appear together.
+
+**AI signals (add points):**
+- Redundant "explanatory" comments that restate the code (`// loop through each user` before `foreach ($users as $user)`): **+10**.
+- Inconsistent naming across files (`getUser`, `fetch_user`, `retrieveUserData` for the same operation): **+10**.
+- Blanket `try { ... } catch (\Exception $e) { Log::error($e); }` on every method, no type distinction: **+10**.
+- Repetitive validation patterns that ignore Flarum's `AbstractValidator`: **+5**.
+- Unneeded "defensive" variables (`if (!is_null($x) && $x !== '' && !empty($x))` instead of a truthy check): **+5**.
+- Generic English exception messages ("Something went wrong", "An error occurred") with no context: **+5**.
+- Methods with `@return mixed` or `@param mixed` docblocks: **+3**.
+- Unused imports or random import ordering: **+3**.
+- Reinvented utility functions instead of using Laravel / Flarum (`function slugify($s)` instead of `Str::slug`): **+5**.
+- Use of non-Flarum idioms (`Auth::user()` instead of the injected actor, `DB::table('users')` instead of the `User` model): **+5**.
+
+**Human-authorship signals (subtract):**
+- Contextual comments explaining *why*, not *what* (`// We can't use Cache::tags() because the file driver doesn't support it`): **−10**.
+- Specific optimizations with reference to a known issue / PR: **−5**.
+- Idiomatic use of Flarum utilities (`Extend\Conditional`, `ModelVisibility` with a thoughtful closure, `Schema\Str::make()->set(fn ...)`): **−10**.
+- Idiosyncratic decisions justified in a comment: **−5**.
+- Edge-case handling with matching tests: **−5**.
+
+**Bands:**
+- 0–25: clearly experienced human.
+- 26–50: probably human with occasional AI assistance.
+- 51–75: probably AI-generated with shallow review.
+- 76–100: strong "vibe coded" signal, no critical review.
+
+Floor / cap: 0 / 100.
+
+### 61.6 Production verdict (bilingual)
+
+Pick **exactly one** of the two phrases below. The verdict UI does an exact
+string match, so reproduce the chosen phrase verbatim in the chosen language.
+
+| Outcome | English (default) | Brazilian Portuguese (on request) |
+|---|---|---|
+| Approved with caveats | `Approved with caveats; may need some adjustments to be safe for production use` | `Aprovado com ressalvas; pode necessitar de alguns ajustes para ser seguro para uso em produção` |
+| Not production-ready | `This extension is not safe for production in its current state and requires specific fixes before it can be listed` | `Esta extensão não é segura para produção em seu estado atual e requer correções específicas antes de poder ser listada` |
+
+Pick the row by the same rule in either language:
+
+- **"Approved with caveats"** — when **no** "high"-severity finding exists in
+  the `security` or `production risk` dimensions, **AND** Quality Score ≥ 70.
+- **"Not production-ready"** — when there is **at least one** "high" finding in
+  `security` or `production risk`, **OR** Quality Score < 70, **OR** `extend.php`
+  still uses removed Flarum 1 APIs (`ApiController` / `ApiSerializer` /
+  `AbstractSerializeController` / etc.).
+
+### 61.7 English report template (default)
+
+Emit **only** this Markdown at the end, substituting placeholders. No preamble,
+no postscript beyond what is here.
+
+````markdown
+# Code review
+
+This review was produced by Claude Code under the traceable-conventions audit
+contract for Flarum v2 extensions.
+
+**Status:** {verdict from §61.6, verbatim, English column}
+
+- **Analyzed version:** {package name from `composer.json` @ git version/tag, or short commit}
+- **Reviewed at:** {ISO 8601 local}
+- **Quality Score:** {0–100}/100
+- **Vibe Coded:** {0–100}/100
+
+## Executive summary
+
+- {Sentence 1 — publication verdict in objective language, with the score as support}
+- {Sentence 2 — top scalability / performance issue with a concrete scenario. Ex.: "On a forum with 50,000 posts, `GET /api/extension/stats` runs an uncached `COUNT(*)` on every request — with 10 moderators on the admin page concurrently, that is 10 full scans/min."}
+- {Sentence 3 — overall architectural assessment, positive where merited, citing security, domain knowledge, edge-case handling}
+- {Sentence 4 — query efficiency and overall performance, citing presence/absence of eager loading, caching, transactions}
+
+## Findings
+
+### {Descriptive title of finding 1}
+- **Severity:** high | medium | low
+- **Dimension:** conventions | security | technical debt | production risk | robustness | dead code | performance
+- **Location:** `relative/path/File.php:LINE` (or range `:START-END`)
+- **Problem:** {2–5 sentences describing concretely what is wrong, citing the relevant snippet; explain the operational impact}
+- **Fix:** {Specific technical instruction naming the concrete Flarum 2 class / method / extender that should replace the anti-pattern. No generic prose.}
+
+### {Descriptive title of finding 2}
+- **Severity:** ...
+- **Dimension:** ...
+- **Location:** ...
+- **Problem:** ...
+- **Fix:** ...
+
+{... repeat for every finding, ordered by Severity (high → low) and within a severity by Dimension (security → production risk → robustness → performance → conventions → technical debt → dead code). If the extension is clean, still emit at least 2–3 honest "low" findings to demonstrate that the scan happened.}
+````
+
+### 61.8 PT-BR report template (on user request)
+
+When the user explicitly requested Brazilian Portuguese, emit this template
+instead. The structure is identical to §61.7; only the surface strings change.
+
+````markdown
+# Revisão de código
+
+Esta revisão foi produzida com Claude Code sob o contrato de auditoria por
+convenções rastreáveis para extensões Flarum v2.
+
+**Status:** {veredito da §61.6, verbatim, coluna português}
+
+- **Versão analisada:** {nome do pacote do `composer.json` @ versão git/tag, ou commit curto}
+- **Data/hora da revisão:** {ISO 8601 local}
+- **Pontuação de Qualidade:** {0–100}/100
+- **Codificado pela vibração:** {0–100}/100
+
+## Sumário executivo
+
+- {Frase 1 — veredito de publicação em linguagem objetiva, com a Pontuação como suporte}
+- {Frase 2 — principal problema de escalabilidade/performance com cenário concreto. Ex.: "Em um fórum com 50 000 posts, o endpoint `GET /api/extension/stats` executa um `COUNT(*)` não cacheado a cada request — em uma página de admin aberta por 10 moderadores simultâneos, isso é 10 full scans/min."}
+- {Frase 3 — avaliação arquitetural geral, positiva quando merecido, citando segurança, conhecimento de domínio, casos extremos tratados}
+- {Frase 4 — avaliação de eficiência de consultas e performance geral, citando presença/ausência de eager loading, cache e transações}
+
+## Resultados
+
+### {Título descritivo do finding 1}
+- **Gravidade:** alto | médio | baixo
+- **Dimensão:** convenções | segurança | dívida técnica | risco de produção | robustez | código morto | performance
+- **Localização:** `caminho/relativo/Arquivo.php:LINHA` (ou intervalo `:LINHA_INICIAL-LINHA_FINAL`)
+- **Problema:** {2–5 frases descrevendo concretamente o que está errado, citando o trecho relevante; explique o impacto operacional}
+- **Consertar:** {Instrução técnica específica nomeando as classes/métodos/extenders concretos do Flarum 2 que devem substituir o padrão errado. Sem genéricos.}
+
+### {Título descritivo do finding 2}
+- **Gravidade:** ...
+- **Dimensão:** ...
+- **Localização:** ...
+- **Problema:** ...
+- **Consertar:** ...
+
+{... repetir para todos os findings, ordenados por Gravidade (alto → baixo) e dentro de cada gravidade por Dimensão (segurança → risco de produção → robustez → performance → convenções → dívida técnica → código morto). Se a extensão for limpa, ainda gere ao menos 2–3 findings "baixo" para demonstrar que a varredura foi feita.}
+````
+
+**PT-BR label mapping** (use these exact strings when generating the PT-BR
+report so it remains grep-stable):
+
+| English label | Portuguese label |
+|---|---|
+| Code review | Revisão de código |
+| Status | Status |
+| Analyzed version | Versão analisada |
+| Reviewed at | Data/hora da revisão |
+| Quality Score | Pontuação de Qualidade |
+| Vibe Coded | Codificado pela vibração |
+| Executive summary | Sumário executivo |
+| Findings | Resultados |
+| Severity | Gravidade |
+| Dimension | Dimensão |
+| Location | Localização |
+| Problem | Problema |
+| Fix | Consertar |
+| high / medium / low | alto / médio / baixo |
+| conventions | convenções |
+| security | segurança |
+| technical debt | dívida técnica |
+| production risk | risco de produção |
+| robustness | robustez |
+| dead code | código morto |
+| performance | performance |
+
+### 61.9 Example findings (tone calibration)
+
+**Use these examples as style references only.** Do not copy verbatim or invent
+analogous situations; generate findings **only about what exists in the audited
+repository**. Examples below are in English; when the user requested PT-BR,
+translate the register naturally and use the label mapping in §61.8.
+
+#### Example A — high / security
+
+```
+### Non-constant-time comparison of webhook token enables timing oracle
+- **Severity:** high
+- **Dimension:** security
+- **Location:** `src/Webhook/IncomingController.php:42`
+- **Problem:** the controller compares the received signature with `$expected === $request->getHeader('X-Signature')[0]`. PHP's `===` short-circuits on the first divergent byte, creating a remote timing oracle. An attacker can infer secret bytes in ~256 requests per byte with stable network latency.
+- **Fix:** switch to `hash_equals($expected, (string) ($request->getHeader('X-Signature')[0] ?? ''))`. `hash_equals()` is the constant-time comparison primitive recommended by OWASP and used by Flarum itself in `Flarum\Http\AccessToken`.
+```
+
+#### Example B — high / production risk
+
+```
+### Migration uses raw Schema instead of Flarum helpers
+- **Severity:** high
+- **Dimension:** production risk
+- **Location:** `migrations/2024_03_10_000000_create_widgets_table.php:8-25`
+- **Problem:** the migration returns `['up' => function (Builder $schema) {...}, 'down' => ...]` and calls `$schema->create('widgets', ...)` directly. On installs where the extension has been enabled and partially purged, the table may already exist and the migration crashes with `Base table or view already exists`. The down is not idempotent either.
+- **Fix:** replace with `return Flarum\Database\Migration::createTableIfNotExists('widgets', function (Illuminate\Database\Schema\Blueprint $table) { $table->increments('id'); $table->string('name', 191); $table->timestamps(); });`. For later-added columns, use `Migration::addColumns($table, [...])` which generates the `down` automatically.
+```
+
+#### Example C — medium / performance
+
+```
+### Widget listing N+1 on `user` relation
+- **Severity:** medium
+- **Dimension:** performance
+- **Location:** `src/Api/Resource/WidgetResource.php:38`
+- **Problem:** `Schema\Relationship\ToOne::make('user')->includable()` is available as include, but the `Endpoint\Index` does not declare `eagerLoad(['user'])`. When the frontend requests `?include=user` for 50 widgets, 51 queries fire (1 + 50). With 200 active widgets and cache off, the admin page is ~1.2 s just on DB.
+- **Fix:** in `endpoints()`, change the Index entry to `Endpoint\Index::make()->eagerLoad(['user'])->paginate(20, 50)`. Confirm with a query log that a JOIN or subselect occurs.
+```
+
+#### Example D — medium / conventions
+
+```
+### Global `resolve()` used instead of DI
+- **Severity:** medium
+- **Dimension:** conventions
+- **Location:** `src/Listener/NotifyOnPosted.php:19`
+- **Problem:** the listener obtains `SettingsRepositoryInterface` via `resolve(SettingsRepositoryInterface::class)` inside `handle()`. This breaks the Flarum 2 DI rule, makes the class untestable without a full framework boot, and is problematic in long-running environments (Octane, persistent queue workers) where the container state may have been recycled.
+- **Fix:** move the dependency to the constructor: `public function __construct(private SettingsRepositoryInterface $settings) {}`. The container resolves the listener automatically via `Extend\Event::listen(Posted::class, NotifyOnPosted::class)`.
+```
+
+#### Example E — low / dead code
+
+```
+### Unused import of `Illuminate\Support\Arr`
+- **Severity:** low
+- **Dimension:** dead code
+- **Location:** `src/Api/Resource/WidgetResource.php:7`
+- **Problem:** `use Illuminate\Support\Arr;` is declared but `Arr::` is not referenced anywhere in the file. Small noise, but a signal that automated review (PHPStan / Larastan) is missing.
+- **Fix:** delete the line. Consider wiring `flarum/phpstan` in `composer.json` and running `vendor/bin/phpstan analyse` in CI to block regressions.
+```
+
+### 61.10 Final constraints
+
+- **Do not execute the extension's code** — analysis is static.
+- **Do not download real dependencies** — if `vendor/` or `node_modules/` exist, ignore them for scope.
+- **Do not fabricate findings** if the extension is genuinely good. In that case, emit only 2–3 honest "low" findings and keep the score high.
+- **If the extension is Flarum 1.x** (detected by `"flarum/core": "^1.0"` or `"^0.1"` in `composer.json`), emit a single "high" finding under `conventions` titled *"Extension is not compatible with Flarum 2.x"* and stop. Do not audit against 2.x rules.
+- **Report language:** English by default; Brazilian Portuguese when the user explicitly requested it (see §61.0). Code identifiers (classes, methods, namespaces) keep their original form in either language.
+- **Expected report length:** 800–2,500 words depending on codebase size.
+
+### 61.11 How this contract relates to §48
+
+| Aspect | §48 (default contract) | §61 (this contract) |
+|---|---|---|
+| Trigger | `/review`, `/security-review`, `/ultrareview`, "review this" | "use the 18-convention audit", "/audit-conventions", or any custom slug the user adopts |
+| Output language | English | English (default), PT-BR on explicit user request |
+| Quality rubric | −25/−8/−3/−2 with per-dimension caps, floor 20 | −15/−5/−2 with cumulative structural penalties + bonuses, floor 0 |
+| Vibe score | 0–100 (positive / negative signals with weights) | 0–100 (AI tells with +N; human-authorship tells with −N) |
+| Verdict phrases | Three bands: ≥80, 75–79, < 75 | Two canonical phrases (binary gated by severity + score) |
+| Findings shape | 5-column table (severity, dimension, title, impact) | Findings as expanded list (severity, dimension, location, problem, fix) |
+| Pre-emit prompt | Asks "full report or punch list?" | Emits directly, no pre-prompt |
+
+**Disambiguation rule:** when the trigger is unclear, default to §48 in English.
+To opt into this §61 contract, the user must explicitly name it (e.g.
+"traceable-conventions audit", "18-convention review", or a custom slug they
+adopt). Save the preference as a feedback memory if the user repeats the choice
+across sessions. The same rule applies to the language: default English, PT-BR
+only when explicitly asked.
 
 ---
 
