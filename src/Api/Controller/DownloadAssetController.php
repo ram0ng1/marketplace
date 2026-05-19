@@ -26,6 +26,7 @@ class DownloadAssetController implements RequestHandlerInterface
         protected TicketLinkSigner $signer,
         protected CacheRepository $cache,
         protected FilesystemFactory $filesystem,
+        protected ClientIp $clientIp,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -72,16 +73,16 @@ class DownloadAssetController implements RequestHandlerInterface
             ], 410);
         }
 
-        $storageDir = $this->filesystem->disk('marketplace-private')->path('digital-assets');
-        $filePath = $storageDir . '/' . basename($asset->path);
-        if (! is_file($filePath)) {
+        $disk = $this->filesystem->disk('marketplace-private');
+        $relative = 'digital-assets/' . basename($asset->path);
+        if (! $disk->exists($relative)) {
             return new JsonResponse(['error' => 'file_missing'], 500);
         }
 
         DownloadLog::create([
             'order_item_id' => $asset->claimed_by_order_item_id,
             'user_id'       => null,
-            'ip'            => ClientIp::resolve($request),
+            'ip'            => $this->clientIp->forRequest($request),
             'downloaded_at' => Carbon::now(),
         ]);
 
@@ -91,15 +92,15 @@ class DownloadAssetController implements RequestHandlerInterface
         $safe = preg_replace('/[\r\n"]+/', '', $filename) ?: 'ticket';
         $disp = 'inline; filename="' . $safe . '"; filename*=UTF-8\'\'' . rawurlencode($safe);
 
-        $fh = @fopen($filePath, 'rb');
-        if (! $fh) return new JsonResponse(['error' => 'file_unreadable'], 500);
+        $fh = $disk->readStream($relative);
+        if (! is_resource($fh)) return new JsonResponse(['error' => 'file_unreadable'], 500);
 
         $ttl = max(60, $expires - time());
         $this->cache->put($usedKey, 1, $ttl);
 
         $headers = [
             'Content-Type'           => $mime,
-            'Content-Length'         => (string) filesize($filePath),
+            'Content-Length'         => (string) $disk->size($relative),
             'Content-Disposition'    => $disp,
             'Cache-Control'          => 'private, no-store',
             'X-Robots-Tag'           => 'noindex, nofollow',

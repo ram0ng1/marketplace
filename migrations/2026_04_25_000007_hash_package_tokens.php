@@ -28,6 +28,11 @@ $indexExists = function (Builder $schema, string $table, string $indexName): boo
     }
 };
 
+/**
+ * Data migration (rehash de tokens de pacotes para SHA256 e geração de preview). Forma raw Builder usada por §26 —
+ * `Flarum\Database\Migration` cobre DDL, não DML; backfills / re-hashes /
+ * normalização de linhas existentes precisam da closure crua.
+ */
 return [
     'up' => function (Builder $schema) use ($indexExists) {
         if (! $schema->hasTable('marketplace_tokens')) return;

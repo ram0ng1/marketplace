@@ -18,6 +18,10 @@ use Ramon\Marketplace\Subscription;
  */
 class ShowLicenseByScopeController extends AbstractAdminController
 {
+    public function __construct(
+        protected Tz $tz,
+    ) {}
+
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $params = $request->getQueryParams();
@@ -48,11 +52,11 @@ class ShowLicenseByScopeController extends AbstractAdminController
             'product_id'         => $product?->id,
             'product_name'       => $product?->name,
             'license_key'        => $row->license_key,
-            'license_revoked_at' => Tz::iso($row->license_revoked_at ?? null),
+            'license_revoked_at' => $this->tz->iso($row->license_revoked_at ?? null),
             'license_domain'     => $row->license_domain ?? null,
             'status'             => $scope === 'subscription' ? $row->status : null,
-            'current_period_end' => $scope === 'subscription' ? Tz::iso($row->current_period_end) : null,
-            'created_at'         => Tz::iso($scope === 'subscription' ? $row->started_at : $row->created_at),
+            'current_period_end' => $scope === 'subscription' ? $this->tz->iso($row->current_period_end) : null,
+            'created_at'         => $this->tz->iso($scope === 'subscription' ? $row->started_at : $row->created_at),
         ]]);
     }
 }

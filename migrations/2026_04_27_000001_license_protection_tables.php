@@ -3,6 +3,14 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
+/**
+ * Cria tabelas marketplace_license_domains, marketplace_license_telemetry
+ * e marketplace_license_payloads, alem de adicionar colunas bound_domain/bound_ip/first_used_at
+ * em marketplace_tokens. Forma raw Builder usada por §26 — a migração
+ * cria tabela + altera tabelas correlatas
+ * atomicamente, padrão que `Flarum\Database\Migration` helpers não expressam
+ * (cada helper opera em UMA tabela por chamada).
+ */
 return [
     'up' => function (Builder $schema) {
         if (! $schema->hasTable('marketplace_license_domains')) {
