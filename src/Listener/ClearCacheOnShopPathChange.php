@@ -14,7 +14,7 @@ use Ramon\Marketplace\Service\Tz;
  *
  * Por que isso funciona:
  *
- *   - `extend.php` lê `BootSettings::load()->shopPath()` em cada request,
+ *   - `extend.php` resolve `BootSettings` do container em cada request,
  *     então a rota PHP (`->route($shopPath, ...)`) já é dinâmica e
  *     dispensa cache:clear para responder.
  *
@@ -42,6 +42,7 @@ class ClearCacheOnShopPathChange
 
     public function __construct(
         protected AssetManager $assets,
+        protected Tz $tz,
     ) {
     }
 
@@ -51,7 +52,7 @@ class ClearCacheOnShopPathChange
             return;
         }
 
-        Tz::reset();
+        $this->tz->reset();
         $this->assets->flushJs();
     }
 }

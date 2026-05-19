@@ -3,6 +3,13 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
+/**
+ * Adiciona unique_per_buyer em marketplace_products e cria a tabela
+ * marketplace_digital_assets com FKs para products e order_items. Forma raw Builder usada por §26 — a migração
+ * cria tabela + altera tabelas correlatas
+ * atomicamente, padrão que `Flarum\Database\Migration` helpers não expressam
+ * (cada helper opera em UMA tabela por chamada).
+ */
 return [
     'up' => function (Builder $schema) {
         if (! $schema->hasColumn('marketplace_products', 'unique_per_buyer')) {

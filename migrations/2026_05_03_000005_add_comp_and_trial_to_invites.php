@@ -1,20 +1,8 @@
 <?php
 
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Database\Schema\Builder;
+use Flarum\Database\Migration;
 
-return [
-    'up' => function (Builder $schema) {
-        if (! $schema->hasTable('marketplace_product_invites')) return;
-        $schema->table('marketplace_product_invites', function (Blueprint $t) {
-            $t->boolean('comp')->default(false)->after('used_count');
-            $t->unsignedSmallInteger('trial_days')->default(0)->after('comp');
-        });
-    },
-    'down' => function (Builder $schema) {
-        if (! $schema->hasTable('marketplace_product_invites')) return;
-        $schema->table('marketplace_product_invites', function (Blueprint $t) {
-            $t->dropColumn(['comp', 'trial_days']);
-        });
-    },
-];
+return Migration::addColumns('marketplace_product_invites', [
+    'comp' => ['boolean', 'default' => false],
+    'trial_days' => ['smallInteger', 'unsigned' => true, 'default' => 0],
+]);

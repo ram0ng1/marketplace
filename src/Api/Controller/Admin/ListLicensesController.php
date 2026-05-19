@@ -21,6 +21,7 @@ class ListLicensesController extends AbstractAdminController
 
     public function __construct(
         protected LicenseDomainGuard $guard,
+        protected Tz $tz,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -154,12 +155,12 @@ class ListLicensesController extends AbstractAdminController
             'package_name'       => $s->product?->package_name,
             'license_key'        => $s->license_key,
             'license_domain'     => $s->license_domain,
-            'last_checked_at'    => Tz::iso($s->last_checked_at),
-            'license_revoked_at' => Tz::iso($s->license_revoked_at),
+            'last_checked_at'    => $this->tz->iso($s->last_checked_at),
+            'license_revoked_at' => $this->tz->iso($s->license_revoked_at),
             'stripe_status'      => $s->status,
             'active'             => $active,
             'display_status'     => $s->license_revoked_at ? 'revoked' : $s->status,
-            'current_period_end' => Tz::iso($s->current_period_end),
+            'current_period_end' => $this->tz->iso($s->current_period_end),
             'manual'             => $s->stripe_subscription_id === null,
         ];
     }
@@ -180,8 +181,8 @@ class ListLicensesController extends AbstractAdminController
             'package_name'       => $it->product?->package_name,
             'license_key'        => $it->license_key,
             'license_domain'     => $it->license_domain,
-            'last_checked_at'    => Tz::iso($it->last_checked_at),
-            'license_revoked_at' => Tz::iso($it->license_revoked_at),
+            'last_checked_at'    => $this->tz->iso($it->last_checked_at),
+            'license_revoked_at' => $this->tz->iso($it->license_revoked_at),
             'order_ref'          => $it->order?->reference,
             'active'             => $active,
             'display_status'     => $displayStatus,

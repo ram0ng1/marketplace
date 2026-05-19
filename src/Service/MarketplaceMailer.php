@@ -13,6 +13,7 @@ use Ramon\Marketplace\NotificationLog;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderActivation;
 use Ramon\Marketplace\Subscription;
+use Ramon\Marketplace\Support\BootSettings;
 
 class MarketplaceMailer
 {
@@ -23,6 +24,7 @@ class MarketplaceMailer
         protected UrlGenerator $url,
         protected LoggerInterface $logger,
         protected CurrencyFormatter $currency,
+        protected BootSettings $boot,
     ) {}
 
     protected function isEnabled(string $type): bool
@@ -138,7 +140,7 @@ TXT;
         $forum   = $this->forumTitle();
         $name    = $sub->user->display_name ?? 'Cliente';
         $product = $sub->product->name;
-        $shop    = $this->url->to('forum')->base() . \Ramon\Marketplace\Support\BootSettings::load()->shopPath();
+        $shop    = $this->url->to('forum')->base() . $this->boot->shopPath();
 
         $reasonText = match ($reason) {
             'past_due' => 'Falha no pagamento',

@@ -11,7 +11,12 @@ class ComposerAuth
 {
     public const DEV_DOMAIN_HINTS = ['localhost', '127.0.0.1', '::1', 'composer.local'];
 
-    public static function resolveToken(ServerRequestInterface $request): ?PackageToken
+    public function __construct(
+        protected ClientIp $clientIp,
+    ) {
+    }
+
+    public function resolveToken(ServerRequestInterface $request): ?PackageToken
     {
         $header = $request->getHeaderLine('Authorization');
         if (! $header) return null;
@@ -35,7 +40,7 @@ class ComposerAuth
 
         if (! $token || ! $token->user) return null;
 
-        if (! self::checkAndBindDomain($token, $request)) {
+        if (! $this->checkAndBindDomain($token, $request)) {
             return null;
         }
 
@@ -50,10 +55,10 @@ class ComposerAuth
      *
      * @return bool true se autenticação pode prosseguir, false se rejeitar.
      */
-    protected static function checkAndBindDomain(PackageToken $token, ServerRequestInterface $request): bool
+    protected function checkAndBindDomain(PackageToken $token, ServerRequestInterface $request): bool
     {
         $domain = self::detectDomain($request);
-        $ip     = ClientIp::resolve($request);
+        $ip     = $this->clientIp->forRequest($request);
         $isDev  = $domain !== '' && self::isDevDomain($domain);
 
         if (! $token->bound_domain) {

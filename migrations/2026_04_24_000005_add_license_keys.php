@@ -3,6 +3,13 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
+/**
+ * Adiciona license_key + last_checked_at em marketplace_subscriptions e
+ * marketplace_order_items, com índice único em cada uma. Forma raw Builder usada por §26 — a migração
+ * altera várias tabelas
+ * atomicamente, padrão que `Flarum\Database\Migration` helpers não expressam
+ * (cada helper opera em UMA tabela por chamada).
+ */
 return [
     'up' => function (Builder $schema) {
         if ($schema->hasTable('marketplace_subscriptions') && ! $schema->hasColumn('marketplace_subscriptions', 'license_key')) {

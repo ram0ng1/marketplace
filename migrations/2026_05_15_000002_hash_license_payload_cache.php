@@ -4,6 +4,11 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
+/**
+ * Data migration (rehash de license_key para SHA256 no cache de payloads). Forma raw Builder usada por §26 —
+ * `Flarum\Database\Migration` cobre DDL, não DML; backfills / re-hashes /
+ * normalização de linhas existentes precisam da closure crua.
+ */
 return [
     'up' => function (Builder $schema) {
         if (! $schema->hasTable('marketplace_license_payloads')) return;

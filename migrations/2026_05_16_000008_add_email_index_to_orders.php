@@ -4,16 +4,10 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
 /**
- * Adiciona índice composto `(email, user_id)` em `marketplace_orders`.
- *
- * `UserProvisioner::handle` (chamado dentro do Stripe webhook) executa
- * `Order::where('email', $email)->whereNotNull('user_id')->where('created_at', '>=', $cutoff)`
- * para reconciliar compras de visitantes com a conta criada depois.
- * Sem índice em `email`, vira table scan assim que a tabela passa de
- * algumas milhares de linhas — e ainda dentro do SLA de 30s da Stripe.
- *
- * O composto cobre o WHERE inteiro (email primeiro, maior cardinalidade)
- * e ainda serve a query de admin que filtra `email` sozinho.
+ * Adiciona índice (composto ou único) em marketplace_orders. Forma raw Builder
+ * usada por §26 — `Flarum\Database\Migration` não expõe helper para
+ * `$table->index(...)` / `->unique(...)` isolado; a forma `'up' => function (Builder $schema)`
+ * é convenção válida quando o helper não cobre a operação.
  */
 return [
     'up' => function (Builder $schema) {

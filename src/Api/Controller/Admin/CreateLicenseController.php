@@ -13,6 +13,10 @@ use Ramon\Marketplace\Subscription;
 
 class CreateLicenseController extends AbstractAdminController
 {
+    public function __construct(
+        protected Tz $tz,
+    ) {}
+
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $body = (array) $request->getParsedBody();
@@ -35,13 +39,13 @@ class CreateLicenseController extends AbstractAdminController
         $expiresAt = null;
         if ($expiresIn !== '') {
             try {
-                $expiresAt = Carbon::parse($expiresIn, Tz::zone())->setTimezone('UTC');
+                $expiresAt = Carbon::parse($expiresIn, $this->tz->zone())->setTimezone('UTC');
             } catch (\Throwable) {
                 return new JsonResponse(['error' => 'invalid_expires_at'], 422);
             }
         }
 
-        $now = Tz::now();
+        $now = $this->tz->now();
 
         $sub = new Subscription([
             'user_id'                => $user->id,
@@ -69,8 +73,8 @@ class CreateLicenseController extends AbstractAdminController
             'user_id'            => $sub->user_id,
             'product_id'         => $sub->product_id,
             'license_key'        => $sub->license_key,
-            'current_period_end' => Tz::iso($sub->current_period_end),
-            'created_at'         => Tz::iso($sub->started_at),
+            'current_period_end' => $this->tz->iso($sub->current_period_end),
+            'created_at'         => $this->tz->iso($sub->started_at),
             'manual'             => true,
         ]]);
     }

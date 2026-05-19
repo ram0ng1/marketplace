@@ -112,7 +112,7 @@ class CheckoutGate
         foreach ($need as $pid => $required) {
             $product = $items->firstWhere('product.id', $pid)?->product;
             if (! $product) continue;
-            $available = $product->availableAssetsCount();
+            $available = $this->resolvePoolAvailable($product);
             if ($available < $required) {
                 $oversold[] = [
                     'product'   => $product->name,
@@ -122,6 +122,18 @@ class CheckoutGate
             }
         }
         return $oversold ? ['error' => 'pool_insufficient', 'oversold' => $oversold, 'http' => 409] : null;
+    }
+
+    /**
+     * Lê `pool_available` eager-loaded por {@see CartManager::items()} via
+     * `withCount`; cai para `availableAssetsCount()` quando o caller não
+     * passou pelo cart (e portanto não trouxe o atributo).
+     */
+    protected function resolvePoolAvailable(\Ramon\Marketplace\Product $product): int
+    {
+        return isset($product->pool_available)
+            ? (int) $product->pool_available
+            : $product->availableAssetsCount();
     }
 
     protected function actorOf(ServerRequestInterface $request): ?User

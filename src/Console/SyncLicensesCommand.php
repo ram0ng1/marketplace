@@ -29,6 +29,7 @@ class SyncLicensesCommand extends AbstractCommand
         protected StripeCheckout $stripe,
         protected LicenseNotifier $notifier,
         protected LoggerInterface $logger,
+        protected Tz $tz,
     ) {
         parent::__construct();
     }
@@ -122,7 +123,7 @@ class SyncLicensesCommand extends AbstractCommand
 
         $this->info(sprintf(
             '[marketplace:sync-licenses] %s synced=%d revoked=%d recovered=%d expired=%d pushed=%d repushed=%d',
-            Tz::now()->toTimeString(),
+            $this->tz->now()->toTimeString(),
             $synced,
             $revoked,
             $recovered,

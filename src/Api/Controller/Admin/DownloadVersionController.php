@@ -124,7 +124,7 @@ class DownloadVersionController extends AbstractAdminController
             'file'       => basename($filePath),
         ]);
 
-        $fh = @fopen($filePath, 'rb');
+        $fh = $this->openCachedZip($filePath);
         if (! $fh) return new TextResponse('File unreadable', 500);
         $stream = new Stream($fh);
 
@@ -135,5 +135,20 @@ class DownloadVersionController extends AbstractAdminController
             'Cache-Control'       => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /**
+     * Abre o ZIP original (disco `marketplace-private`) ou a preview obfuscada
+     * (cache em `paths->storage/marketplace/admin-preview/`).
+     *
+     * §54 exception: a preview vive fora de qualquer disco Flarum registrado,
+     * então `$disk->readStream()` não cobre. `fopen` nativo aqui é a primitiva
+     * correta para o caminho-cache do {@see LicenseObfuscator}.
+     *
+     * @return resource|false
+     */
+    protected function openCachedZip(string $filePath)
+    {
+        return @fopen($filePath, 'rb');
     }
 }

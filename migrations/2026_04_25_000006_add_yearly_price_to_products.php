@@ -3,6 +3,13 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
+/**
+ * Adiciona price_yearly/stripe_price_id_yearly em marketplace_products e
+ * selected_cycle em marketplace_cart_items/marketplace_order_items. Forma raw Builder usada por §26 — a migração
+ * altera várias tabelas
+ * atomicamente, padrão que `Flarum\Database\Migration` helpers não expressam
+ * (cada helper opera em UMA tabela por chamada).
+ */
 return [
     'up' => function (Builder $schema) {
         if ($schema->hasTable('marketplace_products')) {

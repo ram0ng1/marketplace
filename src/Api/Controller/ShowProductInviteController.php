@@ -20,6 +20,7 @@ class ShowProductInviteController implements RequestHandlerInterface
         protected Config $config,
         protected ProductOwnership $ownership,
         protected CacheRepository $cache,
+        protected ClientIp $clientIp,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -29,7 +30,7 @@ class ShowProductInviteController implements RequestHandlerInterface
             throw new RouteNotFoundException();
         }
 
-        $bucket = 'mp.invite.show.' . substr(hash('sha256', ClientIp::resolve($request)), 0, 16)
+        $bucket = 'mp.invite.show.' . substr(hash('sha256', $this->clientIp->forRequest($request)), 0, 16)
             . '.' . floor(time() / 60);
         $hits = (int) $this->cache->get($bucket, 0);
         if ($hits >= 50) {

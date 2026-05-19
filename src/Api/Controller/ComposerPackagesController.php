@@ -12,11 +12,14 @@ use Ramon\Marketplace\Service\PackageRegistry;
 
 class ComposerPackagesController implements RequestHandlerInterface
 {
-    public function __construct(protected PackageRegistry $registry) {}
+    public function __construct(
+        protected PackageRegistry $registry,
+        protected ComposerAuth $auth,
+    ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $token = ComposerAuth::resolveToken($request);
+        $token = $this->auth->resolveToken($request);
         if (! $token) {
             return new TextResponse('Unauthorized', 401, [
                 'WWW-Authenticate' => 'Basic realm="Marketplace Composer"',
