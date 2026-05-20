@@ -15,12 +15,20 @@ use Ramon\Marketplace\StripeEvent;
 
 /**
  * Recebe webhooks da Stripe, valida assinatura, persiste o evento em
- * `marketplace_stripe_events` (dedup por `event_id` UNIQUE) e processa via
- * `ProcessStripeEventJob` injetando `BusDispatcher::dispatchSync()`. Flarum
- * 2 não inclui `illuminate/foundation`, então o trait `Dispatchable` (e o
+ * `marketplace_stripe_events` (dedup por `event_id` UNIQUE) e despacha
+ * `ProcessStripeEventJob` via `BusDispatcher::dispatch()`. Flarum 2 não
+ * inclui `illuminate/foundation`, então o trait `Dispatchable` (e o
  * `terminating()` que `dispatchAfterResponse` depende) ficam indisponíveis;
  * o `Bus\Dispatcher` injetado é a forma idiomática (mesmo padrão de
  * `flarum/core/src/Api/Controller/CreateTokenController.php`).
+ *
+ * Sobre `dispatch()` vs `dispatchSync()`: usamos `dispatch()` para que
+ * `$tries=3` e `$timeout=120` declarados no Job sejam respeitados pelo
+ * worker da fila configurada. Em instalações sem worker (queue driver
+ * `sync`, que é o default Flarum), o `dispatch()` ainda executa inline
+ * pelo `SyncQueue` — mesmo comportamento prático de antes, mas operadores
+ * com Redis/database/SQS workers ganham retry automático em falhas
+ * transitórias (DB indisponível por segundos, timeout Stripe API).
  */
 class StripeWebhookController implements RequestHandlerInterface
 {
@@ -51,7 +59,7 @@ class StripeWebhookController implements RequestHandlerInterface
 
         if ($row) {
             try {
-                $this->bus->dispatchSync(new ProcessStripeEventJob($row->id));
+                $this->bus->dispatch(new ProcessStripeEventJob($row->id));
             } catch (\Throwable $e) {
                 $this->logger->error('[marketplace] stripe event processing failed (job throw): '.$e->getMessage(), [
                     'event_row_id' => $row->id,

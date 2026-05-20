@@ -16,6 +16,19 @@ use Ramon\Marketplace\Service\CurrencyFormatter;
 /**
  * Cria Order + OrderItems (incluindo expansão de bundle e pool unique_per_buyer)
  * + ActivationValues numa única transação. Toda falha → rollback total.
+ *
+ * Exceção §10 documentada: `ConnectionInterface` é injetado diretamente
+ * porque a transação abrange QUATRO modelos distintos (Order, OrderItem,
+ * OrderActivation, ActivationValue). Não dá pra chamar
+ * `Order::query()->getConnection()->transaction(...)` aqui porque o método
+ * cria a primeira Order DENTRO do callback — antes da Order existir não há
+ * model query do qual obter a connection.
+ *
+ * AbstractModel do Flarum não expõe helper transacional cross-model, então
+ * `ConnectionInterface` injetado é a única opção prática para atomicidade
+ * verdadeira. Mantenha este padrão CONFINADO a este Builder; em qualquer
+ * outro service prefira `Model::query()->getConnection()->transaction(...)`
+ * conforme padrão Flarum core e o teste de regressão F2 (§May/17).
  */
 class CheckoutOrderBuilder
 {
