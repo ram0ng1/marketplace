@@ -4,6 +4,7 @@ namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Foundation\Paths;
 use Flarum\Settings\SettingsRepositoryInterface;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Laminas\Diactoros\Response;
@@ -41,6 +42,7 @@ class OgImageController implements RequestHandlerInterface
         protected Paths $paths,
         protected SettingsRepositoryInterface $settings,
         protected FilesystemFactory $filesystem,
+        protected CacheRepository $cache,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -85,13 +87,7 @@ class OgImageController implements RequestHandlerInterface
             }
         }
 
-        $png = $this->render($product);
-        try {
-            $disk->put($cacheKey, $png);
-        } catch (\Throwable) {
-        }
-
-        return $this->serveBinary($png);
+        return $this->serveBinary($this->generateCached($disk, $cacheKey, $product));
     }
 
     protected function serveFromDisk(Filesystem $disk, string $key): ResponseInterface
@@ -117,6 +113,67 @@ class OgImageController implements RequestHandlerInterface
         ]);
     }
 
+    /**
+     * Gera (ou reaproveita) o PNG sob um lock de cache atômico. Sem ele,
+     * N requisições concorrentes para a mesma imagem em cache frio
+     * disparam N renders GD simultâneos — cada um aloca vários MB de heap
+     * para a tela de 1200×630, multiplicando o pico de memória por worker.
+     */
+    protected function generateCached(Filesystem $disk, string $cacheKey, Product $product): string
+    {
+        $lock = $this->makeLock('mp.ogimg.' . md5($cacheKey));
+        if ($lock === null) {
+            return $this->renderAndStore($disk, $cacheKey, $product);
+        }
+
+        try {
+            $lock->block(10);
+        } catch (\Throwable) {
+            // não conseguiu o lock a tempo — gera assim mesmo, sem travar a request
+            return $this->renderAndStore($disk, $cacheKey, $product);
+        }
+
+        try {
+            // o worker que segurava o lock pode já ter populado o cache
+            if ($disk->exists($cacheKey)) {
+                $cached = $disk->get($cacheKey);
+                if (is_string($cached) && $cached !== '') {
+                    return $cached;
+                }
+            }
+            return $this->renderAndStore($disk, $cacheKey, $product);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    protected function renderAndStore(Filesystem $disk, string $cacheKey, Product $product): string
+    {
+        $png = $this->render($product);
+        try {
+            $disk->put($cacheKey, $png);
+        } catch (\Throwable) {
+        }
+        return $png;
+    }
+
+    /**
+     * Cria um lock de cache. Devolve null quando o store de cache não
+     * suporta locks atômicos — nesse caso o caller cai no caminho sem lock,
+     * preservando o comportamento original.
+     */
+    protected function makeLock(string $name): ?\Illuminate\Contracts\Cache\Lock
+    {
+        $store = $this->cache->getStore();
+        if (! $store instanceof \Illuminate\Contracts\Cache\LockProvider) {
+            return null;
+        }
+        try {
+            return $store->lock($name, 15);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
 
     protected function render(Product $product): string
     {
@@ -287,16 +344,6 @@ class OgImageController implements RequestHandlerInterface
         }
     }
 
-    protected function drawDiamond($img, int $cx, int $cy, int $r, int $color): void
-    {
-        imagefilledpolygon($img, [
-            $cx,     $cy - $r,
-            $cx + $r, $cy,
-            $cx,     $cy + $r,
-            $cx - $r, $cy,
-        ], $color);
-    }
-
     protected function drawCentered($img, string $text, string $font, int $size, int $x1, int $y1, int $x2, int $y2, int $color): void
     {
         $box = imagettfbbox($size, 0, $font, $text);
@@ -452,26 +499,52 @@ class OgImageController implements RequestHandlerInterface
         return true;
     }
 
+    /**
+     * Resolve um arquivo de fonte TTF para o estilo pedido.
+     *
+     * Um TTF empacotado em `resources/fonts/` (ver o README de lá) tem
+     * prioridade máxima — é o único candidato garantido em imagens Docker
+     * mínimas/Alpine, onde nenhuma fonte de sistema existe. Os candidatos
+     * de sistema seguem como fallback (Windows, distros Linux comuns,
+     * macOS). Se nada resolver, `font()` devolve null e o caller pula o
+     * texto — a imagem ainda renderiza, sem títulos.
+     */
     protected function font(string $style): ?string
     {
+        $bundled = __DIR__ . '/../../../resources/fonts';
+
         $candidates = match ($style) {
             'bold' => [
+                $bundled . '/marketplace-bold.ttf',
                 'C:\Windows\Fonts\seguisb.ttf',
                 'C:\Windows\Fonts\arialbd.ttf',
                 '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
                 '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
+                '/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf',
+                '/usr/share/fonts/TTF/DejaVuSans-Bold.ttf',
+                '/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf',
+                '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
             ],
             'mono' => [
+                $bundled . '/marketplace-mono.ttf',
                 'C:\Windows\Fonts\consola.ttf',
                 'C:\Windows\Fonts\cour.ttf',
                 '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf',
                 '/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf',
+                '/usr/share/fonts/TTF/DejaVuSansMono.ttf',
+                '/usr/share/fonts/dejavu/DejaVuSansMono.ttf',
+                '/System/Library/Fonts/Menlo.ttc',
             ],
             default => [
+                $bundled . '/marketplace-regular.ttf',
                 'C:\Windows\Fonts\segoeui.ttf',
                 'C:\Windows\Fonts\arial.ttf',
                 '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
                 '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
+                '/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf',
+                '/usr/share/fonts/TTF/DejaVuSans.ttf',
+                '/usr/share/fonts/dejavu/DejaVuSans.ttf',
+                '/System/Library/Fonts/Supplemental/Arial.ttf',
             ],
         };
 

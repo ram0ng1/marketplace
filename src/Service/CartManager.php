@@ -275,37 +275,70 @@ class CartManager
      */
     public function ownsProduct(ServerRequestInterface $request, Product $product): bool
     {
+        return isset($this->ownedProductIds($request, [$product])[$product->id]);
+    }
+
+    /**
+     * Versão batched de {@see ownsProduct()} — mesma semântica, sem N+1.
+     * Físicos e pool são sempre re-compráveis; produtos de assinatura
+     * contam apenas com assinatura ativa/grace; digitais/serviços one-time
+     * contam com order item pago. Resolve o lote inteiro em ≤2 queries.
+     *
+     * @param  iterable<?Product> $products
+     * @return array<int,true>    mapa [product_id => true] dos já possuídos
+     */
+    public function ownedProductIds(ServerRequestInterface $request, iterable $products): array
+    {
         $actor = RequestUtil::getActor($request);
         if ($actor->isGuest()) {
-            return false;
-        }
-        if ($product->isPhysical()) {
-            return false;
-        }
-        if ($product->isUniquePerBuyer()) {
-            return false;
+            return [];
         }
 
-        if ($product->isSubscription()) {
-            return Subscription::query()
+        $subProductIds  = [];
+        $itemProductIds = [];
+        foreach ($products as $product) {
+            if (! $product || $product->isPhysical() || $product->isUniquePerBuyer()) {
+                continue;
+            }
+            if ($product->isSubscription()) {
+                $subProductIds[$product->id] = true;
+            } else {
+                $itemProductIds[$product->id] = true;
+            }
+        }
+
+        $owned = [];
+
+        if ($subProductIds) {
+            $rows = Subscription::query()
                 ->where('user_id', $actor->id)
-                ->where('product_id', $product->id)
+                ->whereIn('product_id', array_keys($subProductIds))
                 ->whereNull('license_revoked_at')
                 ->whereIn('status', [
                     ...Subscription::ACTIVE_STATUSES,
                     ...Subscription::GRACE_STATUSES,
                 ])
-                ->exists();
+                ->pluck('product_id');
+            foreach ($rows as $pid) {
+                $owned[(int) $pid] = true;
+            }
         }
 
-        return OrderItem::query()
-            ->where('product_id', $product->id)
-            ->whereIn('product_type', ['digital', 'service'])
-            ->whereNull('license_revoked_at')
-            ->whereHas('order', fn ($q) => $q
-                ->where('user_id', $actor->id)
-                ->where('payment_status', 'paid'))
-            ->exists();
+        if ($itemProductIds) {
+            $rows = OrderItem::query()
+                ->whereIn('product_id', array_keys($itemProductIds))
+                ->whereIn('product_type', ['digital', 'service'])
+                ->whereNull('license_revoked_at')
+                ->whereHas('order', fn ($q) => $q
+                    ->where('user_id', $actor->id)
+                    ->where('payment_status', 'paid'))
+                ->pluck('product_id');
+            foreach ($rows as $pid) {
+                $owned[(int) $pid] = true;
+            }
+        }
+
+        return $owned;
     }
 
     protected function cartQuantity(ServerRequestInterface $request, int $productId): int
