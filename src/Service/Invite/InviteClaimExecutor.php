@@ -3,7 +3,6 @@
 namespace Ramon\Marketplace\Service\Invite;
 
 use Flarum\User\User;
-use Illuminate\Database\ConnectionInterface;
 use Ramon\Marketplace\ProductGrant;
 use Ramon\Marketplace\ProductInvite;
 use Ramon\Marketplace\Service\OrderFactory;
@@ -17,17 +16,24 @@ use Ramon\Marketplace\Service\ProductOwnership;
 class InviteClaimExecutor
 {
     public function __construct(
-        protected ConnectionInterface $db,
         protected OrderFactory $factory,
         protected ProductOwnership $ownership,
     ) {}
 
     /**
+     * Transação aberta via `ProductInvite::query()->getConnection()` em vez
+     * de injetar `ConnectionInterface` direto (convenção Flarum §10). A
+     * model `ProductInvite` é a tabela principal lock-protected na execução
+     * (via `lockForUpdate()` no `run()`), então sua connection é a fonte
+     * autoritativa.
+     *
      * @return array<string,mixed>
      */
     public function execute(string $tokenHash, User $actor): array
     {
-        return $this->db->transaction(fn () => $this->run($tokenHash, $actor));
+        return ProductInvite::query()->getConnection()->transaction(
+            fn () => $this->run($tokenHash, $actor)
+        );
     }
 
     /**
