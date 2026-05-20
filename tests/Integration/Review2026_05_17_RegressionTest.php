@@ -144,8 +144,8 @@ final class Review2026_05_17_RegressionTest extends TestCase
     }
 
     /**
-     * F3 (parte 2). detectDomain() faz fallback para o header Host quando
-     * X-MP-Domain está ausente.
+     * F3 (parte 2). detectDomain() usa Host como fonte autoritativa.
+     * X-MP-Domain só é consultado quando Host está genuinamente ausente.
      */
     public function test_f3_detect_domain_falls_back_to_host_header(): void
     {
@@ -156,16 +156,39 @@ final class Review2026_05_17_RegressionTest extends TestCase
         $request = $request->withHeader('Host', 'forum.example.com');
 
         $domain = $method->invoke(null, $request);
-        $this->assertSame('forum.example.com', $domain, 'Fallback para Host deve normalizar minúsculas');
+        $this->assertSame('forum.example.com', $domain, 'Host normalizado em minúsculas');
 
-        $requestWithCustom = new ServerRequest();
-        $requestWithCustom = $requestWithCustom->withHeader('X-MP-Domain', 'Custom.Example.COM');
-        $custom = $method->invoke(null, $requestWithCustom);
-        $this->assertSame('custom.example.com', $custom, 'X-MP-Domain tem precedência e é normalizado');
+        $requestNoHost = new ServerRequest();
+        $requestNoHost = $requestNoHost->withHeader('X-MP-Domain', 'Custom.Example.COM');
+        $custom = $method->invoke(null, $requestNoHost);
+        $this->assertSame('custom.example.com', $custom, 'X-MP-Domain usado APENAS quando Host está vazio');
 
         $requestEmpty = new ServerRequest();
         $empty = $method->invoke(null, $requestEmpty);
         $this->assertSame('', $empty, 'Sem Host nem X-MP-Domain o método devolve string vazia');
+    }
+
+    /**
+     * F1 (2026-05-19). X-MP-Domain client-supplied NUNCA pode override Host
+     * server-validated. Sem essa propriedade, um atacante com token roubado
+     * e conhecimento do bound_domain forja X-MP-Domain e passa o binding.
+     */
+    public function test_f1_2026_05_19_host_overrides_x_mp_domain(): void
+    {
+        $method = new ReflectionMethod(ComposerAuth::class, 'detectDomain');
+        $method->setAccessible(true);
+
+        $request = new ServerRequest();
+        $request = $request
+            ->withHeader('Host', 'real-marketplace.example')
+            ->withHeader('X-MP-Domain', 'attacker-forged.example');
+
+        $domain = $method->invoke(null, $request);
+        $this->assertSame(
+            'real-marketplace.example',
+            $domain,
+            'F1 regression: Host deve ter precedência absoluta sobre X-MP-Domain client-supplied'
+        );
     }
 
     /**
