@@ -51,8 +51,8 @@ class DashboardStatsController extends AbstractAdminController
         $daily = Order::where('payment_status', 'paid')
             ->where('created_at', '>=', $from)
             ->selectRaw('CAST(created_at AS DATE) as d, SUM(total) as revenue, COUNT(*) as orders')
-            ->groupBy('d')
-            ->orderBy('d')
+            ->groupByRaw('CAST(created_at AS DATE)')
+            ->orderByRaw('CAST(created_at AS DATE)')
             ->get();
 
         $byStatus = Order::selectRaw('status, COUNT(*) as n')
