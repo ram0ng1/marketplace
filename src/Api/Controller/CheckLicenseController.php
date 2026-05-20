@@ -21,7 +21,7 @@ class CheckLicenseController implements RequestHandlerInterface
 {
     /** Per-key daily cap. Wide enough to survive legitimate cache flushes. */
     protected const MAX_PER_DAY_PER_KEY = 48;
-    /** Per-IP hourly cap. Fixed wallclock window so the limit can't be slid. */
+    /** Per-IP hourly cap. */
     protected const MAX_PER_HOUR_PER_IP = 600;
 
     public function __construct(
@@ -66,30 +66,21 @@ class CheckLicenseController implements RequestHandlerInterface
         };
 
         if ($key !== '') {
-            $dayWindow = floor(time() / 86400);
-            $keyBucket = 'mp.license.rl.k.' . substr(hash('sha256', $key), 0, 16) . '.' . $dayWindow;
-            $keyHits = (int) $this->cache->get($keyBucket, 0);
-            if ($keyHits >= self::MAX_PER_DAY_PER_KEY) {
+            if ($this->rateLimitExceeded('mp.license.rl.k.', $key, self::MAX_PER_DAY_PER_KEY, 86400)) {
                 $logKey = 'mp.license.rl.k.logged.' . substr(hash('sha256', $key), 0, 16);
                 if (! $this->cache->has($logKey)) {
                     $this->logger->warning('[marketplace] license/check rate-limited (per key)', [
                         'key_hint' => substr($key, 0, 12) . '…',
-                        'hits'     => $keyHits,
                     ]);
                     $this->cache->put($logKey, 1, 86400);
                 }
                 return new JsonResponse(['error' => 'rate_limited'], 429);
             }
-            $this->cache->put($keyBucket, $keyHits + 1, 86400);
         }
 
-        $hourWindow = floor(time() / 3600);
-        $ipBucket = 'mp.license.rl.ip.' . substr(hash('sha256', $ip), 0, 16) . '.' . $hourWindow;
-        $ipHits = (int) $this->cache->get($ipBucket, 0);
-        if ($ipHits >= self::MAX_PER_HOUR_PER_IP) {
+        if ($this->rateLimitExceeded('mp.license.rl.ip.', $ip, self::MAX_PER_HOUR_PER_IP, 3600)) {
             return new JsonResponse(['error' => 'rate_limited'], 429);
         }
-        $this->cache->put($ipBucket, $ipHits + 1, 3600);
 
         if ($key === '') {
             return $this->respond(false, 'missing_key');
@@ -112,6 +103,44 @@ class CheckLicenseController implements RequestHandlerInterface
 
         $logTelemetry('not_found');
         return $this->respond(false, 'not_found');
+    }
+
+    /**
+     * Rate-limit por janela deslizante (sliding-window counter): combina o
+     * contador da janela atual com o da anterior, ponderado pela fração de
+     * tempo já decorrida na janela atual — limitando qualquer janela móvel
+     * de `$window`s a ~`$max`.
+     *
+     * Substitui a janela fixa de wallclock (`floor(time()/$window)`), que
+     * permitia um burst de até 2× o limite na virada do bucket: `$max`
+     * requisições no fim da janela N e `$max` no início da N+1. Não exige
+     * Redis — apenas dois contadores inteiros no cache.
+     *
+     * @return bool true se a requisição estoura o limite (e não é contada)
+     */
+    protected function rateLimitExceeded(string $prefix, string $id, int $max, int $window): bool
+    {
+        $now     = time();
+        $current = intdiv($now, $window);
+        $elapsed = $now - ($current * $window);
+        $weight  = ($window - $elapsed) / $window;
+
+        $hash    = substr(hash('sha256', $id), 0, 16);
+        $curKey  = $prefix . $hash . '.' . $current;
+        $prevKey = $prefix . $hash . '.' . ($current - 1);
+
+        $curHits  = (int) $this->cache->get($curKey, 0);
+        $prevHits = (int) $this->cache->get($prevKey, 0);
+
+        $estimated = $curHits + (int) ceil($prevHits * $weight);
+        if ($estimated >= $max) {
+            return true;
+        }
+
+        // TTL de 2× a janela garante que o bucket anterior continua
+        // legível durante toda a janela atual.
+        $this->cache->put($curKey, $curHits + 1, $window * 2);
+        return false;
     }
 
     protected function checkSubscription(
