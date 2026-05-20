@@ -8,7 +8,7 @@ return Migration::createTableIfNotExists('marketplace_categories', function (Blu
     $table->string('name', 100);
     $table->string('slug', 120)->unique();
     $table->integer('parent_id')->unsigned()->nullable();
-    $table->enum('type', ['physical', 'digital'])->default('physical');
+    $table->string('type', 20)->default('physical');
     $table->integer('sort_order')->default(0);
     $table->timestamps();
 

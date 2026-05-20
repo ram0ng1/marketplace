@@ -2,6 +2,8 @@
 
 namespace Ramon\Marketplace\Api\Controller;
 
+use Flarum\Foundation\Paths;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Laminas\Diactoros\Response;
 use Laminas\Diactoros\Response\TextResponse;
 use Laminas\Diactoros\Stream;
@@ -22,6 +24,8 @@ class ComposerDownloadController implements RequestHandlerInterface
         protected ComposerPackageResolver $resolver,
         protected ComposerPersonalizer $personalizer,
         protected ComposerAuth $auth,
+        protected FilesystemFactory $filesystem,
+        protected Paths $paths,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -61,32 +65,40 @@ class ComposerDownloadController implements RequestHandlerInterface
 
         $filePath = $this->personalizer->personalize($filePath, $item, $token);
 
-        $fh = $this->openCachedZip($filePath);
-        if (! $fh) return new TextResponse('File unreadable', 500);
-        $stream = new Stream($fh);
+        $disk = $this->filesystem->disk('marketplace-cache');
+        $relative = $this->toCacheRelative($filePath);
+        if (! $disk->exists($relative)) {
+            return new TextResponse('File unreadable', 500);
+        }
+        $fh = $disk->readStream($relative);
+        if (! is_resource($fh)) {
+            return new TextResponse('File unreadable', 500);
+        }
+
         $filename = basename($item->product->digital->original_filename ?: $filePath);
         $safe = preg_replace('/[\r\n"]+/', '', $filename) ?: 'package.zip';
 
-        return new Response($stream, 200, [
+        return new Response(new Stream($fh), 200, [
             'Content-Type'        => 'application/zip',
-            'Content-Length'      => (string) filesize($filePath),
+            'Content-Length'      => (string) $disk->size($relative),
             'Content-Disposition' => 'attachment; filename="' . $safe . '"',
             'Cache-Control'       => 'private, no-store',
         ]);
     }
 
     /**
-     * Abre o ZIP personalizado retornado por `ComposerPersonalizer::personalize()`.
-     *
-     * §54 exception: o resultado vive em `paths->storage/marketplace/personalized/`
-     * (cache fora de qualquer disco Flarum registrado). `fopen` nativo é a
-     * primitiva correta — `$disk->readStream()` não se aplica a paths que não
-     * estão sob uma raiz Flysystem gerenciada.
-     *
-     * @return resource|false
+     * Converte o path absoluto retornado pelo personalizer para o path
+     * relativo ao root do disco `marketplace-cache` (`<storage>/marketplace`).
      */
-    protected function openCachedZip(string $filePath)
+    protected function toCacheRelative(string $absolutePath): string
     {
-        return @fopen($filePath, 'rb');
+        $root = rtrim($this->paths->storage . '/marketplace', '/\\');
+        $normalized = str_replace('\\', '/', $absolutePath);
+        $normalizedRoot = str_replace('\\', '/', $root);
+
+        if (str_starts_with($normalized, $normalizedRoot . '/')) {
+            return ltrim(substr($normalized, strlen($normalizedRoot)), '/');
+        }
+        return basename($absolutePath);
     }
 }

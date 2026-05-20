@@ -16,7 +16,7 @@ return [
             $schema->create('marketplace_coupons', function (Blueprint $table) {
                 $table->increments('id');
                 $table->string('code', 60)->unique();
-                $table->enum('discount_type', ['percent', 'fixed'])->default('percent');
+                $table->string('discount_type', 20)->default('percent');
                 $table->decimal('discount_value', 10, 2);
                 $table->integer('max_redemptions')->unsigned()->default(0);
                 $table->integer('times_redeemed')->unsigned()->default(0);

@@ -208,8 +208,8 @@ class ListLicensesController extends AbstractAdminController
 
         $counts = LicenseDomain::whereIn('license_key', $keys)
             ->selectRaw('license_key, '
-                . 'SUM(CASE WHEN blocked = 0 OR blocked IS NULL THEN 1 ELSE 0 END) AS active_count, '
-                . 'SUM(CASE WHEN blocked = 1 THEN 1 ELSE 0 END) AS blocked_count')
+                . 'SUM(CASE WHEN blocked IS FALSE OR blocked IS NULL THEN 1 ELSE 0 END) AS active_count, '
+                . 'SUM(CASE WHEN blocked IS TRUE THEN 1 ELSE 0 END) AS blocked_count')
             ->groupBy('license_key')
             ->get()
             ->keyBy('license_key');
