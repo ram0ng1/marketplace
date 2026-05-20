@@ -3,30 +3,16 @@
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder;
 
-$indexExists = function (Builder $schema, string $table, string $indexName): bool {
-    try {
-        $conn   = $schema->getConnection();
-        $prefix = $conn->getTablePrefix();
-        $sm     = $conn->getDoctrineSchemaManager();
-        $indexes = $sm->listTableIndexes($prefix . $table);
-        $name = strtolower($indexName);
-        foreach ($indexes as $idx) {
-            if (strtolower($idx->getName()) === $name) return true;
-        }
-        return false;
-    } catch (\Throwable) {
-        try {
-            $prefixed = $schema->getConnection()->getTablePrefix() . $table;
-            $rows = $schema->getConnection()->select(
-                "SHOW INDEX FROM `{$prefixed}` WHERE Key_name = ?",
-                [$indexName]
-            );
-            return ! empty($rows);
-        } catch (\Throwable) {
-            return false;
-        }
-    }
-};
+/**
+ * Wrapper portátil sobre `$schema->hasIndex()` (Laravel 11+).
+ *
+ * Histórico: a versão anterior chamava `Connection::getDoctrineSchemaManager()`,
+ * que foi removida no Laravel 11 (Flarum 2.x usa Laravel 13); o fallback
+ * `SHOW INDEX FROM` é MySQL-only e quebrava em PostgreSQL/SQLite.
+ * `hasIndex()` resolve em todos os três drivers suportados pelo Flarum 2.
+ */
+$indexExists = fn (Builder $schema, string $table, string $indexName): bool =>
+    $schema->hasIndex($table, $indexName);
 
 /**
  * Data migration (rehash de tokens de pacotes para SHA256 e geração de preview). Forma raw Builder usada por §26 —
