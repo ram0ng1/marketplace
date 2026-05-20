@@ -28,10 +28,15 @@ final class Review2026_05_17_RegressionTest extends TestCase
      * chamar EventProcessor::process inline. Flarum 2 não inclui
      * `illuminate/foundation`, então o trait `Dispatchable` não existe;
      * o controller injeta `Illuminate\Contracts\Bus\Dispatcher` e chama
-     * `dispatchSync(new $job)` — mesmo padrão de
+     * `dispatch(new $job)` — mesmo padrão de
      * `flarum/core/src/Api/Controller/CreateTokenController.php`. O try/catch
      * em volta absorve falhas do processor para que o webhook nunca responda
      * 500 (Stripe retentaria infinitamente).
+     *
+     * Revisão 2026-05-19: trocado de `dispatchSync` para `dispatch` para que
+     * `$tries=3`/`$timeout=120` do Job sejam respeitados pelo worker da fila
+     * configurada (Redis/database/SQS); sob driver `sync` (default Flarum) o
+     * comportamento prático permanece inline.
      */
     public function test_f1_webhook_controller_dispatches_async_job(): void
     {
@@ -44,9 +49,14 @@ final class Review2026_05_17_RegressionTest extends TestCase
             'Controller deve injetar Illuminate\Contracts\Bus\Dispatcher (padrão Flarum core)'
         );
         $this->assertStringContainsString(
-            '$this->bus->dispatchSync(new ProcessStripeEventJob(',
+            '$this->bus->dispatch(new ProcessStripeEventJob(',
             $controllerFile,
-            'Controller deve usar dispatchSync via Bus injetado — garantia de processamento sem depender de queue worker'
+            'Controller deve usar dispatch() — não dispatchSync() — para honrar $tries/$timeout do Job em workers reais'
+        );
+        $this->assertStringNotContainsString(
+            'dispatchSync(new ProcessStripeEventJob(',
+            $controllerFile,
+            'dispatchSync ignora a fila configurada e torna $tries inerte (regressão de 2026-05-19)'
         );
         $this->assertStringNotContainsString(
             'ProcessStripeEventJob::dispatchAfterResponse',
