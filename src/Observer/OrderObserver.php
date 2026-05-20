@@ -26,6 +26,15 @@ class OrderObserver
         if (! $order->wasChanged('payment_status')) return;
         if ($order->payment_status !== 'paid') return;
 
+        // Pedidos pagos via Stripe são finalizados pelo EventProcessor, que
+        // orquestra claim/refund/provisionamento pós-commit — fora da
+        // transação do webhook. Se este observer também rodasse, todos os
+        // efeitos pós-pagamento seriam disparados duas vezes (e a primeira
+        // vez de dentro de uma transação com lock de linha aberto). Este
+        // observer cobre apenas pedidos não-Stripe (ativação manual /
+        // lançados pelo admin).
+        if (! empty($order->stripe_session_id)) return;
+
         try {
             $result = $this->assets->claimForOrder($order);
             if (! empty($result['failures'])) {

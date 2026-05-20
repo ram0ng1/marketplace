@@ -7,6 +7,7 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\NotificationLog;
 use Ramon\Marketplace\Order;
+use Ramon\Marketplace\OrderActivation;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CouponService;
@@ -157,7 +158,33 @@ class EventProcessor
         $claimResult = $this->assets->claimForOrder($order);
         $this->handleClaimFailures($order, $claimResult['failures']);
         $provision = $this->provisioner->provisionFromOrder($order);
+        $this->createPendingActivations($order);
         $this->notifyWelcome($order, $provision);
+    }
+
+    /**
+     * Cria registros de ativação pendente para itens de serviço com
+     * ativação manual. Espelha o bloco equivalente do OrderObserver —
+     * necessário aqui porque o observer ignora pedidos Stripe (que são
+     * finalizados exclusivamente por este processador).
+     */
+    protected function createPendingActivations(Order $order): void
+    {
+        try {
+            $order->loadMissing('items.product');
+            $hasManual = $order->items
+                ->contains(fn ($it) => $it->product?->type === 'service' && $it->product?->manual_activation);
+            if ($hasManual) {
+                OrderActivation::firstOrCreate(
+                    ['order_id' => $order->id],
+                    ['status'   => 'pending']
+                );
+            }
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] EventProcessor: activation create failed: '.$e->getMessage(), [
+                'order_id' => $order->id,
+            ]);
+        }
     }
 
     protected function handleClaimFailures(Order $order, array $failedItems): void
