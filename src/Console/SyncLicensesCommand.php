@@ -25,6 +25,15 @@ class SyncLicensesCommand extends AbstractCommand
 
     protected const REPUSH_COOLDOWN_HOURS = 24;
 
+    /**
+     * Teto de expirações processadas por tick. Sem ele, uma janela de
+     * recovery (muitas assinaturas vencendo juntas) carregaria centenas de
+     * linhas e dispararia centenas de pushes síncronos num único tick. O
+     * restante é coletado nos ticks seguintes — registros já revogados não
+     * voltam a casar com a query.
+     */
+    protected const EXPIRE_BATCH = 500;
+
     public function __construct(
         protected StripeCheckout $stripe,
         protected LicenseNotifier $notifier,
@@ -90,13 +99,15 @@ class SyncLicensesCommand extends AbstractCommand
             ->whereNotNull('current_period_end')
             ->where('current_period_end', '<', $cutoff)
             ->whereIn('status', ['active', 'trialing', 'past_due'])
+            ->limit(self::EXPIRE_BATCH)
             ->get();
 
+        $expireDomains = $this->notifier->prefetchPushDomains($toExpire->pluck('license_key'));
         foreach ($toExpire as $sub) {
             $sub->status = 'expired';
             $this->revoke($sub, 'expired');
             $expired++;
-            if ($this->notifier->notifyRevoked($sub, 'expired')) {
+            if ($this->notifier->notifyRevoked($sub, 'expired', $expireDomains[(string) $sub->license_key] ?? '')) {
                 $this->markNotified($sub);
                 $pushed++;
             }
@@ -107,13 +118,15 @@ class SyncLicensesCommand extends AbstractCommand
             ->whereNotNull('expires_at')
             ->where('expires_at', '<', $cutoff)
             ->whereNull('license_revoked_at')
+            ->limit(self::EXPIRE_BATCH)
             ->get();
 
+        $trialDomains = $this->notifier->prefetchPushDomains($trialExpired->pluck('license_key'));
         foreach ($trialExpired as $it) {
             $it->license_revoked_at = Carbon::now();
             $it->save();
             $expired++;
-            if ($this->notifier->notifyRevoked($it, 'expired')) {
+            if ($this->notifier->notifyRevoked($it, 'expired', $trialDomains[(string) $it->license_key] ?? '')) {
                 $this->markNotified($it);
                 $pushed++;
             }
@@ -172,6 +185,8 @@ class SyncLicensesCommand extends AbstractCommand
                 ->get()
                 ->keyBy('stripe_subscription_id');
 
+            $pageDomains = $this->notifier->prefetchPushDomains($locals->pluck('license_key'));
+
             foreach ($page->data as $remote) {
                 $sub = $locals->get($remote->id);
                 if (! $sub) continue;
@@ -196,7 +211,7 @@ class SyncLicensesCommand extends AbstractCommand
                     if ($sub->license_revoked_at === null) {
                         $this->revoke($sub, $status);
                         $revoked++;
-                        if ($this->notifier->notifyRevoked($sub, $status)) {
+                        if ($this->notifier->notifyRevoked($sub, $status, $pageDomains[(string) $sub->license_key] ?? '')) {
                             $this->markNotified($sub);
                             $pushed++;
                         }
@@ -252,8 +267,9 @@ class SyncLicensesCommand extends AbstractCommand
             ->limit(self::REPUSH_BATCH)
             ->get();
 
+        $subDomains = $this->notifier->prefetchPushDomains($subs->pluck('license_key'));
         foreach ($subs as $sub) {
-            if ($this->notifier->notifyRevoked($sub, 'revoked')) {
+            if ($this->notifier->notifyRevoked($sub, 'revoked', $subDomains[(string) $sub->license_key] ?? '')) {
                 $this->markNotified($sub);
                 $count++;
             }
@@ -270,8 +286,9 @@ class SyncLicensesCommand extends AbstractCommand
             ->limit(self::REPUSH_BATCH)
             ->get();
 
+        $itemDomains = $this->notifier->prefetchPushDomains($items->pluck('license_key'));
         foreach ($items as $it) {
-            if ($this->notifier->notifyRevoked($it, 'revoked')) {
+            if ($this->notifier->notifyRevoked($it, 'revoked', $itemDomains[(string) $it->license_key] ?? '')) {
                 $this->markNotified($it);
                 $count++;
             }

@@ -83,14 +83,30 @@ class CheckoutGate
 
     protected function duplicates(ServerRequestInterface $request, Collection $items): ?array
     {
-        $dup = [];
+        // Coleta todos os produtos do carrinho (inclusive os de bundle) e
+        // resolve a posse em ≤2 queries via CartManager::ownedProductIds(),
+        // em vez de uma query `exists()` por produto.
+        $products = [];
         foreach ($items as $it) {
-            if ($it->product && $this->cart->ownsProduct($request, $it->product)) {
-                $dup[] = $it->product->name;
-            } elseif ($it->bundle) {
+            if ($it->product) {
+                $products[] = $it->product;
+            }
+            if ($it->bundle) {
                 $it->bundle->loadMissing('products');
                 foreach ($it->bundle->products as $bp) {
-                    if ($this->cart->ownsProduct($request, $bp)) {
+                    $products[] = $bp;
+                }
+            }
+        }
+        $owned = $this->cart->ownedProductIds($request, $products);
+
+        $dup = [];
+        foreach ($items as $it) {
+            if ($it->product && isset($owned[$it->product->id])) {
+                $dup[] = $it->product->name;
+            } elseif ($it->bundle) {
+                foreach ($it->bundle->products as $bp) {
+                    if (isset($owned[$bp->id])) {
                         $dup[] = $bp->name . ' (' . $it->bundle->name . ')';
                     }
                 }
