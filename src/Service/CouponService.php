@@ -5,7 +5,7 @@ namespace Ramon\Marketplace\Service;
 use Carbon\Carbon;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Query\Expression;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\CouponRedemption;
@@ -18,7 +18,6 @@ class CouponService
     public function __construct(
         protected SettingsRepositoryInterface $settings,
         protected CurrencyFormatter $currency,
-        protected ConnectionInterface $db,
         protected LoggerInterface $logger,
     ) {}
 
@@ -99,23 +98,11 @@ class CouponService
             ->exists();
         if ($exists) return;
 
-        $this->db->transaction(function () use ($coupon, $order) {
-            $converted = $this->db->table('marketplace_coupons')
-                ->where('id', $coupon->id)
-                ->where('pending_reservations', '>', 0)
-                ->update([
-                    'times_redeemed'       => $this->db->raw('times_redeemed + 1'),
-                    'pending_reservations' => $this->db->raw('pending_reservations - 1'),
-                ]);
+        Coupon::query()->getConnection()->transaction(function () use ($coupon, $order) {
+            $converted = $this->convertPendingReservation($coupon);
 
             if ($converted === 0) {
-                $affected = $this->db->table('marketplace_coupons')
-                    ->where('id', $coupon->id)
-                    ->where(function ($q) {
-                        $q->where('max_redemptions', 0)
-                          ->orWhereColumn('times_redeemed', '<', 'max_redemptions');
-                    })
-                    ->update(['times_redeemed' => $this->db->raw('times_redeemed + 1')]);
+                $affected = $this->incrementRedemptionDirectly($coupon);
 
                 if ($affected === 0 && $coupon->max_redemptions > 0) {
                     $this->logger->warning('[marketplace] coupon overshoot under race', [
@@ -140,19 +127,50 @@ class CouponService
     public function tryReserve(Coupon $coupon): bool
     {
         if ($coupon->max_redemptions === 0) return true;
-        $affected = $this->db->table('marketplace_coupons')
-            ->where('id', $coupon->id)
+        $affected = Coupon::where('id', $coupon->id)
             ->whereRaw('(times_redeemed + pending_reservations) < max_redemptions')
-            ->update(['pending_reservations' => $this->db->raw('pending_reservations + 1')]);
+            ->update(['pending_reservations' => new Expression('pending_reservations + 1')]);
         return $affected > 0;
     }
 
     public function releaseReservation(Coupon $coupon): void
     {
         if ($coupon->max_redemptions === 0) return;
-        $this->db->table('marketplace_coupons')
-            ->where('id', $coupon->id)
+        Coupon::where('id', $coupon->id)
             ->where('pending_reservations', '>', 0)
-            ->update(['pending_reservations' => $this->db->raw('pending_reservations - 1')]);
+            ->update(['pending_reservations' => new Expression('pending_reservations - 1')]);
+    }
+
+    /**
+     * Tentativa 1 do `recordRedemption`: converter uma reserva pendente
+     * (criada por `tryReserve()`) numa redenção efetiva — decremento atômico
+     * de `pending_reservations` + incremento de `times_redeemed` na mesma
+     * UPDATE. Devolve `0` quando não havia reserva ativa, sinalizando ao
+     * caller que precisa cair pra tentativa 2.
+     */
+    protected function convertPendingReservation(Coupon $coupon): int
+    {
+        return Coupon::where('id', $coupon->id)
+            ->where('pending_reservations', '>', 0)
+            ->update([
+                'times_redeemed'       => new Expression('times_redeemed + 1'),
+                'pending_reservations' => new Expression('pending_reservations - 1'),
+            ]);
+    }
+
+    /**
+     * Tentativa 2 (fallback) do `recordRedemption`: incrementar
+     * `times_redeemed` diretamente quando não havia reserva pendente, mas
+     * apenas se ainda há slot disponível (`max_redemptions = 0` ou
+     * `times_redeemed < max_redemptions`).
+     */
+    protected function incrementRedemptionDirectly(Coupon $coupon): int
+    {
+        return Coupon::where('id', $coupon->id)
+            ->where(function ($q) {
+                $q->where('max_redemptions', 0)
+                  ->orWhereColumn('times_redeemed', '<', 'max_redemptions');
+            })
+            ->update(['times_redeemed' => new Expression('times_redeemed + 1')]);
     }
 }

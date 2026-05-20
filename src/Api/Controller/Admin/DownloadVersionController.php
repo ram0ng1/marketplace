@@ -124,13 +124,19 @@ class DownloadVersionController extends AbstractAdminController
             'file'       => basename($filePath),
         ]);
 
-        $fh = $this->openCachedZip($filePath);
-        if (! $fh) return new TextResponse('File unreadable', 500);
-        $stream = new Stream($fh);
+        $disk = $this->filesystem->disk('marketplace-cache');
+        $relative = $this->toCacheRelative($filePath);
+        if (! $disk->exists($relative)) {
+            return new TextResponse('File unreadable', 500);
+        }
+        $fh = $disk->readStream($relative);
+        if (! is_resource($fh)) {
+            return new TextResponse('File unreadable', 500);
+        }
 
-        return new Response($stream, 200, [
+        return new Response(new Stream($fh), 200, [
             'Content-Type'        => $row->mime_type ?: 'application/zip',
-            'Content-Length'      => (string) filesize($filePath),
+            'Content-Length'      => (string) $disk->size($relative),
             'Content-Disposition' => 'attachment; filename="' . $safeName . '"',
             'Cache-Control'       => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
@@ -138,17 +144,20 @@ class DownloadVersionController extends AbstractAdminController
     }
 
     /**
-     * Abre o ZIP original (disco `marketplace-private`) ou a preview obfuscada
-     * (cache em `paths->storage/marketplace/admin-preview/`).
-     *
-     * §54 exception: a preview vive fora de qualquer disco Flarum registrado,
-     * então `$disk->readStream()` não cobre. `fopen` nativo aqui é a primitiva
-     * correta para o caminho-cache do {@see LicenseObfuscator}.
-     *
-     * @return resource|false
+     * Converte o path absoluto (ZIP original sob `marketplace-private` OU
+     * preview obfuscada sob `admin-preview/`) para o path relativo ao root
+     * do disco `marketplace-cache` (`<storage>/marketplace`). Ambos os
+     * buckets vivem sob esse root.
      */
-    protected function openCachedZip(string $filePath)
+    protected function toCacheRelative(string $absolutePath): string
     {
-        return @fopen($filePath, 'rb');
+        $root = rtrim($this->paths->storage . '/marketplace', '/\\');
+        $normalized = str_replace('\\', '/', $absolutePath);
+        $normalizedRoot = str_replace('\\', '/', $root);
+
+        if (str_starts_with($normalized, $normalizedRoot . '/')) {
+            return ltrim(substr($normalized, strlen($normalizedRoot)), '/');
+        }
+        return basename($absolutePath);
     }
 }

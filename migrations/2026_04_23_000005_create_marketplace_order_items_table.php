@@ -8,7 +8,7 @@ return Migration::createTableIfNotExists('marketplace_order_items', function (Bl
     $table->integer('order_id')->unsigned();
     $table->integer('product_id')->unsigned();
     $table->string('product_name', 180);
-    $table->enum('product_type', ['physical', 'digital']);
+    $table->string('product_type', 20);
     $table->integer('quantity');
     $table->decimal('price', 10, 2);
     $table->integer('download_count')->default(0);
