@@ -18,7 +18,7 @@ return [
                 $table->id();
                 $table->string('license_key', 100)->index();
                 $table->string('domain', 255);
-                $table->enum('source', ['auto', 'admin'])->default('auto');
+                $table->string('source', 20)->default('auto');
                 $table->boolean('blocked')->default(false);
                 $table->string('first_ip', 45)->nullable();
                 $table->string('last_ip', 45)->nullable();

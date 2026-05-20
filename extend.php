@@ -70,7 +70,8 @@ return array_merge($gdprExtenders, [
 
     (new Extend\Filesystem())
         ->disk('marketplace-public', Filesystem\MarketplacePublicDisk::class)
-        ->disk('marketplace-private', Filesystem\MarketplacePrivateDisk::class),
+        ->disk('marketplace-private', Filesystem\MarketplacePrivateDisk::class)
+        ->disk('marketplace-cache', Filesystem\MarketplaceCacheDisk::class),
 
     (new Extend\Event())
         ->listen(\Flarum\Settings\Event\Saved::class, Listener\ClearCacheOnShopPathChange::class),

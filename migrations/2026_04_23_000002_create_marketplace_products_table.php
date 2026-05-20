@@ -11,7 +11,7 @@ return Migration::createTableIfNotExists('marketplace_products', function (Bluep
     $table->decimal('price', 10, 2);
     $table->decimal('shipping_cost', 10, 2)->default(0);
     $table->integer('stock')->default(0);
-    $table->enum('type', ['physical', 'digital']);
+    $table->string('type', 20);
     $table->string('image', 255)->nullable();
     $table->text('description')->nullable();
     $table->text('features')->nullable();

@@ -25,7 +25,7 @@ return [
                 $table->id();
                 $table->unsignedInteger('product_id');
                 $table->string('label', 200);
-                $table->enum('type', ['text', 'textarea'])->default('text');
+                $table->string('type', 20)->default('text');
                 $table->boolean('allow_image')->default(false);
                 $table->boolean('required')->default(false);
                 $table->unsignedSmallInteger('sort_order')->default(0);
@@ -43,7 +43,7 @@ return [
                 $table->id();
                 $table->unsignedInteger('order_id');
                 $table->text('admin_notes')->nullable();
-                $table->enum('status', ['pending', 'activated'])->default('pending');
+                $table->string('status', 20)->default('pending');
                 $table->unsignedBigInteger('activated_by')->nullable();
                 $table->timestamp('activated_at')->nullable();
                 $table->timestamps();

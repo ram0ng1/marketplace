@@ -4,7 +4,6 @@ namespace Ramon\Marketplace\Service;
 
 use Carbon\Carbon;
 use Flarum\User\User;
-use Illuminate\Database\ConnectionInterface;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
@@ -12,8 +11,6 @@ use Ramon\Marketplace\ProductInvite;
 
 class OrderFactory
 {
-    public function __construct(protected ConnectionInterface $db) {}
-
     public function createGrantOrder(
         User $user,
         Product $product,
