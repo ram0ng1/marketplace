@@ -34,9 +34,9 @@ class LicenseNotifier
     /**
      * @param Subscription|OrderItem $record
      */
-    public function notifyRevoked($record, string $reason = 'revoked'): bool
+    public function notifyRevoked($record, string $reason = 'revoked', ?string $prefetchedDomain = null): bool
     {
-        $domain = $this->resolvePushDomain($record);
+        $domain = $this->resolvePushDomain($record, $prefetchedDomain);
         $licenseKey  = (string) ($record->license_key    ?? '');
         $packageName = (string) ($record->product?->package_name ?? '');
 
@@ -164,8 +164,21 @@ class LicenseNotifier
         return LicenseDomainGuard::isValidHostname(strtolower(trim($domain)));
     }
 
-    protected function resolvePushDomain($record): string
+    /**
+     * Resolve o domínio de push de um registro. Quando o caller já
+     * pré-resolveu o domínio em lote (ver {@see prefetchPushDomains}), passa
+     * `$prefetchedDomain` e nenhuma query extra é emitida — é o que elimina
+     * o N+1 nos loops de sync de licenças. `''` significa "sem LicenseDomain
+     * cadastrado" e cai no fallback `$record->license_domain`.
+     */
+    protected function resolvePushDomain($record, ?string $prefetchedDomain = null): string
     {
+        if ($prefetchedDomain !== null) {
+            return $prefetchedDomain !== ''
+                ? $prefetchedDomain
+                : (string) ($record->license_domain ?? '');
+        }
+
         $key = (string) ($record->license_key ?? '');
         if ($key !== '') {
             $domain = LicenseDomain::where('license_key', $key)
@@ -178,6 +191,34 @@ class LicenseNotifier
     }
 
     /**
+     * Pré-resolve, numa única query `whereIn`, o domínio de push de um
+     * conjunto de license keys. O caller que itera um lote chama isto
+     * uma vez e depois `notifyRevoked($record, $reason, $map[$key] ?? '')`,
+     * trocando N queries `LicenseDomain` por uma só.
+     *
+     * @param  iterable<string|null> $licenseKeys
+     * @return array<string,string>  [license_key => domain]
+     */
+    public function prefetchPushDomains(iterable $licenseKeys): array
+    {
+        $keys = [];
+        foreach ($licenseKeys as $k) {
+            $k = (string) ($k ?? '');
+            if ($k !== '') $keys[$k] = true;
+        }
+        if (empty($keys)) return [];
+
+        return LicenseDomain::query()
+            ->whereIn('license_key', array_keys($keys))
+            ->where('blocked', false)
+            ->orderByDesc('last_seen_at')
+            ->get(['license_key', 'domain'])
+            ->groupBy('license_key')
+            ->map(fn ($rows) => (string) $rows->first()->domain)
+            ->all();
+    }
+
+    /**
      * Itera todos os domínios cadastrados pra licença e dispara push de
      * recheck — usado para forçar revalidação imediata (admin "check-now"
      * ou quando uma assinatura volta da revogação).
@@ -187,45 +228,13 @@ class LicenseNotifier
      */
     public function notifyRecheckAll($record, string $reason = 'recheck'): int
     {
-        $key = (string) ($record->license_key ?? '');
-        if ($key === '') return 0;
-
-        $packageName = (string) ($record->product?->package_name ?? '');
-        if ($packageName === '') return 0;
-
-        $domains = LicenseDomain::where('license_key', $key)
-            ->where('blocked', false)
-            ->pluck('domain')
-            ->all();
-        if (empty($domains) && ! empty($record->license_domain)) {
-            $domains = [(string) $record->license_domain];
-        }
-
-        $payload = $this->signPayload($packageName, $reason, $key);
-        $shortPackage = basename($packageName);
-        $okCount = 0;
-
-        foreach (array_unique($domains) as $domain) {
-            if (! $this->isPushableDomain((string) $domain)) {
-                $this->lastResult = ['ok' => false, 'error' => 'invalid_domain', 'domain' => $domain, 'package' => $packageName];
-                continue;
-            }
-            $url = $this->buildRecheckUrl((string) $domain, $shortPackage);
-            try {
-                $response = $this->sendSignedPush($url, $payload, 'license-recheck', self::TIMEOUT + 5);
-                $code = $response->getStatusCode();
-                $ok   = $code >= 200 && $code < 300;
-                if ($ok) {
-                    $okCount++;
-                    $this->lastResult = ['ok' => true, 'url' => $url, 'http' => $code, 'domain' => $domain, 'package' => $packageName];
-                } else {
-                    $this->lastResult = ['ok' => false, 'url' => $url, 'http' => $code, 'domain' => $domain, 'package' => $packageName, 'error' => 'http_' . $code];
-                }
-            } catch (\Throwable $e) {
-                $this->lastResult = ['ok' => false, 'url' => $url, 'domain' => $domain, 'package' => $packageName, 'error' => $e->getMessage()];
-            }
-        }
-        return $okCount;
+        return $this->notifyAllDomains(
+            $record,
+            $reason,
+            fn (string $domain, string $shortPackage) => $this->buildRecheckUrl($domain, $shortPackage),
+            'license-recheck',
+            self::TIMEOUT + 5,
+        );
     }
 
     /**
@@ -238,6 +247,27 @@ class LicenseNotifier
      */
     public function notifyRevokedAll($record, string $reason = 'revoked'): int
     {
+        return $this->notifyAllDomains(
+            $record,
+            $reason,
+            fn (string $domain, string $shortPackage) => $this->buildUrl($domain, $shortPackage),
+            'license-notifier',
+            self::TIMEOUT,
+        );
+    }
+
+    /**
+     * Núcleo compartilhado de {@see notifyRecheckAll} e {@see notifyRevokedAll}:
+     * carrega todos os domínios da licença, assina o payload uma vez e itera
+     * disparando o push. Os dois públicos diferem só no construtor de URL, na
+     * tag de User-Agent e no timeout — passados como parâmetros.
+     *
+     * @param Subscription|OrderItem         $record
+     * @param callable(string,string):string $urlBuilder (domain, shortPackage) => url
+     * @return int número de pushes bem-sucedidos
+     */
+    private function notifyAllDomains($record, string $reason, callable $urlBuilder, string $uaTag, int $timeout): int
+    {
         $key = (string) ($record->license_key ?? '');
         if ($key === '') return 0;
 
@@ -261,9 +291,9 @@ class LicenseNotifier
                 $this->lastResult = ['ok' => false, 'error' => 'invalid_domain', 'domain' => $domain, 'package' => $packageName];
                 continue;
             }
-            $url = $this->buildUrl((string) $domain, $shortPackage);
+            $url = $urlBuilder((string) $domain, $shortPackage);
             try {
-                $response = $this->sendSignedPush($url, $payload, 'license-notifier', self::TIMEOUT);
+                $response = $this->sendSignedPush($url, $payload, $uaTag, $timeout);
                 $code = $response->getStatusCode();
                 $ok   = $code >= 200 && $code < 300;
                 if ($ok) {
