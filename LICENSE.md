@@ -54,4 +54,4 @@ software devem ser desinstaladas e excluídas.
 
 ## 6. Contato
 
-Para licenciamento, suporte ou consultas: **ramon@ramonguilherme.com.br**.
+Para licenciamento, suporte ou consultas: **ramon@ramonguilherme.com.br** ou ramonguilherme.com.br.
