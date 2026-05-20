@@ -24,6 +24,10 @@ use Ramon\Marketplace\Service\TicketLinkSigner;
 use Ramon\Marketplace\Service\Tz;
 use Ramon\Marketplace\Service\MarketplaceMailer;
 use Ramon\Marketplace\Service\UserProvisioner;
+use Ramon\Marketplace\Service\Zip\LicenseStubInjector;
+use Ramon\Marketplace\Service\Zip\ZipExtractor;
+use Ramon\Marketplace\Service\Zip\ZipRepacker;
+use Ramon\Marketplace\Service\Zip\ZipWatermarker;
 use Ramon\Marketplace\Service\ZipPostProcessor;
 use Ramon\Marketplace\Support\BootSettings;
 
@@ -36,6 +40,10 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
         $this->container->singleton(StripeCheckout::class);
         $this->container->singleton(PackageRegistry::class);
         $this->container->singleton(ZipPostProcessor::class);
+        $this->container->singleton(ZipExtractor::class);
+        $this->container->singleton(ZipRepacker::class);
+        $this->container->singleton(LicenseStubInjector::class);
+        $this->container->singleton(ZipWatermarker::class);
         $this->container->singleton(LicenseNotifier::class);
         $this->container->singleton(LicenseObfuscator::class);
         $this->container->singleton(LicenseSigner::class);
