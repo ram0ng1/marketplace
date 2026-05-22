@@ -167,6 +167,33 @@ embutida no stub via `{{SIGNATURE_PUBLIC_KEY}}` no upload do ZIP. O
 stub valida via `sodium_crypto_sign_verify_detached` antes de aceitar
 qualquer resposta.
 
+> **⚠️ Proteção do par Ed25519 em repouso — defina `marketplace_key`**
+>
+> O blob `marketplace.sig_keypair_b64` é cifrado com envelope
+> XChaCha20-Poly1305. A chave de envelope é derivada (HKDF-SHA256) de
+> `marketplace_key` em `config.php` — um segredo de alta entropia que
+> vive **fora** da tabela `settings`.
+>
+> A extensão provisiona `marketplace_key` automaticamente na primeira
+> assinatura, **desde que `config.php` seja gravável** pelo processo web.
+> Em containers e hosts compartilhados onde `config.php` é somente-leitura,
+> esse provisionamento falha e a chave de envelope cai num **modo legado
+> fraco**, derivado apenas da URL pública e do base path do fórum — ambos
+> informação pública. Nesse modo, quem conseguir ler a tabela `settings`
+> (via qualquer falha SQL) consegue recuperar a chave privada e forjar
+> respostas de `/license/check`.
+>
+> **Em produção, defina manualmente** em `config.php`:
+>
+> ```php
+> 'marketplace_key' => '<saída de: base64 de 32 bytes aleatórios>',
+> // gere com: php -r "echo base64_encode(random_bytes(32));"
+> ```
+>
+> O estado da chave é exposto em **Admin → Marketplace → Licenças**
+> (modo `strong` vs `legacy`); o modo legado também emite um aviso no
+> log do fórum no boot.
+
 **Mata os seguintes ataques:**
 - DNS poisoning apontando o domínio do marketplace pra IP atacante.
 - HTTP proxy local capturando + reescrevendo a request `/license/check`.

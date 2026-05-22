@@ -5,6 +5,7 @@ namespace Ramon\Marketplace;
 use Flarum\Foundation\AbstractServiceProvider;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\ClientInterface as GuzzleClientInterface;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Observer\OrderObserver;
@@ -77,6 +78,56 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
     {
         Order::observe($this->container->make(OrderObserver::class));
         $this->seedDiskGuards();
+        $this->checkSigningKeyHealth();
+    }
+
+    /**
+     * Alerta o operador, no boot, quando a chave de envelope que protege o
+     * par Ed25519 de assinatura de licenças está em modo legado fraco —
+     * `marketplace_key` ausente em config.php e impossível de provisionar
+     * (config.php não-gravável). Nesse modo a chave de envelope é derivada
+     * só da URL pública + base path do fórum, ambas informação pública, e
+     * quem ler `marketplace.sig_keypair_b64` da tabela settings consegue
+     * recuperar a chave privada e forjar respostas de `/license/check`.
+     *
+     * Sem isto, o fallback só aparece num warning lazy disparado na primeira
+     * verificação de licença — o operador descobre tarde demais. O aviso é
+     * throttled por cache (1×/dia) para não poluir o log a cada request.
+     */
+    protected function checkSigningKeyHealth(): void
+    {
+        try {
+            $status = $this->container->make(LicenseSigner::class)->status();
+            if ($status['healthy']) {
+                return;
+            }
+
+            $cache = $this->container->make(CacheRepository::class);
+            if ($cache->get('mp.signer.unhealthy.warned')) {
+                return;
+            }
+            $cache->put('mp.signer.unhealthy.warned', 1, 86400);
+
+            $logger = $this->container->make(LoggerInterface::class);
+            if (! $status['aead_available']) {
+                $logger->error(
+                    '[marketplace] libsodium XChaCha20-Poly1305 (AEAD) indisponível — '
+                    .'o par Ed25519 de assinatura de licenças não pode ser cifrado. '
+                    .'Habilite ext-sodium com suporte completo a AEAD.'
+                );
+                return;
+            }
+            $logger->warning(
+                '[marketplace] chave de assinatura de licenças em MODO LEGADO FRACO: '
+                .'`marketplace_key` ausente em config.php e o arquivo não é gravável. '
+                .'A chave de envelope cai para uma derivação da URL pública do fórum, '
+                .'permitindo a um atacante que leia a tabela settings recuperar a chave '
+                .'privada Ed25519. Defina `marketplace_key` em config.php com um segredo '
+                .'aleatório de alta entropia (ex.: base64 de 32 bytes).'
+            );
+        } catch (\Throwable $e) {
+            $this->logException($e);
+        }
     }
 
     /**
