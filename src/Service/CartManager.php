@@ -154,32 +154,32 @@ class CartManager
     {
         $product = Product::findOrFail($productId);
         if (!$product->active) {
-            throw new \RuntimeException('Produto indisponível');
+            throw new \RuntimeException('product_unavailable');
         }
         if ($product->isPrivate()) {
             $actor = RequestUtil::getActor($request);
             $isAdmin = $actor && !$actor->isGuest() && $actor->isAdmin();
             if (!$isAdmin && !$this->ownership->canView($actor, $product)) {
-                throw new \RuntimeException('Produto indisponível');
+                throw new \RuntimeException('product_unavailable');
             }
         }
         if ($product->isPhysical() && !(bool) $this->settings->get('marketplace.physical_enabled', '1')) {
-            throw new \RuntimeException('Venda de produtos físicos desabilitada');
+            throw new \RuntimeException('physical_disabled');
         }
         if ($product->isDigital()) {
             $isPool = (bool) $product->isUniquePerBuyer();
             if ($isPool && !(bool) $this->settings->get('marketplace.pool_enabled', '1')) {
-                throw new \RuntimeException('Venda de tickets do pool desabilitada');
+                throw new \RuntimeException('pool_disabled');
             }
             if (!$isPool && !(bool) $this->settings->get('marketplace.digital_enabled', '1')) {
-                throw new \RuntimeException('Venda de produtos digitais desabilitada');
+                throw new \RuntimeException('digital_disabled');
             }
             if ($product->isComposer() && !(bool) $this->settings->get('marketplace.composer_enabled', '1')) {
-                throw new \RuntimeException('Venda de pacotes Composer desabilitada');
+                throw new \RuntimeException('composer_disabled');
             }
         }
         if ($product->isPhysical() && $product->stock < $qty) {
-            throw new \RuntimeException('Estoque insuficiente');
+            throw new \RuntimeException('insufficient_stock');
         }
         if ($product->isUniquePerBuyer()) {
             $alreadyInCart = (int) $this->cartQuantity($request, $product->id);
@@ -364,7 +364,7 @@ class CartManager
         }
         $item = $q->first();
         if (!$item) {
-            throw new \RuntimeException('Item não encontrado no carrinho');
+            throw new \RuntimeException('cart_item_not_found');
         }
         return $item;
     }
