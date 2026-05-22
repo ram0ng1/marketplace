@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Job;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -23,15 +24,22 @@ class ProcessUploadedZipJob implements ShouldQueue
     public int $tries = 1;
     public int $timeout = 600;
 
+    /**
+     * `$zipRelativePath` é o caminho RELATIVO ao disco `marketplace-private`
+     * (ex.: `digital/dl_42_ab12.zip`) — nunca um caminho absoluto. O caminho
+     * absoluto é resolvido dentro de `handle()` via `FilesystemFactory`, para
+     * que o payload serializado na fila continue portátil entre nós/workers
+     * com layouts de armazenamento distintos.
+     */
     public function __construct(
         public int $digitalProductId,
-        public string $zipPath,
+        public string $zipRelativePath,
         public bool $stripAndObfuscate,
         public ?string $packageName,
         public bool $isSaas,
     ) {}
 
-    public function handle(ZipPostProcessor $processor, LoggerInterface $logger): void
+    public function handle(ZipPostProcessor $processor, LoggerInterface $logger, FilesystemFactory $filesystem): void
     {
         $digital = DigitalProduct::find($this->digitalProductId);
         if (! $digital) return;
@@ -41,7 +49,8 @@ class ProcessUploadedZipJob implements ShouldQueue
         $digital->save();
 
         try {
-            $processor->process($this->zipPath, $this->stripAndObfuscate, $this->packageName, $this->isSaas);
+            $zipPath = $filesystem->disk('marketplace-private')->path($this->zipRelativePath);
+            $processor->process($zipPath, $this->stripAndObfuscate, $this->packageName, $this->isSaas);
             $digital->processing_status = 'ready';
             $digital->processing_error  = null;
             $digital->save();
