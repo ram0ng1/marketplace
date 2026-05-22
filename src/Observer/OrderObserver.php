@@ -78,7 +78,6 @@ class OrderObserver
         }
 
         try {
-            $order->loadMissing('items.product');
             $hasStripe = ! empty($order->stripe_session_id);
             foreach ($order->items as $it) {
                 $product = $it->product;
