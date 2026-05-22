@@ -8,6 +8,7 @@ use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\NotificationLog;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderActivation;
+use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CouponService;
@@ -217,10 +218,17 @@ class EventProcessor
             }
         }
 
+        $revokedAt = Carbon::now();
+        $failedIds = array_map(fn ($i) => $i->id, $failedItems);
+        OrderItem::whereIn('id', $failedIds)->update([
+            'download_limit'    => 0,
+            'license_revoked_at' => $revokedAt,
+        ]);
+        // Mantém os objetos em memória coerentes para o e-mail de pool exaurido.
         foreach ($failedItems as $item) {
             $item->download_limit = 0;
-            $item->license_revoked_at = Carbon::now();
-            $item->save();
+            $item->license_revoked_at = $revokedAt;
+            $item->syncOriginal();
         }
 
         if ($allFailed && $refunded) {
