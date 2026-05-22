@@ -97,8 +97,8 @@ class OembedController implements RequestHandlerInterface
             'package_name'   => $product->package_name,
             'is_open_source' => (bool) $product->is_open_source,
             'category'       => $product->category?->name,
-            'rating'         => round($product->averageRating(), 2),
-            'reviews_count'  => $product->reviews()->where('approved', true)->count(),
+            'rating'         => round((float) ($product->average_rating ?? 0), 2),
+            'reviews_count'  => (int) ($product->reviews_count ?? 0),
             'url'            => $canonical,
         ], 200, [
             'Cache-Control' => 'public, max-age=300',
@@ -133,22 +133,23 @@ class OembedController implements RequestHandlerInterface
     {
         $path = '/' . ltrim($path, '/');
 
+        // Agrega rating/contagem na própria query (withCount/withAvg) em vez
+        // de carregar toda a relação `reviews` e reconsultá-la depois.
+        $base = fn () => Product::with('category')
+            ->withCount(['reviews as reviews_count' => fn ($q) => $q->where('approved', true)])
+            ->withAvg(['reviews as average_rating' => fn ($q) => $q->where('approved', true)], 'rating');
+
         if (preg_match('#^/extension/([a-z][a-z0-9_.-]*)/([a-z][a-z0-9_.-]*)/?$#i', $path, $m)) {
             $package = strtolower($m[1] . '/' . $m[2]);
-            return Product::with('category', 'reviews')
-                ->where('package_name', $package)
-                ->first();
+            return $base()->where('package_name', $package)->first();
         }
 
         if (preg_match('#^/item/([a-z0-9-]+)/?$#i', $path, $m)) {
-            return Product::with('category', 'reviews')
-                ->where('slug', $m[1])
-                ->first();
+            return $base()->where('slug', $m[1])->first();
         }
 
         if (preg_match('#^/product/(\d+)/?$#', $path, $m)) {
-            return Product::with('category', 'reviews')
-                ->find((int) $m[1]);
+            return $base()->find((int) $m[1]);
         }
 
         return null;

@@ -24,6 +24,12 @@ use Ramon\Marketplace\Api\Controller\Admin as A;
  * a chamada estática `\Illuminate\Container\Container::getInstance()` na classe
  * concreta é inevitável aqui (parse-time, antes do DI cycle), mas o tipo
  * exposto no escopo é o contrato — alinhando com a convenção Flarum.
+ *
+ * TODO: tradeoff conhecido — o boot acopla-se à classe concreta do container.
+ * Resolução tardia dentro das closures dos extenders não é viável: `$shopPath`
+ * precisa estar disponível em parse-time para registrar as rotas do frontend.
+ * Aceito como risco baixo; revisar se Flarum expuser um acesso ao container
+ * via contrato em parse-time.
  */
 $boot = (function (): Support\BootSettings {
     /** @var Container $container */
@@ -215,6 +221,8 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/admin/licenses', 'marketplace.admin.licenses.index', A\ListLicensesController::class)
         ->post('/marketplace/admin/licenses', 'marketplace.admin.licenses.create', A\CreateLicenseController::class)
         ->post('/marketplace/admin/licenses/check-now', 'marketplace.admin.licenses.check_now', A\CheckNowLicensesController::class)
+        ->get('/marketplace/admin/signing-key', 'marketplace.admin.signing_key.status', A\SigningKeyStatusController::class)
+        ->post('/marketplace/admin/signing-key', 'marketplace.admin.signing_key.generate', A\GenerateSigningKeyController::class)
         ->post('/marketplace/admin/stripe/resync', 'marketplace.admin.stripe.resync', A\ResyncStripeController::class)
         ->get('/marketplace/admin/licenses/{scope}/{id:[0-9]+}', 'marketplace.admin.licenses.show_by_scope', A\ShowLicenseByScopeController::class)
         ->patch('/marketplace/admin/licenses/{scope}/{id:[0-9]+}', 'marketplace.admin.licenses.update', A\RevokeLicenseController::class)
