@@ -4,6 +4,9 @@ namespace Ramon\Marketplace\Service;
 
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Pool;
+use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Promise\RejectedPromise;
 use GuzzleHttp\Psr7\Request as GuzzleRequest;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Psr\Http\Message\ResponseInterface;
@@ -17,6 +20,9 @@ class LicenseNotifier
     public const CONNECT_TIMEOUT = 3;
     public const TIMEOUT         = 5;
     public const FAILED_BACKOFF  = 3600;
+
+    /** Limite de pushes HTTP concorrentes no fan-out por domínio. */
+    public const PUSH_CONCURRENCY = 5;
 
     public function __construct(
         protected LoggerInterface $logger,
@@ -127,6 +133,29 @@ class LicenseNotifier
      */
     protected function sendSignedPush(string $url, string $payload, string $uaTag, int $timeout): ResponseInterface
     {
+        [$request, $options] = $this->buildSignedPush($url, $payload, $uaTag, $timeout);
+        return $this->http->send($request, $options);
+    }
+
+    /**
+     * Variante assíncrona de {@see sendSignedPush}, usada pelo fan-out
+     * concorrente de {@see notifyAllDomains}. Mesma request, mesmas opções
+     * de transporte (incluindo o pinning de IP do `OutboundUrlGuard`).
+     */
+    protected function sendSignedPushAsync(string $url, string $payload, string $uaTag, int $timeout): PromiseInterface
+    {
+        [$request, $options] = $this->buildSignedPush($url, $payload, $uaTag, $timeout);
+        return $this->http->sendAsync($request, $options);
+    }
+
+    /**
+     * Monta a request assinada e as opções de transporte compartilhadas
+     * pelos caminhos síncrono e assíncrono de push.
+     *
+     * @return array{0: GuzzleRequest, 1: array<string,mixed>}
+     */
+    private function buildSignedPush(string $url, string $payload, string $uaTag, int $timeout): array
+    {
         $inspected = OutboundUrlGuard::inspect($url);
 
         $request = new GuzzleRequest('POST', $url, [
@@ -135,7 +164,7 @@ class LicenseNotifier
             'User-Agent'   => 'ramon-marketplace/1.0 ' . $uaTag,
         ], $payload);
 
-        return $this->http->send($request, [
+        $options = [
             'connect_timeout' => self::CONNECT_TIMEOUT,
             'timeout'         => $timeout,
             'verify'          => true,
@@ -146,7 +175,9 @@ class LicenseNotifier
                 CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
                 CURLOPT_RESOLVE         => [OutboundUrlGuard::curlResolveLine($inspected)],
             ],
-        ]);
+        ];
+
+        return [$request, $options];
     }
 
     protected function buildUrl(string $domain, string $shortPackage): string
@@ -258,9 +289,11 @@ class LicenseNotifier
 
     /**
      * Núcleo compartilhado de {@see notifyRecheckAll} e {@see notifyRevokedAll}:
-     * carrega todos os domínios da licença, assina o payload uma vez e itera
-     * disparando o push. Os dois públicos diferem só no construtor de URL, na
-     * tag de User-Agent e no timeout — passados como parâmetros.
+     * carrega todos os domínios da licença, assina o payload uma vez e dispara
+     * os pushes com concorrência limitada via {@see Pool}. Antes era um loop
+     * síncrono — N domínios custavam N×timeout sequenciais e podiam estourar o
+     * timeout do job da fila. Os dois públicos diferem só no construtor de URL,
+     * na tag de User-Agent e no timeout — passados como parâmetros.
      *
      * @param Subscription|OrderItem         $record
      * @param callable(string,string):string $urlBuilder (domain, shortPackage) => url
@@ -284,28 +317,66 @@ class LicenseNotifier
 
         $payload = $this->signPayload($packageName, $reason, $key);
         $shortPackage = basename($packageName);
-        $okCount = 0;
 
+        // Resolve e valida os alvos antes do fan-out; índices sequenciais
+        // casam com as chaves do gerador e dos callbacks do Pool.
+        $targets = [];
         foreach (array_unique($domains) as $domain) {
-            if (! $this->isPushableDomain((string) $domain)) {
+            $domain = (string) $domain;
+            if (! $this->isPushableDomain($domain)) {
                 $this->lastResult = ['ok' => false, 'error' => 'invalid_domain', 'domain' => $domain, 'package' => $packageName];
                 continue;
             }
-            $url = $urlBuilder((string) $domain, $shortPackage);
-            try {
-                $response = $this->sendSignedPush($url, $payload, $uaTag, $timeout);
-                $code = $response->getStatusCode();
-                $ok   = $code >= 200 && $code < 300;
-                if ($ok) {
-                    $okCount++;
-                    $this->lastResult = ['ok' => true, 'url' => $url, 'http' => $code, 'domain' => $domain, 'package' => $packageName];
-                } else {
-                    $this->lastResult = ['ok' => false, 'url' => $url, 'http' => $code, 'domain' => $domain, 'package' => $packageName, 'error' => 'http_' . $code];
-                }
-            } catch (\Throwable $e) {
-                $this->lastResult = ['ok' => false, 'url' => $url, 'domain' => $domain, 'package' => $packageName, 'error' => $e->getMessage()];
-            }
+            $targets[] = ['domain' => $domain, 'url' => $urlBuilder($domain, $shortPackage)];
         }
+        if (empty($targets)) return 0;
+
+        $okCount = 0;
+
+        $requests = function () use ($targets, $payload, $uaTag, $timeout) {
+            foreach ($targets as $target) {
+                yield function () use ($target, $payload, $uaTag, $timeout): PromiseInterface {
+                    try {
+                        return $this->sendSignedPushAsync($target['url'], $payload, $uaTag, $timeout);
+                    } catch (\Throwable $e) {
+                        // OutboundUrlGuard::inspect() pode lançar — converte
+                        // para rejeição tratada pelo callback `rejected`.
+                        return new RejectedPromise($e);
+                    }
+                };
+            }
+        };
+
+        $pool = new Pool($this->http, $requests(), [
+            'concurrency' => self::PUSH_CONCURRENCY,
+            'fulfilled'   => function (ResponseInterface $response, int $index) use (&$okCount, $targets, $packageName) {
+                $target = $targets[$index];
+                $code   = $response->getStatusCode();
+                $ok     = $code >= 200 && $code < 300;
+                if ($ok) $okCount++;
+                $this->lastResult = [
+                    'ok'      => $ok,
+                    'url'     => $target['url'],
+                    'http'    => $code,
+                    'domain'  => $target['domain'],
+                    'package' => $packageName,
+                    'error'   => $ok ? null : 'http_' . $code,
+                ];
+            },
+            'rejected'    => function ($reason, int $index) use ($targets, $packageName) {
+                $target = $targets[$index];
+                $this->lastResult = [
+                    'ok'      => false,
+                    'url'     => $target['url'],
+                    'domain'  => $target['domain'],
+                    'package' => $packageName,
+                    'error'   => $reason instanceof \Throwable ? $reason->getMessage() : (string) $reason,
+                ];
+            },
+        ]);
+
+        $pool->promise()->wait();
+
         return $okCount;
     }
 }

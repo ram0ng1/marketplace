@@ -1647,6 +1647,32 @@ ramon-marketplace:
       ticket_link_ttl: "TTL do link de ingresso (segundos)"
       ticket_link_ttl_hint: "Validade do link assinado de download de asset pool (QR code). Regenerado a cada visita ao /my/ticket — link antigo expira para não vazar via screenshot. Mín. 60s, máx. 1h. Default 360s (6 min)."
 
+      # Chave de assinatura de licenças (envelope Ed25519 — config.php marketplace_key)
+      signing_key: "Chave de assinatura de licenças"
+      signing_key_hint: "O par Ed25519 que assina as respostas de /license/check é guardado cifrado. A chave que protege esse cofre é derivada de `marketplace_key` em config.php — um segredo fora do banco de dados."
+      signing_key_loading: "Carregando…"
+      signing_key_status_unknown: "Não foi possível carregar o estado da chave."
+      signing_key_aead_missing: "A extensão libsodium (XChaCha20-Poly1305) não está disponível neste servidor — o par de chaves não pode ser cifrado."
+      signing_key_badge_aead: "libsodium AEAD"
+      signing_key_badge_key: "marketplace_key em config.php"
+      signing_key_present: "presente"
+      signing_key_absent: "ausente"
+      signing_key_status_strong: "Modo forte: a chave de envelope é derivada de `marketplace_key`. Ler a tabela settings não basta para extrair a chave secreta."
+      signing_key_status_legacy: "Modo legado: sem `marketplace_key`, a chave de envelope é derivada da URL pública do fórum — um valor conhecido. Gere uma chave e cole-a em config.php para fechar essa brecha."
+      signing_key_generate: "Gerar chave"
+      signing_key_rotate: "Gerar nova chave"
+      signing_key_rotate_confirm_title: "Gerar uma chave nova?"
+      signing_key_rotate_confirm: "Já existe uma `marketplace_key`. Se você colar um valor diferente em config.php, o par Ed25519 atual fica ilegível e um novo é gerado — a chave pública já distribuída aos clientes deixa de validar. Só prossiga se for realmente rotacionar."
+      signing_key_reveal_title: "Chave gerada — cole em config.php"
+      signing_key_reveal_intro: "Adicione a linha abaixo ao array de config.php do Flarum (na raiz da instalação) e salve o arquivo. Esta chave NÃO será mostrada de novo."
+      signing_key_reveal_rotation: "Rotação: ao salvar uma chave diferente da atual, o par Ed25519 existente é descartado e um novo é gerado na próxima assinatura — clientes com a chave pública antiga param de validar."
+      signing_key_reveal_warning_title: "Guarde com cuidado"
+      signing_key_reveal_warning: "Quem tiver esta chave somada à tabela settings consegue forjar respostas de verificação de licença. Não a comite no git nem a cole em canais inseguros."
+      signing_key_reveal_snippet_label: "Linha para config.php"
+      signing_key_reveal_copy: "Copiar"
+      signing_key_reveal_copied: "Copiado!"
+      signing_key_reveal_close: "Fechar"
+
   lib:
     errors:
       network_5xx: "Erro no servidor. Tente novamente em instantes."
