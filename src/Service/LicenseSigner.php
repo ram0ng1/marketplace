@@ -21,7 +21,9 @@ use RuntimeException;
  * segredo aleatório de 32 bytes e o grava em config.php (mesmo formato do
  * instalador do Flarum, via escrita atômica). Só recai no modo legado fraco
  * (derivação determinística da URL pública + base path, com aviso) quando
- * config.php não pode ser escrito — aí o operador deve definir a chave à mão.
+ * config.php não pode ser escrito — ou contém valores não-escalares
+ * (closures/objetos) que `var_export()` não consegue reescrever sem
+ * corromper o arquivo — aí o operador deve definir a chave à mão.
  *
  * Blobs cifrados por versões antigas — ou plaintext — continuam sendo lidos
  * via chaves de envelope candidatas e reescritos sob a chave forte no
@@ -219,8 +221,30 @@ class LicenseSigner
                 return $existing;
             }
 
+            // var_export() só round-trips escalares, `null` e arrays deles.
+            // Se o host (ou outra extensão) gravou closures, objetos ou
+            // recursos em config.php, reescrever o arquivo produziria PHP
+            // inválido ou perderia entradas — quebrando todo o boot do
+            // Flarum na próxima requisição. Aborta o auto-provisionamento
+            // nesse caso: o operador define `marketplace_key` à mão e a
+            // classe segue no modo legado, sem tocar em config.php.
+            if (! $this->configIsRoundTripSafe($current)) {
+                $this->logger->warning(
+                    'LicenseSigner: config.php contém valores não-escalares '
+                    .'(closures/objetos/recursos) que não sobrevivem a '
+                    .'var_export() — auto-provisionamento de `marketplace_key` '
+                    .'abortado para não corromper config.php. Defina '
+                    .'`marketplace_key` manualmente em config.php com um '
+                    .'segredo aleatório de alta entropia.'
+                );
+                return null;
+            }
+
             $secret = base64_encode(random_bytes(32));
             $current[self::CONFIG_KEY] = $secret;
+            // §54-allowed: reescrever config.php exige funções nativas
+            // (var_export + escrita atômica via tmp + rename); a abstração
+            // de filesystem do Laravel não cobre este arquivo de bootstrap.
             $serialized = '<?php return '.var_export($current, true).';'.PHP_EOL;
 
             $tmpFile = $configFile.'.mp-'.bin2hex(random_bytes(6)).'.tmp';
@@ -257,6 +281,30 @@ class LicenseSigner
             flock($fp, LOCK_UN);
             fclose($fp);
         }
+    }
+
+    /**
+     * Verifica recursivamente que todo o array de configuração só contém
+     * valores que sobrevivem a um round-trip por `var_export()`: escalares
+     * (string/int/float/bool), `null` e arrays aninhados deles. Closures,
+     * objetos e recursos fazem `var_export()` gerar PHP não-executável (ou,
+     * no caso de closures, lançar) — então a presença de qualquer um deles
+     * impede a reescrita atômica de config.php.
+     */
+    private function configIsRoundTripSafe(array $config): bool
+    {
+        foreach ($config as $value) {
+            if (is_array($value)) {
+                if (! $this->configIsRoundTripSafe($value)) {
+                    return false;
+                }
+                continue;
+            }
+            if ($value !== null && ! is_scalar($value)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

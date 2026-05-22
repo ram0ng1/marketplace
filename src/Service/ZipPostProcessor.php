@@ -135,11 +135,25 @@ class ZipPostProcessor
             $total++;
             if (strtolower($file->getExtension()) !== 'php') continue;
 
+            // §54-allowed: a varredura opera sobre a árvore extraída em
+            // disco e `php_strip_whitespace` exige um caminho nativo; os
+            // demais acessos acompanham. Falhas de ESCRITA não podem ser
+            // engolidas — um placeholder não substituído seria entregue ao
+            // comprador (vazando `{{MARKETPLACE_URL}}` literal no artefato).
             if ($marketplaceUrl !== '') {
                 $raw = @file_get_contents($file->getPathname());
-                if (is_string($raw) && str_contains($raw, self::MARKETPLACE_URL_PLACEHOLDER)) {
+                if ($raw === false) {
+                    $this->logger->warning(
+                        '[marketplace] could not read PHP file for URL injection: '
+                        .$file->getPathname()
+                    );
+                } elseif (str_contains($raw, self::MARKETPLACE_URL_PLACEHOLDER)) {
                     $replaced = str_replace(self::MARKETPLACE_URL_PLACEHOLDER, $marketplaceUrl, $raw);
-                    @file_put_contents($file->getPathname(), $replaced);
+                    if (@file_put_contents($file->getPathname(), $replaced) === false) {
+                        throw new \RuntimeException(
+                            'Marketplace URL injection failed to write: '.$file->getPathname()
+                        );
+                    }
                     $injected++;
                 }
             }
@@ -148,8 +162,16 @@ class ZipPostProcessor
 
             $stripped = @php_strip_whitespace($file->getPathname());
             if ($stripped !== false && $stripped !== '' && str_starts_with(ltrim($stripped), '<?php')) {
-                @file_put_contents($file->getPathname(), $stripped);
-                $obfuscated++;
+                // Falha de obfuscação é não-crítica: o PHP original já é
+                // válido e entregável — registra um aviso e segue.
+                if (@file_put_contents($file->getPathname(), $stripped) === false) {
+                    $this->logger->warning(
+                        '[marketplace] obfuscation skipped, write failed: '
+                        .$file->getPathname()
+                    );
+                } else {
+                    $obfuscated++;
+                }
             }
         }
 
