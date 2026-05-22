@@ -25,11 +25,62 @@ class CheckoutGate
     {
         $actor = $this->actorOf($request);
 
+        // Eager-load os produtos dos bundles uma única vez, antes dos guards
+        // individuais — cada guard abaixo itera os filhos de bundle e, sem
+        // isto, dependeria de um `loadMissing` defensivo espalhado por método
+        // (frágil: uma refatoração que reconstrua `$items` reintroduz N+1).
+        $this->ensureBundleProductsLoaded($items);
+
         if ($err = $this->privateAccess($items, $actor)) return $err;
         if ($err = $this->typeDisabled($items)) return $err;
+        if ($err = $this->guestRestricted($items, $actor)) return $err;
         if ($err = $this->duplicates($request, $items)) return $err;
         if ($err = $this->poolStock($items)) return $err;
         return null;
+    }
+
+    /**
+     * Garante que a relação `products` de todo bundle do carrinho esteja
+     * carregada. `loadMissing` é idempotente; chamado uma vez aqui, os
+     * guards seguintes leem `$it->bundle->products` sem nova query.
+     *
+     * @param Collection<int,\Ramon\Marketplace\CartItem> $items
+     */
+    protected function ensureBundleProductsLoaded(Collection $items): void
+    {
+        foreach ($items as $it) {
+            $it->bundle?->loadMissing('products');
+        }
+    }
+
+    /**
+     * Produtos digitais e de serviço entregam licença/ativação atrelada a
+     * uma conta — e a deduplicação de compra ({@see duplicates()}) só
+     * funciona para usuários autenticados ({@see CartManager::ownedProductIds()}
+     * devolve `[]` para convidados). Com `auto_create_user` desligado, um
+     * checkout de convidado gera um pedido órfão, sem conta associada e
+     * recomprável indefinidamente. Exige login nesse caso — espelha o gate
+     * de assinaturas em {@see CheckoutPreparer::guardSubscription()}.
+     */
+    protected function guestRestricted(Collection $items, ?User $actor): ?array
+    {
+        $isGuest = ! $actor || $actor->isGuest();
+        if (! $isGuest) return null;
+        if ((bool) $this->settings->get('marketplace.auto_create_user', '0')) return null;
+
+        $needsAccount = false;
+        $check = function ($p) use (&$needsAccount) {
+            if ($p && ($p->isDigital() || $p->isService())) {
+                $needsAccount = true;
+            }
+        };
+        foreach ($items as $it) {
+            $check($it->product);
+            if ($it->bundle) {
+                foreach ($it->bundle->products as $bp) $check($bp);
+            }
+        }
+        return $needsAccount ? ['error' => 'login_required', 'http' => 422] : null;
     }
 
     protected function privateAccess(Collection $items, ?User $actor): ?array
@@ -47,7 +98,6 @@ class CheckoutGate
         foreach ($items as $it) {
             $check($it->product);
             if ($it->bundle) {
-                $it->bundle->loadMissing('products');
                 foreach ($it->bundle->products as $bp) $check($bp);
             }
         }
@@ -74,7 +124,6 @@ class CheckoutGate
         foreach ($items as $it) {
             $check($it->product);
             if ($it->bundle) {
-                $it->bundle->loadMissing('products');
                 foreach ($it->bundle->products as $bp) $check($bp);
             }
         }
@@ -92,7 +141,6 @@ class CheckoutGate
                 $products[] = $it->product;
             }
             if ($it->bundle) {
-                $it->bundle->loadMissing('products');
                 foreach ($it->bundle->products as $bp) {
                     $products[] = $bp;
                 }

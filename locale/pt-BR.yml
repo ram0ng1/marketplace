@@ -366,6 +366,7 @@ ramon-marketplace:
         stripe_failed: "Falha ao iniciar pagamento."
         mixed_cart: "Assinaturas e produtos avulsos não podem ser comprados juntos. Conclua um de cada vez."
         login_required_for_subscription: "É necessário estar logado para assinar."
+        login_required: "Faça login ou crie uma conta para finalizar produtos digitais ou de serviço."
         missing_stripe_price: "Produto sem Stripe Price configurado. Contate o administrador."
         already_owned: "Você já possui um ou mais itens deste pedido."
         already_owned_list: "Você já possui: {items}"
@@ -1688,6 +1689,12 @@ ramon-marketplace:
       private_no_access: "Um ou mais itens do seu carrinho ficaram privados. Foram removidos; revise e tente de novo."
       type_disabled: "Um ou mais tipos de produto do seu carrinho não estão mais à venda."
       pool_insufficient: "Não há estoque suficiente para um dos ingressos do carrinho."
+      physical_disabled: "A venda de produtos físicos está desabilitada."
+      digital_disabled: "A venda de produtos digitais está desabilitada."
+      pool_disabled: "A venda de ingressos do pool está desabilitada."
+      composer_disabled: "A venda de pacotes Composer está desabilitada."
+      insufficient_stock: "Estoque insuficiente para a quantidade solicitada."
+      cart_item_not_found: "Este item não está mais no carrinho."
 
       missing_field: "Preencha os dados de cobrança obrigatórios."
       missing_activation_field: "Preencha os campos de ativação obrigatórios."
@@ -1696,6 +1703,7 @@ ramon-marketplace:
       purchase_required: "Compre este produto antes de continuar."
       login_required_for_coupon: "Faça login para usar este cupom."
       login_required_for_subscription: "Faça login para assinar."
+      login_required: "Faça login ou crie uma conta para concluir esta compra."
 
       coupon_invalid_code: "Código de cupom inválido."
       coupon_not_found: "Cupom não encontrado."

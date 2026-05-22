@@ -30,7 +30,10 @@
     "require": {
         "php": "^8.3",
         "flarum/core": "^2.0.0",
-        "stripe/stripe-php": "^20.1.0"
+        "stripe/stripe-php": "^20.1.0",
+        "guzzlehttp/guzzle": "^7.0",
+        "guzzlehttp/promises": "^2.0",
+        "guzzlehttp/psr7": "^2.0"
     },
     "suggest": {
         "flarum/gdpr": "Permite exportar e anonimizar dados do marketplace (^2.0)."
