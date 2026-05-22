@@ -1,6 +1,7 @@
 import app from 'flarum/admin/app';
 import { api } from '../../../common/utils/api';
 import ConfirmModal from '../../../common/components/ConfirmModal';
+import SigningKeyCard from '../SigningKeyCard';
 
 declare const m: any;
 
@@ -531,6 +532,8 @@ export default class SettingsView {
             </p>
           </div>
         </section>
+
+        <SigningKeyCard />
 
         <section className="MarketplaceSettings-section">
           <h3>
