@@ -136,7 +136,7 @@ class UploadDigitalFileController extends AbstractAdminController
         if ($isZip) {
             $this->bus->dispatch(new ProcessUploadedZipJob(
                 $digital->id,
-                $disk->path(self::SUBDIR.'/'.$stored),
+                self::SUBDIR.'/'.$stored,
                 true,
                 $product->package_name ?: null,
                 $product->isSaas(),

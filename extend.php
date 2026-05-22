@@ -301,6 +301,7 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.shop_path',                 '/shop')
         ->default('marketplace.fx_usd',                    '0.20')
         ->default('marketplace.telemetry_retain_days',     '90')
+        ->default('marketplace.stripe_events_retain_days', '90')
         ->default('marketplace.trust_forwarded_for',       '0')
         ->default('marketplace.timezone',                  'America/Sao_Paulo')
         ->serializeToForum('marketplace_store_name',             'marketplace.store_name')
@@ -330,7 +331,8 @@ return array_merge($gdprExtenders, [
             ->command(Console\SyncLicensesCommand::class)
             ->command(Console\SendRemindersCommand::class)
             ->command(Console\CleanupZipsCommand::class)
-            ->command(Console\PurgeTelemetryCommand::class);
+            ->command(Console\PurgeTelemetryCommand::class)
+            ->command(Console\PurgeStripeEventsCommand::class);
 
         if ($debugMode) {
             $console = $console
@@ -342,6 +344,9 @@ return array_merge($gdprExtenders, [
     })()
         ->schedule(Console\PurgeTelemetryCommand::class, function ($event) {
             $event->dailyAt('04:00')->withoutOverlapping();
+        })
+        ->schedule(Console\PurgeStripeEventsCommand::class, function ($event) {
+            $event->dailyAt('04:30')->withoutOverlapping();
         })
         ->schedule(Console\SyncLicensesCommand::class, function ($event) {
             $event->hourly()->withoutOverlapping();
