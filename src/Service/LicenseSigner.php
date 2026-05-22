@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Service;
 
 use Flarum\Foundation\Config;
+use Flarum\Foundation\Paths;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -16,9 +17,11 @@ use RuntimeException;
  * alta entropia que vive fora da tabela `settings`, de modo que ler
  * `marketplace.sig_keypair_b64` não basta para recuperar a chave secreta.
  *
- * Sem `marketplace_key`, cai num modo legado fraco (derivação determinística
- * da URL pública + base path) que emite um aviso — o operador deve definir
- * `marketplace_key` para fechar a brecha.
+ * Sem `marketplace_key`, a classe o provisiona automaticamente: gera um
+ * segredo aleatório de 32 bytes e o grava em config.php (mesmo formato do
+ * instalador do Flarum, via escrita atômica). Só recai no modo legado fraco
+ * (derivação determinística da URL pública + base path, com aviso) quando
+ * config.php não pode ser escrito — aí o operador deve definir a chave à mão.
  *
  * Blobs cifrados por versões antigas — ou plaintext — continuam sendo lidos
  * via chaves de envelope candidatas e reescritos sob a chave forte no
@@ -38,10 +41,15 @@ class LicenseSigner
     /** Garante um único aviso de chave fraca por requisição. */
     private bool $weakKeyWarned = false;
 
+    /** Memoiza a resolução do segredo dedicado (inclui o provisionamento). */
+    private bool $secretResolved = false;
+    private ?string $resolvedSecret = null;
+
     public function __construct(
         protected SettingsRepositoryInterface $settings,
         protected Config $config,
         protected LoggerInterface $logger,
+        protected Paths $paths,
     ) {
     }
 
@@ -79,11 +87,12 @@ class LicenseSigner
             );
         }
 
-        if ($this->dedicatedSecret() === null && !$this->weakKeyWarned) {
+        if ($this->resolveDedicatedSecret() === null && !$this->weakKeyWarned) {
             $this->weakKeyWarned = true;
             $this->logger->warning(
-                'LicenseSigner: chave de envelope derivada da URL pública do fórum (modo legado). '
-                .'Defina `marketplace_key` em config.php com um segredo aleatório de alta '
+                'LicenseSigner: config.php não é gravável e `marketplace_key` está ausente — '
+                .'chave de envelope derivada da URL pública do fórum (modo legado fraco). '
+                .'Defina `marketplace_key` à mão em config.php com um segredo aleatório de alta '
                 .'entropia para proteger o par Ed25519 contra extração via tabela settings.'
             );
         }
@@ -144,6 +153,113 @@ class LicenseSigner
     }
 
     /**
+     * Resolve o segredo de envelope dedicado, provisionando-o em config.php
+     * na primeira chamada se estiver ausente. Memoizado por instância para
+     * que o provisionamento ocorra no máximo uma vez por requisição.
+     */
+    protected function resolveDedicatedSecret(): ?string
+    {
+        if ($this->secretResolved) {
+            return $this->resolvedSecret;
+        }
+        $this->secretResolved = true;
+
+        $secret = $this->dedicatedSecret();
+        if ($secret === null) {
+            $secret = $this->provisionDedicatedSecret();
+        }
+
+        return $this->resolvedSecret = $secret;
+    }
+
+    /**
+     * Gera um segredo aleatório de 32 bytes e o grava como `marketplace_key`
+     * em config.php — fechando a brecha do modo legado sem ação do operador.
+     *
+     * A escrita é serializada por `flock(LOCK_EX)` e o arquivo é relido sob o
+     * lock (com opcache invalidado) para que requisições concorrentes
+     * convirjam para um único valor. A gravação em si usa arquivo temporário
+     * + `rename` atômico, de modo que um leitor concorrente (boot normal do
+     * Flarum) nunca enxergue config.php truncado.
+     *
+     * Devolve o segredo provisionado, ou `null` quando config.php não pode
+     * ser escrito — caso em que o caller degrada para o modo legado.
+     */
+    protected function provisionDedicatedSecret(): ?string
+    {
+        $configFile = rtrim($this->paths->base, "/\\").DIRECTORY_SEPARATOR.'config.php';
+        if (! is_file($configFile) || ! is_writable($configFile)) {
+            return null;
+        }
+
+        $fp = @fopen($configFile, 'r+');
+        if ($fp === false) {
+            return null;
+        }
+
+        $tmpFile = null;
+        try {
+            if (! flock($fp, LOCK_EX)) {
+                return null;
+            }
+
+            // Relê o arquivo já sob o lock: outra requisição pode ter
+            // provisionado a chave na janela entre o check inicial e a
+            // aquisição do lock. Invalida o opcache para enxergar os bytes
+            // atuais em disco mesmo com `validate_timestamps=0`.
+            if (function_exists('opcache_invalidate')) {
+                @opcache_invalidate($configFile, true);
+            }
+            $current = include $configFile;
+            if (! is_array($current) || ! isset($current['url'])) {
+                return null;
+            }
+            $existing = $current[self::CONFIG_KEY] ?? null;
+            if (is_string($existing) && $existing !== '') {
+                return $existing;
+            }
+
+            $secret = base64_encode(random_bytes(32));
+            $current[self::CONFIG_KEY] = $secret;
+            $serialized = '<?php return '.var_export($current, true).';'.PHP_EOL;
+
+            $tmpFile = $configFile.'.mp-'.bin2hex(random_bytes(6)).'.tmp';
+            if (file_put_contents($tmpFile, $serialized) !== strlen($serialized)) {
+                return null;
+            }
+            $perms = @fileperms($configFile);
+            if ($perms !== false) {
+                @chmod($tmpFile, $perms & 0777);
+            }
+            if (! @rename($tmpFile, $configFile)) {
+                return null;
+            }
+            $tmpFile = null;
+
+            if (function_exists('opcache_invalidate')) {
+                @opcache_invalidate($configFile, true);
+            }
+            $this->logger->info(
+                'LicenseSigner: `marketplace_key` ausente — segredo de envelope de '
+                .'alta entropia gerado e gravado em config.php automaticamente.'
+            );
+
+            return $secret;
+        } catch (\Throwable $e) {
+            $this->logger->warning(
+                'LicenseSigner: falha ao provisionar `marketplace_key` em config.php: '.$e->getMessage()
+            );
+            return null;
+        } finally {
+            if ($tmpFile !== null) {
+                @unlink($tmpFile);
+            }
+            flock($fp, LOCK_UN);
+            fclose($fp);
+        }
+    }
+
+    /**
      * Diagnóstico para o painel admin: se a primitiva AEAD existe, se
      * `marketplace_key` está presente em config.php (modo forte vs. legado).
      *
@@ -170,7 +286,7 @@ class LicenseSigner
      */
     protected function envelopeKey(): string
     {
-        $secret = $this->dedicatedSecret();
+        $secret = $this->resolveDedicatedSecret();
         if ($secret !== null) {
             return hash_hkdf('sha256', $secret, 32, 'mp.sig.envelope');
         }
