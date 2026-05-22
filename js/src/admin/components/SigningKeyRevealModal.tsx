@@ -84,9 +84,7 @@ export default class SigningKeyRevealModal extends Modal<Attrs> {
           </p>
         </div>
 
-        <label style={{ display: 'block', fontWeight: 600, marginTop: 12 }}>
-          {t('signing_key_reveal_snippet_label', 'Linha para config.php')}
-        </label>
+        <label style={{ display: 'block', fontWeight: 600, marginTop: 12 }}>{t('signing_key_reveal_snippet_label', 'Linha para config.php')}</label>
         <pre
           style={{
             padding: '10px 12px',
