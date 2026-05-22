@@ -123,8 +123,16 @@ class ZipExtractor
             if (strpos($name, '\\') === false) continue;
             $relative = str_replace('\\', '/', $name);
             $newPath = $dir . '/' . $relative;
-            @mkdir(dirname($newPath), 0775, true);
-            @rename($file->getPathname(), $newPath);
+            $parent = dirname($newPath);
+            if (! is_dir($parent) && ! @mkdir($parent, 0775, true) && ! is_dir($parent)) {
+                throw new \RuntimeException('Failed to create directory for normalized entry: ' . $relative);
+            }
+            // Engolir esta falha deixaria um arquivo com `\\` no nome na
+            // árvore — repackear esse artefato malformado quebraria a
+            // extensão na máquina do comprador. Aborta o pipeline.
+            if (! @rename($file->getPathname(), $newPath)) {
+                throw new \RuntimeException('Failed to normalize entry path: ' . $name);
+            }
         }
     }
 

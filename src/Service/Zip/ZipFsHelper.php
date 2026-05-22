@@ -54,7 +54,17 @@ trait ZipFsHelper
         return $rootDir;
     }
 
-    /** Recursive rmdir — usado pra limpar tmpDir em qualquer caminho de saída. */
+    /**
+     * Recursive rmdir — limpa o tmpDir em qualquer caminho de saída.
+     *
+     * As remoções usam `@` de forma deliberada: rrmdir roda em paths de
+     * cleanup (inclusive em `finally`/após exceção), onde uma falha de
+     * `unlink`/`rmdir` apenas vaza um diretório temporário — nunca afeta o
+     * artefato entregue ao comprador. Lançar aqui mascararia a exceção
+     * original que disparou o cleanup; por isso a falha é silenciosa por
+     * design (ao contrário das escritas em ZipExtractor/ZipPostProcessor,
+     * onde a integridade do ZIP está em jogo e a falha aborta o pipeline).
+     */
     protected function rrmdir(string $dir): void
     {
         if (! is_dir($dir)) return;
