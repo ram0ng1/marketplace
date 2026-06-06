@@ -44,13 +44,13 @@ export default class CartDropdown extends Dropdown {
   getButtonContent(): Mithril.ChildArray {
     const count = cartStore.get().totals.count || 0;
     return [
-      <Icon name={this.attrs.icon as string} className="Button-icon" />,
+      <Icon key="icon" name={this.attrs.icon as string} className="Button-icon" />,
       count > 0 && (
-        <span className="Bubble HeaderDropdownBubble" data-digits={String(count).length}>
+        <span key="count" className="Bubble HeaderDropdownBubble" data-digits={String(count).length}>
           {count}
         </span>
       ),
-      <span className="Button-label">
+      <span key="label" className="Button-label">
         <span className="Button-labelText">{this.attrs.label}</span>
       </span>,
     ];

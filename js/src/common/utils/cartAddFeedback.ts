@@ -29,8 +29,7 @@ function restart(el: Element, cls: string, durationMs: number) {
   el.classList.remove(cls);
   // Força reflow pra que a animação reinicie mesmo em cliques rápidos
   // sucessivos no mesmo botão.
-  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-  (el as HTMLElement).offsetWidth;
+  void (el as HTMLElement).offsetWidth;
   el.classList.add(cls);
   window.setTimeout(() => el.classList.remove(cls), durationMs);
 }

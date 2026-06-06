@@ -546,7 +546,7 @@ export default class LicensesView {
                             <strong>{d.domain}</strong>
                             {d.blocked && (
                               <span className="MarketplaceBadge MarketplaceBadge--disabled" style={{ marginLeft: 6 }}>
-                                BLOQUEADO
+                                {this.t('domain_blocked')}
                               </span>
                             )}
                           </td>
@@ -609,9 +609,7 @@ export default class LicensesView {
                             <small>{t.ip || '—'}</small>
                           </td>
                           <td>
-                            <small>
-                              php {t.php_version || '?'} / flarum {t.flarum_version || '?'}
-                            </small>
+                            <small>{`php ${t.php_version || '?'} / flarum ${t.flarum_version || '?'}`}</small>
                           </td>
                           <td>
                             <span className={'MarketplaceBadge MarketplaceBadge--' + (t.result === 'ok' ? 'paid' : 'pending')}>

@@ -2,6 +2,7 @@
     "extends": "flarum-tsconfig",
     "include": ["src/**/*", "../../../vendor/*/*/js/dist-typings/@types/**/*", "@types/**/*"],
     "compilerOptions": {
+        "ignoreDeprecations": "6.0",
         "rootDir": "./src",
         "declarationDir": "./dist-typings",
         "baseUrl": ".",

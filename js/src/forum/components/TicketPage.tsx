@@ -248,7 +248,7 @@ export default class TicketPage extends Page {
                     </div>
                   ) : this.qrDataUrl ? (
                     <>
-                      <img src={this.qrDataUrl} alt="QR code" className="MpTicket-qrImg" />
+                      <img src={this.qrDataUrl} alt={this.t('qr_alt') as unknown as string} className="MpTicket-qrImg" />
                       <small className="MpTicket-qrHint">
                         <i className="fas fa-qrcode" />
                         {this.t('qr_hint') || 'Escaneie pra abrir o documento'}

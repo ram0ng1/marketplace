@@ -79,8 +79,8 @@ export default class CategoriesView {
             oninput={(e: InputEvent) => (this.draft.name = (e.target as HTMLInputElement).value)}
           />
           <select className="FormControl" value={this.draft.type} onchange={(e: Event) => (this.draft.type = (e.target as HTMLSelectElement).value)}>
-            <option value="physical">physical</option>
-            <option value="digital">digital</option>
+            <option value="physical">{app.translator.trans('ramon-marketplace.admin.categories.type_physical')}</option>
+            <option value="digital">{app.translator.trans('ramon-marketplace.admin.categories.type_digital')}</option>
           </select>
           <Button className="Button Button--primary" icon="fas fa-plus" onclick={() => this.create()}>
             {app.translator.trans('ramon-marketplace.admin.categories.add')}
@@ -110,8 +110,8 @@ export default class CategoriesView {
                   </td>
                   <td>
                     <select className="FormControl" value={c.type} onchange={(e: Event) => (c.type = (e.target as HTMLSelectElement).value)}>
-                      <option value="physical">physical</option>
-                      <option value="digital">digital</option>
+                      <option value="physical">{app.translator.trans('ramon-marketplace.admin.categories.type_physical')}</option>
+                      <option value="digital">{app.translator.trans('ramon-marketplace.admin.categories.type_digital')}</option>
                     </select>
                   </td>
                   <td>{c.products_count}</td>

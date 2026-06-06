@@ -271,6 +271,7 @@ export default class MySubscriptionsPage extends Page {
               )}
               {s.package_name && (
                 <span className="MpChip MpChip--ot">
+                  {/* eslint-disable-next-line i18n/no-hardcoded-text -- "Composer" é nome de produto */}
                   <i className="fab fa-php" /> Composer
                 </span>
               )}

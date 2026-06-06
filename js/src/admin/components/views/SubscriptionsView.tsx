@@ -262,10 +262,10 @@ export default class SubscriptionsView {
                   this.draft.status = (e.target as HTMLSelectElement).value;
                 }}
               >
-                <option value="active">active</option>
-                <option value="trialing">trialing</option>
-                <option value="past_due">past_due</option>
-                <option value="canceled">canceled</option>
+                <option value="active">{this.t('status_active')}</option>
+                <option value="trialing">{this.t('status_trialing')}</option>
+                <option value="past_due">{this.t('status_past_due')}</option>
+                <option value="canceled">{this.t('status_cancelled')}</option>
               </select>
               <small className="MpAdminForm-hint">{this.t('manual_hint_status') || 'Use "active" para clientes que estão pagando agora.'}</small>
             </div>
@@ -513,12 +513,12 @@ export default class SubscriptionsView {
               }}
             >
               <option value="">{this.t('all_statuses')}</option>
-              <option value="active">active</option>
-              <option value="trialing">trialing</option>
-              <option value="past_due">past_due</option>
-              <option value="cancelled">cancelled</option>
-              <option value="incomplete">incomplete</option>
-              <option value="unpaid">unpaid</option>
+              <option value="active">{this.t('status_active')}</option>
+              <option value="trialing">{this.t('status_trialing')}</option>
+              <option value="past_due">{this.t('status_past_due')}</option>
+              <option value="cancelled">{this.t('status_cancelled')}</option>
+              <option value="incomplete">{this.t('status_incomplete')}</option>
+              <option value="unpaid">{this.t('status_unpaid')}</option>
             </select>
             <input
               className="FormControl"
