@@ -877,6 +877,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                     <>
                       <i className="fas fa-cloud-upload-alt" />
                       <span>{this.t('activation_field_manual_upload') || 'Anexar manual'}</span>
+                      {/* eslint-disable-next-line i18n/no-hardcoded-text -- lista de formatos de arquivo (nomes universais) */}
                       <small>PNG · JPG · GIF · WEBP</small>
                     </>
                   )}

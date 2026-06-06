@@ -124,10 +124,10 @@ export default class ProductsView {
       return (
         <div className="MarketplaceAdmin-priceCell MarketplaceAdmin-priceCell--dual">
           <div>
-            <strong>{formatMoney(p.price)}</strong> <small>/mês</small>
+            <strong>{formatMoney(p.price)}</strong> <small>{app.translator.trans('ramon-marketplace.admin.products.per_month')}</small>
           </div>
           <div>
-            <strong>{formatMoney(p.price_yearly)}</strong> <small>/ano</small>
+            <strong>{formatMoney(p.price_yearly)}</strong> <small>{app.translator.trans('ramon-marketplace.admin.products.per_year')}</small>
           </div>
         </div>
       );

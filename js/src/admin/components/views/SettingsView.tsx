@@ -697,8 +697,8 @@ export default class SettingsView {
             m.redraw();
           }}
         >
-          <option value="test">test</option>
-          <option value="live">live</option>
+          <option value="test">{app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_test')}</option>
+          <option value="live">{app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_live')}</option>
         </select>
         <p className="helpText">
           {app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_hint') ||

@@ -205,7 +205,7 @@ export default class DiscoverProductView {
           )}
           {p.package_name && (
             <div>
-              <dt>Package</dt>
+              <dt>{this.t('discover.package_label')}</dt>
               <dd>
                 <code>{p.package_name}</code>
               </dd>

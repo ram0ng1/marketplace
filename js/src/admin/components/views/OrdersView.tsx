@@ -122,13 +122,13 @@ export default class OrdersView {
                 this.load();
               }}
             >
-              <option value="">All statuses</option>
-              <option>Pending</option>
-              <option>Processing</option>
-              <option>Shipped</option>
-              <option>Delivered</option>
-              <option>Cancelled</option>
-              <option>Refunded</option>
+              <option value="">{app.translator.trans('ramon-marketplace.admin.orders.filter_status_all')}</option>
+              <option value="Pending">{app.translator.trans('ramon-marketplace.admin.orders.status_pending')}</option>
+              <option value="Processing">{app.translator.trans('ramon-marketplace.admin.orders.status_processing')}</option>
+              <option value="Shipped">{app.translator.trans('ramon-marketplace.admin.orders.status_shipped')}</option>
+              <option value="Delivered">{app.translator.trans('ramon-marketplace.admin.orders.status_delivered')}</option>
+              <option value="Cancelled">{app.translator.trans('ramon-marketplace.admin.orders.status_cancelled')}</option>
+              <option value="Refunded">{app.translator.trans('ramon-marketplace.admin.orders.status_refunded')}</option>
             </select>
             <select
               className="FormControl"
@@ -138,11 +138,11 @@ export default class OrdersView {
                 this.load();
               }}
             >
-              <option value="">All payments</option>
-              <option value="pending">pending</option>
-              <option value="paid">paid</option>
-              <option value="failed">failed</option>
-              <option value="refunded">refunded</option>
+              <option value="">{app.translator.trans('ramon-marketplace.admin.orders.filter_payment_all')}</option>
+              <option value="pending">{app.translator.trans('ramon-marketplace.admin.orders.pay_pending')}</option>
+              <option value="paid">{app.translator.trans('ramon-marketplace.admin.orders.pay_paid')}</option>
+              <option value="failed">{app.translator.trans('ramon-marketplace.admin.orders.pay_failed')}</option>
+              <option value="refunded">{app.translator.trans('ramon-marketplace.admin.orders.pay_refunded')}</option>
             </select>
           </div>
         </div>

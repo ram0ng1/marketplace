@@ -8,9 +8,17 @@
          beStrictAboutOutputDuringTests="true"
          failOnRisky="true"
          failOnWarning="true">
+    <!-- Suites nomeadas para o CI rodar (e exibir) cada categoria como um step
+         separado. `phpunit` puro (composer test) ainda roda todas. A suite
+         de segurança é por atributo #[Group('security')] (composer test-security
+         executa `phpunit` com a flag group=security), não por diretório. -->
     <testsuites>
         <testsuite name="Unit">
             <directory>tests/Unit</directory>
+            <exclude>tests/Unit/LocaleParityTest.php</exclude>
+        </testsuite>
+        <testsuite name="locale">
+            <file>tests/Unit/LocaleParityTest.php</file>
         </testsuite>
         <testsuite name="Integration">
             <directory>tests/Integration</directory>
@@ -21,4 +29,13 @@
             <directory>src</directory>
         </include>
     </source>
+    <php>
+        <!-- Coordenadas de conexão por engine para a suíte de integração
+             cross-engine. Vazio = engine pulado, então a suíte roda (só SQLite)
+             num checkout limpo. force fica false para um env var real (CI/local)
+             vencer. Formato: host=..;port=..;username=..;password=..;database=marketplace_test -->
+        <env name="MARKETPLACE_TEST_MYSQL" value=""/>
+        <env name="MARKETPLACE_TEST_MARIADB" value=""/>
+        <env name="MARKETPLACE_TEST_PGSQL" value=""/>
+    </php>
 </phpunit>

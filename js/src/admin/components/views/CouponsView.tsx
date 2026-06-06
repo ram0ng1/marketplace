@@ -413,7 +413,7 @@ export default class CouponsView {
               <td>
                 {c.stripe_coupon_id ? (
                   <span className="MarketplaceAdmin-chip MarketplaceAdmin-chip--ok">
-                    <i className="fas fa-check" /> OK
+                    <i className="fas fa-check" /> {this.t('chip_synced')}
                   </span>
                 ) : (
                   <span className="MarketplaceAdmin-chip MarketplaceAdmin-chip--warn">
