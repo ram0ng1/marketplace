@@ -12,5 +12,8 @@ return Migration::createTableIfNotExists('marketplace_stripe_events', function (
     $table->text('processing_error')->nullable();
     $table->timestamps();
 
-    $table->index(['processing_status', 'created_at']);
+    // Nome de índice explícito e curto: o auto-gerado
+    // (flarum_marketplace_stripe_events_processing_status_created_at_index, 67
+    // chars) estoura o limite de 64 do MySQL/MariaDB.
+    $table->index(['processing_status', 'created_at'], 'mp_se_status_created_idx');
 });

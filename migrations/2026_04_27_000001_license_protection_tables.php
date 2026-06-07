@@ -44,7 +44,10 @@ return [
                 $table->string('result', 32)->nullable();
                 $table->timestamp('recorded_at')->useCurrent();
 
-                $table->index(['license_key_hint', 'recorded_at']);
+                // Nome explícito e curto: o auto-gerado
+                // (flarum_marketplace_license_telemetry_license_key_hint_recorded_at_index,
+                // 71 chars) estoura o limite de 64 do MySQL/MariaDB.
+                $table->index(['license_key_hint', 'recorded_at'], 'mp_lt_hint_recorded_idx');
             });
         }
 
