@@ -435,7 +435,7 @@ export default class DiscoverView {
     return (
       <div className="MpShop-empty">
         <i className="fas fa-search" />
-        <p>{this.t('empty') || 'Nenhuma extensão encontrada.'}</p>
+        <p>{this.t('empty') || 'Nenhum produto encontrado.'}</p>
       </div>
     );
   }
