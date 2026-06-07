@@ -269,7 +269,11 @@ export default class OrderDetailView {
 
         <h3>{this.t('orders.totals')}</h3>
         <p>
-          Subtotal: {formatMoney(o.subtotal)} · Shipping: {formatMoney(o.shipping_cost)} ·<strong> Total: {formatMoney(o.total)}</strong>
+          {this.t('orders.totals_breakdown', {
+            subtotal: formatMoney(o.subtotal),
+            shipping: formatMoney(o.shipping_cost),
+            total: formatMoney(o.total),
+          })}
         </p>
 
         {o.has_manual_activation && this.renderActivationPanel()}

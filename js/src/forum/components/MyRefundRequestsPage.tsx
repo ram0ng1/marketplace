@@ -234,11 +234,6 @@ export default class MyRefundRequestsPage extends Page {
     return (
       <div className="MpRefundRequests-empty">
         <i className="fas fa-undo-alt" />
-        <h3>
-          {this.filter === 'all'
-            ? this.t('empty_all_title') || 'Sem solicitações de reembolso'
-            : this.t('empty_filter_title') || 'Nenhuma solicitação neste filtro'}
-        </h3>
         <p>
           {this.filter === 'all'
             ? this.t('empty_all') || 'Você ainda não solicitou nenhum reembolso. Quando precisar, abra uma solicitação a partir do detalhe do pedido.'

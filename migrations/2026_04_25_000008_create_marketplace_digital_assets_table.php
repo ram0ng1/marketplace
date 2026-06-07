@@ -31,7 +31,10 @@ return [
                 $table->timestamps();
 
                 $table->foreign('product_id')->references('id')->on('marketplace_products')->onDelete('cascade');
-                $table->foreign('claimed_by_order_item_id')->references('id')->on('marketplace_order_items')->onDelete('set null');
+                // Nome de FK explícito e curto: o auto-gerado pelo Laravel
+                // (flarum_marketplace_digital_assets_claimed_by_order_item_id_foreign,
+                // 66 chars) estoura o limite de 64 do MySQL/MariaDB.
+                $table->foreign('claimed_by_order_item_id', 'mp_da_claim_oi_fk')->references('id')->on('marketplace_order_items')->onDelete('set null');
                 $table->index(['product_id', 'claimed_by_order_item_id'], 'mp_assets_pid_claim_idx');
             });
         }

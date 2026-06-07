@@ -325,35 +325,11 @@
 }
 
 // ── Empty state ───────────────────────────────────────────────────
+// Mesmo padrão do .MpOrders-empty / .MpSubs-empty (mixin canônico): ícone ao
+// lado do texto, botão centralizado abaixo. Markup flat (i + p + .MpBtn).
 .MpRefundRequests-empty {
-  background: var(--mp-surface-raised);
-  border: 1px dashed var(--mp-border);
-  border-radius: 18px;
-  padding: 48px 24px;
-  text-align: center;
-  color: var(--mp-muted);
-
-  > i {
-    font-size: 36px;
-    color: var(--mp-muted);
-    opacity: 0.5;
-    display: block;
-    margin-bottom: 14px;
-  }
-
-  > h3 {
-    margin: 0 0 6px;
-    font-size: 18px;
-    font-weight: 800;
-    color: var(--mp-title);
-  }
-
-  > p {
-    margin: 0 auto 18px;
-    max-width: 460px;
-    font-size: 14px;
-    line-height: 1.55;
-  }
+  .MpEmpty();
+  margin-top: 20px;
 }
 
 // ── Skeleton (loading) ────────────────────────────────────────────

@@ -119,7 +119,6 @@ export default class ShopPage extends Page {
         <DiscoverView />
       </div>
     );
-    // eslint-disable-next-line no-unreachable
     const t = (k: string, vars?: any) => app.translator.trans('ramon-marketplace.forum.shop.' + k, vars);
     const physicalCount = this.products.filter((p) => p.type === 'physical').length;
     const digitalCount = this.products.filter((p) => p.type === 'digital').length;

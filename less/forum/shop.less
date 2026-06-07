@@ -250,20 +250,9 @@
 
   &-empty {
     grid-column: 1 / -1;
-    text-align: center;
-    padding: 80px 20px;
-    color: var(--mp-muted);
-    background: transparent;
     border: none;
-
-    i {
-      font-size: 34px;
-      color: var(--mp-muted);
-      margin-bottom: 14px;
-      display: block;
-      opacity: 0.35;
-    }
-    p { margin: 0; font-size: 13px; }
+    // Mesmo padrão do .MpOrders-empty (mixin canônico).
+    .MpEmpty();
   }
 }
 
