@@ -69,7 +69,11 @@ class GitHubReleaseImporter
                 ->exists();
             if ($exists && ! $force) {
                 $result['skipped']++;
-                continue;
+                // A API lista do mais novo para o mais antigo; ao bater no
+                // primeiro release já importado, todos os seguintes também já
+                // existem — para aqui e puxa só os mais novos. Em `force`,
+                // segue varrendo tudo para reimportar.
+                break;
             }
 
             $downloadUrl = $this->pickZipUrl($release);
