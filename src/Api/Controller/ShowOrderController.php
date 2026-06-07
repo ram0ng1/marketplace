@@ -89,6 +89,8 @@ class ShowOrderController implements RequestHandlerInterface
                     'slug'              => $it->product?->slug,
                     'is_composer'       => $isComposer,
                     'is_service'        => $isService,
+                    'is_course'         => $currentType === 'course',
+                    'course_id'         => $it->product?->course_id ? (int) $it->product->course_id : null,
                     'is_pool'           => $isPool,
                     'manual_activation' => $isService && (bool) $it->product?->manual_activation,
                     'quantity'         => $it->quantity,

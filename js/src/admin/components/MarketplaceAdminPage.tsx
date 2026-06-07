@@ -6,6 +6,7 @@ import DashboardView from './views/DashboardView';
 import ProductsView from './views/ProductsView';
 import PoolView from './views/PoolView';
 import CategoriesView from './views/CategoriesView';
+import CoursesView from './views/CoursesView';
 import OrdersView from './views/OrdersView';
 import OrderDetailView from './views/OrderDetailView';
 import ManualActivationsView from './views/ManualActivationsView';
@@ -117,6 +118,9 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         break;
       case 'bundles':
         child = <BundlesView page={this} />;
+        break;
+      case 'courses':
+        child = <CoursesView page={this} />;
         break;
       case 'settings':
         child = <SettingsView page={this} />;

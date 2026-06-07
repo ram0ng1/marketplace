@@ -4,6 +4,9 @@ includes:
     # código NOVO continuar sendo checado. Aperte o baseline com o tempo; vale
     # revisar as entradas como limpezas genuínas.
     - phpstan-baseline.neon
+    # Falsos-positivos de método/propriedade mágica do Eloquent no módulo de
+    # cursos + GitHub releases + README (mesmo padrão já congelado acima).
+    - phpstan-baseline-courses.neon
 
 parameters:
     level: 5

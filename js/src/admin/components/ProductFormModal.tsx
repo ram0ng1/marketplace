@@ -33,7 +33,7 @@ interface Attrs extends IInternalModalAttrs {
 
 type Visibility = 'public' | 'private';
 type BillingCycle = 'one_time' | 'monthly' | 'yearly';
-type ProductType = 'physical' | 'digital' | 'service';
+type ProductType = 'physical' | 'digital' | 'service' | 'course';
 
 /** Estado do formulário do modal; espelha os campos do `products` no backend. */
 type ProductForm = {
@@ -53,6 +53,9 @@ type ProductForm = {
   version: string;
   changelog: string;
   package_name: string;
+  course_id: number | null;
+  github_repo?: string | null;
+  github_permission?: string | null;
   billing_cycle: BillingCycle;
   stripe_price_id: string;
   price_yearly: number | null;
@@ -101,7 +104,7 @@ type PoolState = {
   assets: PoolAsset[];
 };
 
-type TabKey = 'basic' | 'media' | 'delivery' | 'pool' | 'billing' | 'versions';
+type TabKey = 'basic' | 'media' | 'delivery' | 'pool' | 'billing' | 'versions' | 'course';
 
 export default class ProductFormModal extends Modal<Attrs> {
   form: ProductForm = {
@@ -121,6 +124,9 @@ export default class ProductFormModal extends Modal<Attrs> {
     version: '',
     changelog: '',
     package_name: '',
+    course_id: null,
+    github_repo: '',
+    github_permission: 'pull',
     billing_cycle: 'one_time',
     stripe_price_id: '',
     price_yearly: null,
@@ -148,6 +154,11 @@ export default class ProductFormModal extends Modal<Attrs> {
   assetsLoading = false;
   poolUploading = false;
   poolFiles: File[] = [];
+  courses: Array<{ id: number; title: string }> = [];
+  importingGithub = false;
+  githubRepos: string[] = [];
+  githubReposLoaded = false;
+  githubReposLoading = false;
 
   oninit(vnode: Mithril.Vnode<Attrs, this>) {
     super.oninit(vnode);
@@ -157,6 +168,17 @@ export default class ProductFormModal extends Modal<Attrs> {
       this.composerEnabled = !!this.attrs.product.package_name;
     } else if (this.attrs.categories.length) {
       this.form.category_id = this.attrs.categories[0].id;
+    }
+    this.loadCourses();
+  }
+
+  async loadCourses() {
+    try {
+      const r = await api('GET', '/marketplace/admin/courses');
+      this.courses = (r.data ?? []).map((c: any) => ({ id: c.id, title: c.title }));
+      m.redraw();
+    } catch {
+      this.courses = [];
     }
   }
 
@@ -187,19 +209,23 @@ export default class ProductFormModal extends Modal<Attrs> {
   tabVisibility() {
     const isDigital = this.form.type === 'digital';
     const isService = this.form.type === 'service';
+    const isCourse = this.form.type === 'course';
     const isPool = isDigital && !!this.form.unique_per_buyer;
     const isComposer = isDigital && !!this.form.package_name;
     return {
       isDigital,
       isService,
+      isCourse,
       isPool,
       isComposer,
-      // Entrega: digital regular (não-pool) ou serviço. Pool puro não usa.
+      // Entrega: digital regular (não-pool) ou serviço. Pool puro e curso não usam.
       showDelivery: (isDigital && !isPool) || isService,
       // Pool: só pra produto digital
       showPool: isDigital,
       // Versões: só pra pacote Composer (versionamento só faz sentido aí)
       showVersions: isComposer && !isPool,
+      // Curso: aba dedicada para vincular o conteúdo do curso
+      showCourse: isCourse,
     };
   }
 
@@ -211,6 +237,7 @@ export default class ProductFormModal extends Modal<Attrs> {
         {this.activeTab === 'basic' && this.renderBasic()}
         {this.activeTab === 'media' && this.renderMedia()}
         {this.activeTab === 'delivery' && v.showDelivery && this.renderDelivery()}
+        {this.activeTab === 'course' && v.showCourse && this.renderCourseTab()}
         {this.activeTab === 'pool' && v.showPool && this.renderPool()}
         {this.activeTab === 'billing' && this.renderBilling()}
         {this.activeTab === 'versions' && v.showVersions && this.renderVersion()}
@@ -233,6 +260,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           label: (this.t('tab_delivery') as unknown as string) || 'Entrega',
           show: v.showDelivery,
         },
+        { k: 'course' as TabKey, icon: 'fa-graduation-cap', label: (this.t('tab_course') as unknown as string) || 'Curso', show: v.showCourse },
         { k: 'pool' as TabKey, icon: 'fa-layer-group', label: (this.t('tab_pool') as unknown as string) || 'Pool', show: v.showPool },
         { k: 'billing' as TabKey, icon: 'fa-credit-card', label: (this.t('tab_billing') as unknown as string) || 'Faturamento', show: true },
         { k: 'versions' as TabKey, icon: 'fa-code-branch', label: (this.t('tab_versions') as unknown as string) || 'Versões', show: v.showVersions },
@@ -270,6 +298,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           {this.renderTypeOption('physical', 'fa-box', this.t('type_physical_title'), this.t('type_physical_hint'))}
           {this.renderTypeOption('digital', 'fa-cloud-download-alt', this.t('type_digital_title'), this.t('type_digital_hint'))}
           {this.renderTypeOption('service', 'fa-concierge-bell', this.t('type_service_title'), this.t('type_service_hint'))}
+          {this.renderTypeOption('course', 'fa-graduation-cap', this.t('type_course_title'), this.t('type_course_hint'))}
         </div>
 
         <div className="Form-group">
@@ -408,7 +437,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     );
   }
 
-  renderTypeOption(type: 'physical' | 'digital' | 'service', icon: string, title: any, hint: any) {
+  renderTypeOption(type: 'physical' | 'digital' | 'service' | 'course', icon: string, title: any, hint: any) {
     return (
       <label className={`MarketplaceTypeChooser-opt ${this.form.type === type ? 'active' : ''}`}>
         <input
@@ -418,7 +447,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           checked={this.form.type === type}
           onchange={() => {
             this.form.type = type;
-            if (type === 'digital' || type === 'service') {
+            if (type === 'digital' || type === 'service' || type === 'course') {
               this.form.shipping_cost = 0;
               this.form.stock = 0;
             }
@@ -429,6 +458,12 @@ export default class ProductFormModal extends Modal<Attrs> {
               }
               // Serviço não tem pacote Composer
               this.form.package_name = '';
+            }
+            if (type === 'course') {
+              // Curso é entregue como curso (sem arquivo/composer/pool).
+              this.form.package_name = '';
+              this.form.unique_per_buyer = false;
+              this.form.is_saas = false;
             }
           }}
         />
@@ -1087,10 +1122,132 @@ export default class ProductFormModal extends Modal<Attrs> {
                     </span>
                   </label>
                 </div>
+
+                {this.renderGithubPanel()}
               </div>
             )}
           </>
         )}
+      </div>
+    );
+  }
+
+  renderGithubPanel() {
+    if (!this.githubReposLoaded && !this.githubReposLoading) this.loadGithubRepos();
+    const hasRepos = this.githubRepos.length > 0;
+
+    return (
+      <div className="Form-group MarketplaceGithubPanel" style={{ marginTop: 12 }}>
+        <label>{this.t('github_repo_label')}</label>
+        {hasRepos ? (
+          <select
+            className="FormControl"
+            value={this.form.github_repo || ''}
+            onchange={(e: Event) => (this.form.github_repo = (e.target as HTMLSelectElement).value)}
+          >
+            <option value="">{this.t('github_repo_choose') || '— selecione —'}</option>
+            {this.githubRepos.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            className="FormControl"
+            placeholder={(this.t('github_repo_placeholder') as unknown as string) || 'owner/repo'}
+            value={this.form.github_repo || ''}
+            oninput={(e: InputEvent) => (this.form.github_repo = (e.target as HTMLInputElement).value)}
+          />
+        )}
+        <small className="helpText">{hasRepos ? this.t('github_repo_pick_hint') : this.t('github_repo_hint')}</small>
+
+        {this.attrs.product?.id ? (
+          <div style={{ marginTop: 10 }}>
+            <Button
+              className="Button"
+              icon="fab fa-github"
+              loading={this.importingGithub}
+              disabled={!(this.form.github_repo || '').trim()}
+              onclick={() => this.importGithubReleases()}
+            >
+              {this.t('github_import')}
+            </Button>
+            <small className="helpText">{this.t('github_import_hint')}</small>
+          </div>
+        ) : (
+          <small className="helpText">{this.t('github_save_first')}</small>
+        )}
+      </div>
+    );
+  }
+
+  async loadGithubRepos() {
+    this.githubReposLoading = true;
+    try {
+      const r = await api('GET', '/marketplace/admin/github/repos');
+      this.githubRepos = (r.data ?? []).map((x: any) => x.full_name).filter(Boolean);
+    } catch {
+      this.githubRepos = [];
+    } finally {
+      this.githubReposLoading = false;
+      this.githubReposLoaded = true;
+      m.redraw();
+    }
+  }
+
+  async importGithubReleases() {
+    if (!this.attrs.product?.id) return;
+    const repo = (this.form.github_repo || '').trim();
+    if (!repo) return;
+    this.importingGithub = true;
+    m.redraw();
+    try {
+      /* Persiste o repositório antes de sincronizar, para o backend ler
+         o valor atual mesmo se o admin não tiver salvo o produto ainda. */
+      await api('PATCH', `/marketplace/admin/products/${this.attrs.product.id}`, {
+        github_repo: repo,
+        github_permission: this.form.github_permission || 'pull',
+      });
+      await api('POST', `/marketplace/admin/products/${this.attrs.product.id}/github/import`, { force: false });
+      app.alerts.show({ type: 'success' }, this.t('github_import_queued'));
+    } catch (e: any) {
+      const code = e?.response?.error;
+      const key = code === 'not_composer' ? 'github_err_not_composer' : code === 'no_repo' ? 'github_err_no_repo' : 'github_import_failed';
+      app.alerts.show({ type: 'error' }, this.t(key));
+    } finally {
+      this.importingGithub = false;
+      m.redraw();
+    }
+  }
+
+  renderCourseTab() {
+    return (
+      <div className="MarketplaceProductModal-panel">
+        <h4>{this.t('section_course_title') || 'Curso'}</h4>
+        <p className="helpText">
+          {this.t('section_course_hint') || 'Vincule o conteúdo do curso. Ao comprar, o cliente recebe acesso ao curso (não a um download).'}
+        </p>
+
+        <div className="Form-group">
+          <label>{this.t('course_link_label')}</label>
+          <select
+            className="FormControl"
+            value={this.form.course_id ? String(this.form.course_id) : ''}
+            onchange={(e: Event) => {
+              const v = (e.target as HTMLSelectElement).value;
+              this.form.course_id = v ? Number(v) : null;
+            }}
+          >
+            <option value="">{this.t('course_link_none')}</option>
+            {this.courses.map((c) => (
+              <option key={c.id} value={String(c.id)}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+          <p className="helpText">{this.t('course_link_hint')}</p>
+        </div>
       </div>
     );
   }

@@ -65,11 +65,13 @@ export default class CheckoutSuccessPage extends Page {
     if (!paid) return null;
     const items = this.order?.items ?? [];
     const hasPackage = items.some((it: any) => it.package_name);
+    const hasCourse = items.some((it: any) => it.product_type === 'course');
     const hasSubscription = items.some((it: any) => it.billing_cycle === 'monthly' || it.billing_cycle === 'yearly');
     const hasDigital = items.some((it: any) => it.product_type === 'digital' && !it.package_name);
     if (hasPackage || (hasSubscription && items.some((it: any) => it.package_name))) {
       return app.route('marketplace.packages');
     }
+    if (hasCourse) return app.route('marketplace.my_courses');
     if (hasDigital) return app.route('marketplace.downloads');
     return null;
   }
@@ -130,6 +132,7 @@ export default class CheckoutSuccessPage extends Page {
     const items = this.order.items ?? [];
     const hasDigital = items.some((it: any) => it.product_type === 'digital' && !it.package_name);
     const hasPackage = items.some((it: any) => it.package_name);
+    const hasCourse = items.some((it: any) => it.product_type === 'course');
     // Serviços com ativação MANUAL — destacados separadamente para deixar
     // claro ao cliente que NÃO é automático (vai esperar o admin processar).
     // Filtro só por flag manual_activation (já vem true só pra serviços
@@ -151,6 +154,7 @@ export default class CheckoutSuccessPage extends Page {
         {paid && (
           <div className="MpSuccess-steps">
             {hasPackage && this.renderStepComposer(items)}
+            {hasCourse && this.renderStepCourse(items)}
             {hasDigital && this.renderStepDownloads(items)}
             {manualServices.length > 0 && this.renderStepManualService(manualServices)}
             {autoServices.length > 0 && this.renderStepService(autoServices)}
@@ -230,6 +234,32 @@ export default class CheckoutSuccessPage extends Page {
           </ul>
           <a href={app.route('marketplace.packages')} config={m.route.link} className="MpBtn MpBtn--primary" onclick={() => this.stopCountdown()}>
             <i className="fas fa-arrow-right" /> {this.t('success.go_packages')}
+          </a>
+        </div>
+      </section>
+    );
+  }
+
+  // ── Card de próximo passo: Curso
+  renderStepCourse(items: any[]) {
+    const cItems = items.filter((it: any) => it.product_type === 'course');
+    return (
+      <section className="MpSuccess-step MpSuccess-step--course">
+        <div className="MpSuccess-step-icon">
+          <i className="fas fa-graduation-cap" />
+        </div>
+        <div className="MpSuccess-step-body">
+          <h3>{this.t('success.step_course_title') || 'Seus cursos'}</h3>
+          <p>{this.t('success.step_course_hint') || 'O acesso ao curso foi liberado. Comece a assistir agora.'}</p>
+          <ul className="MpSuccess-step-list">
+            {cItems.map((it: any) => (
+              <li key={it.id}>
+                <i className="fas fa-circle-play" /> {it.product_name}
+              </li>
+            ))}
+          </ul>
+          <a href={app.route('marketplace.my_courses')} config={m.route.link} className="MpBtn MpBtn--primary" onclick={() => this.stopCountdown()}>
+            <i className="fas fa-arrow-right" /> {this.t('success.go_courses') || 'Acessar meus cursos'}
           </a>
         </div>
       </section>
