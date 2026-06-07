@@ -325,71 +325,11 @@
 }
 
 // ── Empty state ───────────────────────────────────────────────────
+// Mesmo padrão do .MpOrders-empty / .MpSubs-empty (mixin canônico): ícone ao
+// lado do texto, botão centralizado abaixo. Markup flat (i + p + .MpBtn).
 .MpRefundRequests-empty {
-  background: var(--mp-surface-raised);
-  border: 1px dashed var(--mp-border);
-  border-radius: 18px;
-  padding: 48px 24px;
-  color: var(--mp-muted);
-
-  // Ícone AO LADO do texto (igual ao .MpSubs-empty), acomodando título+desc:
-  // o ícone ocupa a coluna esquerda (centralizado na vertical), título e
-  // descrição empilham na coluna direita, e o botão fica centralizado abaixo.
-  // `justify-content: center` centraliza o grupo inteiro no container.
-  display: grid;
-  grid-template-columns: auto minmax(0, 460px);
-  grid-template-areas:
-    "icon title"
-    "icon text"
-    "btn  btn";
-  justify-content: center;
-  align-items: center;
-  column-gap: 16px;
-  row-gap: 4px;
-  text-align: left;
-
-  > i {
-    grid-area: icon;
-    align-self: center;
-    font-size: 40px;
-    color: var(--mp-muted);
-    opacity: 0.5;
-  }
-
-  > h3 {
-    grid-area: title;
-    margin: 0;
-    font-size: 18px;
-    font-weight: 800;
-    color: var(--mp-title);
-  }
-
-  > p {
-    grid-area: text;
-    margin: 6px 0 0;
-    font-size: 14px;
-    line-height: 1.55;
-  }
-
-  > .MpBtn {
-    grid-area: btn;
-    justify-self: center;
-    margin-top: 18px;
-  }
-}
-
-@media (max-width: 520px) {
-  // Mobile estreito: empilha ícone sobre o texto.
-  .MpRefundRequests-empty {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "icon"
-      "title"
-      "text"
-      "btn";
-    justify-items: center;
-    text-align: center;
-  }
+  .MpEmpty();
+  margin-top: 20px;
 }
 
 // ── Skeleton (loading) ────────────────────────────────────────────

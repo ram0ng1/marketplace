@@ -164,7 +164,6 @@ export default class TicketPage extends Page {
           <div className="container">
             <div className="MpTicket-emptyAuth">
               <i className="fas fa-exclamation-triangle" />
-              <h2>{this.t('error_title') || 'Não foi possível carregar o ingresso'}</h2>
               <p>
                 {this.error === 'asset_not_ready'
                   ? this.t('asset_not_ready') || 'O ingresso ainda está sendo gerado. Tente em alguns segundos.'
