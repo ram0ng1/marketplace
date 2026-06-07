@@ -423,7 +423,15 @@ export default class CoursePlayerPage extends Page {
             >
               <span className="MpCoursePlayer-lessonLeft">
                 <span className="MpCoursePlayer-lessonNum">
-                  {l.completed ? <i className="fas fa-check" /> : i === this.currentIndex ? <i className="fas fa-play" /> : !l.unlocked ? <i className="fas fa-lock" /> : i + 1}
+                  {l.completed ? (
+                    <i className="fas fa-check" />
+                  ) : i === this.currentIndex ? (
+                    <i className="fas fa-play" />
+                  ) : !l.unlocked ? (
+                    <i className="fas fa-lock" />
+                  ) : (
+                    i + 1
+                  )}
                 </span>
                 <span className="MpCoursePlayer-lessonInfo">
                   <span className="MpCoursePlayer-lessonName">{l.title}</span>

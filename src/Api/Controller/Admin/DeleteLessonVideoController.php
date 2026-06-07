@@ -29,7 +29,7 @@ class DeleteLessonVideoController extends AbstractAdminController
         $courseId = (int) ($params['id'] ?? 0);
         $lessonId = (int) ($params['lid'] ?? 0);
 
-        $course = Course::find($courseId);
+        $course = Course::query()->find($courseId);
         if (! $course) throw new RouteNotFoundException();
 
         $lesson = CourseLesson::query()->where('course_id', $course->id)->find($lessonId);
