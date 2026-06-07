@@ -62,6 +62,6 @@ class ListProductVersionsController implements RequestHandlerInterface
             'total'  => $total,
             'offset' => $offset,
             'limit'  => $limit,
-        ], 200, ['Cache-Control' => 'public, max-age=120']);
+        ], 200, ['Cache-Control' => 'public, max-age=15']);
     }
 }
