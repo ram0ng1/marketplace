@@ -1,0 +1,21 @@
+includes:
+    # Achados pré-existentes (relações/estáticos mágicos do Flarum, integrações
+    # com extensões opcionais) ficam congelados aqui para o CI ficar verde e o
+    # código NOVO continuar sendo checado. Aperte o baseline com o tempo; vale
+    # revisar as entradas como limpezas genuínas.
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - src
+        - extend.php
+    # O CI resolve flarum/core via `composer update`, então um erro de tipo
+    # mágico baselinado pode não reproduzir lá. Não falhe quando uma entrada
+    # congelada ficar sem uso.
+    reportUnmatchedIgnoredErrors: false
+    # O core do Flarum é refletido direto do vendor/ (sem stub do flarum/phpstan).
+    # Se falsos-positivos de método-mágico/propriedade-dinâmica acumularem com o
+    # nível subindo, religue o flarum/phpstan (pinando uma tag compatível com a
+    # versão do phpstan) ou adicione entradas ignoreErrors específicas aqui.
+    treatPhpDocTypesAsCertain: false

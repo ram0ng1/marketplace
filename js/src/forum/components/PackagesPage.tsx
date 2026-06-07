@@ -267,6 +267,7 @@ export default class PackagesPage extends Page {
             onclick={() => this.copy(`composer require ${p.package_name}`)}
             title={this.t('copy_require') as unknown as string}
           >
+            {/* eslint-disable-next-line i18n/no-hardcoded-text -- "require" é palavra-chave do comando composer */}
             <i className="fas fa-copy" /> require
           </button>
         </div>
@@ -303,6 +304,7 @@ export default class PackagesPage extends Page {
           </span>
           {p.package_name && (
             <span className="MpComposer-cardFoot-meta">
+              {/* eslint-disable-next-line i18n/no-hardcoded-text -- "Composer" é nome de produto */}
               <i className="fab fa-php" /> via Composer
             </span>
           )}
@@ -396,6 +398,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
           </div>
           <div className="MpComposer-setupPair">
             <div>
+              {/* eslint-disable-next-line i18n/no-hardcoded-text -- nome de arquivo */}
               <div className="MpComposer-setupSubhead">composer.json</div>
               <pre>{composerJson}</pre>
               <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(composerJson)}>
@@ -403,6 +406,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
               </button>
             </div>
             <div>
+              {/* eslint-disable-next-line i18n/no-hardcoded-text -- nome de arquivo */}
               <div className="MpComposer-setupSubhead">auth.json</div>
               <pre>{authJson}</pre>
               <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(authJson)}>

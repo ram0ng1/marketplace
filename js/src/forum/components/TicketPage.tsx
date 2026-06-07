@@ -164,7 +164,6 @@ export default class TicketPage extends Page {
           <div className="container">
             <div className="MpTicket-emptyAuth">
               <i className="fas fa-exclamation-triangle" />
-              <h2>{this.t('error_title') || 'Não foi possível carregar o ingresso'}</h2>
               <p>
                 {this.error === 'asset_not_ready'
                   ? this.t('asset_not_ready') || 'O ingresso ainda está sendo gerado. Tente em alguns segundos.'
@@ -248,7 +247,7 @@ export default class TicketPage extends Page {
                     </div>
                   ) : this.qrDataUrl ? (
                     <>
-                      <img src={this.qrDataUrl} alt="QR code" className="MpTicket-qrImg" />
+                      <img src={this.qrDataUrl} alt={this.t('qr_alt') as unknown as string} className="MpTicket-qrImg" />
                       <small className="MpTicket-qrHint">
                         <i className="fas fa-qrcode" />
                         {this.t('qr_hint') || 'Escaneie pra abrir o documento'}

@@ -298,6 +298,7 @@ export default class ProductPage extends Page {
                   )}
                   {isComposer && (
                     <span className="MpChip MpChip--ot">
+                      {/* eslint-disable-next-line i18n/no-hardcoded-text -- "Composer" é nome de produto */}
                       <i className="fab fa-php" /> Composer
                     </span>
                   )}
@@ -695,7 +696,7 @@ export default class ProductPage extends Page {
             e.stopPropagation();
             this.closeLightbox();
           }}
-          title="Fechar"
+          title={this.t('product.close') as unknown as string}
         >
           <i className="fas fa-times" />
         </button>

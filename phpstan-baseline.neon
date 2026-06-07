@@ -1,0 +1,3475 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Using nullsafe property access "\?\-\>username" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ActivityFeedController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseDomain\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/AddLicenseDomainController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseDomain\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/AddLicenseDomainController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderItem\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/AdjustDownloadController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CancelSubscriptionController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereHas\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseDomain\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderItem\:\:whereNotNull\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:whereNotNull\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Cannot call method save\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Parameter \#1 \$record of method Ramon\\Marketplace\\Service\\LicenseNotifier\:\:notifyRecheckAll\(\) expects Ramon\\Marketplace\\OrderItem\|Ramon\\Marketplace\\Subscription, stdClass given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Parameter \#1 \$record of method Ramon\\Marketplace\\Service\\LicenseNotifier\:\:notifyRevokedAll\(\) expects Ramon\\Marketplace\\OrderItem\|Ramon\\Marketplace\\Subscription, stdClass given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateBundleController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Category\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateCategoryController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Category\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateCategoryController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Coupon\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateCouponController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateLicenseController.php
+
+		-
+			message: '#^Call to an undefined static method Flarum\\User\\User\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateLicenseController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$billing_cycle\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_price_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Call to an undefined static method Flarum\\User\\User\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateProductController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateProductController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Api/Controller/Admin/CreateProductController.php
+
+		-
+			message: '#^Call to an undefined static method Flarum\\User\\User\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateProductGrantController.php
+
+		-
+			message: '#^Call to an undefined static method Flarum\\User\\User\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Api/Controller/Admin/CreateProductGrantController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateProductGrantController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ProductGrant\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateProductGrantController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ProductGrant\:\:firstOrCreate\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateProductGrantController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateProductInviteController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ProductInvite\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateProductInviteController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:selectRaw\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DashboardStatsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 5
+			path: src/Api/Controller/Admin/DashboardStatsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:whereNotNull\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DashboardStatsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:count\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DashboardStatsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$revoked_by_admin\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$admin_response\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$decided_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$decided_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 5
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$orderItem\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$order_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$order_item_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$refund_amount\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$revoked_license\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$stripe_refund_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>items" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalAsset\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DeleteAssetController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Bundle\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DeleteBundleController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Category\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DeleteCategoryController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Coupon\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DeleteCouponController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$digital\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DeleteDigitalFileController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalVersion\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DeleteDigitalFileController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DeleteProductController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$digital\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DeleteVersionController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalProduct\:\:firstOrNew\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DeleteVersionController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalVersion\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 3
+			path: src/Api/Controller/Admin/DeleteVersionController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalVersion\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DownloadVersionController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DownloadVersionController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ActivationField\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/GetActivationFieldsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/GetOrderActivationController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderActivation\:\:\$values\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/GetOrderActivationController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ActivationField\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/GetOrderActivationController.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type mixed\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/GetOrderActivationController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\DigitalAsset\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListAssetsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\DigitalAsset\:\:\$orderItem\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/ListAssetsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListAssetsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{id\: int, filename\: string, file_size\: int, mime_type\: string\|null, claimed\: bool, claimed_at\: string\|null, order_id\: mixed, order_item\: int\|null, buyer_id\: mixed, created_at\: mixed\}, Closure\(Ramon\\Marketplace\\DigitalAsset\)\: array\{id\: int, filename\: string, file_size\: int, mime_type\: string\|null, claimed\: bool, claimed_at\: string\|null, order_id\: mixed, order_item\: int\|null, buyer_id\: mixed, created_at\: mixed\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/Admin/ListAssetsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Bundle\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListBundlesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Bundle\:\:\$products\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListBundlesController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{id\: int, name\: string, slug\: string, description\: string\|null, image\: string\|null, price\: float, active\: bool, sort_order\: int, created_at\: mixed, products\: mixed, products_total\: float, hidden_in_shop\: bool, hidden_reasons\: list\<non\-falsy\-string\>\}, Closure\(Ramon\\Marketplace\\Bundle\)\: array\{id\: int, name\: string, slug\: string, description\: string\|null, image\: string\|null, price\: float, active\: bool, sort_order\: int, created_at\: mixed, products\: mixed, products_total\: float, hidden_in_shop\: bool, hidden_reasons\: list\<non\-falsy\-string\>\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/Admin/ListBundlesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Category\:\:\$products_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListCategoriesAdminController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Category\:\:withCount\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListCategoriesAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Coupon\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListCouponsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Coupon\:\:orderByDesc\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListCouponsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$last_checked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_domain\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 5
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$last_checked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_domain\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereHas\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseDomain\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\ListLicensesController\:\:buildOrderItemQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\ListLicensesController\:\:buildSubscriptionQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>username" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereHas\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListManualActivationsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>status" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ListManualActivationsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>username" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ListManualActivationsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>username" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ListOrdersAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$billing_cycle\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$digital\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_price_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_product_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderItem\:\:selectRaw\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:selectRaw\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{id\: int, package_name\: mixed, product_name\: string, category\: mixed, billing_cycle\: mixed, price\: float, active\: bool, version\: mixed, version_updated_at\: mixed, has_file\: bool, stripe_price_id\: mixed, stripe_product_id\: mixed, subs\: array\{active\: int, past_due\: int, incomplete\: int, cancelled\: int, total\: int\}, one_time_buyers\: int, one_time_revenue\: float\}, Closure\(Ramon\\Marketplace\\Product\)\: array\{id\: int, package_name\: mixed, product_name\: string, category\: mixed, billing_cycle\: mixed, price\: float, active\: bool, version\: mixed, version_updated_at\: mixed, has_file\: bool, stripe_price_id\: mixed, stripe_product_id\: mixed, subs\: array\{active\: int, past_due\: int, incomplete\: int, cancelled\: int, total\: int\}, one_time_buyers\: int, one_time_revenue\: float\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>revenue" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>users" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ProductInvite\:\:\$comp\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductInvitesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ProductInvite\:\:\$createdBy\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductInvitesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ProductInvite\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductInvitesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ProductInvite\:\:\$preview\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductInvitesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ProductInvite\:\:\$trial_days\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductInvitesController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductInvitesController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array, Closure\(Ramon\\Marketplace\\ProductInvite\)\: array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/Admin/ListProductInvitesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$billing_cycle\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$digital\.$#'
+			identifier: property.notFound
+			count: 6
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$is_open_source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$is_saas\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$manual_activation\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$price_yearly\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$screenshots\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_price_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_price_id_yearly\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$unique_per_buyer\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{id\: int, name\: string, slug\: string, price\: float, shipping_cost\: float, stock\: int, type\: string, image\: string\|null, active\: bool, visibility\: mixed, description\: string\|null, features\: string\|null, category_id\: int, category_name\: mixed, is_open_source\: bool, is_saas\: bool, unique_per_buyer\: bool, manual_activation\: bool, pool_available\: int\|null, pool_total\: int\|null, screenshots\: array\<mixed\>, price_yearly\: float\|null, stripe_price_id_yearly\: mixed, package_name\: mixed, billing_cycle\: mixed, stripe_price_id\: mixed, has_file\: bool, file_path\: mixed, original_filename\: mixed, download_limit\: mixed, version\: mixed, changelog\: mixed, version_updated_at\: mixed\}, Closure\(Ramon\\Marketplace\\Product\)\: array\{id\: int, name\: string, slug\: string, price\: float, shipping_cost\: float, stock\: int, type\: string, image\: string\|null, active\: bool, visibility\: mixed, description\: string\|null, features\: string\|null, category_id\: int, category_name\: mixed, is_open_source\: bool, is_saas\: bool, unique_per_buyer\: bool, manual_activation\: bool, pool_available\: int\|null, pool_total\: int\|null, screenshots\: array\<mixed\>, price_yearly\: float\|null, stripe_price_id_yearly\: mixed, package_name\: mixed, billing_cycle\: mixed, stripe_price_id\: mixed, has_file\: bool, file_path\: mixed, original_filename\: mixed, download_limit\: mixed, version\: mixed, changelog\: mixed, version_updated_at\: mixed\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>download_limit" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\RefundRequest\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListRefundRequestsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Api/Controller/Admin/ListRefundRequestsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ListRefundRequestsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>product_type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ListRefundRequestsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\NotificationLog\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListUserNotificationsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\NotificationLog\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListUserNotificationsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$digital\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListVersionsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalVersion\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListVersionsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 5
+			path: src/Api/Controller/Admin/ProductAccessController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ProductAccessController.php
+
+		-
+			message: '#^Cannot call method hasAccess\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Api/Controller/Admin/ProductAccessController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: src/Api/Controller/Admin/ProductAccessController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>username" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ProductAccessController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$screenshots\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/ProductScreenshotsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ProductScreenshotsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/ReactivateSubscriptionController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ReactivateSubscriptionController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ReactivateSubscriptionController.php
+
+		-
+			message: '#^Call to an undefined static method Flarum\\User\\User\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ReactivateSubscriptionController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseDomain\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/RemoveLicenseDomainController.php
+
+		-
+			message: '#^Cannot call method save\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Api/Controller/Admin/ResyncStripeController.php
+
+		-
+			message: '#^Parameter \#1 \$product of method Ramon\\Marketplace\\Service\\StripeCheckout\:\:syncStripePrice\(\) expects Ramon\\Marketplace\\Product, stdClass given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/Admin/ResyncStripeController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\|Ramon\\Marketplace\\Subscription\:\:\$license_domain\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/RevokeLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\|Ramon\\Marketplace\\Subscription\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Api/Controller/Admin/RevokeLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\|Ramon\\Marketplace\\Subscription\:\:\$revoked_by_admin\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/RevokeLicenseController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ProductInvite\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/RevokeProductInviteController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type mixed\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/RevokeProductInviteController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ActivationField\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/SaveActivationFieldsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ActivationField\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Api/Controller/Admin/SaveActivationFieldsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/SaveActivationFieldsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$delivered_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/SaveOrderActivationController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderActivation\:\:\$values\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/SaveOrderActivationController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ActivationValue\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Api/Controller/Admin/SaveOrderActivationController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/SaveOrderActivationController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderActivation\:\:firstOrNew\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/SaveOrderActivationController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/SaveOrderActivationController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>billing_cycle" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/SaveOrderActivationController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Bundle\:\:\$products\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowBundleAdminController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Category\:\:withCount\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowCategoryAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowLicenseByScopeController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowLicenseByScopeController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\|Ramon\\Marketplace\\Subscription\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowLicenseByScopeController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\|Ramon\\Marketplace\\Subscription\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowLicenseByScopeController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowLicenseByScopeController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseDomain\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowLicenseController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseTelemetry\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$activation\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$address1\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$address2\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$city\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$country\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$delivered_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$full_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$notes\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$paid_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$postcode\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$shipped_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>username" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type mixed\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/Admin/ShowOrderAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$billing_cycle\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowProductAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowProductAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$is_open_source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowProductAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$is_saas\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowProductAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$manual_activation\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowProductAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowProductAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$price_yearly\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowProductAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$screenshots\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowProductAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_price_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowProductAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_price_id_yearly\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowProductAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_product_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowProductAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$unique_per_buyer\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/ShowProductAdminController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseDomain\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ToggleLicenseDomainController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Bundle\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UpdateBundleController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Category\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UpdateCategoryController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Coupon\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UpdateCouponController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UpdateOrderStatusController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UpdateOrderStatusController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalProduct\:\:firstOrNew\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UpdateProductController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UpdateProductController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalProduct\:\:firstOrNew\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UpdateVersionController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalVersion\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UpdateVersionController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UpdateVersionController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ActivationField\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UploadActivationFieldImageController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ActivationValue\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UploadActivationImageController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderActivation\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UploadActivationImageController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalAsset\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UploadAssetController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UploadAssetController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Bundle\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UploadBundleImageController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/Admin/UploadDigitalFileController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalProduct\:\:updateOrCreate\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UploadDigitalFileController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalVersion\:\:updateOrCreate\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UploadDigitalFileController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UploadProductImageController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/CancelMySubscriptionController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$last_checked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/CheckLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/CheckLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/CheckLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/CheckLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 5
+			path: src/Api/Controller/CheckLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$last_checked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/CheckLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/CheckLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/CheckLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 5
+			path: src/Api/Controller/CheckLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ClaimProductInviteController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\PackageToken\:\:\$bound_domain\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ComposerAuth.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\PackageToken\:\:\$bound_ip\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ComposerAuth.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\PackageToken\:\:\$first_used_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ComposerAuth.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\PackageToken\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/ComposerAuth.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ComposerDownloadController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\PackageToken\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ComposerPackagesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$paid_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/CreateCheckoutController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/CreateRefundRequestController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/CreateRefundRequestController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\RefundRequest\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/CreateRefundRequestController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\RefundRequest\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/CreateRefundRequestController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/CreateReviewController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Review\:\:updateOrCreate\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/CreateReviewController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\PackageToken\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/CreateTokenController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\PackageToken\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/CreateTokenController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Review\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/DeleteReviewController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Ramon\\Marketplace\\OrderItem\>\|Ramon\\Marketplace\\OrderItem\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/DownloadAssetController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, Ramon\\Marketplace\\OrderItem\>\|Ramon\\Marketplace\\OrderItem\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/DownloadAssetController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalAsset\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/DownloadAssetController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DownloadLog\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/DownloadAssetController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/DownloadDigitalController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Api/Controller/DownloadDigitalController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Api/Controller/DownloadDigitalController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalAsset\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/DownloadDigitalController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DownloadLog\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/DownloadDigitalController.php
+
+		-
+			message: '#^Call to protected method increment\(\) of class Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: method.protected
+			count: 1
+			path: src/Api/Controller/DownloadDigitalController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ActivationField\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/GetCheckoutActivationFieldsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/GetCheckoutActivationFieldsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Bundle\:\:\$products\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Api/Controller/ListBundlesController.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: src/Api/Controller/ListBundlesController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{id\: int, name\: string, slug\: string, description\: string\|null, image\: string\|null, price\: float, products_total\: float, products\: mixed\}, Closure\(Ramon\\Marketplace\\Bundle\)\: array\{id\: int, name\: string, slug\: string, description\: string\|null, image\: string\|null, price\: float, products_total\: float, products\: mixed\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/ListBundlesController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:reject\(\) expects bool\|\(callable\(stdClass, int\)\: bool\)\|stdClass, Closure\(Ramon\\Marketplace\\Bundle\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/ListBundlesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Category\:\:\$products_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListCategoriesController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Category\:\:withCount\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/ListCategoriesController.php
+
+		-
+			message: '#^Cannot call method canDownload\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Api/Controller/ListDownloadsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/ListDownloadsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/ListMyOrdersController.php
+
+		-
+			message: '#^Cannot call method hasAccess\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Api/Controller/ListMyPackagesController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>billing_cycle" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/ListMyPackagesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$activation\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListMySubscriptionsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListMySubscriptionsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListMySubscriptionsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/ListMySubscriptionsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/ListMySubscriptionsController.php
+
+		-
+			message: '#^Cannot call method hasAccess\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Api/Controller/ListMySubscriptionsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>cancelled_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/ListMySubscriptionsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/ListMySubscriptionsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>price" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/ListMySubscriptionsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListProductsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$is_open_source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListProductsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListProductsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$price_yearly\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListProductsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$unique_per_buyer\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListProductsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: src/Api/Controller/ListProductsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{id\: int, name\: string, slug\: string, type\: string, package_name\: mixed, price\: float, shipping_cost\: float, stock\: int, image\: string\|null, description\: string\|null, category\: array\{id\: mixed, name\: mixed, slug\: mixed, type\: mixed\}\|null, rating\: float, reviews_count\: int, is_open_source\: bool, billing_cycle\: mixed, price_yearly\: float\|null, already_owned\: bool, unique_per_buyer\: bool, pool_available\: int\|null\}, Closure\(Ramon\\Marketplace\\Product\)\: array\{id\: int, name\: string, slug\: string, type\: string, package_name\: mixed, price\: float, shipping_cost\: float, stock\: int, image\: string\|null, description\: string\|null, category\: array\{id\: mixed, name\: mixed, slug\: mixed, type\: mixed\}\|null, rating\: float, reviews_count\: int, is_open_source\: bool, billing_cycle\: mixed, price_yearly\: float\|null, already_owned\: bool, unique_per_buyer\: bool, pool_available\: int\|null\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/ListProductsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Review\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListReviewsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Review\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/ListReviewsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Review\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/ListReviewsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{id\: int, user_id\: int, user_name\: mixed, avatar_url\: mixed, rating\: int, comment\: string\|null, created_at\: mixed\}, Closure\(Ramon\\Marketplace\\Review\)\: array\{id\: int, user_id\: int, user_name\: mixed, avatar_url\: mixed, rating\: int, comment\: string\|null, created_at\: mixed\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/ListReviewsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\PackageToken\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/ListTokensController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/OembedController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$is_open_source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/OembedController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/OembedController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$price_yearly\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/OembedController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$unique_per_buyer\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/OembedController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$digital\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$private\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Comparison operation "\<\=" between int\<1, max\> and 0 is always false\.$#'
+			identifier: smallerOrEqual.alwaysFalse
+			count: 4
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Result of \|\| is always false\.$#'
+			identifier: booleanOr.alwaysFalse
+			count: 2
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/OrderStatusController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/OrderStatusController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$paid_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/OrderStatusController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:select\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/OrderStatusController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>billing_cycle" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/OrderStatusController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/ReactivateMySubscriptionController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$last_checked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_domain\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$revoked_by_admin\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$last_checked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_domain\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$revoked_by_admin\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>user_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\PackageToken\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/RevokeTokenController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Bundle\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowBundleController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Bundle\:\:\$products\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowBundleController.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: src/Api/Controller/ShowBundleController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/ShowMyTicketController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowMyTicketController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalAsset\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/ShowMyTicketController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$activation\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$address1\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$address2\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$city\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$country\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$delivered_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$full_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$notes\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$paid_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$postcode\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$shipped_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderActivation\:\:firstOrCreate\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type mixed\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/ShowOrderController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$digital\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$is_open_source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$price_yearly\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$screenshots\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$unique_per_buyer\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$visibility\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Call to protected method increment\(\) of class Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: method.protected
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>download_limit" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ProductInvite\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowProductInviteController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ProductInvite\:\:\$trial_days\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowProductInviteController.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: src/Api/Controller/ShowProductInviteController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\StripeEvent\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Api/Controller/StripeWebhookController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Bundle\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Bundle.php
+
+		-
+			message: '#^Call to an undefined method Ramon\\Marketplace\\Console\\CleanupZipsCommand\:\:line\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Console/CleanupZipsCommand.php
+
+		-
+			message: '#^Call to an undefined static method Flarum\\User\\User\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Console/DebugPackagesCommand.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>package_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Console/DebugPackagesCommand.php
+
+		-
+			message: '#^Call to an undefined method Ramon\\Marketplace\\Console\\PurgeStripeEventsCommand\:\:line\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Console/PurgeStripeEventsCommand.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\StripeEvent\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Console/PurgeStripeEventsCommand.php
+
+		-
+			message: '#^Call to an undefined method Ramon\\Marketplace\\Console\\PurgeTelemetryCommand\:\:line\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Console/PurgeTelemetryCommand.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseTelemetry\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Console/PurgeTelemetryCommand.php
+
+		-
+			message: '#^Cannot call method save\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: src/Console/SendRemindersCommand.php
+
+		-
+			message: '#^Parameter \#1 \$sub of method Ramon\\Marketplace\\Service\\MarketplaceMailer\:\:sendExpired\(\) expects Ramon\\Marketplace\\Subscription, stdClass given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Console/SendRemindersCommand.php
+
+		-
+			message: '#^Parameter \#1 \$sub of method Ramon\\Marketplace\\Service\\MarketplaceMailer\:\:sendRenewalReminder\(\) expects Ramon\\Marketplace\\Subscription, stdClass given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Console/SendRemindersCommand.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:with\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Console/SyncLicensesCommand.php
+
+		-
+			message: '#^Cannot call method save\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Console/SyncLicensesCommand.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: src/Console/SyncLicensesCommand.php
+
+		-
+			message: '#^Parameter \#1 \$record of method Ramon\\Marketplace\\Service\\LicenseNotifier\:\:notifyRevoked\(\) expects Ramon\\Marketplace\\OrderItem\|Ramon\\Marketplace\\Subscription, stdClass given\.$#'
+			identifier: argument.type
+			count: 4
+			path: src/Console/SyncLicensesCommand.php
+
+		-
+			message: '#^Access to an undefined property Flarum\\Frontend\\Document\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Frontend/OgMetaContent.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Frontend/OgMetaContent.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ActivationValue\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ActivationValue\:\:\$order_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\CartItem\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\NotificationLog\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$address1\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$address2\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$city\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$country\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$coupon_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$discount_total\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$full_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$notes\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$paid_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$postcode\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$expires_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_domain\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\PackageToken\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ProductGrant\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$admin_response\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$decided_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$order_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$refund_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Review\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_domain\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ActivationValue\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\CartItem\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DownloadLog\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseDomain\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseTelemetry\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\NotificationLog\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 6
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderActivation\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderItem\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\PackageToken\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ProductGrant\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\RefundRequest\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Review\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 3
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Function now not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Gdpr/MarketplaceUserData.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\StripeEvent\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Job/ProcessStripeEventJob.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalProduct\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Job/ProcessUploadedZipJob.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Observer/OrderObserver.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\NotificationLog\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Observer/OrderObserver.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderActivation\:\:firstOrCreate\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Observer/OrderObserver.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Observer/OrderObserver.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Observer/OrderObserver.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type mixed\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Observer/OrderObserver.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$billing_cycle\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$is_open_source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$is_saas\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$manual_activation\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$price_yearly\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Product.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_price_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_price_id_yearly\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$unique_per_buyer\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$visibility\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ProductInvite\:\:\$comp\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/ProductInvite.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ProductInvite\:\:\$trial_days\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/ProductInvite.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\RefundRequest\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/RefundRequest.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/AssetClaimer.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\ConnectionInterface\:\:getDriverName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Service/AssetClaimer.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalAsset\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 4
+			path: src/Service/AssetClaimer.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Bundle\:\:\$products\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\CartItem\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereHas\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\CartItem\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\CartItem\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 3
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\CartItem\:\:whereNull\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:findOrFail\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\CartItem\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/Checkout/BillingValidator.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\CartItem\:\:\$bundle\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/Checkout/CheckoutGate.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\CartItem\:\:\$bundle\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\CartItem\:\:\$bundle_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\CartItem\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\CartItem\:\:\$selected_cycle\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ActivationValue\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderActivation\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderItem\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>download_limit" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ActivationField\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type mixed\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/Composer/ComposerDownloadGate.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/Composer/ComposerDownloadGate.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Service/Composer/ComposerDownloadGate.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Composer/ComposerDownloadGate.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalVersion\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Composer/ComposerPackageResolver.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/Composer/ComposerPersonalizer.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Service/Composer/ComposerPersonalizer.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/Composer/ComposerPersonalizer.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Composer/ComposerPersonalizer.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Coupon\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 5
+			path: src/Service/CouponService.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\CouponRedemption\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/CouponService.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\CouponRedemption\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/CouponService.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/CouponService.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\ProductInvite\:\:\$trial_days\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/Invite/InviteClaimExecutor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ProductGrant\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Invite/InviteClaimExecutor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ProductGrant\:\:firstOrCreate\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Invite/InviteClaimExecutor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ProductGrant\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Invite/InviteClaimExecutor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ProductInvite\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Invite/InviteClaimExecutor.php
+
+		-
+			message: '#^Call to protected method increment\(\) of class Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: method.protected
+			count: 2
+			path: src/Service/Invite/InviteClaimExecutor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\ProductInvite\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Invite/InviteClaimGate.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderItem\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/License/InboundSignature.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/License/InboundSignature.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseDomain\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/LicenseDomainGuard.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseDomain\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 4
+			path: src/Service/LicenseDomainGuard.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseTelemetry\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/LicenseDomainGuard.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicenseDomain\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Service/LicenseNotifier.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>package_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Service/LicenseNotifier.php
+
+		-
+			message: '#^Call to function is_array\(\) with list\<array\{int, string, int\}\|string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Service/LicenseObfuscator.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$digital\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/LicensePayloadBuilder.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicensePayload\:\:updateOrCreate\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/LicensePayloadBuilder.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LicensePayload\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/LicensePayloadBuilder.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Ramon\\Marketplace\\Product and ''isSaas'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Service/LicensePayloadBuilder.php
+
+		-
+			message: '#^Right side of \|\| is always false\.$#'
+			identifier: booleanOr.rightAlwaysFalse
+			count: 1
+			path: src/Service/LicenseSigner.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/MarketplaceMailer.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderActivation\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/MarketplaceMailer.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 4
+			path: src/Service/MarketplaceMailer.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Service/MarketplaceMailer.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\NotificationLog\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/MarketplaceMailer.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/OrderFactory.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereHas\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Service/OrderFactory.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/OrderFactory.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderItem\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/OrderFactory.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>download_limit" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Service/OrderFactory.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/PackageRegistry.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/PackageRegistry.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereHas\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Service/PackageRegistry.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalVersion\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/PackageRegistry.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\PackageRegistry\:\:resolveSubscriptionItems\(\) should return Illuminate\\Support\\Collection\<int, Ramon\\Marketplace\\OrderItem\> but returns Illuminate\\Support\\Collection\<int, stdClass\|null\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Service/PackageRegistry.php
+
+		-
+			message: '#^Parameter \#1 \$keyBy of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:keyBy\(\) expects array\|\(callable\(stdClass, int\)\: \(lowercase\-string&non\-falsy\-string&uppercase\-string\)\)\|string, Closure\(Ramon\\Marketplace\\OrderItem\)\: \(lowercase\-string&non\-falsy\-string&uppercase\-string\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Service/PackageRegistry.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereDoesntHave\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Service/Product/ProductOwnershipFlags.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$unique_per_buyer\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/Product/ProductVisibilityResolver.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$visibility\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/ProductOwnership.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Query\\Builder\:\:whereHas\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Service/ProductOwnership.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$coupon_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$license_revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Subscription\:\:\$revoked_by_admin\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Coupon\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\NotificationLog\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderActivation\:\:firstOrCreate\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\OrderItem\:\:whereIn\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Subscription\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 4
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>started_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type mixed\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/StripeCheckout.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Service/StripeCheckout.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$billing_cycle\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/StripeCheckout.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$price_yearly\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/StripeCheckout.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_price_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Service/StripeCheckout.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_price_id_yearly\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Service/StripeCheckout.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$stripe_product_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/StripeCheckout.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between '''' and '''' will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 2
+			path: src/Service/StripeCheckout.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type mixed\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Service/StripeCheckout.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>current_period_end" in isset\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Service/StripeCompat.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>current_period_start" in isset\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Service/StripeCompat.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>data" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Service/StripeCompat.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>subscription" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: src/Service/StripeCompat.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Order\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/UserProvisioner.php
+
+		-
+			message: '#^Call to an undefined static method Flarum\\User\\User\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/UserProvisioner.php
+
+		-
+			message: '#^Call to an undefined static method Flarum\\User\\User\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Service/UserProvisioner.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Order\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Service/UserProvisioner.php
+
+		-
+			message: '#^Call to function is_array\(\) with list\<array\{int, string, int\}\|string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: src/Service/Zip/LicenseStubInjector.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Service/Zip/LicenseStubInjector.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Flarum\\Foundation\\Config and ''url'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Service/ZipPostProcessor.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Service/ZipPostProcessor.php

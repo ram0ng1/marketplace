@@ -290,29 +290,7 @@
 }
 
 // Empty state (auth required / load error)
+// Mesmo padrão do .MpOrders-empty (mixin canônico). Markup flat (i + p + .MpBtn).
 .MpTicket-emptyAuth {
-  text-align: center;
-  padding: 60px 20px;
-
-  > i {
-    font-size: 36px;
-    color: var(--mp-muted);
-    margin-bottom: 12px;
-    opacity: 0.55;
-  }
-
-  > h2 {
-    margin: 0 0 8px;
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--mp-text);
-  }
-
-  > p {
-    margin: 0 auto 16px;
-    max-width: 420px;
-    font-size: 14px;
-    color: var(--mp-muted);
-    line-height: 1.5;
-  }
+  .MpEmpty();
 }
