@@ -1,0 +1,286 @@
+<?php
+
+namespace Ramon\Marketplace\Service;
+
+use Carbon\Carbon;
+use Flarum\Settings\SettingsRepositoryInterface;
+use GuzzleHttp\ClientInterface;
+use Illuminate\Contracts\Bus\Dispatcher as BusDispatcher;
+use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
+use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\DigitalProduct;
+use Ramon\Marketplace\DigitalVersion;
+use Ramon\Marketplace\Job\ProcessUploadedZipJob;
+use Ramon\Marketplace\Product;
+
+/**
+ * Importa releases do GitHub para um produto Composer: baixa o ZIP de
+ * cada release, grava como DigitalVersion (reaproveitando o pipeline de
+ * proteção do ZIP) e aponta a versão mais nova como o download atual. A
+ * reimportação é idempotente por (product_id, github_release_id).
+ *
+ * github.com é destino público confiável — não passa pelo OutboundUrlGuard.
+ */
+class GitHubReleaseImporter
+{
+    protected const SUBDIR = 'digital';
+
+    protected const API = 'https://api.github.com';
+
+    public function __construct(
+        protected ClientInterface $http,
+        protected FilesystemFactory $filesystem,
+        protected BusDispatcher $bus,
+        protected LoggerInterface $logger,
+        protected SettingsRepositoryInterface $settings,
+    ) {}
+
+    /**
+     * @return array{imported:int, skipped:int, failed:int}
+     */
+    public function importReleases(Product $product, bool $force = false): array
+    {
+        $result = ['imported' => 0, 'skipped' => 0, 'failed' => 0];
+        if (! $product->isComposer() || empty($product->github_repo)) {
+            return $result;
+        }
+
+        [$owner, $repo] = $this->splitRepo($product->github_repo);
+        if (! $owner || ! $repo) return $result;
+
+        $releases = $this->fetchReleases($owner, $repo);
+        if ($releases === null) return $result;
+
+        $disk = $this->filesystem->disk('marketplace-private');
+        $newestStored = null;
+        $newestVersion = null;
+
+        foreach ($releases as $release) {
+            if (! empty($release['draft']) || ! empty($release['prerelease'])) {
+                continue;
+            }
+            $version = ltrim((string) ($release['tag_name'] ?? ''), 'vV');
+            if ($version === '') continue;
+            $releaseId = (string) ($release['id'] ?? $release['tag_name'] ?? '');
+
+            $exists = DigitalVersion::query()
+                ->where('product_id', $product->id)
+                ->where('github_release_id', $releaseId)
+                ->exists();
+            if ($exists && ! $force) {
+                $result['skipped']++;
+                continue;
+            }
+
+            $downloadUrl = $this->pickZipUrl($release);
+            if (! $downloadUrl) {
+                $result['failed']++;
+                continue;
+            }
+
+            try {
+                $stored = 'gh_' . $product->id . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $version) . '_' . bin2hex(random_bytes(6)) . '.zip';
+                $relPath = self::SUBDIR . '/' . $stored;
+                if (! $this->downloadTo($downloadUrl, $disk, $relPath)) {
+                    $result['failed']++;
+                    continue;
+                }
+
+                $size = (int) ($disk->size($relPath) ?: 0);
+                DigitalVersion::updateOrCreate(
+                    ['product_id' => $product->id, 'version' => $version],
+                    [
+                        'file_path'         => $stored,
+                        'original_filename' => $repo . '-' . $version . '.zip',
+                        'file_size'         => $size,
+                        'mime_type'         => 'application/zip',
+                        'changelog'         => (string) ($release['body'] ?? '') ?: null,
+                        'released_at'        => isset($release['published_at']) ? Carbon::parse($release['published_at']) : Carbon::now(),
+                        'source'            => 'github',
+                        'github_release_id' => $releaseId,
+                    ]
+                );
+
+                $digital = DigitalProduct::firstOrCreate(['product_id' => $product->id]);
+                $this->bus->dispatch(new ProcessUploadedZipJob(
+                    $digital->id,
+                    $relPath,
+                    true,
+                    $product->package_name ?: null,
+                    $product->isSaas(),
+                ));
+
+                if ($newestStored === null) {
+                    $newestStored = $stored;
+                    $newestVersion = $version;
+                }
+
+                $result['imported']++;
+            } catch (\Throwable $e) {
+                $result['failed']++;
+                $this->logger->warning('[marketplace] github import failed for release: ' . $e->getMessage(), [
+                    'product_id' => $product->id,
+                    'version'    => $version,
+                ]);
+            }
+        }
+
+        if ($newestStored !== null) {
+            $digital = DigitalProduct::firstOrCreate(['product_id' => $product->id]);
+            $digital->file_path = $newestStored;
+            $digital->original_filename = $repo . '-' . $newestVersion . '.zip';
+            $digital->version = $newestVersion;
+            $digital->version_updated_at = Carbon::now();
+            $digital->mime_type = 'application/zip';
+            $digital->save();
+        }
+
+        return $result;
+    }
+
+    public function fetchReadme(Product $product): ?string
+    {
+        if (empty($product->github_repo)) return null;
+        [$owner, $repo] = $this->splitRepo($product->github_repo);
+        if (! $owner || ! $repo) return null;
+
+        $response = $this->request('GET', self::API . "/repos/{$owner}/{$repo}/readme", [
+            'Accept' => 'application/vnd.github.raw',
+        ]);
+        if (! $response || $response['status'] !== 200) return null;
+
+        $markdown = $response['body'];
+        $product->github_readme = $markdown !== '' ? $markdown : null;
+        $product->github_readme_fetched_at = Carbon::now();
+        $product->save();
+
+        return $markdown;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>|null
+     */
+    protected function fetchReleases(string $owner, string $repo): ?array
+    {
+        $url = self::API . "/repos/{$owner}/{$repo}/releases?per_page=100";
+        $all = [];
+        $guard = 0;
+
+        while ($url !== null && $guard < 20) {
+            $guard++;
+            $response = $this->request('GET', $url, ['Accept' => 'application/vnd.github+json']);
+            if (! $response) return null;
+            if ($response['status'] === 403 && ($response['headers']['x-ratelimit-remaining'][0] ?? '1') === '0') {
+                $this->logger->warning('[marketplace] github rate limit reached during release import.');
+                return $all ?: null;
+            }
+            if ($response['status'] === 404) return null;
+            if ($response['status'] !== 200) return $all ?: null;
+
+            $page = json_decode($response['body'], true);
+            if (! is_array($page)) break;
+            foreach ($page as $rel) {
+                if (is_array($rel)) $all[] = $rel;
+            }
+
+            $url = $this->nextLink($response['headers']['link'][0] ?? null);
+        }
+
+        return $all;
+    }
+
+    protected function pickZipUrl(array $release): ?string
+    {
+        foreach (($release['assets'] ?? []) as $asset) {
+            $name = strtolower((string) ($asset['name'] ?? ''));
+            if (str_ends_with($name, '.zip') && ! empty($asset['browser_download_url'])) {
+                return (string) $asset['browser_download_url'];
+            }
+        }
+        return ! empty($release['zipball_url']) ? (string) $release['zipball_url'] : null;
+    }
+
+    protected function downloadTo(string $url, $disk, string $relPath): bool
+    {
+        /* Accept curinga serve tanto para assets (browser_download_url) quanto
+           para o zipball da API — este responde 415 a application/octet-stream. */
+        $headers = ['User-Agent' => 'marketplace', 'Accept' => '*/*'];
+        $token = trim((string) $this->settings->get('marketplace.github_token', ''));
+        if ($token !== '') $headers['Authorization'] = 'Bearer ' . $token;
+
+        $tmp = tempnam(sys_get_temp_dir(), 'mpgh_');
+        if ($tmp === false) return false;
+
+        try {
+            $response = $this->http->request('GET', $url, [
+                'headers'     => $headers,
+                'http_errors' => false,
+                'sink'        => $tmp,
+                'timeout'     => 120,
+            ]);
+            if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
+                return false;
+            }
+            $stream = fopen($tmp, 'rb');
+            if ($stream === false) return false;
+            $disk->put($relPath, $stream);
+            if (is_resource($stream)) fclose($stream);
+            return true;
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] github asset download failed: ' . $e->getMessage());
+            return false;
+        } finally {
+            if (is_file($tmp)) @unlink($tmp);
+        }
+    }
+
+    /**
+     * @return array{status:int, body:string, headers:array<string, array<int,string>>}|null
+     */
+    protected function request(string $method, string $url, array $headers): ?array
+    {
+        $headers['User-Agent'] = 'marketplace';
+        $token = trim((string) $this->settings->get('marketplace.github_token', ''));
+        if ($token !== '') $headers['Authorization'] = 'Bearer ' . $token;
+
+        try {
+            $response = $this->http->request($method, $url, [
+                'headers'     => $headers,
+                'http_errors' => false,
+                'timeout'     => 30,
+            ]);
+            return [
+                'status'  => $response->getStatusCode(),
+                'body'    => (string) $response->getBody(),
+                'headers' => array_change_key_case($response->getHeaders(), CASE_LOWER),
+            ];
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] github request failed: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    protected function nextLink(?string $linkHeader): ?string
+    {
+        if (! $linkHeader) return null;
+        foreach (explode(',', $linkHeader) as $part) {
+            if (preg_match('/<([^>]+)>\s*;\s*rel="next"/', $part, $m)) {
+                return $m[1];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @return array{0:?string, 1:?string}
+     */
+    protected function splitRepo(string $repo): array
+    {
+        $repo = trim($repo);
+        $repo = preg_replace('#^https?://github\.com/#i', '', $repo);
+        $repo = preg_replace('#\.git$#', '', (string) $repo);
+        $parts = explode('/', trim((string) $repo, '/'));
+        if (count($parts) < 2) return [null, null];
+        return [$parts[0], $parts[1]];
+    }
+}

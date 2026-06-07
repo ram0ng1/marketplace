@@ -30,7 +30,7 @@ class ProductOwnership
         $itemRows = OrderItem::query()
             ->whereIn('product_id', $productIds)
             ->whereNull('license_revoked_at')
-            ->whereHas('product', fn ($q) => $q->whereIn('type', ['digital', 'service']))
+            ->whereHas('product', fn ($q) => $q->whereIn('type', ['digital', 'service', 'course']))
             ->whereHas('order', fn ($q) => $q
                 ->where('user_id', $actor->id)
                 ->where('payment_status', 'paid')

@@ -49,6 +49,21 @@ class TicketLinkSigner
         return ['url' => $url, 'expires_at' => $expires];
     }
 
+    /**
+     * Assina um token sem montar a URL do asset, permitindo que outros
+     * endpoints (ex.: streaming de vídeo de aula) construam o próprio
+     * caminho reaproveitando o mesmo HMAC bindado ao id.
+     *
+     * @return array{token: string, expires: int, sig: string}
+     */
+    public function signParams(string $token, ?int $assetId = null): array
+    {
+        $expires = time() + $this->ttlSeconds();
+        $sig = hash_hmac('sha256', $this->buildSignMaterial($token, $expires, $assetId), $this->secret());
+
+        return ['token' => $token, 'expires' => $expires, 'sig' => $sig];
+    }
+
     public function verify(string $assetToken, int $expires, string $providedSig, ?int $assetId = null): bool
     {
         if ($expires < time()) return false;
