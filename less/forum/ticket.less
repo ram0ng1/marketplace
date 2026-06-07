@@ -291,28 +291,63 @@
 
 // Empty state (auth required / load error)
 .MpTicket-emptyAuth {
-  text-align: center;
   padding: 60px 20px;
 
+  // Ícone AO LADO do texto (igual ao .MpSubs-empty): ícone na coluna esquerda
+  // centralizado na vertical, título+descrição na coluna direita, botão
+  // centralizado abaixo, e o grupo inteiro centralizado no container.
+  display: grid;
+  grid-template-columns: auto minmax(0, 420px);
+  grid-template-areas:
+    "icon title"
+    "icon text"
+    "btn  btn";
+  justify-content: center;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 4px;
+  text-align: left;
+
   > i {
-    font-size: 36px;
+    grid-area: icon;
+    align-self: center;
+    font-size: 40px;
     color: var(--mp-muted);
-    margin-bottom: 12px;
     opacity: 0.55;
   }
 
   > h2 {
-    margin: 0 0 8px;
+    grid-area: title;
+    margin: 0;
     font-size: 20px;
     font-weight: 700;
     color: var(--mp-text);
   }
 
   > p {
-    margin: 0 auto 16px;
-    max-width: 420px;
+    grid-area: text;
+    margin: 6px 0 0;
     font-size: 14px;
     color: var(--mp-muted);
     line-height: 1.5;
+  }
+
+  > .MpBtn {
+    grid-area: btn;
+    justify-self: center;
+    margin-top: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .MpTicket-emptyAuth {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "icon"
+      "title"
+      "text"
+      "btn";
+    justify-items: center;
+    text-align: center;
   }
 }

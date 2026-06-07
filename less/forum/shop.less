@@ -250,20 +250,27 @@
 
   &-empty {
     grid-column: 1 / -1;
-    text-align: center;
     padding: 80px 20px;
     color: var(--mp-muted);
     background: transparent;
     border: none;
 
+    // Ícone AO LADO do texto (igual ao .MpSubs-empty), grupo centralizado.
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas: "icon text";
+    justify-content: center;
+    align-items: center;
+    column-gap: 12px;
+    text-align: left;
+
     i {
+      grid-area: icon;
       font-size: 34px;
       color: var(--mp-muted);
-      margin-bottom: 14px;
-      display: block;
       opacity: 0.35;
     }
-    p { margin: 0; font-size: 13px; }
+    p { grid-area: text; margin: 0; font-size: 13px; }
   }
 }
 
