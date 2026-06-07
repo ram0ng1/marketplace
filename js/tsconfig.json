@@ -1,13 +1,21 @@
 {
     "extends": "flarum-tsconfig",
-    "include": ["src/**/*", "../../../vendor/*/*/js/dist-typings/@types/**/*", "@types/**/*"],
+    "include": [
+        "src/**/*",
+        "../vendor/*/*/js/dist-typings/@types/**/*",
+        "../../../vendor/*/*/js/dist-typings/@types/**/*",
+        "@types/**/*"
+    ],
     "compilerOptions": {
         "ignoreDeprecations": "6.0",
         "rootDir": "./src",
         "declarationDir": "./dist-typings",
         "baseUrl": ".",
         "paths": {
-            "flarum/*": ["../../../vendor/flarum/core/js/dist-typings/*"]
+            "flarum/*": [
+                "../vendor/flarum/core/js/dist-typings/*",
+                "../../../vendor/flarum/core/js/dist-typings/*"
+            ]
         }
     }
 }

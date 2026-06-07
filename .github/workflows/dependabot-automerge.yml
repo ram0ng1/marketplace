@@ -1,0 +1,50 @@
+name: Dependabot auto-merge
+
+# Habilita auto-merge nos PRs do Dependabot de patch/minor: o GitHub faz o
+# merge sozinho QUANDO os checks obrigatórios (CI) passam. Major fica para
+# revisão manual. Requer, nas Settings do repo:
+#   • General → "Allow auto-merge" ligado;
+#   • Branch protection em `main` exigindo o workflow CI verde.
+on: pull_request_target
+
+# §35.13 C1 — default-deny.
+permissions: {}
+
+concurrency:
+  group: dependabot-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  automerge:
+    name: Auto-merge (patch/minor)
+    runs-on: ubuntu-latest
+    # Só roda para PRs abertos pelo próprio Dependabot. NÃO faz checkout do
+    # código do PR (pull_request_target roda no contexto do base) — então não
+    # há execução de código não-confiável com o token de escrita.
+    if: github.actor == 'dependabot[bot]'
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@ab7a9404c0f3da075243ca237b5fac12c98deaa5  # v2
+        with:
+          egress-policy: audit
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+
+      - name: Metadados do update
+        id: meta
+        # TODO: SHA-pin — rode `git ls-remote https://github.com/dependabot/fetch-metadata v2.4.0`
+        # e troque @v2 pelo SHA de 40 chars (CLAUDE.md §35.13 C2/C3).
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Habilitar auto-merge (patch + minor)
+        if: steps.meta.outputs.update-type == 'version-update:semver-patch' || steps.meta.outputs.update-type == 'version-update:semver-minor'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
