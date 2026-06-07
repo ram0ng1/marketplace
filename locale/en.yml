@@ -330,6 +330,7 @@ ramon-marketplace:
       bundle: "Bundle"
 
     checkout:
+      load_error: "Failed to load cart. Reload the page."
       title: "Checkout"
       subtitle: "Fill in the details below to complete your order."
       back_to_cart: "Back to cart"
@@ -480,6 +481,7 @@ ramon-marketplace:
       view_ticket: "View ticket"
 
     ticket:
+      copy_failed: "Could not copy"
       qr_alt: "QR code"
       login_required_title: "Sign in to view your ticket"
       login_required_hint: "This page is private — only you can access your ticket."
@@ -1037,6 +1039,8 @@ ramon-marketplace:
       cancel_now: "Cancel now"
 
     subscriptions:
+      cancel_action: "Cancel"
+      cancel_title: "Cancel subscription"
       status_active: "Active"
       status_trialing: "Trial"
       status_past_due: "Past due"
@@ -1132,6 +1136,13 @@ ramon-marketplace:
         customers: "Customers"
 
     products:
+      empty_title: "No products yet"
+      empty_hint: "Add your first product to start selling. You can add physical, digital or service products."
+      load_error: "Failed to load products."
+      retry: "Try again"
+      delete_error: "Failed to remove product."
+      confirm_delete_title: "Delete product"
+      confirm_delete_action: "Delete"
       per_month: "/mo"
       per_year: "/yr"
       subnav_products: "Products"
@@ -1591,6 +1602,8 @@ ramon-marketplace:
       confirm_delete_all: "Delete ALL files and versions? This cannot be undone."
 
     settings:
+      stripe_resync_action: "Re-sync"
+      stripe_resync_confirm_title: "Re-sync Stripe?"
       stripe_mode_test: "Test"
       stripe_mode_live: "Live"
       shop_types_title: "Product types available"

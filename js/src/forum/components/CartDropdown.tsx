@@ -43,17 +43,24 @@ export default class CartDropdown extends Dropdown {
 
   getButtonContent(): Mithril.ChildArray {
     const count = cartStore.get().totals.count || 0;
+    // Sem `key` de propósito: o Dropdown.getButton() do core mescla este conteúdo
+    // com nós próprios (caret etc.) SEM key no mesmo fragment. Adicionar key
+    // aqui mistura keyed/unkeyed e faz o Mithril lançar "vnodes must either all
+    // have keys or none have keys". Por isso a regra jsx-key é desligada neste
+    // bloco — são irmãos estáticos, não uma lista dinâmica.
+    /* eslint-disable react/jsx-key */
     return [
-      <Icon key="icon" name={this.attrs.icon as string} className="Button-icon" />,
+      <Icon name={this.attrs.icon as string} className="Button-icon" />,
       count > 0 && (
-        <span key="count" className="Bubble HeaderDropdownBubble" data-digits={String(count).length}>
+        <span className="Bubble HeaderDropdownBubble" data-digits={String(count).length}>
           {count}
         </span>
       ),
-      <span key="label" className="Button-label">
+      <span className="Button-label">
         <span className="Button-labelText">{this.attrs.label}</span>
       </span>,
     ];
+    /* eslint-enable react/jsx-key */
   }
 
   getMenu() {

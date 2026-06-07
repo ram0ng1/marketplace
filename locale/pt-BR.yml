@@ -330,6 +330,7 @@ ramon-marketplace:
       rate_limited: "Muitas tentativas. Aguarde um minuto antes de tentar de novo."
 
     checkout:
+      load_error: "Falha ao carregar carrinho. Recarregue a página."
       title: "Finalizar compra"
       subtitle: "Preencha os dados abaixo para concluir seu pedido."
       back_to_cart: "Voltar ao carrinho"
@@ -480,6 +481,7 @@ ramon-marketplace:
       view_ticket: "Abrir ingresso"
 
     ticket:
+      copy_failed: "Não foi possível copiar"
       qr_alt: "QR code"
       login_required_title: "Faça login pra ver seu ingresso"
       login_required_hint: "Esta página é privada — só você tem acesso ao seu ingresso."
@@ -1089,6 +1091,8 @@ ramon-marketplace:
       confirm_delete_all: "Apagar TODOS os arquivos e versões? Esta ação não pode ser desfeita."
 
     subscriptions:
+      cancel_action: "Cancelar"
+      cancel_title: "Cancelar assinatura"
       status_active: "Ativa"
       status_trialing: "Em teste"
       status_past_due: "Vencida"
@@ -1184,6 +1188,13 @@ ramon-marketplace:
         customers: "Clientes"
 
     products:
+      empty_title: "Nenhum produto cadastrado"
+      empty_hint: "Cadastre o primeiro produto para começar a vender. Você pode cadastrar produtos físicos, digitais ou serviços."
+      load_error: "Falha ao carregar produtos."
+      retry: "Tentar novamente"
+      delete_error: "Falha ao remover produto."
+      confirm_delete_title: "Excluir produto"
+      confirm_delete_action: "Excluir"
       per_month: "/mês"
       per_year: "/ano"
       title: "Produtos"
@@ -1593,6 +1604,8 @@ ramon-marketplace:
       notif_type_manual: "Manual"
 
     settings:
+      stripe_resync_action: "Re-sincronizar"
+      stripe_resync_confirm_title: "Re-sincronizar Stripe?"
       stripe_mode_test: "Teste"
       stripe_mode_live: "Produção"
       title: "Configurações"
