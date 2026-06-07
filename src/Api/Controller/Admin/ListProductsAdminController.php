@@ -61,6 +61,8 @@ class ListProductsAdminController extends AbstractAdminController
             'price_yearly'    => $p->price_yearly !== null ? (float) $p->price_yearly : null,
             'stripe_price_id_yearly' => $p->stripe_price_id_yearly,
             'package_name'    => $p->package_name,
+            'github_repo'     => $p->github_repo,
+            'course_id'       => $p->course_id,
             'billing_cycle'   => $p->billing_cycle,
             'stripe_price_id' => $p->stripe_price_id,
             'has_file'        => (bool) $p->digital,

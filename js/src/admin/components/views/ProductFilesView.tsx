@@ -48,9 +48,75 @@ export default class ProductFilesView {
   editingVersion: string | null = null;
   editingChangelog = '';
 
+  // GitHub
+  githubConnected = false;
+  githubRepos: string[] = [];
+  githubRepo = '';
+  githubLoaded = false;
+  savingRepo = false;
+  syncing = false;
+
   oninit(vnode: { attrs: Attrs }) {
     this.attrs = vnode.attrs;
     this.load();
+  }
+
+  hasGithubRepo(): boolean {
+    return !!(this.githubRepo && this.githubRepo.trim());
+  }
+
+  isComposer(): boolean {
+    return !!(this.product && this.product.package_name);
+  }
+
+  async loadGithub() {
+    this.githubLoaded = true;
+    try {
+      const st = await api('GET', '/marketplace/admin/github/status');
+      this.githubConnected = !!st?.data?.connected;
+      if (this.githubConnected) {
+        const r = await api('GET', '/marketplace/admin/github/repos');
+        this.githubRepos = (r.data ?? []).map((x: any) => x.full_name).filter(Boolean);
+      }
+    } catch {
+      this.githubConnected = false;
+    }
+    m.redraw();
+  }
+
+  async saveRepo(repo: string) {
+    this.githubRepo = repo;
+    this.savingRepo = true;
+    m.redraw();
+    try {
+      await api('PATCH', `/marketplace/admin/products/${this.attrs.productId}`, { github_repo: repo || null });
+      if (this.product) this.product.github_repo = repo || null;
+      app.alerts.show({ type: 'success' }, this.t('github_repo_saved'));
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('error'));
+    } finally {
+      this.savingRepo = false;
+      m.redraw();
+    }
+  }
+
+  async syncReleases() {
+    if (this.syncing || !this.hasGithubRepo()) return;
+    this.syncing = true;
+    m.redraw();
+    try {
+      await api('PATCH', `/marketplace/admin/products/${this.attrs.productId}`, { github_repo: this.githubRepo });
+      await api('POST', `/marketplace/admin/products/${this.attrs.productId}/github/import`, { force: false });
+      app.alerts.show({ type: 'success' }, this.t('github_synced'));
+      setTimeout(() => this.load(), 1500);
+    } catch (e: any) {
+      const code = e?.response?.error;
+      const key = code === 'not_composer' ? 'github_not_composer' : code === 'no_repo' ? 'github_no_repo' : 'github_sync_failed';
+      app.alerts.show({ type: 'error' }, this.t(key));
+    } finally {
+      this.syncing = false;
+      m.redraw();
+    }
   }
 
   t(k: string, vars?: any) {
@@ -67,6 +133,8 @@ export default class ProductFilesView {
       ]);
       this.product = (p.data ?? []).find((x: any) => x.id === this.attrs.productId);
       this.versions = v.data ?? [];
+      this.githubRepo = this.product?.github_repo || '';
+      if (!this.githubLoaded && this.isComposer()) this.loadGithub();
       // Pré-preenche próxima versão se vazio
       if (!this.newVersion && this.versions.length > 0) {
         this.newVersion = this.suggestNextVersion(this.versions[0].version);
@@ -354,9 +422,80 @@ export default class ProductFilesView {
           )}
         </div>
 
-        {this.renderUploadForm()}
+        {this.isComposer() && this.renderGithubPanel()}
+        {this.hasGithubRepo() ? this.renderGithubManaged() : this.renderUploadForm()}
         {this.renderVersionsTable()}
       </div>
+    );
+  }
+
+  renderGithubPanel() {
+    return (
+      <section className="MpCard MpFiles-githubCard">
+        <header className="MpCard-head">
+          <h3>
+            <i className="fab fa-github" /> {this.t('github_title') || 'GitHub'}
+          </h3>
+          <p>{this.t('github_hint') || 'Importe as releases direto do GitHub — substitui o upload manual e poupa armazenamento.'}</p>
+        </header>
+        <div className="MpCard-body">
+          {!this.githubConnected ? (
+            <div className="MarketplaceAdmin-note MarketplaceAdmin-note--warn">
+              <i className="fas fa-exclamation-triangle" />
+              <span>{this.t('github_not_connected') || 'Conecte sua conta GitHub em Configurações → GitHub para escolher um repositório.'}</span>
+            </div>
+          ) : (
+            <div className="Form-group">
+              <label>{this.t('github_repo_field') || 'Repositório vinculado'}</label>
+              <div className="MarketplaceAdmin-uploadRow">
+                <select
+                  className="FormControl"
+                  value={this.githubRepo}
+                  disabled={this.savingRepo}
+                  onchange={(e: Event) => this.saveRepo((e.target as HTMLSelectElement).value)}
+                >
+                  <option value="">{this.t('github_repo_choose') || '— selecione —'}</option>
+                  {this.githubRepos.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  className="Button Button--primary"
+                  icon="fas fa-sync-alt"
+                  loading={this.syncing}
+                  disabled={!this.hasGithubRepo()}
+                  onclick={() => this.syncReleases()}
+                >
+                  {this.t('github_sync') || 'Sincronizar releases'}
+                </Button>
+              </div>
+              {this.hasGithubRepo() && (
+                <p className="helpText">
+                  <i className="fab fa-github" /> {this.t('github_linked_to') || 'Vinculado a'} <code>{this.githubRepo}</code>
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  renderGithubManaged() {
+    return (
+      <section className="MpCard">
+        <div className="MpCard-body">
+          <div className="MarketplaceAdmin-note">
+            <i className="fab fa-github" />
+            <span>
+              {this.t('github_replaces_local') ||
+                'As versões deste produto vêm do GitHub. O upload manual fica desativado para poupar armazenamento — use "Sincronizar releases" acima.'}
+            </span>
+          </div>
+        </div>
+      </section>
     );
   }
 

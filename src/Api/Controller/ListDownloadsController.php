@@ -24,6 +24,7 @@ class ListDownloadsController implements RequestHandlerInterface
             ->where('product_type', 'digital')
             ->whereHas('product', fn($q) => $q
                 ->whereNull('package_name')
+                ->whereNull('course_id')
                 ->where('type', 'digital'))
             ->orderByDesc('id')
             ->get()

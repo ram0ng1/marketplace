@@ -43,8 +43,13 @@ class UpdateProductController extends AbstractAdminController
                 : null;
         }
         if (array_key_exists('stock', $body))       $product->stock = (int) $body['stock'];
-        if (array_key_exists('category_id', $body)) $product->category_id = (int) $body['category_id'];
-        if (isset($body['type']) && in_array($body['type'], ['physical', 'digital', 'service'], true)) {
+        if (array_key_exists('category_id', $body)) {
+            $catId = (int) $body['category_id'];
+            if ($catId > 0 && \Ramon\Marketplace\Category::query()->whereKey($catId)->exists()) {
+                $product->category_id = $catId;
+            }
+        }
+        if (isset($body['type']) && in_array($body['type'], ['physical', 'digital', 'service', 'course'], true)) {
             $product->type = $body['type'];
         }
         if (array_key_exists('active', $body)) $product->active = (bool) $body['active'];
@@ -59,6 +64,15 @@ class UpdateProductController extends AbstractAdminController
         }
         if (array_key_exists('package_name', $body)) {
             $product->package_name = !empty($body['package_name']) ? trim((string) $body['package_name']) : null;
+        }
+        if (array_key_exists('course_id', $body)) {
+            $product->course_id = !empty($body['course_id']) ? (int) $body['course_id'] : null;
+        }
+        if (array_key_exists('github_repo', $body)) {
+            $product->github_repo = !empty($body['github_repo']) ? trim((string) $body['github_repo']) : null;
+        }
+        if (array_key_exists('github_permission', $body)) {
+            $product->github_permission = in_array($body['github_permission'], ['pull', 'push'], true) ? $body['github_permission'] : 'pull';
         }
         $oldBilling = $product->billing_cycle;
         $oldPrice   = (float) $product->price;

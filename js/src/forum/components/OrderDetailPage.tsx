@@ -15,12 +15,14 @@ type OrderItem = {
   id: number;
   product_id: number;
   product_name: string;
-  product_type?: 'physical' | 'digital' | 'service';
+  product_type?: 'physical' | 'digital' | 'service' | 'course';
   product_image?: string | null;
   package_name?: string | null;
   slug?: string | null;
   is_composer?: boolean;
   is_service?: boolean;
+  is_course?: boolean;
+  course_id?: number | null;
   manual_activation?: boolean;
   is_pool?: boolean;
   quantity: number;
@@ -369,6 +371,24 @@ export default class OrderDetailPage extends Page {
   }
 
   renderItemAction(it: OrderItem) {
+    if (it.is_course) {
+      const href = it.course_id ? app.route('marketplace.course', { id: it.course_id }) : app.route('marketplace.my_courses');
+      return (
+        <div className="MpOrderDetail-item-note MpOrderDetail-item-note--course">
+          <div className="MpOrderDetail-item-note-text">
+            <i className="fas fa-graduation-cap" />
+            <div>
+              <strong>{this.t('order.note_course_title') || 'Curso liberado'}</strong>
+              <small>{this.t('order.note_course_hint') || 'Acesse as aulas a qualquer momento em Meus cursos.'}</small>
+            </div>
+          </div>
+          <a href={href} config={m.route.link} className="MpBtn MpBtn--primary MpBtn--small">
+            <i className="fas fa-play" /> {this.t('order.go_course') || 'Acessar curso'}
+          </a>
+        </div>
+      );
+    }
+
     if (it.is_composer) {
       return (
         <div className="MpOrderDetail-item-note MpOrderDetail-item-note--composer">

@@ -10,6 +10,7 @@ export default function AdminNav(current: string, trailing?: any) {
     ['subscriptions', 'fas fa-sync-alt', 'subscriptions'],
     ['coupons', 'fas fa-ticket-alt', 'coupons'],
     ['bundles', 'fas fa-boxes', 'bundles'],
+    ['courses', 'fas fa-graduation-cap', 'courses'],
     ['customers', 'fas fa-users', 'customers'],
     ['settings', 'fas fa-cog', 'settings'],
   ];

@@ -1,0 +1,146 @@
+// Admin de cursos — grid de formulário, linhas de aula e avisos.
+
+.MarketplaceAdmin {
+  &-formGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 12px 0;
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .MarketplaceAdmin-fullRow {
+      grid-column: 1 / -1;
+    }
+
+    .MarketplaceAdmin-checkbox {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 12px 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #eef2ff;
+    color: #3b4a6b;
+    font-size: 13px;
+
+    &--warn {
+      background: #fff6e6;
+      color: #8a5a00;
+    }
+  }
+
+  &-help {
+    color: #6b7280;
+    margin: 0 0 14px;
+  }
+
+  &-empty {
+    color: #6b7280;
+    padding: 18px 0;
+  }
+
+  &-lessons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 10px 0 18px;
+  }
+
+  &-lessonRow {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    border: 1px solid #e6e7ee;
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  &-lessonGrid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 10px;
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .MarketplaceAdmin-fullRow {
+      grid-column: 1 / -1;
+    }
+
+    .MarketplaceAdmin-checkbox {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &-lessonActions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &-uploadRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  &-progress {
+    font-weight: 700;
+    color: var(--mp-primary, #4263eb);
+  }
+
+  &-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  &-actions {
+    margin: 10px 0;
+  }
+
+  &-sellBox {
+    margin: 16px 0;
+    padding: 14px 16px;
+    border: 1px solid #e6e7ee;
+    border-radius: 10px;
+
+    h4 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+  }
+}

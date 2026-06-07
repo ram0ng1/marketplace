@@ -18,6 +18,9 @@ import MyOrdersPage from './components/MyOrdersPage';
 import BundlePage from './components/BundlePage';
 import OrderDetailPage from './components/OrderDetailPage';
 import DownloadsPage from './components/DownloadsPage';
+import MyCoursesPage from './components/MyCoursesPage';
+import CoursePlayerPage from './components/CoursePlayerPage';
+import CoursesStorePage from './components/CoursesStorePage';
 import TicketPage from './components/TicketPage';
 import PackagesPage from './components/PackagesPage';
 import MySubscriptionsPage from './components/MySubscriptionsPage';
@@ -99,6 +102,9 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.orders'] = { path: '/my/orders', component: MyOrdersPage };
   app.routes['marketplace.order.detail'] = { path: '/my/orders/:id', component: OrderDetailPage };
   app.routes['marketplace.downloads'] = { path: '/my/downloads', component: DownloadsPage };
+  app.routes['marketplace.courses_store'] = { path: '/courses', component: CoursesStorePage };
+  app.routes['marketplace.my_courses'] = { path: '/my/courses', component: MyCoursesPage };
+  app.routes['marketplace.course'] = { path: '/my/courses/:id', component: CoursePlayerPage };
   app.routes['marketplace.ticket'] = { path: '/my/ticket/:id', component: TicketPage };
   app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
   app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
@@ -138,6 +144,12 @@ app.initializers.add('ramon-marketplace', () => {
           { href: app.route('marketplace.cart'), icon: 'fas fa-shopping-cart', label: t('cart') || 'Carrinho', onclick: cartPulse().onclick },
           { href: app.route('marketplace.orders'), icon: 'fas fa-receipt', label: t('my_orders') },
           { href: app.route('marketplace.downloads'), icon: 'fas fa-download', label: t('my_downloads') },
+          ...(app.forum?.attribute('marketplace_course_enabled')
+            ? [
+                { href: app.route('marketplace.courses_store'), icon: 'fas fa-graduation-cap', label: t('courses_store') || 'Cursos' },
+                { href: app.route('marketplace.my_courses'), icon: 'fas fa-play-circle', label: t('my_courses') || 'Meus cursos' },
+              ]
+            : []),
           ...(app.forum?.attribute('marketplace_composer_enabled')
             ? [{ href: app.route('marketplace.packages'), icon: 'fab fa-php', label: t('my_packages') }]
             : []),
@@ -230,15 +242,23 @@ function buildLabelRules(shopPath: string): Array<[RegExp, string]> {
     [/^\/my\/packages(\/|$)/, 'Pacotes'],
     [/^\/my\/subscriptions(\/|$)/, 'Assinaturas'],
     [/^\/my\/marketplace(\/|$)/, 'Marketplace'],
+    [/^\/my\/courses\/\d+/, 'Curso'],
+    [/^\/my\/courses(\/|$)/, 'Meus cursos'],
+    [/^\/courses(\/|$)/, 'Cursos'],
     [/^\/cart(\/|$)/, 'Carrinho'],
     [/^\/checkout\/success/, 'Pedido confirmado'],
     [/^\/checkout(\/|$)/, 'Checkout'],
     [/^\/bundle\//, 'Pacote'],
-    [/^\/extension\//, 'Produto'],
-    [/^\/item\//, 'Produto'],
-    [/^\/product\//, 'Produto'],
+    // Produto: vira "Curso" quando a ProductPage publica type=course.
+    [/^\/extension\//, courseLabelOr('Produto')],
+    [/^\/item\//, courseLabelOr('Produto')],
+    [/^\/product\//, courseLabelOr('Produto')],
     [new RegExp('^' + esc + '(\\/|$)'), 'Loja'],
   ];
+}
+
+function courseLabelOr(fallback: string): string {
+  return (app as any).mpProductType === 'course' ? 'Curso' : fallback;
 }
 
 app.initializers.add(

@@ -26,6 +26,7 @@ class DigitalVersion extends AbstractModel
     protected $fillable = [
         'product_id', 'version', 'file_path', 'original_filename',
         'file_size', 'mime_type', 'changelog', 'released_at',
+        'source', 'github_release_id',
     ];
 
     protected $casts = [

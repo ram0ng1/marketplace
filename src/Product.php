@@ -30,7 +30,8 @@ class Product extends AbstractModel
         'category_id', 'name', 'slug', 'price', 'price_yearly', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active', 'visibility',
         'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation',
-        'package_name', 'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
+        'package_name', 'course_id', 'github_repo', 'github_permission',
+        'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
     ];
 
     protected $casts = [
@@ -45,6 +46,7 @@ class Product extends AbstractModel
         'manual_activation'  => 'bool',
         'views'            => 'int',
         'screenshots'      => 'array',
+        'github_readme_fetched_at' => 'datetime',
     ];
 
     public const VISIBILITY_PUBLIC   = 'public';
@@ -120,6 +122,11 @@ class Product extends AbstractModel
         return $this->hasOne(DigitalProduct::class, 'product_id');
     }
 
+    public function linkedCourse(): BelongsTo
+    {
+        return $this->belongsTo(Course::class, 'course_id');
+    }
+
     public function digitalAssets(): HasMany
     {
         return $this->hasMany(DigitalAsset::class, 'product_id');
@@ -155,9 +162,19 @@ class Product extends AbstractModel
         return $this->isDigital() && ! empty($this->package_name);
     }
 
+    public function isGithubBacked(): bool
+    {
+        return $this->isComposer() && ! empty($this->github_repo);
+    }
+
     public function isService(): bool
     {
         return $this->type === 'service';
+    }
+
+    public function hasCourse(): bool
+    {
+        return $this->course_id !== null;
     }
 
     public function hasDownloadableFile(): bool

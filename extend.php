@@ -93,6 +93,9 @@ return array_merge($gdprExtenders, [
         ->route('/my/orders', 'marketplace.orders')
         ->route('/my/orders/{id:[0-9]+}', 'marketplace.order.detail')
         ->route('/my/downloads', 'marketplace.downloads')
+        ->route('/courses', 'marketplace.courses_store')
+        ->route('/my/courses', 'marketplace.my_courses')
+        ->route('/my/courses/{id:[0-9]+}', 'marketplace.course')
         ->route('/my/ticket/{id:[0-9]+}', 'marketplace.ticket')
         ->route('/my/subscriptions', 'marketplace.subscriptions')
         ->route('/my/marketplace', 'marketplace.account')
@@ -147,6 +150,14 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/my/tickets/{orderItem:[0-9]+}', 'marketplace.my.ticket', C\ShowMyTicketController::class)
         ->get('/marketplace/asset', 'marketplace.asset.download', C\DownloadAssetController::class)
 
+        ->get('/marketplace/my/stats', 'marketplace.my.stats', C\ListMyStatsController::class)
+        ->get('/marketplace/courses-store', 'marketplace.courses.store', C\ListCourseProductsController::class)
+        ->get('/marketplace/my/courses', 'marketplace.my.courses', C\ListMyCoursesController::class)
+        ->get('/marketplace/courses/{id:[0-9]+}', 'marketplace.courses.show', C\ShowMyCourseController::class)
+        ->post('/marketplace/courses/{id:[0-9]+}/lessons/{lid:[0-9]+}/progress', 'marketplace.courses.lessons.progress', C\RecordLessonProgressController::class)
+        ->post('/marketplace/courses/{id:[0-9]+}/lessons/{lid:[0-9]+}/unlock', 'marketplace.courses.lessons.unlock', C\UnlockLessonController::class)
+        ->get('/marketplace/course-video', 'marketplace.course.video', C\DownloadLessonVideoController::class)
+
         ->get('/marketplace/composer/packages.json', 'marketplace.composer.packages', C\ComposerPackagesController::class)
         ->get('/marketplace/composer/download/{orderItem:[0-9]+}', 'marketplace.composer.download', C\ComposerDownloadController::class)
 
@@ -169,6 +180,9 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/invites/{token}',         'marketplace.invites.show',  C\ShowProductInviteController::class)
         ->post('/marketplace/invites/{token}/claim',  'marketplace.invites.claim', C\ClaimProductInviteController::class)
 
+        ->get('/marketplace/products/{id:[0-9]+}/versions-public', 'marketplace.products.versions_public', C\ListProductVersionsController::class)
+        ->get('/marketplace/products/{id:[0-9]+}/readme', 'marketplace.products.readme', C\ShowProductReadmeController::class)
+        ->get('/marketplace/products/{id:[0-9]+}/readme-image', 'marketplace.products.readme_image', C\DownloadReadmeImageController::class)
         ->get('/marketplace/products/{id:[0-9]+}/reviews', 'marketplace.reviews.index', C\ListReviewsController::class)
         ->post('/marketplace/products/{id:[0-9]+}/reviews', 'marketplace.reviews.create', C\CreateReviewController::class)
         ->delete('/marketplace/reviews/{id:[0-9]+}', 'marketplace.reviews.delete', C\DeleteReviewController::class)
@@ -189,10 +203,28 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/admin/products/{id:[0-9]+}/assets', 'marketplace.admin.products.assets.index', A\ListAssetsController::class)
         ->post('/marketplace/admin/products/{id:[0-9]+}/assets', 'marketplace.admin.products.assets.upload', A\UploadAssetController::class)
         ->delete('/marketplace/admin/products/{id:[0-9]+}/assets/{asset:[0-9]+}', 'marketplace.admin.products.assets.delete', A\DeleteAssetController::class)
+        ->get('/marketplace/admin/github/authorize', 'marketplace.admin.github.authorize', A\GithubAuthorizeController::class)
+        ->get('/marketplace/admin/github/status', 'marketplace.admin.github.status', A\GithubStatusController::class)
+        ->get('/marketplace/admin/github/repos', 'marketplace.admin.github.repos', A\GithubReposController::class)
+        ->post('/marketplace/admin/github/disconnect', 'marketplace.admin.github.disconnect', A\GithubDisconnectController::class)
+        ->get('/marketplace/github/callback', 'marketplace.github.callback', C\GithubCallbackController::class)
+        ->post('/marketplace/admin/products/{id:[0-9]+}/github/import', 'marketplace.admin.products.github.import', A\ImportGithubReleasesController::class)
         ->get('/marketplace/admin/products/{id:[0-9]+}/versions', 'marketplace.admin.versions.index', A\ListVersionsController::class)
         ->patch('/marketplace/admin/products/{product:[0-9]+}/versions/{version}', 'marketplace.admin.versions.update', A\UpdateVersionController::class)
         ->delete('/marketplace/admin/products/{product:[0-9]+}/versions/{version}', 'marketplace.admin.versions.delete', A\DeleteVersionController::class)
         ->get('/marketplace/admin/products/{product:[0-9]+}/versions/{version}/download', 'marketplace.admin.versions.download', A\DownloadVersionController::class)
+
+        ->get('/marketplace/admin/courses', 'marketplace.admin.courses.index', A\ListCoursesController::class)
+        ->get('/marketplace/admin/courses/{id:[0-9]+}', 'marketplace.admin.courses.show', A\ShowCourseAdminController::class)
+        ->post('/marketplace/admin/courses', 'marketplace.admin.courses.create', A\SaveCourseController::class)
+        ->patch('/marketplace/admin/courses/{id:[0-9]+}', 'marketplace.admin.courses.update', A\SaveCourseController::class)
+        ->delete('/marketplace/admin/courses/{id:[0-9]+}', 'marketplace.admin.courses.delete', A\DeleteCourseController::class)
+        ->post('/marketplace/admin/courses/{id:[0-9]+}/product', 'marketplace.admin.courses.product.create', A\CreateCourseProductController::class)
+        ->post('/marketplace/admin/courses/{id:[0-9]+}/lessons', 'marketplace.admin.courses.lessons.create', A\SaveLessonController::class)
+        ->patch('/marketplace/admin/courses/{id:[0-9]+}/lessons/{lid:[0-9]+}', 'marketplace.admin.courses.lessons.update', A\SaveLessonController::class)
+        ->delete('/marketplace/admin/courses/{id:[0-9]+}/lessons/{lid:[0-9]+}', 'marketplace.admin.courses.lessons.delete', A\DeleteLessonController::class)
+        ->post('/marketplace/admin/courses/{id:[0-9]+}/lessons/{lid:[0-9]+}/video', 'marketplace.admin.courses.lessons.video', A\UploadLessonVideoController::class)
+        ->delete('/marketplace/admin/courses/{id:[0-9]+}/lessons/{lid:[0-9]+}/video', 'marketplace.admin.courses.lessons.video.delete', A\DeleteLessonVideoController::class)
 
         ->get('/marketplace/admin/categories', 'marketplace.admin.categories.index', A\ListCategoriesAdminController::class)
         ->get('/marketplace/admin/categories/{id:[0-9]+}', 'marketplace.admin.categories.show', A\ShowCategoryAdminController::class)
@@ -296,6 +328,7 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.digital_enabled',           '1')
         ->default('marketplace.pool_enabled',              '1')
         ->default('marketplace.composer_enabled',          '1')
+        ->default('marketplace.course_enabled',            '1')
         ->default('marketplace.ticket_link_ttl',           '360')
         ->default('marketplace.auto_create_user',          '0')
         ->default('marketplace.shop_path',                 '/shop')
@@ -304,12 +337,18 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.stripe_events_retain_days', '90')
         ->default('marketplace.trust_forwarded_for',       '0')
         ->default('marketplace.timezone',                  'America/Sao_Paulo')
+        ->default('marketplace.github_token',              '')
+        ->default('marketplace.github_release_sync_enabled', '1')
+        ->default('marketplace.github_oauth_client_id',     '')
+        ->default('marketplace.github_oauth_client_secret', '')
+        ->default('marketplace.github_connected_login',     '')
         ->serializeToForum('marketplace_store_name',             'marketplace.store_name')
         ->serializeToForum('marketplace_shop_path',              'marketplace.shop_path')
         ->serializeToForum('marketplace_physical_enabled',       'marketplace.physical_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_digital_enabled',        'marketplace.digital_enabled',  fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_pool_enabled',           'marketplace.pool_enabled',     fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_composer_enabled',       'marketplace.composer_enabled', fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_course_enabled',         'marketplace.course_enabled',   fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_embed_enabled',          'marketplace.embed_enabled',    fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_refund_requests_enabled', 'marketplace.refund_requests_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_currency',               'marketplace.currency')
@@ -332,7 +371,8 @@ return array_merge($gdprExtenders, [
             ->command(Console\SendRemindersCommand::class)
             ->command(Console\CleanupZipsCommand::class)
             ->command(Console\PurgeTelemetryCommand::class)
-            ->command(Console\PurgeStripeEventsCommand::class);
+            ->command(Console\PurgeStripeEventsCommand::class)
+            ->command(Console\SyncGithubReleasesCommand::class);
 
         if ($debugMode) {
             $console = $console
@@ -356,5 +396,8 @@ return array_merge($gdprExtenders, [
         })
         ->schedule(Console\CleanupZipsCommand::class, function ($event) {
             $event->dailyAt('03:00')->withoutOverlapping();
+        })
+        ->schedule(Console\SyncGithubReleasesCommand::class, function ($event) {
+            $event->dailyAt('05:00')->withoutOverlapping();
         }),
 ]);
