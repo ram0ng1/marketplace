@@ -117,7 +117,10 @@ jobs:
       - name: Ativar a extensao Marketplace
         working-directory: ${{ env.FLARUM_TEST_DIR }}
         run: |
-          php flarum extension:enable ramon-marketplace || true
+          set -euo pipefail
+          # SEM `|| true`: se o enable falhar, o job falha aqui (e não com um
+          # 404 opaco do Lighthouse mais adiante).
+          php flarum extension:enable ramon-marketplace
           php flarum cache:clear
           php flarum assets:publish
 
@@ -132,19 +135,33 @@ jobs:
           cp "${EXT_DIR}/.github/scripts/flarum-seed.php" ./seed.php
           php seed.php || echo "Seed falhou — continuando com base vazia"
 
-      - name: Subir servidor PHP embutido
+      - name: Subir servidor PHP (com router p/ SPA) + validar rotas
         working-directory: ${{ env.FLARUM_TEST_DIR }}
         run: |
-          php -S 127.0.0.1:8080 -t public > /tmp/php.log 2>&1 &
+          set -uo pipefail
+          # Router obrigatório: o `php -S` embutido não roteia rotas SPA para o
+          # front controller — sem ele /shop, /product/1 e /cart dão 404.
+          cp "${EXT_DIR}/.github/scripts/perf-router.php" ./router.php
+          php -S 127.0.0.1:8080 -t public router.php > /tmp/php.log 2>&1 &
           echo $! > /tmp/php.pid
-          for i in $(seq 1 15); do
-            code=$(curl -sf -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/ || true)
-            if [ "$code" = "200" ] || [ "$code" = "302" ]; then
-              echo "PHP server pronto (HTTP $code)"; break
-            fi
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/ || true)
+            if [ "$code" = "200" ] || [ "$code" = "302" ]; then echo "PHP server pronto ($code)"; break; fi
             sleep 1
           done
-          curl -sI http://127.0.0.1:8080/ | head -1
+          # Gate: cada URL alvo do Lighthouse TEM que responder 200/302. Falha
+          # cedo com o log do PHP em vez de deixar o Lighthouse estourar com 404.
+          fail=0
+          for path in /shop /product/1 /cart; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080${path}" || true)
+            echo "GET ${path} -> ${code}"
+            case "$code" in 200|302) ;; *) fail=1 ;; esac
+          done
+          if [ "$fail" = "1" ]; then
+            echo "::error::Uma ou mais rotas do shop não responderam 200/302 (vide log do PHP)."
+            tail -150 /tmp/php.log || true
+            exit 1
+          fi
 
       - name: Rodar Lighthouse CI (3 URLs)
         uses: treosh/lighthouse-ci-action@512cc908a55bfb0ad231facca52adf3d3a651df4  # v12
@@ -229,7 +246,16 @@ jobs:
 
       - name: Gerar markdown comparativo
         run: |
-          node .github/scripts/compare-lhci.mjs pr-results baseline > comparison.md
+          set -uo pipefail
+          if [ -z "$(ls -A baseline 2>/dev/null)" ]; then
+            # Primeiro PR / ainda sem baseline: o artifact lhci-main só passa a
+            # existir após um run do performance.yml num push para main.
+            printf '%s\n' "## Performance benchmark" "" \
+              "Baseline do \`main\` ainda não existe — será comparado a partir do próximo merge em \`main\`. Os resultados desta PR foram coletados normalmente (veja o artifact \`lhci-pr-${{ github.event.pull_request.number }}\`)." \
+              > comparison.md
+          else
+            node .github/scripts/compare-lhci.mjs pr-results baseline > comparison.md
+          fi
           echo "----"
           cat comparison.md
 
