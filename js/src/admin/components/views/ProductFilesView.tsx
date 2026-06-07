@@ -106,18 +106,11 @@ export default class ProductFilesView {
     m.redraw();
     try {
       await api('PATCH', `/marketplace/admin/products/${this.attrs.productId}`, { github_repo: this.githubRepo });
+      // O import agora roda INLINE no backend (dispatchSync): quando este
+      // POST volta, as versões novas já estão no banco. Um único reload basta.
       await api('POST', `/marketplace/admin/products/${this.attrs.productId}/github/import`, { force: false });
+      await this.load();
       app.alerts.show({ type: 'success' }, this.t('github_synced'));
-      // O import roda em job (fila). Em vez de um único reload cedo demais,
-      // faz polling até a nova versão aparecer (ou ~36s, caso não haja worker
-      // de fila rodando no servidor).
-      const baseTop = this.versions[0]?.version ?? '';
-      const baseLen = this.versions.length;
-      for (let i = 0; i < 12; i++) {
-        await new Promise((r) => setTimeout(r, 3000));
-        await this.load();
-        if (this.versions.length !== baseLen || (this.versions[0]?.version ?? '') !== baseTop) break;
-      }
     } catch (e: any) {
       const code = e?.response?.error;
       const key = code === 'not_composer' ? 'github_not_composer' : code === 'no_repo' ? 'github_no_repo' : 'github_sync_failed';
