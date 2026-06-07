@@ -58,7 +58,14 @@
     "scripts": {
         "test": "vendor/bin/phpunit --testdox",
         "test-security": "vendor/bin/phpunit --group security",
-        "analyse": "phpstan analyse"
+        "analyse": "phpstan analyse",
+        "verify": [
+            "@analyse",
+            "@test"
+        ]
+    },
+    "scripts-descriptions": {
+        "verify": "Roda PHPStan (baseline) + PHPUnit — porta única de validação PHP antes de commit."
     },
     "archive": {
         "exclude": [
