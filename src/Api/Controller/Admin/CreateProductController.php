@@ -7,6 +7,7 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\Category;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\StripeCheckout;
 
@@ -34,8 +35,16 @@ class CreateProductController extends AbstractAdminController
         $visibility    = (string) ($body['visibility'] ?? 'public');
         $billingCycle  = (string) ($body['billing_cycle'] ?? 'one_time');
 
+        $categoryId = (int) ($body['category_id'] ?? 0);
+        if ($categoryId <= 0 || ! Category::query()->whereKey($categoryId)->exists()) {
+            $categoryId = (int) (Category::query()->min('id') ?? 0);
+        }
+        if ($categoryId <= 0) {
+            return new JsonResponse(['error' => 'category_required'], 422);
+        }
+
         $product = Product::create([
-            'category_id'   => (int) ($body['category_id'] ?? 0),
+            'category_id'   => $categoryId,
             'name'          => $name,
             'slug'          => $slug,
             'price'         => (float) ($body['price'] ?? 0),
@@ -44,7 +53,7 @@ class CreateProductController extends AbstractAdminController
                 : null,
             'shipping_cost' => (float) ($body['shipping_cost'] ?? 0),
             'stock'         => (int) ($body['stock'] ?? 0),
-            'type'          => in_array($type, ['physical', 'digital', 'service'], true) ? $type : 'physical',
+            'type'          => in_array($type, ['physical', 'digital', 'service', 'course'], true) ? $type : 'physical',
             'description'   => $body['description'] ?? null,
             'features'      => $body['features'] ?? null,
             'active'         => (bool) ($body['active'] ?? true),
@@ -54,6 +63,8 @@ class CreateProductController extends AbstractAdminController
             'unique_per_buyer'=> (bool) ($body['unique_per_buyer'] ?? false),
             'manual_activation' => filter_var($body['manual_activation'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'package_name'    => !empty($body['package_name']) ? trim((string) $body['package_name']) : null,
+            'course_id'       => !empty($body['course_id']) ? (int) $body['course_id'] : null,
+            'github_repo'     => !empty($body['github_repo']) ? trim((string) $body['github_repo']) : null,
             'billing_cycle'   => in_array($billingCycle, ['one_time', 'monthly', 'yearly'], true) ? $billingCycle : 'one_time',
             'stripe_price_id' => !empty($body['stripe_price_id']) ? trim((string) $body['stripe_price_id']) : null,
             'stripe_price_id_yearly' => !empty($body['stripe_price_id_yearly']) ? trim((string) $body['stripe_price_id_yearly']) : null,

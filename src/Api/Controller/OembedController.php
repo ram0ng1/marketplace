@@ -109,6 +109,10 @@ class OembedController implements RequestHandlerInterface
     {
         if ($product->type === 'service') return true;
 
+        if ($product->type === 'course') {
+            return (bool) $this->settings->get('marketplace.course_enabled', '1');
+        }
+
         if ($product->type === 'physical') {
             return (bool) $this->settings->get('marketplace.physical_enabled', '1');
         }

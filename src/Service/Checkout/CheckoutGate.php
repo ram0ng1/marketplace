@@ -109,9 +109,10 @@ class CheckoutGate
         $physical = (bool) $this->settings->get('marketplace.physical_enabled', '1');
         $digital  = (bool) $this->settings->get('marketplace.digital_enabled',  '1');
         $pool     = (bool) $this->settings->get('marketplace.pool_enabled',     '1');
+        $course   = (bool) $this->settings->get('marketplace.course_enabled',   '1');
 
         $names = [];
-        $check = function ($p) use (&$names, $physical, $digital, $pool) {
+        $check = function ($p) use (&$names, $physical, $digital, $pool, $course) {
             if (! $p) return;
             if ($p->type === 'physical' && ! $physical) {
                 $names[] = $p->name;
@@ -119,6 +120,8 @@ class CheckoutGate
                 $isPool = (bool) $p->unique_per_buyer;
                 if ($isPool && ! $pool)        $names[] = $p->name;
                 if (! $isPool && ! $digital)   $names[] = $p->name;
+            } elseif ($p->type === 'course' && ! $course) {
+                $names[] = $p->name;
             }
         };
         foreach ($items as $it) {

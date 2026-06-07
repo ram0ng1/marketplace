@@ -154,6 +154,22 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Empacota um ZIP de distribuição LIMPO via `git archive`, que respeita
+      # `.gitattributes export-ignore` — exclui tests/, phpstan*.neon, .github/,
+      # dotfiles etc. Anexado como asset .zip do release; o importador do
+      # marketplace prefere o asset .zip ao zipball cru do GitHub (que inclui
+      # tudo). Assim ninguém recebe arquivos dev no pacote.
+      - name: Empacotar dist limpo e anexar ao release
+        if: steps.create_release.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          VERSION="${TAG#v}"
+          ZIP="ramon-marketplace-${VERSION}.zip"
+          git archive --format=zip --prefix="ramon-marketplace/" -o "$ZIP" HEAD
+          gh release upload "$TAG" "$ZIP" --clobber
+
       # §35.13 R4 — provenance assinada (SLSA) para os artefatos do release.
       - name: Atestar provenance dos artefatos
         if: steps.create_release.outcome == 'success'

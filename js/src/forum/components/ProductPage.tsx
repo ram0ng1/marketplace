@@ -31,7 +31,16 @@ export default class ProductPage extends Page {
   myRating = 5;
   myComment = '';
   submittingReview = false;
-  tab: 'overview' | 'reviews' | 'changelog' = 'overview';
+  tab: 'overview' | 'reviews' | 'changelog' | 'readme' = 'overview';
+  readmeHtml: string | null = null;
+  readmeLoading = false;
+  readmeLoaded = false;
+  clVersions: any[] = [];
+  clTotal = 0;
+  clOffset = 0;
+  clLimit = 2;
+  clLoading = false;
+  clLoaded = false;
   lightboxIndex: number | null = null;
   // Estado pulse após "Adicionar ao carrinho": muda label/ícone por
   // ~1.4s então volta — feedback de que a ação foi confirmada.
@@ -45,12 +54,14 @@ export default class ProductPage extends Page {
   oninit(vnode: any) {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpProduct-body';
+    (app as any).mpProductType = null;
     this.load();
   }
 
   onremove(vnode: any) {
     super.onremove(vnode);
     document.body.style.overflow = '';
+    (app as any).mpProductType = null;
     if (this.justAddedTimer) clearTimeout(this.justAddedTimer);
   }
 
@@ -142,6 +153,7 @@ export default class ProductPage extends Page {
     try {
       const r = await api('GET', endpoint);
       this.product = r.data;
+      (app as any).mpProductType = this.product?.type ?? null;
 
       // Default do seletor de ciclo: o billing_cycle padrão do produto
       // (se o admin marcou "yearly", começa em yearly; senão monthly).
@@ -253,6 +265,7 @@ export default class ProductPage extends Page {
     }
 
     const p = this.product;
+    if (p.type === 'course') return this.renderCourseView(p);
     const color = this.colorFor(p.name);
     const isFree = !!p.is_open_source;
     const isRecurring = p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly';
@@ -455,6 +468,7 @@ export default class ProductPage extends Page {
             {this.renderTabs()}
 
             {this.tab === 'overview' && this.renderOverview(p)}
+            {this.tab === 'readme' && this.renderReadme(p)}
             {this.tab === 'changelog' && this.renderChangelog(p)}
             {this.tab === 'reviews' && this.renderReviews()}
           </main>
@@ -469,6 +483,15 @@ export default class ProductPage extends Page {
   }
 
   renderBuyButton(p: any, isRecurring: boolean, outOfStock: boolean) {
+    // Curso já adquirido → vai direto pro player, não pro detalhe do pedido.
+    if (p.type === 'course' && p.already_owned && p.course?.id) {
+      return (
+        <a href={app.route('marketplace.course', { id: p.course.id })} config={m.route.link} className="MpBtn MpBtn--primary MpProduct-buyBtn">
+          <i className="fas fa-play" /> {this.t('product.go_to_course') || 'Ir para o curso'}
+        </a>
+      );
+    }
+
     // Usuário já tem esse produto (assinatura ativa ou one-time já comprado)?
     // O backend devolve o ID exato do pedido/assinatura — linkamos direto
     // pro detalhe pra o cliente acessar a license_key/download/cancelar
@@ -559,10 +582,13 @@ export default class ProductPage extends Page {
   }
 
   renderTabs() {
-    const tabs: Array<['overview' | 'reviews' | 'changelog', string, boolean]> = [
+    const tabs: Array<['overview' | 'reviews' | 'changelog' | 'readme', string, boolean]> = [
       ['overview', (this.t('product.tab_overview') as unknown as string) || 'Overview', true],
     ];
-    if (this.product.changelog) {
+    if (this.product.has_readme) {
+      tabs.push(['readme', (this.t('product.tab_readme') as unknown as string) || 'README', true]);
+    }
+    if (this.product.changelog || this.product.versions_total) {
       tabs.push(['changelog', (this.t('product.tab_changelog') as unknown as string) || 'Changelog', true]);
     }
     tabs.push(['reviews', `${this.t('product.tab_reviews') || 'Avaliações'} (${this.reviewMeta?.total ?? 0})`, true]);
@@ -608,6 +634,36 @@ export default class ProductPage extends Page {
         )}
 
         {this.renderScreenshots(p)}
+        {this.renderCourseContents(p)}
+      </div>
+    );
+  }
+
+  renderCourseContents(p: any) {
+    const course = p.course;
+    if (!course || !Array.isArray(course.lessons) || course.lessons.length === 0) return null;
+    const owned = !!p.already_owned;
+
+    return (
+      <div className="MpProduct-section MpProduct-course">
+        <h2>
+          <i className="fas fa-graduation-cap" /> {this.t('product.course_contents') || 'Conteúdo do curso'}
+        </h2>
+        {course.overview && <p className="MpProduct-prose">{course.overview}</p>}
+        <ul className="MpProduct-courseLessons">
+          {course.lessons.map((l: any) => (
+            <li key={l.id} className={'MpProduct-courseLesson' + (l.is_preview ? ' is-preview' : '')}>
+              <i className={'fas fa-' + (l.is_preview || owned ? 'play-circle' : 'lock')} />
+              <span>{l.title}</span>
+              {l.is_preview && <span className="MpProduct-previewTag">{this.t('product.preview') || 'Prévia'}</span>}
+            </li>
+          ))}
+        </ul>
+        {owned && (
+          <a href={app.route('marketplace.course', { id: course.id })} config={m.route.link} className="MpBtn MpBtn--primary">
+            <i className="fas fa-play" /> {this.t('product.go_to_course') || 'Ir para o curso'}
+          </a>
+        )}
       </div>
     );
   }
@@ -732,14 +788,328 @@ export default class ProductPage extends Page {
     );
   }
 
+  coursePreviewUrl: string | null | undefined = undefined;
+  coursePlaying = false;
+
+  embedUrl(url: string): string {
+    const yt = url.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{6,})/);
+    if (yt) return 'https://www.youtube.com/embed/' + yt[1] + '?rel=0';
+    const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    if (vm) return 'https://player.vimeo.com/video/' + vm[1];
+    return url;
+  }
+
+  formatDuration(seconds: number): string {
+    if (!seconds || seconds <= 0) return '';
+    const h = Math.floor(seconds / 3600);
+    const mnt = Math.round((seconds % 3600) / 60);
+    if (h > 0) return h + 'h' + (mnt > 0 ? ' ' + mnt + 'm' : '');
+    return mnt + 'm';
+  }
+
+  renderCourseView(p: any) {
+    const course = p.course || {};
+    const lessons: any[] = Array.isArray(course.lessons) ? course.lessons : [];
+    const isFree = p.price <= 0;
+    const owned = !!p.already_owned;
+    const hasPreview = lessons.some((l) => l.preview_video_url);
+
+    if (this.coursePreviewUrl === undefined) {
+      const firstPreview = lessons.find((l) => l.preview_video_url);
+      this.coursePreviewUrl = firstPreview ? firstPreview.preview_video_url : course.intro_video_url || null;
+    }
+    const duration = this.formatDuration(course.duration_seconds || 0);
+
+    return (
+      <div className="MpProduct MpCoursePage">
+        {MpNavHelper()}
+        <a href={app.route('marketplace.courses_store')} config={m.route.link} className="MpProduct-back">
+          <i className="fas fa-chevron-left" /> {this.t('product.back_to_courses') || 'Voltar aos cursos'}
+        </a>
+
+        <div className="MpCoursePage-grid">
+          {this.renderCoursePlayer(p, course)}
+
+          <div className="MpCoursePage-area MpCoursePage-area--head">
+            <h1>{p.name}</h1>
+            <div className="MpCoursePage-meta">
+              {p.rating > 0 && (
+                <span className="MpProduct-rating">
+                  {this.renderStars(p.rating)}
+                  <strong>{Number(p.rating).toFixed(1)}</strong>
+                  {p.reviews_count ? <small>({p.reviews_count})</small> : null}
+                </span>
+              )}
+              <span className="MpCoursePage-metaItem">
+                <i className="fas fa-play-circle" /> {this.t('product.lessons_n', { count: course.lesson_count || lessons.length })}
+              </span>
+              {duration && (
+                <span className="MpCoursePage-metaItem">
+                  <i className="fas fa-clock" /> {duration}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <aside className="MpCoursePage-area MpCoursePage-area--buy">
+            <div className="MpCoursePage-buyCard">
+              <div className="MpCoursePage-buyTitle">{this.t('product.full_course') || 'Curso completo'}</div>
+              <div className="MpCoursePage-buyPrice">{isFree ? this.t('shop.free') || 'Grátis' : formatMoney(this.activePriceFor(p))}</div>
+
+              <div className="MpCoursePage-buyAction">{this.renderBuyButton(p, false, false)}</div>
+
+              <ul className="MpCoursePage-includes">
+                <li>
+                  <i className="fas fa-play-circle" /> {this.t('product.lessons_n', { count: course.lesson_count || lessons.length })}
+                </li>
+                {duration && (
+                  <li>
+                    <i className="fas fa-clock" /> {this.t('product.includes_duration', { duration }) || duration}
+                  </li>
+                )}
+                {hasPreview && (
+                  <li>
+                    <i className="fas fa-eye" /> {this.t('product.includes_preview') || 'Prévia disponível'}
+                  </li>
+                )}
+                <li>
+                  <i className="fas fa-infinity" /> {this.t('product.includes_lifetime') || 'Acesso vitalício'}
+                </li>
+              </ul>
+
+              <p className="MpCoursePage-guarantee">
+                <i className="fas fa-shield-alt" /> {this.t('product.money_back') || 'Garantia de reembolso de 7 dias'}
+              </p>
+            </div>
+          </aside>
+
+          <section className="MpProduct-section MpCoursePage-area MpCoursePage-area--about">
+            <h2>{this.t('product.tab_overview') || 'Sobre o curso'}</h2>
+            {course.overview_html ? (
+              <div className="MpProduct-prose MarketplaceReadme">{m.trust(course.overview_html)}</div>
+            ) : p.description ? (
+              <div className="MpProduct-prose">
+                {p.description.split(/\n{2,}/).map((para: string, i: number) => (
+                  <p key={i}>{para}</p>
+                ))}
+              </div>
+            ) : (
+              <p className="MpProduct-prose helpText">{this.t('product.no_description') || 'Sem descrição.'}</p>
+            )}
+          </section>
+
+          <section className="MpProduct-section MpCoursePage-area MpCoursePage-area--curric">
+            <h2>{this.t('product.course_curriculum') || 'Conteúdo do curso'}</h2>
+            <p className="helpText">{this.t('product.course_curriculum_hint', { count: course.lesson_count || lessons.length })}</p>
+            <ol className="MpCoursePage-curriculum">
+              {lessons.map((l, i) => {
+                const playable = !!l.preview_video_url;
+                return (
+                  <li
+                    key={l.id}
+                    className={'MpCoursePage-lesson' + (playable ? ' is-playable' : '')}
+                    onclick={
+                      playable
+                        ? () => {
+                            this.coursePreviewUrl = l.preview_video_url;
+                            this.coursePlaying = true;
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }
+                        : undefined
+                    }
+                  >
+                    <span className="MpCoursePage-lessonNum">{i + 1}</span>
+                    <span className="MpCoursePage-lessonTitle">{l.title}</span>
+                    {l.duration_seconds > 0 && <span className="MpCoursePage-lessonDur">{this.formatDuration(l.duration_seconds)}</span>}
+                    {l.is_preview ? (
+                      <span className="MpChip MpChip--sub">{this.t('product.preview') || 'Prévia'}</span>
+                    ) : (
+                      <i className={'fas ' + (owned ? 'fa-play-circle' : 'fa-lock') + ' MpCoursePage-lessonIcon'} />
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+
+          <div className="MpCoursePage-area MpCoursePage-area--reviews">{this.renderReviews()}</div>
+        </div>
+      </div>
+    );
+  }
+
+  renderCoursePlayer(p: any, course: any) {
+    const cover = p.image ? `/assets/marketplace/${p.image}` : course.image || null;
+    const hasVideo = !!this.coursePreviewUrl;
+    return (
+      <div className="MpCoursePage-area MpCoursePage-area--player">
+        <div className="MpCoursePage-player">
+          {this.coursePlaying && hasVideo ? (
+            <iframe
+              src={this.embedUrl(this.coursePreviewUrl as string)}
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowfullscreen
+              frameborder="0"
+            />
+          ) : cover ? (
+            <div className="MpCoursePage-cover">
+              <img src={cover} alt={p.name} />
+              {hasVideo && (
+                <button
+                  type="button"
+                  className="MpCoursePage-coverPlay"
+                  onclick={() => (this.coursePlaying = true)}
+                  aria-label={this.t('product.play') as unknown as string}
+                >
+                  <i className="fas fa-play" />
+                </button>
+              )}
+            </div>
+          ) : hasVideo ? (
+            <iframe
+              src={this.embedUrl(this.coursePreviewUrl as string)}
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowfullscreen
+              frameborder="0"
+            />
+          ) : (
+            <div className="MpCoursePage-playerEmpty">
+              <i className="fas fa-graduation-cap" />
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  loadChangelogVersions(offset: number) {
+    this.clLoading = true;
+    this.clLoaded = true;
+    m.redraw();
+    api('GET', `/marketplace/products/${this.product.id}/versions-public?offset=${offset}&limit=${this.clLimit}`)
+      .then((r: any) => {
+        this.clVersions = r?.data ?? [];
+        this.clTotal = r?.total ?? 0;
+        this.clOffset = r?.offset ?? offset;
+      })
+      .catch(() => {
+        this.clVersions = [];
+      })
+      .finally(() => {
+        this.clLoading = false;
+        m.redraw();
+      });
+  }
+
   renderChangelog(p: any) {
+    const hasHistory = (p.versions_total ?? 0) > 0;
+
+    if (hasHistory) {
+      if (!this.clLoaded) this.loadChangelogVersions(0);
+      const page = Math.floor(this.clOffset / this.clLimit) + 1;
+      const pages = Math.max(1, Math.ceil((this.clTotal || 0) / this.clLimit));
+      return (
+        <div className="MpProduct-section">
+          <h2>{this.t('product.tab_changelog') || 'Changelog'}</h2>
+          {this.clLoading ? (
+            <p className="MpProduct-prose helpText">{this.t('product.loading') || 'Carregando...'}</p>
+          ) : (
+            <>
+              <ol className="MpProduct-releases">
+                {this.clVersions.map((v) => (
+                  <li key={v.version} className="MpProduct-release">
+                    <div className="MpProduct-releaseHead">
+                      <code className="MpProduct-releaseVer">{v.version}</code>
+                      {v.source === 'github' && (
+                        <span className="MpChip MpChip--ot">
+                          <i className="fab fa-github" />
+                        </span>
+                      )}
+                      {v.released_at && <span className="MpProduct-releaseDate">{this.formatReleaseDate(v.released_at)}</span>}
+                    </div>
+                    {v.changelog_html ? (
+                      <div className="MpProduct-prose MarketplaceReadme">{m.trust(v.changelog_html)}</div>
+                    ) : (
+                      <p className="MpProduct-prose helpText">{this.t('product.no_changelog') || 'Sem notas.'}</p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              {pages > 1 && (
+                <div className="MpProduct-releasePager">
+                  <button
+                    type="button"
+                    className="MpBtn MpBtn--outline MpBtn--small"
+                    disabled={this.clOffset <= 0 || this.clLoading}
+                    onclick={() => this.loadChangelogVersions(Math.max(0, this.clOffset - this.clLimit))}
+                  >
+                    <i className="fas fa-chevron-left" /> {this.t('product.prev') || 'Anterior'}
+                  </button>
+                  <span className="MpProduct-releasePage">
+                    {page} / {pages}
+                  </span>
+                  <button
+                    type="button"
+                    className="MpBtn MpBtn--outline MpBtn--small"
+                    disabled={this.clOffset + this.clLimit >= this.clTotal || this.clLoading}
+                    onclick={() => this.loadChangelogVersions(this.clOffset + this.clLimit)}
+                  >
+                    {this.t('product.next') || 'Próxima'} <i className="fas fa-chevron-right" />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      );
+    }
+
     return (
       <div className="MpProduct-section">
         <h2>{this.t('product.tab_changelog') || 'Changelog'}</h2>
-        {p.changelog ? (
+        {p.changelog_html ? (
+          <div className="MpProduct-prose MarketplaceReadme">{m.trust(p.changelog_html)}</div>
+        ) : p.changelog ? (
           <pre className="MpProduct-features">{p.changelog}</pre>
         ) : (
           <p className="MpProduct-prose helpText">{this.t('product.no_changelog') || 'Sem histórico.'}</p>
+        )}
+      </div>
+    );
+  }
+
+  formatReleaseDate(iso: string): string {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  renderReadme(p: any) {
+    if (!this.readmeLoaded && !this.readmeLoading) {
+      this.readmeLoading = true;
+      api('GET', `/marketplace/products/${p.id}/readme`)
+        .then((r: any) => {
+          this.readmeHtml = r?.data?.html ?? null;
+        })
+        .catch(() => {
+          this.readmeHtml = null;
+        })
+        .finally(() => {
+          this.readmeLoading = false;
+          this.readmeLoaded = true;
+          m.redraw();
+        });
+    }
+
+    return (
+      <div className="MpProduct-section">
+        <h2>{this.t('product.tab_readme') || 'README'}</h2>
+        {this.readmeLoading ? (
+          <p className="MpProduct-prose helpText">{this.t('product.loading') || 'Carregando...'}</p>
+        ) : this.readmeHtml ? (
+          <div className="MarketplaceReadme">{m.trust(this.readmeHtml)}</div>
+        ) : (
+          <p className="MpProduct-prose helpText">{this.t('product.readme_empty') || 'Sem README.'}</p>
         )}
       </div>
     );

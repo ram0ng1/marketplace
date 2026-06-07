@@ -8,6 +8,9 @@
 /tests                  export-ignore
 /scripts                export-ignore
 /phpunit.xml            export-ignore
+/phpstan.neon           export-ignore
+/phpstan-baseline.neon  export-ignore
+/phpstan-baseline-courses.neon export-ignore
 /.github                export-ignore
 /.gitignore             export-ignore
 /.gitattributes         export-ignore

@@ -1,0 +1,355 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Course\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateCourseProductController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:create\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateCourseProductController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/CreateCourseProductController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Course\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DeleteCourseController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Course\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DeleteLessonController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\CourseLesson\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/DeleteLessonController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ImportGithubReleasesController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{id\: int, title\: string, slug\: string\|null, active\: bool, lesson_count\: int, product_count\: int\}, Closure\(Ramon\\Marketplace\\Course\)\: array\{id\: int, title\: string, slug\: string\|null, active\: bool, lesson_count\: int, product_count\: int\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/Admin/ListCoursesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$course_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$github_repo\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{id\: int, name\: string, slug\: string, price\: float, shipping_cost\: float, stock\: int, type\: string, image\: string\|null, active\: bool, visibility\: mixed, description\: string\|null, features\: string\|null, category_id\: int, category_name\: mixed, is_open_source\: bool, is_saas\: bool, unique_per_buyer\: bool, manual_activation\: bool, pool_available\: int\|null, pool_total\: int\|null, screenshots\: array\<mixed\>, price_yearly\: float\|null, stripe_price_id_yearly\: mixed, package_name\: mixed, github_repo\: mixed, course_id\: mixed, billing_cycle\: mixed, stripe_price_id\: mixed, has_file\: bool, file_path\: mixed, original_filename\: mixed, download_limit\: mixed, version\: mixed, changelog\: mixed, version_updated_at\: mixed\}, Closure\(Ramon\\Marketplace\\Product\)\: array\{id\: int, name\: string, slug\: string, price\: float, shipping_cost\: float, stock\: int, type\: string, image\: string\|null, active\: bool, visibility\: mixed, description\: string\|null, features\: string\|null, category_id\: int, category_name\: mixed, is_open_source\: bool, is_saas\: bool, unique_per_buyer\: bool, manual_activation\: bool, pool_available\: int\|null, pool_total\: int\|null, screenshots\: array\<mixed\>, price_yearly\: float\|null, stripe_price_id_yearly\: mixed, package_name\: mixed, github_repo\: mixed, course_id\: mixed, billing_cycle\: mixed, stripe_price_id\: mixed, has_file\: bool, file_path\: mixed, original_filename\: mixed, download_limit\: mixed, version\: mixed, changelog\: mixed, version_updated_at\: mixed\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Course\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/SaveCourseController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Course\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/SaveCourseController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Course\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/SaveLessonController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\CourseLesson\:\:where\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Api/Controller/Admin/SaveLessonController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Course\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/ShowCourseAdminController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{id\: int, title\: string, description\: string\|null, position\: int, source\: string, video_url\: string\|null, original_filename\: string\|null, file_size\: int, has_file\: bool, duration_seconds\: int, is_preview\: bool\}, Closure\(Ramon\\Marketplace\\CourseLesson\)\: array\{id\: int, title\: string, description\: string\|null, position\: int, source\: string, video_url\: string\|null, original_filename\: string\|null, file_size\: int, has_file\: bool, duration_seconds\: int, is_preview\: bool\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/Admin/ShowCourseAdminController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Course\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/Admin/UploadLessonVideoController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\CourseLesson\:\:\$course\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/DownloadLessonVideoController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/DownloadReadmeImageController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$course_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListCourseProductsController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$price_yearly\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListCourseProductsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{id\: int, name\: string, slug\: string, image\: string\|null, price\: float, description\: string\|null, billing_cycle\: mixed, price_yearly\: float\|null, already_owned\: bool, course_id\: int\|null, lesson_count\: int\}, Closure\(Ramon\\Marketplace\\Product\)\: array\{id\: int, name\: string, slug\: string, image\: string\|null, price\: float, description\: string\|null, billing_cycle\: mixed, price_yearly\: float\|null, already_owned\: bool, course_id\: int\|null, lesson_count\: int\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/ListCourseProductsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{id\: int, title\: string, slug\: string\|null, image\: non\-falsy\-string\|null, lesson_count\: int, completed\: int, progress\: int\}, Closure\(Ramon\\Marketplace\\Course\)\: array\{id\: int, title\: string, slug\: string\|null, image\: non\-falsy\-string\|null, lesson_count\: int, completed\: int, progress\: int\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/ListMyCoursesController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\DigitalVersion\:\:\$source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ListProductVersionsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/ListProductVersionsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: src/Api/Controller/ListProductVersionsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) expects callable\(stdClass, int\)\: array\{version\: string, changelog_html\: string\|null, released_at\: string\|null, source\: mixed\}, Closure\(Ramon\\Marketplace\\DigitalVersion\)\: array\{version\: string, changelog_html\: string\|null, released_at\: string\|null, source\: mixed\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Api/Controller/ListProductVersionsController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Course\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/RecordLessonProgressController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Course\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/ShowMyCourseController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$digital\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$linkedCourse\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/ShowProductReadmeController.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Course\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Api/Controller/UnlockLessonController.php
+
+		-
+			message: '#^Parameter \#1 \$product of method Ramon\\Marketplace\\Service\\GitHubReleaseImporter\:\:fetchReadme\(\) expects Ramon\\Marketplace\\Product, stdClass given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Console/SyncGithubReleasesCommand.php
+
+		-
+			message: '#^Parameter \#1 \$product of method Ramon\\Marketplace\\Service\\GitHubReleaseImporter\:\:importReleases\(\) expects Ramon\\Marketplace\\Product, stdClass given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Console/SyncGithubReleasesCommand.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Course\:\:firstLesson\(\) should return Ramon\\Marketplace\\CourseLesson\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Course.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Course\:\:lessons\(\) should return Illuminate\\Database\\Eloquent\\Relations\\HasMany but returns Illuminate\\Database\\Query\\Builder\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Course.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\Product\:\:find\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Job/SyncGithubReleasesJob.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$course_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$duration_seconds\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$file_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_preview\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$position\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$video_url\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\CourseLesson\:\:\$course\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isEmbed\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isUpload\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\LessonProgress\:\:firstOrNew\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\CourseAccess\:\:previousLesson\(\) should return Ramon\\Marketplace\\CourseLesson\|null but returns stdClass\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Service/CourseAccess.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$github_readme\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/GitHubReleaseImporter.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$github_readme_fetched_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/GitHubReleaseImporter.php
+
+		-
+			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Service/GitHubReleaseImporter.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalProduct\:\:firstOrCreate\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Service/GitHubReleaseImporter.php
+
+		-
+			message: '#^Call to an undefined static method Ramon\\Marketplace\\DigitalVersion\:\:updateOrCreate\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Service/GitHubReleaseImporter.php

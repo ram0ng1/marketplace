@@ -1,0 +1,1313 @@
+// Cursos — listagem (MyCourses), player (CoursePlayer) e o bloco de
+// conteúdo do curso na página do produto + README renderizado.
+
+// Hero híbrido da vitrine: título marcante com palavra de destaque no accent
+// do tema + faixa de stats leve. Editorial no título, leve no resto.
+.MpCoursesHero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 8px 0 22px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--mp-border);
+
+  &-title {
+    margin: 0;
+    font-size: clamp(28px, 4.5vw, 46px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+
+  &-accent {
+    color: var(--mp-accent);
+  }
+
+  &-sub {
+    margin: 10px 0 0;
+    color: var(--mp-muted);
+    font-size: 15px;
+  }
+
+  &-stats {
+    display: flex;
+    gap: 28px;
+    flex-shrink: 0;
+  }
+
+  &-stat {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+
+    strong {
+      font-size: 26px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    small {
+      color: var(--mp-muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    &-stats {
+      gap: 20px;
+    }
+    &-stat strong {
+      font-size: 22px;
+    }
+  }
+}
+
+// Card próprio de curso (vitrine /courses) — capa grande no topo, selo,
+// pill de aulas, corpo com preço + CTA. Distinto do card da loja.
+.MpCourseCard {
+  &-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-lg);
+  overflow: hidden;
+  background: var(--mp-surface-raised);
+  color: inherit;
+  transition: box-shadow 0.16s, transform 0.16s;
+
+  &,
+  &:hover,
+  &:focus,
+  & * {
+    text-decoration: none;
+  }
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--mp-shadow-hover);
+  }
+
+  &-cover {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background-color: var(--mp-surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &-coverIcon {
+    font-size: 40px;
+    color: #fff;
+    opacity: 0.85;
+  }
+
+  &-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(17, 20, 27, 0.72);
+    color: #fff;
+    backdrop-filter: blur(2px);
+
+    &.is-owned {
+      background: var(--mp-accent);
+    }
+    &.is-free {
+      background: #16a34a;
+    }
+  }
+
+  &-lessons {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(17, 20, 27, 0.72);
+    color: #fff;
+    backdrop-filter: blur(2px);
+  }
+
+  &-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px 16px;
+    flex: 1;
+  }
+
+  &-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  &-desc {
+    margin: 0;
+    color: var(--mp-muted);
+    font-size: 13px;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 10px;
+  }
+
+  &-price {
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  &-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--mp-accent);
+  }
+
+  &--skeleton {
+    height: 300px;
+    background: linear-gradient(90deg, var(--mp-surface) 25%, var(--mp-surface-alt) 37%, var(--mp-surface) 63%);
+    background-size: 400% 100%;
+    animation: mpCoursesShimmer 1.4s ease infinite;
+    border: 0;
+  }
+}
+
+.MpCourses {
+  padding: 24px 0 48px;
+
+  &-header h1 {
+    margin: 0 0 20px;
+  }
+
+  &-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 18px;
+  }
+
+  &-card {
+    display: block;
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius);
+    overflow: hidden;
+    background: var(--mp-surface-raised);
+    color: inherit;
+    transition: box-shadow 0.15s, transform 0.15s;
+
+    &,
+    &:hover,
+    &:focus,
+    & * {
+      text-decoration: none;
+    }
+
+    &:hover {
+      box-shadow: var(--mp-shadow-hover);
+      transform: translateY(-2px);
+    }
+
+    &--skeleton {
+      height: 220px;
+      background: linear-gradient(90deg, var(--mp-surface) 25%, var(--mp-surface-alt) 37%, var(--mp-surface) 63%);
+      background-size: 400% 100%;
+      animation: mpCoursesShimmer 1.4s ease infinite;
+    }
+  }
+
+  &-cardThumb {
+    aspect-ratio: 16 / 9;
+    background: var(--mp-surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--mp-muted);
+    font-size: 34px;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &-cardBody {
+    padding: 14px 16px 18px;
+
+    h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+  }
+
+  &-cardMeta {
+    margin: 0 0 10px;
+    color: var(--mp-muted);
+    font-size: 13px;
+  }
+
+  &-progressBar {
+    height: 8px;
+    border-radius: 6px;
+    background: var(--mp-surface);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      background: var(--mp-accent);
+      transition: width 0.3s;
+    }
+  }
+
+  &-progressLabel {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--mp-muted);
+  }
+
+  &-empty {
+    .MpEmpty();
+  }
+
+  &-error {
+    text-align: center;
+    padding: 40px 16px;
+  }
+}
+
+@keyframes mpCoursesShimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+.MpCoursePlayer {
+  padding: 20px 0 48px;
+
+  &-banner {
+    background: var(--mp-surface-raised);
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius-lg);
+    padding: 22px 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--mp-shadow);
+  }
+
+  &-breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--mp-muted);
+    margin-bottom: 12px;
+
+    a {
+      color: var(--mp-muted);
+      text-decoration: none;
+
+      &:hover {
+        color: var(--mp-accent);
+      }
+    }
+
+    i {
+      font-size: 9px;
+      opacity: 0.6;
+    }
+
+    .is-current {
+      color: var(--mp-accent);
+    }
+  }
+
+  &-bannerRow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+
+  &-title {
+    margin: 0 0 8px;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  &-meta {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mp-muted);
+
+    span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+  }
+
+  &-enrolled {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: var(--mp-radius-pill, 999px);
+    font-size: 12px;
+    font-weight: 800;
+    color: #16a34a;
+    background: rgba(34, 197, 94, 0.1);
+    border: 1px solid rgba(34, 197, 94, 0.22);
+  }
+
+  &-workspace {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 24px;
+    align-items: start;
+
+    @media (max-width: 1024px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &-left {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+  }
+
+  &-right {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+
+    @media (min-width: 1025px) {
+      position: sticky;
+      top: 70px;
+    }
+  }
+
+  &-video {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border-radius: var(--mp-radius-lg);
+    overflow: hidden;
+    box-shadow: var(--mp-shadow);
+    border: 1px solid var(--mp-border);
+
+    video,
+    iframe,
+    .MpCoursePlayer-embed {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+  }
+
+  &-noVideo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--mp-muted);
+  }
+
+  &-overviewCard {
+    background: var(--mp-surface-raised);
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius-lg);
+    padding: 22px 24px;
+
+    h2 {
+      margin: 4px 0 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+  }
+
+  &-lessonEyebrow {
+    display: block;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--mp-accent);
+  }
+
+  &-about {
+    margin: 12px 0 0;
+    color: var(--mp-body, var(--text-color));
+    line-height: 1.6;
+  }
+
+  &-panel {
+    background: var(--mp-surface-raised);
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius);
+    padding: 18px;
+  }
+
+  &-panelTitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 0 0 14px;
+
+    i {
+      color: var(--mp-accent);
+    }
+  }
+
+  &-progressRow {
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: var(--mp-muted);
+  }
+
+  &-progressBar {
+    height: 6px;
+    border-radius: 4px;
+    background: var(--mp-surface);
+    overflow: hidden;
+    margin-top: 6px;
+
+    span {
+      display: block;
+      height: 100%;
+      background: var(--mp-accent);
+      transition: width 0.3s;
+    }
+  }
+
+  &-syllabus {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &-lessonRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    padding: 11px 12px;
+    border: 1px solid transparent;
+    border-radius: var(--mp-radius-sm);
+    background: var(--mp-surface);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+
+    &:hover:not(.is-locked):not(.is-active) {
+      background: var(--mp-surface-raised);
+      border-color: var(--mp-border);
+    }
+
+    &.is-active {
+      background: var(--mp-surface-raised);
+      border-color: var(--mp-border);
+      box-shadow: var(--mp-shadow-sm);
+    }
+
+    &.is-locked {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+
+  &-lessonLeft {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  &-lessonNum {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--mp-divider, var(--mp-surface));
+    border: 1px solid var(--mp-border);
+    color: var(--mp-muted);
+
+    .is-active & {
+      background: var(--mp-accent);
+      border-color: var(--mp-accent);
+      color: #fff;
+    }
+
+    .is-completed & {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #fff;
+    }
+  }
+
+  &-lessonInfo {
+    min-width: 0;
+  }
+
+  &-lessonName {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    .is-active & {
+      color: var(--mp-accent);
+    }
+  }
+
+  &-lessonDur {
+    display: block;
+    font-size: 11px;
+    color: var(--mp-muted);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &-playingTag {
+    flex-shrink: 0;
+    font-size: 9px;
+    text-transform: uppercase;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: var(--mp-accent);
+    background: var(--mp-accent-soft, rgba(0, 0, 0, 0.06));
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+
+  &-lockMini {
+    flex-shrink: 0;
+    color: var(--mp-muted);
+    font-size: 12px;
+  }
+
+  &-previewTag {
+    flex-shrink: 0;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--mp-surface-raised);
+    border: 1px solid var(--mp-border);
+    color: var(--mp-accent);
+  }
+
+  &-codeBox {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-top: 18px;
+    padding: 16px 18px;
+    border: 1px solid var(--mp-border);
+    border-left: 4px solid #16a34a;
+    background: var(--mp-surface);
+    border-radius: var(--mp-radius);
+
+    > i {
+      font-size: 20px;
+      color: #16a34a;
+      margin-top: 2px;
+    }
+
+    > div {
+      flex: 1;
+    }
+
+    strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    code {
+      display: inline-block;
+      margin: 8px 0;
+      padding: 6px 12px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      background: var(--mp-surface-raised);
+      border: 1px solid var(--mp-border);
+      border-radius: var(--mp-radius-sm);
+      user-select: all;
+    }
+
+    small {
+      display: block;
+      color: var(--mp-muted);
+    }
+  }
+
+  &-locked {
+    text-align: center;
+    padding: 48px 20px;
+    border: 1px dashed var(--mp-border);
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface);
+  }
+
+  &-lockIcon {
+    font-size: 34px;
+    color: var(--mp-muted);
+    margin-bottom: 12px;
+  }
+
+  &-unlockForm {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    max-width: 420px;
+    margin: 16px auto 0;
+
+    .FormControl {
+      flex: 1;
+    }
+  }
+
+  &-loading,
+  &-error {
+    text-align: center;
+    padding: 48px 16px;
+    color: var(--mp-muted);
+  }
+}
+
+// Galeria de cursos (página /courses) — visual editorial, distinto da loja.
+.MpCourseGallery {
+  padding: 28px 0 56px;
+
+  &-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 24px;
+
+    h1 {
+      margin: 0;
+    }
+  }
+
+  &-sub {
+    color: var(--mp-muted);
+    margin: 6px 0 0;
+  }
+
+  &-search {
+    position: relative;
+
+    > i {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--mp-muted);
+    }
+
+    input {
+      width: 260px;
+      max-width: 60vw;
+      padding: 9px 12px 9px 34px;
+      border: 1px solid var(--mp-border);
+      border-radius: 999px;
+      background: var(--mp-surface-raised);
+    }
+  }
+
+  &-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 22px;
+  }
+
+  &-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--mp-radius-lg);
+    overflow: hidden;
+    background: var(--mp-surface-raised);
+    border: 1px solid var(--mp-border);
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.18s, box-shadow 0.18s;
+
+    &:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--mp-shadow-hover);
+    }
+
+    &--skeleton {
+      height: 320px;
+      background: linear-gradient(90deg, var(--mp-surface) 25%, var(--mp-surface-alt) 37%, var(--mp-surface) 63%);
+      background-size: 400% 100%;
+      animation: mpCoursesShimmer 1.4s ease infinite;
+    }
+  }
+
+  &-banner {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #fff;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.45));
+    }
+
+    > * {
+      position: relative;
+      z-index: 1;
+    }
+  }
+
+  &-bannerTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &-lessons {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 4px 10px;
+    border-radius: 999px;
+    backdrop-filter: blur(4px);
+  }
+
+  &-pill {
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.9);
+    color: #1a1b21;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  &-cardTitle {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  }
+
+  &-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+  }
+
+  &-desc {
+    color: var(--mp-muted);
+    font-size: 14px;
+    margin: 0;
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  &-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  &-price {
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  &-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--mp-accent);
+  }
+
+  &-empty {
+    .MpEmpty();
+  }
+}
+
+// Histórico de releases (aba Histórico do produto Composer)
+.MpProduct-releases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.MpProduct-release {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--mp-border);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.MpProduct-releaseHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.MpProduct-releaseVer {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.MpProduct-releaseDate {
+  color: var(--mp-muted);
+  font-size: 12px;
+}
+
+.MpProduct-releasePager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.MpProduct-releasePage {
+  color: var(--mp-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+// Página de produto no formato CURSO (não parece um produto comum)
+.MpCoursePage {
+  &-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    grid-template-areas:
+      "player buy"
+      "head   buy"
+      "about  buy"
+      "curric buy"
+      "reviews buy";
+    column-gap: 24px;
+    row-gap: 20px;
+    align-items: start;
+
+    // Mobile: hierarquia repensada — player, título, COMPRA, sobre,
+    // conteúdo, avaliações (preço/CTA logo após o título).
+    @media (max-width: 900px) {
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        "player"
+        "head"
+        "buy"
+        "about"
+        "curric"
+        "reviews";
+    }
+  }
+
+  &-area--player { grid-area: player; }
+  &-area--head {
+    grid-area: head;
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 3.2vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+    }
+  }
+  &-area--buy { grid-area: buy; }
+  &-area--about { grid-area: about; margin: 0; }
+  &-area--curric { grid-area: curric; margin: 0; }
+  &-area--reviews { grid-area: reviews; }
+
+  &-player {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #0c0e14;
+    border-radius: var(--mp-radius);
+    overflow: hidden;
+
+    iframe,
+    img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      object-fit: cover;
+    }
+  }
+
+  &-cover {
+    position: absolute;
+    inset: 0;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &-coverPlay {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    font-size: 26px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s, background 0.15s;
+
+    &:hover {
+      background: var(--mp-accent);
+      transform: scale(1.06);
+    }
+  }
+
+  &-playerEmpty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #5a6072;
+    font-size: 48px;
+  }
+
+  &-head h1 {
+    margin: 0 0 10px;
+  }
+
+  &-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    color: var(--mp-muted);
+    margin-bottom: 8px;
+  }
+
+  &-metaItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  &-curriculum {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius-sm);
+    overflow: hidden;
+  }
+
+  &-lesson {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--mp-border);
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &.is-playable {
+      cursor: pointer;
+
+      &:hover {
+        background: rgba(135, 131, 120, 0.06);
+      }
+    }
+  }
+
+  &-lessonNum {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 50%;
+    background: rgba(135, 131, 120, 0.15);
+    color: var(--mp-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  &-lessonTitle {
+    flex: 1;
+    font-size: 14px;
+  }
+
+  &-lessonDur {
+    color: var(--mp-muted);
+    font-size: 12px;
+  }
+
+  &-lessonIcon {
+    color: #9aa0b0;
+  }
+
+  &-buyCard {
+    position: sticky;
+    top: 80px;
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius);
+    padding: 20px;
+    background: var(--mp-surface-raised);
+    box-shadow: var(--mp-shadow);
+
+    @media (max-width: 900px) {
+      position: static;
+    }
+  }
+
+  &-buyTitle {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mp-muted);
+  }
+
+  &-buyPrice {
+    font-size: 30px;
+    font-weight: 800;
+    margin: 4px 0 16px;
+  }
+
+  &-buyAction {
+    .MpProduct-buyBtn,
+    .MpBtn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  &-includes {
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 18px 0 0;
+    border-top: 1px solid var(--mp-border);
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+      font-size: 14px;
+
+      > i {
+        color: var(--mp-accent);
+        width: 18px;
+        text-align: center;
+      }
+    }
+  }
+
+  &-guarantee {
+    margin: 16px 0 0;
+    color: var(--mp-muted);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+// Bloco de conteúdo do curso na página do produto
+.MpProduct-course {
+  &Lessons {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 16px;
+  }
+}
+
+.MpProduct-courseLesson {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--mp-border);
+
+  > i {
+    color: var(--mp-accent);
+  }
+
+  &:not(.is-preview) > i.fa-lock {
+    color: #9aa0b0;
+  }
+}
+
+.MpProduct-previewTag {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #e7f0ff;
+  color: #2c5cdb;
+}
+
+// README renderizado (markdown → HTML seguro)
+.MarketplaceReadme {
+  line-height: 1.6;
+  word-wrap: break-word;
+
+  h1, h2, h3, h4 {
+    margin: 1.2em 0 0.5em;
+    line-height: 1.25;
+  }
+
+  h1 { font-size: 1.6em; }
+  h2 { font-size: 1.35em; border-bottom: 1px solid var(--mp-border); padding-bottom: 0.3em; }
+  h3 { font-size: 1.15em; }
+
+  p { margin: 0 0 1em; }
+
+  a { color: var(--mp-accent); }
+
+  ul, ol { padding-left: 1.6em; margin: 0 0 1em; }
+
+  code {
+    background: rgba(135, 131, 120, 0.15);
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+
+  pre {
+    background: #1e2129;
+    color: #e6e7ee;
+    padding: 14px 16px;
+    border-radius: var(--mp-radius-sm);
+    overflow-x: auto;
+
+    code {
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 0 0 1em;
+
+    th, td {
+      border: 1px solid var(--mp-border, #ddd);
+      padding: 6px 10px;
+      text-align: left;
+    }
+
+    th { background: rgba(135, 131, 120, 0.08); }
+  }
+
+  img { max-width: 100%; }
+
+  blockquote {
+    margin: 0 0 1em;
+    padding-left: 14px;
+    border-left: 3px solid var(--mp-border, #ddd);
+    color: var(--mp-muted);
+  }
+
+  // Rótulo para badges que não podem ser renderizados (Actions de repo privado)
+  &-badge {
+    display: inline-block;
+    margin: 0 4px 4px 0;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 6px;
+    background: rgba(135, 131, 120, 0.15);
+    color: var(--mp-muted);
+  }
+}

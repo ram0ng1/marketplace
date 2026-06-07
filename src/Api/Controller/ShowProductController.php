@@ -4,14 +4,17 @@ namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Http\Exception\RouteNotFoundException;
 use Flarum\Http\RequestUtil;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Ramon\Marketplace\DigitalVersion;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\Product\ProductOwnershipFlags;
 use Ramon\Marketplace\Service\Product\ProductVisibilityResolver;
 use Ramon\Marketplace\Service\ProductOwnership;
+use Ramon\Marketplace\Service\RichTextRenderer;
 
 class ShowProductController implements RequestHandlerInterface
 {
@@ -19,6 +22,8 @@ class ShowProductController implements RequestHandlerInterface
         protected ProductOwnership $ownership,
         protected ProductVisibilityResolver $visibility,
         protected ProductOwnershipFlags $flags,
+        protected SettingsRepositoryInterface $settings,
+        protected RichTextRenderer $rich,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -45,7 +50,7 @@ class ShowProductController implements RequestHandlerInterface
         $name   = trim((string) ($q['name']   ?? ''));
         $slug   = trim((string) ($q['slug']   ?? ''));
 
-        $query = Product::with(['category', 'reviews.user', 'digital'])
+        $query = Product::with(['category', 'reviews.user', 'digital', 'linkedCourse.lessons'])
             ->where('active', true);
 
         if ($vendor !== '' && $name !== '') {
@@ -95,6 +100,10 @@ class ShowProductController implements RequestHandlerInterface
             'download_limit' => $product->digital?->download_limit ?? 0,
             'version'        => $product->digital?->version,
             'changelog'      => $product->digital?->changelog,
+            'changelog_html' => $this->renderRich($product->digital?->changelog),
+            'versions_total' => $product->isComposer()
+                ? DigitalVersion::query()->where('product_id', $product->id)->count()
+                : 0,
             'version_updated_at' => $product->digital?->version_updated_at?->toIso8601String(),
             'already_subscribed'       => $flags['already_subscribed'],
             'subscription_cancelling'  => $flags['subscription_cancelling'],
@@ -102,6 +111,53 @@ class ShowProductController implements RequestHandlerInterface
             'already_owned'            => $flags['already_owned'],
             'existing_order_id'        => $flags['existing_order_id'],
             'existing_subscription_id' => $flags['existing_subscription_id'],
+            'course'                   => $this->serializeCourse($product),
+            'has_readme'               => !empty($product->github_readme),
+        ];
+    }
+
+    /**
+     * Resumo do curso vinculado (quando houver) para a aba de conteúdo do
+     * produto: título e a lista de aulas com flag de preview. O player e
+     * o gating ficam na página do curso, que exige posse.
+     *
+     * @return array<string,mixed>|null
+     */
+    /**
+     * Renderiza texto rico (markdown + bbcode) com o formatter do Flarum,
+     * que é XSS-safe (s9e). Cai em texto escapado se o formatter falhar.
+     */
+    protected function renderRich(?string $text): ?string
+    {
+        return $this->rich->render($text);
+    }
+
+    protected function serializeCourse(Product $product): ?array
+    {
+        if (! (bool) $this->settings->get('marketplace.course_enabled', '1')) return null;
+
+        $course = $product->linkedCourse;
+        if (! $course) return null;
+
+        $lessons = $course->lessons;
+
+        return [
+            'id'              => (int) $course->id,
+            'title'           => $course->title,
+            'overview'        => $course->overview,
+            'overview_html'   => $this->renderRich($course->overview),
+            'image'           => $course->image,
+            'intro_video_url' => $course->intro_video_url,
+            'lesson_count'    => (int) $course->lesson_count,
+            'duration_seconds'=> (int) $lessons->sum('duration_seconds'),
+            'lessons'         => $lessons->map(fn ($l) => [
+                'id'         => (int) $l->id,
+                'title'      => $l->title,
+                'position'   => (int) $l->position,
+                'is_preview' => (bool) $l->is_preview,
+                'duration_seconds'  => (int) $l->duration_seconds,
+                'preview_video_url' => $l->is_preview && $l->isEmbed() ? $l->video_url : null,
+            ])->values()->all(),
         ];
     }
 }

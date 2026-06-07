@@ -74,10 +74,84 @@ export default class SettingsView {
   attrs!: Attrs;
   resyncing = false;
   initialShopPath = '';
+  githubStatus: { configured: boolean; connected: boolean; login: string | null } | null = null;
+  githubStatusLoaded = false;
+  githubConnecting = false;
 
   oninit(vnode: { attrs: Attrs }) {
     this.attrs = vnode.attrs;
     this.initialShopPath = String(app.forum?.attribute('marketplace_shop_path') || '/shop');
+  }
+
+  async loadGithubStatus() {
+    this.githubStatusLoaded = true;
+    try {
+      const r = await api('GET', '/marketplace/admin/github/status');
+      this.githubStatus = r.data;
+    } catch {
+      this.githubStatus = null;
+    }
+    m.redraw();
+  }
+
+  async connectGithub() {
+    this.githubConnecting = true;
+    m.redraw();
+    try {
+      const r = await api('GET', '/marketplace/admin/github/authorize');
+      if (r?.data?.url) {
+        window.location.href = r.data.url;
+        return;
+      }
+    } catch (e: any) {
+      const code = e?.response?.error || 'github_connect_failed';
+      app.alerts.show({ type: 'error' }, app.translator.trans('ramon-marketplace.admin.settings.' + code, { fallback: 'Falha ao conectar.' }));
+    }
+    this.githubConnecting = false;
+    m.redraw();
+  }
+
+  async disconnectGithub() {
+    try {
+      await api('POST', '/marketplace/admin/github/disconnect');
+      this.githubStatus = { configured: this.githubStatus?.configured ?? false, connected: false, login: null };
+      m.redraw();
+    } catch {
+      app.alerts.show({ type: 'error' }, 'Erro');
+    }
+  }
+
+  ghT(k: string, fallback: string) {
+    return (app.translator.trans('ramon-marketplace.admin.settings.' + k) as unknown as string) || fallback;
+  }
+
+  renderGithubConnection() {
+    if (!this.githubStatusLoaded) this.loadGithubStatus();
+    const s = this.githubStatus;
+
+    if (s && s.connected) {
+      return (
+        <div className="MarketplaceAdmin-note" style={{ marginTop: 10 }}>
+          <i className="fab fa-github" />
+          <span style={{ flex: 1 }}>{this.ghT('github_connected_as', 'Conectado') + (s.login ? ' — ' + s.login : '')}</span>
+          <button type="button" className="Button Button--text" onclick={() => this.disconnectGithub()}>
+            {this.ghT('github_disconnect', 'Desconectar')}
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div style={{ marginTop: 10 }}>
+        <button type="button" className="Button" disabled={this.githubConnecting || (s ? !s.configured : false)} onclick={() => this.connectGithub()}>
+          <i className="fab fa-github" />{' '}
+          {this.githubConnecting ? this.ghT('github_connecting', 'Conectando…') : this.ghT('github_connect', 'Conectar com GitHub')}
+        </button>
+        {s && !s.configured && (
+          <p className="helpText">{this.ghT('github_configure_first', 'Preencha o Client ID/Secret e salve antes de conectar.')}</p>
+        )}
+      </div>
+    );
   }
 
   /** True quando o valor do input difere do que o navegador carregou no boot. */
@@ -196,7 +270,7 @@ export default class SettingsView {
               'Desligue os tipos que você não vende. Produtos do tipo desabilitado somem da loja, do checkout e da página de detalhe.'}
           </p>
 
-          {(['physical', 'digital', 'composer', 'pool'] as const).map((kind) => (
+          {(['physical', 'digital', 'composer', 'pool', 'course'] as const).map((kind) => (
             <div key={kind} className="Form-group" style={{ marginBottom: 8 }}>
               <label className="MarketplaceToggle">
                 <input
@@ -212,6 +286,58 @@ export default class SettingsView {
               </label>
             </div>
           ))}
+        </section>
+
+        <section className="MarketplaceSettings-section">
+          <h3>{app.translator.trans('ramon-marketplace.admin.settings.github_title') || 'GitHub (Composer)'}</h3>
+          <p className="helpText" style={{ marginTop: 0, marginBottom: 12 }}>
+            {app.translator.trans('ramon-marketplace.admin.settings.github_hint') ||
+              'Conecte produtos Composer a um repositório GitHub para puxar releases e o README automaticamente.'}
+          </p>
+
+          <div className="Form-group" style={{ marginBottom: 8 }}>
+            <label className="MarketplaceToggle">
+              <input
+                type="checkbox"
+                checked={this.setting('marketplace.github_release_sync_enabled')() !== '0'}
+                onchange={(e: Event) => this.setting('marketplace.github_release_sync_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
+              />
+              <span className="MarketplaceToggle-track" />
+              <span className="MarketplaceToggle-label">
+                {app.translator.trans('ramon-marketplace.admin.settings.github_sync_enabled') || 'Sincronização diária de releases'}
+                <small>
+                  {app.translator.trans('ramon-marketplace.admin.settings.github_sync_enabled_hint') ||
+                    'Roda todo dia e importa novas releases dos produtos com repositório configurado.'}
+                </small>
+              </span>
+            </label>
+          </div>
+
+          <h4 style={{ marginTop: 18, fontSize: 14, fontWeight: 700 }}>
+            {app.translator.trans('ramon-marketplace.admin.settings.github_oauth_title') || 'Conexão OAuth'}
+          </h4>
+          <p className="helpText">
+            {app.translator.trans('ramon-marketplace.admin.settings.github_oauth_hint') ||
+              'Crie um GitHub OAuth App e cole o Client ID/Secret. Use a URL de callback abaixo no campo "Authorization callback URL" do app.'}
+          </p>
+          <p className="helpText">
+            {app.translator.trans('ramon-marketplace.admin.settings.github_callback_label') || 'Callback URL'}:{' '}
+            <code>{app.forum.attribute('apiUrl')}/marketplace/github/callback</code>
+          </p>
+
+          {this.field('marketplace.github_oauth_client_id', 'github_client_id')}
+          {this.field('marketplace.github_oauth_client_secret', 'github_client_secret', 'password')}
+
+          {this.renderGithubConnection()}
+
+          <h4 style={{ marginTop: 18, fontSize: 14, fontWeight: 700 }}>
+            {app.translator.trans('ramon-marketplace.admin.settings.github_advanced') || 'Avançado'}
+          </h4>
+          {this.field('marketplace.github_token', 'github_token', 'password')}
+          <p className="helpText">
+            {app.translator.trans('ramon-marketplace.admin.settings.github_token_hint') ||
+              'Alternativa ao OAuth: cole um token pessoal (read-only). A conexão OAuth preenche este campo automaticamente.'}
+          </p>
         </section>
 
         <section className="MarketplaceSettings-section">
