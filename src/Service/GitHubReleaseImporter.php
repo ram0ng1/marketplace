@@ -210,8 +210,12 @@ class GitHubReleaseImporter
     {
         foreach (($release['assets'] ?? []) as $asset) {
             $name = strtolower((string) ($asset['name'] ?? ''));
-            if (str_ends_with($name, '.zip') && ! empty($asset['browser_download_url'])) {
-                return (string) $asset['browser_download_url'];
+            // Asset .zip (ex.: o dist limpo via `git archive`). Em repo PRIVADO
+            // o download precisa ser pela URL DA API do asset (`url`) com
+            // Accept: application/octet-stream — o `browser_download_url` 404a
+            // mesmo com token. Por isso devolvemos `url`, não `browser_download_url`.
+            if (str_ends_with($name, '.zip') && ! empty($asset['url'])) {
+                return (string) $asset['url'];
             }
         }
         return ! empty($release['zipball_url']) ? (string) $release['zipball_url'] : null;
@@ -219,9 +223,14 @@ class GitHubReleaseImporter
 
     protected function downloadTo(string $url, $disk, string $relPath): bool
     {
-        /* Accept curinga serve tanto para assets (browser_download_url) quanto
-           para o zipball da API — este responde 415 a application/octet-stream. */
-        $headers = ['User-Agent' => 'marketplace', 'Accept' => '*/*'];
+        // Asset da API (`/releases/assets/{id}`) exige `application/octet-stream`
+        // para devolver o binário (funciona em repo privado com token); o
+        // zipball/codeload usa `*/*` (octet-stream devolve 415 no zipball).
+        $isAssetApi = str_contains($url, '/releases/assets/');
+        $headers = [
+            'User-Agent' => 'marketplace',
+            'Accept'     => $isAssetApi ? 'application/octet-stream' : '*/*',
+        ];
         $token = $this->tokenStore->get();
         if ($token !== '') $headers['Authorization'] = 'Bearer ' . $token;
 
