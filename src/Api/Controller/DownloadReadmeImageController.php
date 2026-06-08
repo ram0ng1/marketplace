@@ -39,6 +39,7 @@ class DownloadReadmeImageController implements RequestHandlerInterface
         protected ClientInterface $http,
         protected SettingsRepositoryInterface $settings,
         protected TicketLinkSigner $signer,
+        protected \Ramon\Marketplace\Service\GitHubTokenStore $tokenStore,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -66,7 +67,7 @@ class DownloadReadmeImageController implements RequestHandlerInterface
         }
 
         $headers = ['User-Agent' => 'marketplace', 'Accept' => 'image/*,*/*'];
-        $token = trim((string) $this->settings->get('marketplace.github_token', ''));
+        $token = $this->tokenStore->get();
         if ($isGithub && $token !== '') {
             $headers['Authorization'] = 'Bearer ' . $token;
         }

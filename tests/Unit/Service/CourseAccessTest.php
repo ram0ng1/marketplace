@@ -8,6 +8,7 @@ use Mockery;
 use PHPUnit\Framework\TestCase;
 use Ramon\Marketplace\Course;
 use Ramon\Marketplace\CourseLesson;
+use Ramon\Marketplace\LessonProgress;
 use Ramon\Marketplace\Service\CourseAccess;
 use Ramon\Marketplace\Service\ProductOwnership;
 use Tests\Support\Database;
@@ -73,6 +74,7 @@ final class CourseAccessTest extends TestCase
             $table->integer('course_id');
             $table->integer('watched_seconds')->default(0);
             $table->integer('last_position')->default(0);
+            $table->unsignedInteger('last_beat_at')->nullable();
             $table->boolean('completed')->default(false);
             $table->timestamp('completed_at')->nullable();
             $table->string('unlock_code')->nullable();
@@ -80,6 +82,20 @@ final class CourseAccessTest extends TestCase
         });
 
         $this->access = new CourseAccess(Mockery::mock(ProductOwnership::class));
+        $this->access->setClock(fn () => $this->now);
+    }
+
+    private int $now = 1_000_000;
+
+    /**
+     * Registra um heartbeat e avança o relógio simulado pelo intervalo,
+     * emulando reprodução real (necessário com o teto anti-flood por tempo).
+     */
+    private function beat(User $u, CourseLesson $l, int $pos, int $advance = 10): LessonProgress
+    {
+        $p = $this->access->recordProgress($u, $l, $pos);
+        $this->now += $advance;
+        return $p;
     }
 
     protected function tearDown(): void
@@ -124,7 +140,7 @@ final class CourseAccessTest extends TestCase
 
         $last = null;
         for ($pos = 10; $pos <= 100; $pos += 10) {
-            $last = $this->access->recordProgress($user, $lesson, $pos);
+            $last = $this->beat($user, $lesson, $pos);
         }
 
         $this->assertTrue($last->completed);
@@ -159,6 +175,24 @@ final class CourseAccessTest extends TestCase
         $this->assertNull($progress->unlock_code);
     }
 
+    public function test_flooding_heartbeats_is_capped_by_wall_clock(): void
+    {
+        $course = $this->makeCourse(70, 10);
+        $lesson = $this->makeLesson($course, 1, 100);
+        $user = $this->user(1);
+
+        // Cliente malicioso dispara heartbeats SEM o tempo real avançar
+        // (relógio parado). Mesmo chegando ao fim, o crédito fica muito
+        // abaixo do limiar — o anti-flood limita ao tempo de relógio.
+        $last = null;
+        for ($pos = 10; $pos <= 100; $pos += 10) {
+            $last = $this->access->recordProgress($user, $lesson, $pos);
+        }
+
+        $this->assertLessThan(70, $last->watched_seconds);
+        $this->assertFalse($last->completed);
+    }
+
     public function test_watching_enough_but_not_reaching_end_does_not_complete(): void
     {
         $course = $this->makeCourse(70, 10);
@@ -167,7 +201,7 @@ final class CourseAccessTest extends TestCase
 
         $last = null;
         for ($pos = 10; $pos <= 80; $pos += 10) {
-            $last = $this->access->recordProgress($user, $lesson, $pos);
+            $last = $this->beat($user, $lesson, $pos);
         }
 
         $this->assertGreaterThanOrEqual(70, $last->watched_seconds);
@@ -186,7 +220,7 @@ final class CourseAccessTest extends TestCase
         $this->assertFalse($states[1]['unlocked']);
 
         for ($pos = 10; $pos <= 100; $pos += 10) {
-            $this->access->recordProgress($user, $l1, $pos);
+            $this->beat($user, $l1, $pos);
         }
 
         $states = $this->access->lessonStates($user, $course);
@@ -203,7 +237,7 @@ final class CourseAccessTest extends TestCase
 
         $progress = null;
         for ($pos = 10; $pos <= 100; $pos += 10) {
-            $progress = $this->access->recordProgress($buyer, $l1, $pos);
+            $progress = $this->beat($buyer, $l1, $pos);
         }
         $code = $progress->unlock_code;
 

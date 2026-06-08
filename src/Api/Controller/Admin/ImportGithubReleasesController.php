@@ -42,7 +42,7 @@ class ImportGithubReleasesController extends AbstractAdminController
         $force = filter_var($body['force'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
         try {
-            $this->bus->dispatchSync(new SyncGithubReleasesJob((int) $product->id, $force));
+            $summary = $this->bus->dispatchSync(new SyncGithubReleasesJob((int) $product->id, $force));
         } catch (\Throwable $e) {
             $this->logger->error('[marketplace] github sync failed: ' . $e->getMessage(), [
                 'product_id' => (int) $product->id,
@@ -50,6 +50,10 @@ class ImportGithubReleasesController extends AbstractAdminController
             return new JsonResponse(['error' => 'github_sync_failed'], 500);
         }
 
-        return new JsonResponse(['data' => ['synced' => true]], 200);
+        return new JsonResponse(['data' => [
+            'synced'    => true,
+            'imported'  => (int) ($summary['imported'] ?? 0),
+            'truncated' => (bool) ($summary['truncated'] ?? false),
+        ]], 200);
     }
 }

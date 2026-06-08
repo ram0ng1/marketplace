@@ -27,10 +27,15 @@ class SyncGithubReleasesJob implements ShouldQueue
         public bool $force = false,
     ) {}
 
-    public function handle(GitHubReleaseImporter $importer, LoggerInterface $logger): void
+    /**
+     * @return array{imported:int, skipped:int, failed:int, truncated:bool}
+     */
+    public function handle(GitHubReleaseImporter $importer, LoggerInterface $logger): array
     {
-        $product = Product::find($this->productId);
-        if (! $product || ! $product->isGithubBacked()) return;
+        $empty = ['imported' => 0, 'skipped' => 0, 'failed' => 0, 'truncated' => false];
+
+        $product = Product::query()->find($this->productId);
+        if (! $product || ! $product->isGithubBacked()) return $empty;
 
         $summary = $importer->importReleases($product, $this->force);
         $importer->fetchReadme($product);
@@ -39,5 +44,7 @@ class SyncGithubReleasesJob implements ShouldQueue
             'product_id' => $product->id,
             'summary'    => $summary,
         ]);
+
+        return $summary;
     }
 }
