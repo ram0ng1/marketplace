@@ -372,7 +372,8 @@ return array_merge($gdprExtenders, [
             ->command(Console\CleanupZipsCommand::class)
             ->command(Console\PurgeTelemetryCommand::class)
             ->command(Console\PurgeStripeEventsCommand::class)
-            ->command(Console\SyncGithubReleasesCommand::class);
+            ->command(Console\SyncGithubReleasesCommand::class)
+            ->command(Console\EncryptCourseVideosCommand::class);
 
         if ($debugMode) {
             $console = $console

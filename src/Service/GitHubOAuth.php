@@ -23,6 +23,7 @@ class GitHubOAuth
         protected ClientInterface $http,
         protected SettingsRepositoryInterface $settings,
         protected LoggerInterface $logger,
+        protected GitHubTokenStore $tokenStore,
     ) {}
 
     public function clientId(): string
@@ -42,7 +43,7 @@ class GitHubOAuth
 
     public function token(): string
     {
-        return trim((string) $this->settings->get('marketplace.github_token', ''));
+        return $this->tokenStore->get();
     }
 
     public function connectedLogin(): string
@@ -117,13 +118,13 @@ class GitHubOAuth
 
     public function persistConnection(string $token, ?string $login): void
     {
-        $this->settings->set('marketplace.github_token', $token);
+        $this->tokenStore->set($token);
         $this->settings->set('marketplace.github_connected_login', (string) ($login ?? ''));
     }
 
     public function disconnect(): void
     {
-        $this->settings->set('marketplace.github_token', '');
+        $this->tokenStore->set('');
         $this->settings->set('marketplace.github_connected_login', '');
     }
 

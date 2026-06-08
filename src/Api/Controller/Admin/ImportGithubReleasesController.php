@@ -5,26 +5,30 @@ namespace Ramon\Marketplace\Api\Controller\Admin;
 use Flarum\Http\Exception\RouteNotFoundException;
 use Illuminate\Contracts\Bus\Dispatcher as BusDispatcher;
 use Laminas\Diactoros\Response\JsonResponse;
+use Psr\Log\LoggerInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Job\SyncGithubReleasesJob;
 use Ramon\Marketplace\Product;
 
 /**
- * Dispara a importação de releases do GitHub para um produto Composer.
- * O trabalho roda em fila (download + pipeline de ZIP podem demorar),
- * então responde 202 indicando que foi enfileirado.
+ * Importa releases + README do GitHub para um produto Composer. Roda o job
+ * INLINE (dispatchSync) para que a importação termine dentro do próprio
+ * request — assim a versão nova já está no banco quando a resposta volta,
+ * sem depender de um worker de fila estar rodando no servidor. O
+ * pós-processamento pesado de cada ZIP continua despachado pela importadora.
  */
 class ImportGithubReleasesController extends AbstractAdminController
 {
     public function __construct(
         protected BusDispatcher $bus,
+        protected LoggerInterface $logger,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $id = (int) ($request->getQueryParams()['id'] ?? 0);
-        $product = Product::find($id);
+        $product = Product::query()->find($id);
         if (! $product) throw new RouteNotFoundException();
 
         if (! $product->isComposer()) {
@@ -37,8 +41,19 @@ class ImportGithubReleasesController extends AbstractAdminController
         $body = (array) $request->getParsedBody();
         $force = filter_var($body['force'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
-        $this->bus->dispatch(new SyncGithubReleasesJob((int) $product->id, $force));
+        try {
+            $summary = $this->bus->dispatchSync(new SyncGithubReleasesJob((int) $product->id, $force));
+        } catch (\Throwable $e) {
+            $this->logger->error('[marketplace] github sync failed: ' . $e->getMessage(), [
+                'product_id' => (int) $product->id,
+            ]);
+            return new JsonResponse(['error' => 'github_sync_failed'], 500);
+        }
 
-        return new JsonResponse(['data' => ['queued' => true]], 202);
+        return new JsonResponse(['data' => [
+            'synced'    => true,
+            'imported'  => (int) ($summary['imported'] ?? 0),
+            'truncated' => (bool) ($summary['truncated'] ?? false),
+        ]], 200);
     }
 }

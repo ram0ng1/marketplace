@@ -31,6 +31,19 @@ class CourseAccess
     /** Margem (segundos) para considerar que o vídeo chegou ao fim. */
     protected const END_TOLERANCE_SECONDS = 2;
 
+    /** @var (callable():int)|null relógio injetável (testes); null = tempo real. */
+    protected $clock = null;
+
+    public function setClock(?callable $clock): void
+    {
+        $this->clock = $clock;
+    }
+
+    protected function nowTs(): int
+    {
+        return $this->clock !== null ? ($this->clock)() : Carbon::now()->getTimestamp();
+    }
+
     public function __construct(
         protected ProductOwnership $ownership,
         protected ?SettingsRepositoryInterface $settings = null,
@@ -133,11 +146,21 @@ class CourseAccess
             $progress->completed       = false;
         }
 
+        // Crédito por heartbeat: o avanço na posição do vídeo, MAS limitado
+        // (a) ao passo máximo por batida — anti-seek — e (b) ao tempo de
+        // RELÓGIO realmente decorrido desde a última batida (× tolerância) —
+        // anti-flood: um cliente que dispara heartbeats mais rápido que o
+        // tempo real não consegue creditar mais segundos do que se passaram.
+        $now = $this->nowTs();
         $delta = $reportedPosition - (int) $progress->last_position;
         if ($delta > 0 && $delta <= $maxStep) {
-            $progress->watched_seconds = (int) $progress->watched_seconds + $delta;
+            $lastBeat = (int) ($progress->last_beat_at ?? 0);
+            $wall = ($progress->exists && $lastBeat > 0) ? max(0, $now - $lastBeat) : $maxStep;
+            $allowed = max(1, (int) ceil(($wall + 1) * self::HEARTBEAT_TOLERANCE));
+            $progress->watched_seconds = (int) $progress->watched_seconds + min($delta, $allowed);
         }
         $progress->last_position = max((int) $progress->last_position, $reportedPosition);
+        $progress->last_beat_at = $now;
 
         // Conclusão exige DUAS condições:
         //  1) tempo contínuo creditado >= limiar (anti-seek; ao menos 70%);
