@@ -39,7 +39,25 @@ export default class ProductsView {
     const tab = m.route.param('tab');
     if (sub === 'pool' || tab === 'pool') this.subTab = 'pool';
     else if (sub === 'categories' || tab === 'categories') this.subTab = 'categories';
+    // Persistência da subtela "Arquivos e versões" na URL (?files=ID): ao
+    // recarregar a página o admin continua no produto correto em vez de voltar
+    // para a lista.
+    const files = m.route.param('files');
+    if (files) this.viewingFilesOf = Number(files);
     if (this.subTab === 'products') this.load();
+  }
+
+  openFiles(id: number) {
+    this.viewingFilesOf = id;
+    const base = app.route('extension', { id: 'ramon-marketplace' });
+    m.route.set(base + '?tab=products&files=' + id, null, { replace: true });
+  }
+
+  closeFiles() {
+    this.viewingFilesOf = null;
+    const base = app.route('extension', { id: 'ramon-marketplace' });
+    m.route.set(base + '?tab=products', null, { replace: true });
+    this.load();
   }
 
   async load() {
@@ -212,8 +230,7 @@ export default class ProductsView {
         <ProductFilesView
           productId={this.viewingFilesOf}
           onBack={() => {
-            this.viewingFilesOf = null;
-            this.load();
+            this.closeFiles();
           }}
         />
       );
@@ -367,7 +384,7 @@ export default class ProductsView {
                         icon="fas fa-folder-open"
                         title={app.translator.trans('ramon-marketplace.admin.products.manage_files') as unknown as string}
                         onclick={() => {
-                          this.viewingFilesOf = p.id;
+                          this.openFiles(p.id);
                         }}
                       />
                     )}
