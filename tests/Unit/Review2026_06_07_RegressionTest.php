@@ -62,4 +62,15 @@ final class Review2026_06_07_RegressionTest extends TestCase
         $this->assertStringContainsString('last_beat_at', $c);
         $this->assertStringContainsString('nowTs()', $c);
     }
+
+    public function test_private_release_assets_download_via_api_url(): void
+    {
+        // Asset .zip de repo privado precisa baixar pela URL da API do asset
+        // com octet-stream — o browser_download_url 404a com token.
+        $c = $this->src('Service/GitHubReleaseImporter.php');
+        $this->assertStringContainsString("\$asset['url']", $c);
+        $this->assertStringContainsString('/releases/assets/', $c);
+        $this->assertStringContainsString('application/octet-stream', $c);
+        $this->assertStringNotContainsString("return (string) \$asset['browser_download_url']", $c);
+    }
 }
