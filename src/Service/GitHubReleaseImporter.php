@@ -27,20 +27,24 @@ class GitHubReleaseImporter
 
     protected const API = 'https://api.github.com';
 
+    /** Teto de releases importados por execução inline (anti-timeout). */
+    protected const MAX_PER_RUN = 8;
+
     public function __construct(
         protected ClientInterface $http,
         protected FilesystemFactory $filesystem,
         protected BusDispatcher $bus,
         protected LoggerInterface $logger,
         protected SettingsRepositoryInterface $settings,
+        protected GitHubTokenStore $tokenStore,
     ) {}
 
     /**
-     * @return array{imported:int, skipped:int, failed:int}
+     * @return array{imported:int, skipped:int, failed:int, truncated:bool}
      */
     public function importReleases(Product $product, bool $force = false): array
     {
-        $result = ['imported' => 0, 'skipped' => 0, 'failed' => 0];
+        $result = ['imported' => 0, 'skipped' => 0, 'failed' => 0, 'truncated' => false];
         if (! $product->isComposer() || empty($product->github_repo)) {
             return $result;
         }
@@ -52,8 +56,6 @@ class GitHubReleaseImporter
         if ($releases === null) return $result;
 
         $disk = $this->filesystem->disk('marketplace-private');
-        $newestStored = null;
-        $newestVersion = null;
 
         foreach ($releases as $release) {
             if (! empty($release['draft']) || ! empty($release['prerelease'])) {
@@ -110,12 +112,15 @@ class GitHubReleaseImporter
                     $product->isSaas(),
                 ));
 
-                if ($newestStored === null) {
-                    $newestStored = $stored;
-                    $newestVersion = $version;
-                }
-
                 $result['imported']++;
+                // Teto por execução: limita downloads/processamento por chamada
+                // para não estourar o tempo do request quando roda inline. O
+                // caller repete a sincronização enquanto `truncated` for true.
+                // Em `force` não há teto (reimporta tudo numa só passada).
+                if (! $force && $result['imported'] >= self::MAX_PER_RUN) {
+                    $result['truncated'] = true;
+                    break;
+                }
             } catch (\Throwable $e) {
                 $result['failed']++;
                 $this->logger->warning('[marketplace] github import failed for release: ' . $e->getMessage(), [
@@ -125,14 +130,26 @@ class GitHubReleaseImporter
             }
         }
 
-        if ($newestStored !== null) {
-            $digital = DigitalProduct::firstOrCreate(['product_id' => $product->id]);
-            $digital->file_path = $newestStored;
-            $digital->original_filename = $repo . '-' . $newestVersion . '.zip';
-            $digital->version = $newestVersion;
-            $digital->version_updated_at = Carbon::now();
-            $digital->mime_type = 'application/zip';
-            $digital->save();
+        // Aponta o download atual para a versão de released_at mais recente do
+        // produto — robusto sob sync em lotes: importar releases ANTIGOS num
+        // lote de continuação não pode rebaixar o ponteiro de versão atual.
+        if ($result['imported'] > 0) {
+            $latest = DigitalVersion::query()
+                ->where('product_id', $product->id)
+                ->whereNotNull('file_path')
+                ->orderByDesc('released_at')
+                ->orderByDesc('id')
+                ->first();
+
+            if ($latest) {
+                $digital = DigitalProduct::firstOrCreate(['product_id' => $product->id]);
+                $digital->file_path = $latest->file_path;
+                $digital->original_filename = $repo . '-' . $latest->version . '.zip';
+                $digital->version = $latest->version;
+                $digital->version_updated_at = Carbon::now();
+                $digital->mime_type = 'application/zip';
+                $digital->save();
+            }
         }
 
         return $result;
@@ -205,7 +222,7 @@ class GitHubReleaseImporter
         /* Accept curinga serve tanto para assets (browser_download_url) quanto
            para o zipball da API — este responde 415 a application/octet-stream. */
         $headers = ['User-Agent' => 'marketplace', 'Accept' => '*/*'];
-        $token = trim((string) $this->settings->get('marketplace.github_token', ''));
+        $token = $this->tokenStore->get();
         if ($token !== '') $headers['Authorization'] = 'Bearer ' . $token;
 
         $tmp = tempnam(sys_get_temp_dir(), 'mpgh_');
@@ -240,7 +257,7 @@ class GitHubReleaseImporter
     protected function request(string $method, string $url, array $headers): ?array
     {
         $headers['User-Agent'] = 'marketplace';
-        $token = trim((string) $this->settings->get('marketplace.github_token', ''));
+        $token = $this->tokenStore->get();
         if ($token !== '') $headers['Authorization'] = 'Bearer ' . $token;
 
         try {

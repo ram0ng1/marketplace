@@ -100,24 +100,22 @@ export default class ProductFilesView {
     }
   }
 
-  async syncReleases() {
+  async syncReleases(force = false) {
     if (this.syncing || !this.hasGithubRepo()) return;
+    if (force && !confirm(this.t('github_force_confirm') as unknown as string)) return;
     this.syncing = true;
     m.redraw();
     try {
       await api('PATCH', `/marketplace/admin/products/${this.attrs.productId}`, { github_repo: this.githubRepo });
-      await api('POST', `/marketplace/admin/products/${this.attrs.productId}/github/import`, { force: false });
-      app.alerts.show({ type: 'success' }, this.t('github_synced'));
-      // O import roda em job (fila). Em vez de um único reload cedo demais,
-      // faz polling até a nova versão aparecer (ou ~36s, caso não haja worker
-      // de fila rodando no servidor).
-      const baseTop = this.versions[0]?.version ?? '';
-      const baseLen = this.versions.length;
-      for (let i = 0; i < 12; i++) {
-        await new Promise((r) => setTimeout(r, 3000));
-        await this.load();
-        if (this.versions.length !== baseLen || (this.versions[0]?.version ?? '') !== baseTop) break;
+      // O import roda INLINE com teto por chamada (anti-timeout). Se o backend
+      // sinalizar `truncated`, repete em lotes rápidos até concluir — assim um
+      // primeiro sync grande termina sem depender de worker de fila.
+      for (let i = 0; i < 20; i++) {
+        const r = await api('POST', `/marketplace/admin/products/${this.attrs.productId}/github/import`, { force });
+        if (!r?.data?.truncated) break;
       }
+      await this.load();
+      app.alerts.show({ type: 'success' }, this.t('github_synced'));
     } catch (e: any) {
       const code = e?.response?.error;
       const key = code === 'not_composer' ? 'github_not_composer' : code === 'no_repo' ? 'github_no_repo' : 'github_sync_failed';
@@ -475,9 +473,18 @@ export default class ProductFilesView {
                   icon="fas fa-sync-alt"
                   loading={this.syncing}
                   disabled={!this.hasGithubRepo()}
-                  onclick={() => this.syncReleases()}
+                  onclick={() => this.syncReleases(false)}
                 >
                   {this.t('github_sync') || 'Sincronizar releases'}
+                </Button>
+                <Button
+                  className="Button"
+                  icon="fas fa-rotate"
+                  disabled={this.syncing || !this.hasGithubRepo()}
+                  onclick={() => this.syncReleases(true)}
+                  title={this.t('github_force_help') as unknown as string}
+                >
+                  {this.t('github_force') || 'Forçar reimportação'}
                 </Button>
               </div>
               {this.hasGithubRepo() && (
