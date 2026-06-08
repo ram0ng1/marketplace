@@ -24,6 +24,7 @@ use Ramon\Marketplace\Service\GitHubOAuth;
 use Ramon\Marketplace\Service\MarkdownRenderer;
 use Ramon\Marketplace\Service\RichTextRenderer;
 use Ramon\Marketplace\Service\VideoCipher;
+use Ramon\Marketplace\Service\GitHubTokenStore;
 use Ramon\Marketplace\Service\ProductOwnership;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Service\TicketLinkSigner;
@@ -62,6 +63,7 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
         $this->container->singleton(MarkdownRenderer::class);
         $this->container->singleton(RichTextRenderer::class);
         $this->container->singleton(VideoCipher::class);
+        $this->container->singleton(GitHubTokenStore::class);
         $this->container->singleton(GitHubOAuth::class);
         $this->container->singleton(OrderFactory::class);
         $this->container->singleton(Tz::class);
