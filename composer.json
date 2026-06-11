@@ -54,6 +54,7 @@
         "laminas/laminas-diactoros": "^3.0",
         "phpstan/phpstan": "^2.0",
         "flarum/gdpr": "^2.0",
+        "roave/security-advisories": "dev-latest",
         "vimeo/psalm": "^6.0"
     },
     "scripts": {
