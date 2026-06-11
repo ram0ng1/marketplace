@@ -7,11 +7,14 @@ name: Psalm Taint
 # FASE 1 — não-bloqueante: o passo roda com continue-on-error e sobe o SARIF.
 # Quando o resultado estiver limpo (ou com baseline), promova para bloqueante
 # removendo o `continue-on-error: true` do passo "Psalm taint analysis".
+# SEM gatilho de pull_request por enquanto: o taint do codebase inteiro
+# estoura a memória do runner (shutdown no meio da análise) e derrubava
+# todo PR. Roda em push/agenda/dispatch; re-adicione pull_request quando
+# um run completo ficar verde aqui.
 on:
   push:
     branches:
       - main
-  pull_request:
   schedule:
     - cron: '0 9 * * 1'  # toda segunda, 09:00 UTC
   workflow_dispatch:
@@ -67,7 +70,7 @@ jobs:
       - name: Psalm taint analysis
         continue-on-error: true
         run: |
-          vendor/bin/psalm --taint-analysis --report=psalm-taint.sarif --no-progress --long-progress=false || true
+          vendor/bin/psalm --taint-analysis --report=psalm-taint.sarif --no-progress --threads=1 || true
           [ -f psalm-taint.sarif ] || echo '{"version":"2.1.0","runs":[]}' > psalm-taint.sarif
           ls -l psalm-taint.sarif
 
