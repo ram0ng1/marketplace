@@ -6,6 +6,13 @@ on:
       - main
   pull_request:
   workflow_dispatch:
+  # Segunda 05:00 UTC: roda a matriz mesmo sem push. A cada execução o
+  # `composer update` resolve o flarum/core mais novo — a célula `^2.0.0`
+  # pega a última estável (--prefer-stable) e a célula `2.x-dev` pega a HEAD
+  # do core — então o agendamento detecta automaticamente quebras trazidas
+  # por novas versões do Flarum antes que cheguem num release.
+  schedule:
+    - cron: '0 5 * * 1'
 
 # Default-deny do GITHUB_TOKEN (CLAUDE.md §35.13 C1). Cada job declara o
 # que precisa.
