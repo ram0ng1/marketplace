@@ -27,6 +27,20 @@ class GitHubReleaseImporter
 
     protected const API = 'https://api.github.com';
 
+    /**
+     * Hosts do GitHub para os quais é seguro emitir requisições e anexar o
+     * token OAuth. Toda URL vinda do JSON de releases (asset `url`,
+     * `zipball_url`, `Link: rel="next"`) é validada contra esta allowlist
+     * ANTES de qualquer GET — sem isso, um host arbitrário no payload
+     * exfiltraria o Bearer token (SSRF / CWE-918).
+     */
+    protected const ALLOWED_HOSTS = [
+        'api.github.com',
+        'codeload.github.com',
+        'objects.githubusercontent.com',
+        'github.com',
+    ];
+
     /** Teto de releases importados por execução inline (anti-timeout). */
     protected const MAX_PER_RUN = 8;
 
@@ -223,6 +237,10 @@ class GitHubReleaseImporter
 
     protected function downloadTo(string $url, $disk, string $relPath): bool
     {
+        if (! $this->isAllowedHost($url)) {
+            $this->logger->warning('[marketplace] github asset download bloqueado: host fora da allowlist.', ['url' => $url]);
+            return false;
+        }
         // Asset da API (`/releases/assets/{id}`) exige `application/octet-stream`
         // para devolver o binário (funciona em repo privado com token); o
         // zipball/codeload usa `*/*` (octet-stream devolve 415 no zipball).
@@ -265,6 +283,10 @@ class GitHubReleaseImporter
      */
     protected function request(string $method, string $url, array $headers): ?array
     {
+        if (! $this->isAllowedHost($url)) {
+            $this->logger->warning('[marketplace] github request bloqueada: host fora da allowlist.', ['url' => $url]);
+            return null;
+        }
         $headers['User-Agent'] = 'marketplace';
         $token = $this->tokenStore->get();
         if ($token !== '') $headers['Authorization'] = 'Bearer ' . $token;
@@ -291,10 +313,20 @@ class GitHubReleaseImporter
         if (! $linkHeader) return null;
         foreach (explode(',', $linkHeader) as $part) {
             if (preg_match('/<([^>]+)>\s*;\s*rel="next"/', $part, $m)) {
-                return $m[1];
+                return $this->isAllowedHost($m[1]) ? $m[1] : null;
             }
         }
         return null;
+    }
+
+    /**
+     * Verdadeiro só quando o host da URL pertence à allowlist do GitHub.
+     * Usado como gate de SSRF antes de qualquer GET que carregue o token.
+     */
+    protected function isAllowedHost(string $url): bool
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        return $host !== '' && in_array($host, self::ALLOWED_HOSTS, true);
     }
 
     /**
@@ -306,7 +338,17 @@ class GitHubReleaseImporter
         $repo = preg_replace('#^https?://github\.com/#i', '', $repo);
         $repo = preg_replace('#\.git$#', '', (string) $repo);
         $parts = explode('/', trim((string) $repo, '/'));
-        if (count($parts) < 2) return [null, null];
-        return [$parts[0], $parts[1]];
+        if (count($parts) !== 2) return [null, null];
+
+        [$owner, $name] = $parts;
+        $segment = '/^[A-Za-z0-9._-]+$/';
+        if (in_array($owner, ['', '.', '..'], true) || in_array($name, ['', '.', '..'], true)) {
+            return [null, null];
+        }
+        if (! preg_match($segment, $owner) || ! preg_match($segment, $name)) {
+            return [null, null];
+        }
+
+        return [$owner, $name];
     }
 }
