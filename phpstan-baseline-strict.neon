@@ -1,0 +1,1393 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method Ramon\\Marketplace\\ActivationField\:\:product\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/ActivationField.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\ActivationField\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/ActivationField.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\ActivationValue\:\:activation\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/ActivationValue.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\ActivationValue\:\:field\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/ActivationValue.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\ActivationValue\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/ActivationValue.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\CheckNowLicensesController\:\:expireOverdueSubscriptions\(\) has parameter \$stats with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\CheckNowLicensesController\:\:pushRevokedRecord\(\) has parameter \$record with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\CheckNowLicensesController\:\:pushRevokedRecord\(\) has parameter \$stats with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\CheckNowLicensesController\:\:recheckActiveLicenses\(\) has parameter \$stats with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\CheckNowLicensesController\:\:repushRevokedToActiveDomains\(\) has parameter \$stats with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\CheckNowLicensesController\:\:syncActiveStripeSubscriptions\(\) has parameter \$stats with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/CheckNowLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\CreateManualSubscriptionController\:\:maybeSendWelcomeEmail\(\) has parameter \$body with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\CreateManualSubscriptionController\:\:maybeSyncStripe\(\) has parameter \$body with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\CreateManualSubscriptionController\:\:persistSubscription\(\) has parameter \$body with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\CreateManualSubscriptionController\:\:persistSubscription\(\) has parameter \$stripeInfo with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\CreateManualSubscriptionController\:\:resolveDates\(\) has parameter \$body with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\CreateManualSubscriptionController\:\:validateInput\(\) has parameter \$body with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/CreateManualSubscriptionController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\DashboardStatsController\:\:buildPayload\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/DashboardStatsController.php
+
+		-
+			message: '#^Unable to resolve the template type TValue in call to function collect$#'
+			identifier: argument.templateType
+			count: 1
+			path: src/Api/Controller/Admin/DecideRefundRequestController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\ListLicensesController\:\:buildOrderItemQuery\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\ListLicensesController\:\:buildSubscriptionQuery\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\ListLicensesController\:\:enrichWithDomainCounts\(\) has parameter \$rows with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\ListLicensesController\:\:mapOrderItem\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\ListLicensesController\:\:mapSubscription\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\ListLicensesController\:\:paginate\(\) has parameter \$itemQ with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\ListLicensesController\:\:paginate\(\) has parameter \$subQ with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\ListLicensesController\:\:paginate\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 2
+			path: src/Api/Controller/Admin/ListLicensesController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: src/Api/Controller/Admin/ListPackagesAdminController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\ListProductInvitesController\:\:serialize\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/ListProductInvitesController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: src/Api/Controller/Admin/ListProductsAdminController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: src/Api/Controller/Admin/ProductAccessController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: src/Api/Controller/Admin/ProductAccessController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\SaveOrderActivationController\:\:mapActivation\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/SaveOrderActivationController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\SaveOrderActivationController\:\:syncValues\(\) has parameter \$incomingValues with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/SaveOrderActivationController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\Admin\\SaveOrderActivationController\:\:upsertActivation\(\) has parameter \$body with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/Admin/SaveOrderActivationController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\CheckLicenseController\:\:buildPayloadBundle\(\) has parameter \$product with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/CheckLicenseController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\CheckLicenseController\:\:respond\(\) has parameter \$extra with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/CheckLicenseController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\ListMyStatsController\:\:coursesCount\(\) has parameter \$actor with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/ListMyStatsController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\ListMySubscriptionsController\:\:loadExistingSubscriptionMap\(\) has parameter \$orders with no value type specified in iterable type iterable\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/ListMySubscriptionsController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:all\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: src/Api/Controller/ListProductVersionsController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: src/Api/Controller/ListProductVersionsController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: src/Api/Controller/ListProductVersionsController.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: src/Api/Controller/ListProductsController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:alloc\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:alloc\(\) has parameter \$img with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:alloc\(\) has parameter \$rgb with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:clipCorners\(\) has parameter \$bgRgb with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:clipCorners\(\) has parameter \$img with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:clipOneCorner\(\) has parameter \$img with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:drawCentered\(\) has parameter \$img with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:drawImageCover\(\) has parameter \$img with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:drawRoundRect\(\) has parameter \$img with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:hexToRgb\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:themeFor\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:tryDrawLogo\(\) has parameter \$img with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:tryDrawProductImage\(\) has parameter \$img with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\OgImageController\:\:wrap\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/OgImageController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\RegenerateLicenseController\:\:regenerateOrderItem\(\) has parameter \$actor with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\RegenerateLicenseController\:\:regenerateSubscription\(\) has parameter \$actor with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Api/Controller/RegenerateLicenseController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\ShowProductController\:\:locate\(\) has parameter \$q with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Api\\Controller\\ShowProductController\:\:serializeCourse\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Api/Controller/ShowProductController.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Bundle\:\:products\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Bundle.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\Bundle\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Bundle.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\CartItem\:\:bundle\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/CartItem.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\CartItem\:\:product\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/CartItem.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\CartItem\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/CartItem.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\CartItem\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/CartItem.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Category\:\:children\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Category.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Category\:\:parent\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Category.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Category\:\:products\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Category.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Console\\SyncLicensesCommand\:\:markNotified\(\) has parameter \$record with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Console/SyncLicensesCommand.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Console\\SyncLicensesCommand\:\:revoke\(\) has parameter \$record with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Console/SyncLicensesCommand.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Coupon\:\:redemptions\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Coupon.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\Coupon\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Coupon.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\CouponRedemption\:\:coupon\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/CouponRedemption.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\CouponRedemption\:\:order\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/CouponRedemption.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\CouponRedemption\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/CouponRedemption.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Course\:\:lessons\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Course.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Course\:\:products\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Course.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\Course\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Course.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\CourseLesson\:\:course\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/CourseLesson.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\CourseLesson\:\:progress\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/CourseLesson.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\CourseLesson\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/CourseLesson.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\DigitalAsset\:\:orderItem\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/DigitalAsset.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\DigitalAsset\:\:product\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/DigitalAsset.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\DigitalAsset\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DigitalAsset.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\DigitalProduct\:\:product\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/DigitalProduct.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\DigitalProduct\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DigitalProduct.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\DigitalVersion\:\:product\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/DigitalVersion.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\DigitalVersion\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DigitalVersion.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\DownloadLog\:\:orderItem\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/DownloadLog.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\DownloadLog\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/DownloadLog.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\DownloadLog\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/DownloadLog.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Filesystem\\MarketplaceCacheDisk\:\:__invoke\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Filesystem/MarketplaceCacheDisk.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Filesystem\\MarketplacePrivateDisk\:\:__invoke\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Filesystem/MarketplacePrivateDisk.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Filesystem\\MarketplacePublicDisk\:\:__invoke\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Filesystem/MarketplacePublicDisk.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\LessonProgress\:\:lesson\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/LessonProgress.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\LessonProgress\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/LessonProgress.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\LessonProgress\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/LessonProgress.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\LicenseDomain\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/LicenseDomain.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\LicensePayload\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/LicensePayload.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\LicenseTelemetry\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/LicenseTelemetry.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\NotificationLog\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/NotificationLog.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\NotificationLog\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/NotificationLog.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Order\:\:activation\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasOne does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Order.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Order\:\:invite\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Order.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Order\:\:items\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Order.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Order\:\:subscriptions\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Order.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Order\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Order.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\Order\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Order.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\OrderActivation\:\:order\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/OrderActivation.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\OrderActivation\:\:values\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/OrderActivation.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\OrderActivation\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/OrderActivation.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\OrderItem\:\:downloads\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/OrderItem.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\OrderItem\:\:order\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/OrderItem.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\OrderItem\:\:product\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/OrderItem.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\OrderItem\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/OrderItem.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\PackageToken\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/PackageToken.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\PackageToken\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/PackageToken.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Product\:\:category\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Product\:\:digital\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasOne does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Product\:\:digitalAssets\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Product\:\:invites\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Product\:\:linkedCourse\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Product\:\:reviews\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Product\:\:subscriptions\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\Product\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Product.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\ProductGrant\:\:invite\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/ProductGrant.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\ProductGrant\:\:product\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/ProductGrant.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\ProductGrant\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/ProductGrant.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\ProductGrant\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/ProductGrant.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\ProductInvite\:\:createdBy\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/ProductInvite.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\ProductInvite\:\:product\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/ProductInvite.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\ProductInvite\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/ProductInvite.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\RefundRequest\:\:decidedBy\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/RefundRequest.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\RefundRequest\:\:order\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/RefundRequest.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\RefundRequest\:\:orderItem\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/RefundRequest.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\RefundRequest\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/RefundRequest.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\RefundRequest\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/RefundRequest.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Review\:\:product\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Review.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Review\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Review.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\Review\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Review.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\AssetClaimer\:\:claimForOrder\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/AssetClaimer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\CartManager\:\:getScopeForSave\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\CartManager\:\:items\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\CartManager\:\:scope\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\CartManager\:\:totals\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\CartManager\:\:totalsWith\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/CartManager.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\BillingValidator\:\:missingField\(\) has parameter \$billing with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/BillingValidator.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\BillingValidator\:\:sanitize\(\) has parameter \$raw with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/BillingValidator.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\BillingValidator\:\:sanitize\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/BillingValidator.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutGate\:\:check\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutGate.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutGate\:\:duplicates\(\) has parameter \$items with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Checkout/CheckoutGate.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutGate\:\:duplicates\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutGate.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutGate\:\:guestRestricted\(\) has parameter \$items with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Checkout/CheckoutGate.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutGate\:\:guestRestricted\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutGate.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutGate\:\:poolStock\(\) has parameter \$items with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Checkout/CheckoutGate.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutGate\:\:poolStock\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutGate.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutGate\:\:privateAccess\(\) has parameter \$items with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Checkout/CheckoutGate.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutGate\:\:privateAccess\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutGate.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutGate\:\:typeDisabled\(\) has parameter \$items with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Checkout/CheckoutGate.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutGate\:\:typeDisabled\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutGate.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutOrderBuilder\:\:build\(\) has parameter \$billing with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutOrderBuilder\:\:build\(\) has parameter \$totals with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutOrderBuilder\:\:persistActivationValues\(\) has parameter \$activationValuesByField with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutOrderBuilder\:\:persistActivationValues\(\) has parameter \$checkoutFields with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Checkout/CheckoutOrderBuilder.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutPreparation\:\:__construct\(\) has parameter \$checkoutFields with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparation.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutPreparer\:\:actorOf\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutPreparer\:\:extractNotes\(\) has parameter \$body with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutPreparer\:\:guardSubscription\(\) has parameter \$actor with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutPreparer\:\:guardSubscription\(\) has parameter \$items with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutPreparer\:\:loadCheckoutFields\(\) has parameter \$items with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutPreparer\:\:loadCheckoutFields\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutPreparer\:\:parseActivationValues\(\) has parameter \$body with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutPreparer\:\:prepare\(\) has parameter \$items with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutPreparer\:\:resolveCoupon\(\) has parameter \$actor with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutPreparer\:\:resolveCoupon\(\) has parameter \$body with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutPreparer\:\:validateActivationFields\(\) has parameter \$checkoutFields with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Checkout/CheckoutPreparer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutValidationException\:\:__construct\(\) has parameter \$payload with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutValidationException.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutValidationException\:\:badRequest\(\) has parameter \$extra with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutValidationException.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutValidationException\:\:payload\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutValidationException.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Checkout\\CheckoutValidationException\:\:serverError\(\) has parameter \$extra with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Checkout/CheckoutValidationException.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\GitHubReleaseImporter\:\:downloadTo\(\) has parameter \$disk with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Service/GitHubReleaseImporter.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\GitHubReleaseImporter\:\:pickZipUrl\(\) has parameter \$release with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/GitHubReleaseImporter.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\GitHubReleaseImporter\:\:request\(\) has parameter \$headers with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/GitHubReleaseImporter.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\IntegrityInjector\:\:collectPhpFiles\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/IntegrityInjector.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\IntegrityInjector\:\:inject\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/IntegrityInjector.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Invite\\InviteClaimExecutor\:\:createGrantClaim\(\) has parameter \$product with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Service/Invite/InviteClaimExecutor.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Invite\\InviteClaimExecutor\:\:createOrderClaim\(\) has parameter \$product with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Service/Invite/InviteClaimExecutor.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Invite\\InviteClaimExecutor\:\:detectDuplicate\(\) has parameter \$product with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Service/Invite/InviteClaimExecutor.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\LicenseDomainGuard\:\:authorize\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/LicenseDomainGuard.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\LicenseDomainGuard\:\:recordTelemetry\(\) has parameter \$params with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/LicenseDomainGuard.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\LicenseNotifier\:\:lastResult\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/LicenseNotifier.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\LicenseNotifier\:\:resolvePushDomain\(\) has parameter \$record with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Service/LicenseNotifier.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\Service\\LicenseNotifier\:\:\$lastResult type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/LicenseNotifier.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\LicenseObfuscator\:\:layerCatalog\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/LicenseObfuscator.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\LicenseObfuscator\:\:resolveRealIndices\(\) has parameter \$insertedAt with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/LicenseObfuscator.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\LicenseObfuscator\:\:resolveRealIndices\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/LicenseObfuscator.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\LicensePayloadBuilder\:\:collectServerData\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/LicensePayloadBuilder.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\LicenseSigner\:\:configIsRoundTripSafe\(\) has parameter \$config with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/LicenseSigner.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\MarketplaceMailer\:\:sendPoolExhausted\(\) has parameter \$items with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/MarketplaceMailer.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\OrderFactory\:\:createGrantOrder\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/OrderFactory.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\PackageRegistry\:\:buildPackagesJson\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/PackageRegistry.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\PackageRegistry\:\:itemsForUser\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/PackageRegistry.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\PackageRegistry\:\:readComposerJson\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/PackageRegistry.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Product\\ProductListingQueryBuilder\:\:applyFilters\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Product/ProductListingQueryBuilder.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Product\\ProductListingQueryBuilder\:\:applySort\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Product/ProductListingQueryBuilder.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Product\\ProductListingQueryBuilder\:\:applyTypeToggles\(\) has parameter \$query with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Product/ProductListingQueryBuilder.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Product\\ProductListingQueryBuilder\:\:build\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/Product/ProductListingQueryBuilder.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\ProductOwnership\:\:filterVisible\(\) has parameter \$products with generic class Illuminate\\Support\\Collection but does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/ProductOwnership.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\ProductOwnership\:\:filterVisible\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/ProductOwnership.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\ProductOwnership\:\:grantedFromSet\(\) has parameter \$productIds with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/ProductOwnership.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\ProductOwnership\:\:grantedFromSet\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/ProductOwnership.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\ProductOwnership\:\:ownedFromSet\(\) has parameter \$productIds with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/ProductOwnership.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\ProductOwnership\:\:ownedFromSet\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/ProductOwnership.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Stripe\\EventProcessor\:\:handleClaimFailures\(\) has parameter \$failedItems with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Stripe\\EventProcessor\:\:notifyWelcome\(\) has parameter \$provision with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Stripe\\EventProcessor\:\:upsertSubscriptionFromObject\(\) has parameter \$obj with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Service/Stripe/EventProcessor.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\StripeCheckout\:\:clientArgs\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/StripeCheckout.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\StripeCheckout\:\:listSubscriptions\(\) return type with generic class Stripe\\Collection does not specify its types\: TStripeObject$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Service/StripeCheckout.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\StripeCompat\:\:invoiceSubscriptionId\(\) has parameter \$invoice with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/StripeCompat.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\StripeCompat\:\:periodEnd\(\) has parameter \$sub with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/StripeCompat.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\StripeCompat\:\:periodStart\(\) has parameter \$sub with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/StripeCompat.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\VideoCipher\:\:encryptStreamToFile\(\) has parameter \$source with no type specified\.$#'
+			identifier: missingType.parameter
+			count: 1
+			path: src/Service/VideoCipher.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\Zip\\ZipWatermarker\:\:stampFiles\(\) has parameter \$picked with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Service/Zip/ZipWatermarker.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\StripeEvent\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/StripeEvent.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Subscription\:\:order\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Subscription.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Subscription\:\:product\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Subscription.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Subscription\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: src/Subscription.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\Subscription\:\:\$casts type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Subscription.php
+
+		-
+			message: '#^Property Ramon\\Marketplace\\Support\\BootSettings\:\:\$cache type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Support/BootSettings.php
