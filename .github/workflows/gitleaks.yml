@@ -26,6 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # gitleaks-action, em pull_request, lê os commits do PR via API
+      # (GET /pulls/{n}/commits) — exige pull-requests: read, senão 403.
+      pull-requests: read
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411  # v2.19.4
