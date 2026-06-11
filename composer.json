@@ -1,6 +1,6 @@
 {
     "name": "ramon/marketplace",
-    "description": "A complete marketplace and storefront for Flarum v2: sell digital, physical and service products with a cart and Stripe checkout, recurring subscriptions, licensed Composer packages, bundles, coupons, secure downloads, reviews, refunds and a full admin dashboard.",
+    "description": "A complete store with Stripe checkout, subscriptions and licensed packages for Flarum 2",
     "keywords": [
         "flarum",
         "marketplace",
