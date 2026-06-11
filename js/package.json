@@ -6,7 +6,7 @@
     "devDependencies": {
         "@flarum/prettier-config": "^1.0.0",
         "@typescript-eslint/parser": "^8.58.1",
-        "eslint": "^9.39.4",
+        "eslint": "^10.4.1",
         "eslint-plugin-react": "^7.37.5",
         "flarum-tsconfig": "^2.0.0",
         "flarum-webpack-config": "^3.0.3",
@@ -26,5 +26,10 @@
     },
     "dependencies": {
         "qrcode": "^1.5.4"
+    },
+    "overrides": {
+        "eslint-plugin-react": {
+            "eslint": "$eslint"
+        }
     }
 }
