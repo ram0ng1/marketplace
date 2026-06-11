@@ -19,9 +19,13 @@ use Ramon\Marketplace\Service\VideoCipher;
  * Faz streaming do vídeo self-hosted de uma aula a partir de um link
  * assinado (token bindado ao id da aula). Suporta HTTP Range para
  * permitir seek no <video>. Diferente do download de ingresso, NÃO usa
- * chave de uso único — players emitem muitas requisições de range — e
- * confia no TTL curto da assinatura mais a re-checagem de acesso quando
- * há sessão.
+ * chave de uso único — players emitem muitas requisições de range.
+ *
+ * Aulas não-preview de um curso exigem SEMPRE actor autenticado com
+ * acesso ao curso e à aula liberada: o link assinado tem TTL curto mas é
+ * bearer (não amarrado ao usuário), então sozinho não pode liberar
+ * conteúdo pago a visitante. Aulas marcadas como preview ficam públicas
+ * por design.
  */
 class DownloadLessonVideoController implements RequestHandlerInterface
 {
@@ -59,8 +63,10 @@ class DownloadLessonVideoController implements RequestHandlerInterface
         }
 
         $actor = RequestUtil::getActor($request);
-        if (! $actor->isGuest() && $lesson->course) {
-            if (! $this->access->canAccess($actor, $lesson->course) || ! $this->access->isLessonUnlocked($actor, $lesson)) {
+        if ($lesson->course && ! $lesson->is_preview) {
+            if ($actor->isGuest()
+                || ! $this->access->canAccess($actor, $lesson->course)
+                || ! $this->access->isLessonUnlocked($actor, $lesson)) {
                 throw new RouteNotFoundException();
             }
         }

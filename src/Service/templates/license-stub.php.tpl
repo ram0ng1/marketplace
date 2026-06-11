@@ -450,14 +450,16 @@ class RevokeHandler implements \Psr\Http\Server\RequestHandlerInterface
         }
 
         // Marca cache como inválido — próxima chamada gate() vê ok=false
-        // e a extensão é desativada na hora.
+        // e a extensão é desativada na hora. Grava via writeCache() para
+        // carregar o HMAC de integridade; sem ele, readCache() rejeitaria o
+        // blob e a revogação não teria efeito.
         $cache = cacheFile();
-        @file_put_contents($cache, json_encode([
+        writeCache($cache, [
             'ts'     => time(),
             'ok'     => false,
             'key'    => $key,
             'reason' => $reason,
-        ]));
+        ], $key);
 
         return new \Laminas\Diactoros\Response\JsonResponse(['ok' => true, 'reason' => $reason]);
     }
