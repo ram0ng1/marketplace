@@ -73,14 +73,7 @@ class TicketLinkSigner
             $this->buildSignMaterial($assetToken, $expires, $assetId),
             $this->secret()
         );
-        if (hash_equals($expected, $providedSig)) return true;
-
-        $legacy = hash_hmac(
-            'sha256',
-            $assetToken . '|' . $expires,
-            $this->secret()
-        );
-        return hash_equals($legacy, $providedSig);
+        return hash_equals($expected, $providedSig);
     }
 
     protected function buildSignMaterial(string $assetToken, int $expires, ?int $assetId): string
