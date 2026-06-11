@@ -7,9 +7,12 @@ includes:
     # Falsos-positivos de método/propriedade mágica do Eloquent no módulo de
     # cursos + GitHub releases + README (mesmo padrão já congelado acima).
     - phpstan-baseline-courses.neon
+    # Débito do salto de nível 5 → 6 (tipos faltantes em código legado).
+    # Congelado para o CI ficar verde; código NOVO é cobrado no nível 6.
+    - phpstan-baseline-strict.neon
 
 parameters:
-    level: 5
+    level: 6
     paths:
         - src
         - extend.php
