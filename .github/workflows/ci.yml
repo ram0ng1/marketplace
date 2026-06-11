@@ -81,8 +81,6 @@ jobs:
   php:
     name: PHP ${{ matrix.php }} × flarum/core ${{ matrix.flarum-core }}
     runs-on: ubuntu-latest
-    # Células marcadas required:false não reprovam a CI (ver canal estável).
-    continue-on-error: ${{ matrix.required == false }}
     permissions:
       contents: read
     strategy:
@@ -93,25 +91,16 @@ jobs:
         # dependência (ex.: stripe/stripe-php) ainda não declarar suporte a 8.5.
         php: ['8.3', '8.4', '8.5']
         # §35.13 I5 — canais de versão do core testados a cada run:
-        #   • `^2.0.0@rc`  = canal de release: pega a PRÉ-versão mais nova
-        #     (ex.: 2.0.0-rc.3) agora e migra sozinho pra ESTÁVEL quando ela
-        #     sair (prefer-stable). `^2.0.0` puro NÃO casa com RCs porque
-        #     2.0.0-rc.3 < 2.0.0 em semver — por isso o sufixo @rc.
-        #   • `2.x-dev`    = HEAD do core (próximas mudanças, antes de tag).
+        #   • `^2.0.0@rc` = canal de release. Pega a PRÉ-versão mais nova
+        #     (ex.: 2.0.0-rc.3) agora e, com prefer-stable, migra sozinho pra
+        #     ESTÁVEL assim que o 2.x estável sair. `^2.0.0` puro NÃO casa com
+        #     RCs (2.0.0-rc.3 < 2.0.0 em semver) — por isso o sufixo @rc.
+        #   • `2.x-dev`   = HEAD do core (próximas mudanças, antes de tag).
+        # O canal estável-only fica no job `php-stable` (pula sozinho enquanto
+        # não houver release estável, sem reprovar a CI).
         flarum-core:
           - '^2.0.0@rc'
           - '2.x-dev'
-        required: [true]
-        include:
-          # Canal ESTÁVEL explícito (`>= 2.0.0`, sem pré-versões). O passo
-          # "Canal estável" abaixo força minimum-stability=stable só nesta
-          # célula (o composer.json usa RC globalmente). Fica required:false:
-          # enquanto só houver RC publicado, o composer não acha versão e a
-          # célula NÃO reprova a CI; quando sair um 2.x estável ela passa a
-          # validar de verdade — automaticamente.
-          - php: '8.3'
-            flarum-core: '^2.0.0'
-            required: false
     # Service containers para a suíte de integração cross-engine. Sem eles, os
     # data sets mysql/pgsql do MigrationCrossEngineTest apenas pulam (sqlite
     # sempre roda). DB dedicado `marketplace_test` — nunca um install real.
@@ -175,13 +164,6 @@ jobs:
           coverage: none
           tools: composer:v2
 
-      - name: Canal estável — força minimum-stability=stable
-        # Só na célula estável (required:false). Sem isto, o minimum-stability
-        # RC do composer.json faria `^2.0.0` cair num rc — este canal precisa
-        # recusar pré-versões para validar de fato a estável quando ela existir.
-        if: matrix.required == false
-        run: composer config minimum-stability stable
-
       - name: Pin flarum/core para a célula da matriz
         run: composer require --no-update "flarum/core:${{ matrix.flarum-core }}"
 
@@ -225,6 +207,73 @@ jobs:
       - name: PHPStan
         if: matrix.php == '8.3' && matrix.flarum-core == '^2.0.0@rc'
         run: composer analyse
+
+  # Canal ESTÁVEL-only: valida a extensão contra um flarum/core 2.x ESTÁVEL.
+  # Enquanto só houver pré-versões (rc/beta) publicadas, o probe não acha
+  # release estável e os passos de teste são PULADOS — o job fica verde, sem
+  # reprovar a CI. Assim que o Flarum 2.x estável (e o ecossistema, ex.: gdpr)
+  # sair, este job passa a rodar os testes automaticamente.
+  php-stable:
+    name: PHP 8.3 × flarum/core estável (pula sem release estável)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411  # v2.19.4
+        with:
+          egress-policy: audit
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+            codeload.github.com:443
+            objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            raw.githubusercontent.com:443
+            packagist.org:443
+            repo.packagist.org:443
+            getcomposer.org:443
+            pecl.php.net:443
+
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@7c071dfe9dc99bdf297fa79cb49ea005b9fcadbc  # v2
+        with:
+          php-version: '8.3'
+          extensions: dom, mbstring, fileinfo, bcmath, intl, pdo_sqlite, sqlite3
+          coverage: none
+          tools: composer:v2
+
+      - name: Detectar release estável do core
+        # Força minimum-stability=stable (o composer.json usa RC globalmente) e
+        # tenta resolver a árvore. Sucesso => existe estável; falha => só há
+        # pré-versão, então marca exists=false e o job pula os testes (verde).
+        # O `if/then/else` absorve o exit !=0 do dry-run — o passo não reprova.
+        id: probe
+        run: |
+          composer config minimum-stability stable
+          composer require --no-update --no-interaction "flarum/core:^2.0.0"
+          if composer update --dry-run --no-interaction --prefer-stable --no-scripts --ignore-platform-req=php+ > /tmp/stable-probe.log 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release estável encontrada — rodando o canal estável."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Sem release estável de flarum/core (e ecossistema) ainda — canal estável pulado, sem reprovar a CI."
+          fi
+
+      - name: Instalar dependências (estável)
+        if: steps.probe.outputs.exists == 'true'
+        run: composer update --no-interaction --no-progress --prefer-stable --no-scripts --ignore-platform-req=php+
+
+      - name: Unit tests (estável)
+        if: steps.probe.outputs.exists == 'true'
+        run: vendor/bin/phpunit --testsuite Unit
+
+      - name: Integration — migrations (estável, SQLite)
+        if: steps.probe.outputs.exists == 'true'
+        run: vendor/bin/phpunit --testsuite Integration
 
   js:
     name: JS (lint, typecheck, format, build)
