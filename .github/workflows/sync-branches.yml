@@ -62,6 +62,11 @@ jobs:
 
             git checkout -B "$branch" "origin/$branch"
 
+            if ! git merge-base origin/main "origin/$branch" >/dev/null 2>&1; then
+              echo "Branch '$branch' sem histórico comum com main (pré-reescrita) — pulando"
+              continue
+            fi
+
             if git merge origin/main --no-edit -m "chore: sync with main"; then
               # Push não-fatal: se o merge tocar .github/workflows/** o
               # GITHUB_TOKEN não consegue empurrar (precisa de PAT com escopo
@@ -74,6 +79,6 @@ jobs:
               fi
             else
               echo "⚠️  Conflito ao sincronizar '$branch' com main — pulando"
-              git merge --abort
+              git merge --abort 2>/dev/null || true
             fi
           done
