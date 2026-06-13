@@ -18,11 +18,11 @@ use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Service\SellerGate;
 
 /**
- * Cria (POST) ou edita (PATCH /{id}) um produto DIGITAL do próprio vendedor. O
- * tipo é fixado em `digital` (reusa o download seguro); seller_id/visibility/
- * type são server-controlled (§7) — o vendedor só mexe em nome, preço,
- * descrição, imagem e ativo. O arquivo é enviado depois. Usa create/update por
- * array (sem property-assign) para não tocar a tipagem do model.
+ * Cria (POST) ou edita (PATCH /{id}) um produto do próprio vendedor. O vendedor
+ * escolhe o tipo entre `physical`, `digital` e `service` (allowlist server-side
+ * §7); `seller_id`/`visibility`/`billing_cycle` continuam server-controlled.
+ * Campos por tipo: físico aceita frete/estoque; digital recebe o arquivo via
+ * upload separado. Usa create/update por array (sem property-assign).
  */
 class SaveMyProductController implements RequestHandlerInterface
 {
@@ -84,6 +84,63 @@ class SaveMyProductController implements RequestHandlerInterface
         }
         if (array_key_exists('active', $body)) {
             $attrs['active'] = filter_var($body['active'], FILTER_VALIDATE_BOOLEAN);
+        }
+
+        // Tipo: allowlist server-side. O vendedor não cria course/book/bundle
+        // (verticais admin) — só os 3 tipos base.
+        $allowedTypes = ['physical', 'digital', 'service'];
+        if (array_key_exists('type', $body)) {
+            $type = (string) $body['type'];
+            if (! in_array($type, $allowedTypes, true)) {
+                return new JsonResponse(['error' => 'invalid_type'], 422);
+            }
+            $attrs['type'] = $type;
+        }
+
+        // Frete/estoque só fazem sentido em produto físico; nos outros tipos
+        // zeramos para não arrastar lixo de uma troca de tipo.
+        $effectiveType = $attrs['type'] ?? ($existing->type ?? 'digital');
+        if ($effectiveType === 'physical') {
+            if (array_key_exists('shipping_cost', $body)) {
+                $attrs['shipping_cost'] = max(0.0, (float) $body['shipping_cost']);
+            }
+            if (array_key_exists('stock', $body)) {
+                $attrs['stock'] = max(0, (int) $body['stock']);
+            }
+        } elseif (array_key_exists('type', $body)) {
+            $attrs['shipping_cost'] = 0;
+            $attrs['stock'] = 0;
+        }
+
+        // Categoria: o vendedor escolhe entre as existentes (curadas pelo admin).
+        if (array_key_exists('category_id', $body)) {
+            $categoryId = (int) $body['category_id'];
+            if ($categoryId > 0 && Category::query()->whereKey($categoryId)->exists()) {
+                $attrs['category_id'] = $categoryId;
+            }
+        }
+
+        // Composer (pacote): só em produto digital E quando a feature está
+        // habilitada. Gate na API espelha o gate da UI — se desligado, o campo é
+        // ignorado mesmo que enviado. O pipeline do composer (PackageRegistry)
+        // já serve por propriedade do comprador, agnóstico ao vendedor.
+        $composerEnabled = (bool) $this->settings->get('marketplace.composer_enabled', '1');
+        if ($effectiveType === 'digital') {
+            if ($composerEnabled && array_key_exists('package_name', $body)) {
+                $pkg = preg_replace('/[^a-z0-9._\-\/]/', '', strtolower(trim((string) $body['package_name']))) ?? '';
+                $attrs['package_name'] = $pkg !== '' ? mb_substr($pkg, 0, 120) : null;
+            }
+            // Vínculo com GitHub (importa releases como versões). Só quando o
+            // composer está ligado E o GitHub está conectado no admin.
+            $githubConnected = (string) $this->settings->get('marketplace.github_connected_login', '') !== '';
+            if ($composerEnabled && $githubConnected && array_key_exists('github_repo', $body)) {
+                $repo = preg_replace('/[^A-Za-z0-9._\-\/]/', '', trim((string) $body['github_repo'])) ?? '';
+                $attrs['github_repo'] = $repo !== '' ? mb_substr($repo, 0, 140) : null;
+            }
+        } elseif (array_key_exists('type', $body)) {
+            // Trocou para um tipo não-digital: composer/github não se aplicam.
+            $attrs['package_name'] = null;
+            $attrs['github_repo'] = null;
         }
 
         // Slug na criação ou quando o nome muda.

@@ -10,14 +10,22 @@ export type SellerProduct = {
   id: number;
   name: string;
   slug: string;
+  type?: string;
+  category_id?: number;
   price: number;
+  shipping_cost?: number;
+  stock?: number;
   description: string | null;
   image: string | null;
+  package_name?: string | null;
+  github_repo?: string | null;
   active: boolean;
   has_file: boolean;
   original_filename: string | null;
   file_size: number | null;
 };
+
+type SellerType = 'physical' | 'digital' | 'service';
 
 interface Attrs extends IInternalModalAttrs {
   product: SellerProduct | null;
@@ -33,7 +41,22 @@ type TabKey = 'basic' | 'media' | 'delivery';
  * arquivo digital. O tipo/visibilidade/loja são server-controlled.
  */
 export default class SellerProductModal extends Modal<Attrs> {
-  form = { name: '', price: 0, description: '', image: '', active: true };
+  form = {
+    name: '',
+    type: 'digital' as SellerType,
+    category_id: 0,
+    price: 0,
+    shipping_cost: 0,
+    stock: 0,
+    description: '',
+    image: '',
+    package_name: '',
+    github_repo: '',
+    active: true,
+  };
+  categories: Array<{ id: number; name: string }> = [];
+  importingGithub = false;
+  composerOn = false;
   digitalFile: File | null = null;
   imageFile: File | null = null;
   imagePreview: string | null = null;
@@ -49,11 +72,35 @@ export default class SellerProductModal extends Modal<Attrs> {
     if (p) {
       this.form = {
         name: p.name || '',
+        type: (['physical', 'digital', 'service'].includes(p.type || '') ? p.type : 'digital') as SellerType,
+        category_id: p.category_id || 0,
         price: p.price || 0,
+        shipping_cost: p.shipping_cost || 0,
+        stock: p.stock || 0,
         description: p.description || '',
         image: p.image || '',
+        package_name: p.package_name || '',
+        github_repo: p.github_repo || '',
         active: !!p.active,
       };
+      this.composerOn = !!p.package_name;
+    }
+    this.loadCategories();
+  }
+
+  /** Composer só aparece quando a feature está habilitada (espelha o gate da API). */
+  isComposerEnabled(): boolean {
+    return !!app.forum.attribute('marketplace_composer_enabled');
+  }
+
+  async loadCategories() {
+    try {
+      const r = await api('GET', '/marketplace/categories');
+      this.categories = (r.data ?? []).map((c: any) => ({ id: Number(c.id), name: String(c.name ?? c.title ?? '') }));
+      if (!this.form.category_id && this.categories.length) this.form.category_id = this.categories[0].id;
+      m.redraw();
+    } catch {
+      this.categories = [];
     }
   }
 
@@ -83,8 +130,12 @@ export default class SellerProductModal extends Modal<Attrs> {
     const tabs: Array<{ k: TabKey; icon: string; label: string }> = [
       { k: 'basic', icon: 'fa-info-circle', label: this.t('tab_basic') as unknown as string },
       { k: 'media', icon: 'fa-image', label: this.t('tab_media') as unknown as string },
-      { k: 'delivery', icon: 'fa-cloud-download-alt', label: this.t('tab_delivery') as unknown as string },
     ];
+    // Entrega (arquivo digital) só existe para produto digital.
+    if (this.form.type === 'digital') {
+      tabs.push({ k: 'delivery', icon: 'fa-cloud-download-alt', label: this.t('tab_delivery') as unknown as string });
+    }
+    if (!tabs.find((t) => t.k === this.activeTab)) this.activeTab = 'basic';
     return (
       <div className="MpSellerModal-tabs">
         {tabs.map((tab) => (
@@ -106,6 +157,8 @@ export default class SellerProductModal extends Modal<Attrs> {
   renderBasic() {
     return (
       <div>
+        {this.renderTypeChooser()}
+
         <div className="MpSellerModal-field">
           <label>{this.t('field_name')}</label>
           <input
@@ -114,6 +167,23 @@ export default class SellerProductModal extends Modal<Attrs> {
             oninput={(e: InputEvent) => (this.form.name = (e.target as HTMLInputElement).value)}
           />
         </div>
+
+        {this.categories.length > 0 && (
+          <div className="MpSellerModal-field">
+            <label>{this.t('field_category')}</label>
+            <select
+              className="FormControl"
+              value={String(this.form.category_id)}
+              onchange={(e: Event) => (this.form.category_id = Number((e.target as HTMLSelectElement).value))}
+            >
+              {this.categories.map((c) => (
+                <option key={c.id} value={String(c.id)}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div className="MpSellerModal-field">
           <label>{this.t('field_price')}</label>
@@ -126,6 +196,32 @@ export default class SellerProductModal extends Modal<Attrs> {
             oninput={(e: InputEvent) => (this.form.price = Number((e.target as HTMLInputElement).value))}
           />
         </div>
+
+        {this.form.type === 'physical' && (
+          <div className="MpSellerModal-row2">
+            <div className="MpSellerModal-field">
+              <label>{this.t('field_shipping')}</label>
+              <input
+                className="FormControl"
+                type="number"
+                min="0"
+                step="0.01"
+                value={this.form.shipping_cost}
+                oninput={(e: InputEvent) => (this.form.shipping_cost = Number((e.target as HTMLInputElement).value))}
+              />
+            </div>
+            <div className="MpSellerModal-field">
+              <label>{this.t('field_stock')}</label>
+              <input
+                className="FormControl"
+                type="number"
+                min="0"
+                value={this.form.stock}
+                oninput={(e: InputEvent) => (this.form.stock = Number((e.target as HTMLInputElement).value))}
+              />
+            </div>
+          </div>
+        )}
 
         <div className="MpSellerModal-field">
           <label>{this.t('field_description')}</label>
@@ -147,6 +243,42 @@ export default class SellerProductModal extends Modal<Attrs> {
         </label>
       </div>
     );
+  }
+
+  renderTypeChooser() {
+    const opts: Array<{ t: SellerType; icon: string }> = [
+      { t: 'physical', icon: 'fa-box' },
+      { t: 'digital', icon: 'fa-cloud-download-alt' },
+      { t: 'service', icon: 'fa-concierge-bell' },
+    ];
+    return (
+      <div className="MpSellerModal-typeChooser">
+        {opts.map((o) => (
+          <label key={o.t} className={`MpSellerModal-typeOpt ${this.form.type === o.t ? 'active' : ''}`}>
+            <input type="radio" name="mp-seller-type" checked={this.form.type === o.t} onchange={() => this.setType(o.t)} />
+            <i className={`fas ${o.icon}`} />
+            <span className="MpSellerModal-typeOpt-text">
+              <strong>{this.t('type_' + o.t)}</strong>
+              <small>{this.t('type_' + o.t + '_hint')}</small>
+            </span>
+          </label>
+        ))}
+      </div>
+    );
+  }
+
+  setType(t: SellerType) {
+    this.form.type = t;
+    if (t !== 'physical') {
+      this.form.shipping_cost = 0;
+      this.form.stock = 0;
+    }
+    if (t !== 'digital') {
+      this.composerOn = false;
+      this.form.package_name = '';
+      this.form.github_repo = '';
+      if (this.activeTab === 'delivery') this.activeTab = 'basic';
+    }
   }
 
   renderMedia() {
@@ -265,6 +397,8 @@ export default class SellerProductModal extends Modal<Attrs> {
           <small>{this.t('file_hint')}</small>
         </label>
 
+        {this.isComposerEnabled() && this.renderComposer()}
+
         {this.uploadingFile && (
           <div className="MpSellerModal-progress">
             <span style={{ width: this.uploadProgress + '%' }} />
@@ -273,6 +407,99 @@ export default class SellerProductModal extends Modal<Attrs> {
         )}
       </div>
     );
+  }
+
+  renderComposer() {
+    const githubOk = !!app.forum.attribute('marketplace_github_connected');
+    const id = this.attrs.product?.id;
+    return (
+      <div className="MpSellerModal-composer">
+        <label className="MpSellerModal-toggle">
+          <input
+            type="checkbox"
+            checked={this.composerOn}
+            onchange={(e: Event) => {
+              this.composerOn = (e.target as HTMLInputElement).checked;
+              if (!this.composerOn) {
+                this.form.package_name = '';
+                this.form.github_repo = '';
+              }
+            }}
+          />
+          <span className="MpSellerModal-toggle-track" />
+          <span className="MpSellerModal-toggle-label">
+            {this.t('composer_toggle')}
+            <small>{this.t('composer_hint')}</small>
+          </span>
+        </label>
+
+        {this.composerOn && (
+          <div className="MpSellerModal-composerFields">
+            <div className="MpSellerModal-field">
+              <label>{this.t('package_name')}</label>
+              <input
+                className="FormControl"
+                placeholder="vendor/pacote"
+                value={this.form.package_name}
+                oninput={(e: InputEvent) =>
+                  (this.form.package_name = (e.target as HTMLInputElement).value.toLowerCase().replace(/[^a-z0-9._\-/]/g, ''))
+                }
+              />
+              <small className="MpSellerModal-hint">{this.t('package_name_hint')}</small>
+            </div>
+
+            {githubOk && (
+              <div className="MpSellerModal-field">
+                <label>{this.t('github_repo')}</label>
+                <input
+                  className="FormControl"
+                  placeholder="owner/repo"
+                  value={this.form.github_repo}
+                  oninput={(e: InputEvent) => (this.form.github_repo = (e.target as HTMLInputElement).value.replace(/[^A-Za-z0-9._\-/]/g, ''))}
+                />
+                <small className="MpSellerModal-hint">{this.t('github_repo_hint')}</small>
+                {id ? (
+                  <div style={{ marginTop: 8 }}>
+                    <Button
+                      className="Button"
+                      icon="fab fa-github"
+                      loading={this.importingGithub}
+                      disabled={!this.form.github_repo.trim()}
+                      onclick={() => this.importGithub(id)}
+                    >
+                      {this.t('github_import')}
+                    </Button>
+                  </div>
+                ) : (
+                  <small className="MpSellerModal-hint">{this.t('github_save_first')}</small>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  async importGithub(id: number) {
+    this.importingGithub = true;
+    m.redraw();
+    try {
+      // Persiste o repo antes de sincronizar — o backend lê o valor salvo.
+      await api('PATCH', `/marketplace/my/products/${id}`, {
+        type: 'digital',
+        package_name: this.form.package_name,
+        github_repo: this.form.github_repo,
+      });
+      const r = await api('POST', `/marketplace/my/products/${id}/github/import`, { force: false });
+      app.alerts.show({ type: 'success' }, this.t('github_imported', { n: r?.data?.imported ?? 0 }));
+    } catch (e: any) {
+      const code = e?.response?.error || 'github_import_failed';
+      app.alerts.show({ type: 'error' }, this.t(code, { fallback: this.t('github_import_failed') }));
+    } finally {
+      this.importingGithub = false;
+      m.redraw();
+    }
   }
 
   renderFooter() {
@@ -306,7 +533,24 @@ export default class SellerProductModal extends Modal<Attrs> {
 
     let id = this.attrs.product?.id;
     try {
-      const payload = { name, price: this.form.price, description: this.form.description, active: this.form.active };
+      const payload: Record<string, unknown> = {
+        name,
+        type: this.form.type,
+        price: this.form.price,
+        description: this.form.description,
+        active: this.form.active,
+      };
+      if (this.form.category_id) payload.category_id = this.form.category_id;
+      if (this.form.type === 'physical') {
+        payload.shipping_cost = this.form.shipping_cost;
+        payload.stock = this.form.stock;
+      }
+      if (this.form.type === 'digital' && this.isComposerEnabled()) {
+        payload.package_name = this.composerOn ? this.form.package_name : '';
+        if (app.forum.attribute('marketplace_github_connected')) {
+          payload.github_repo = this.composerOn ? this.form.github_repo : '';
+        }
+      }
       if (id) {
         await api('PATCH', `/marketplace/my/products/${id}`, payload);
       } else {

@@ -164,6 +164,7 @@ return array_merge($gdprExtenders, [
         ->delete('/marketplace/my/products/{id:[0-9]+}', 'marketplace.my.products.delete', C\DeleteMyProductController::class)
         ->post('/marketplace/my/products/{id:[0-9]+}/file', 'marketplace.my.products.file', C\UploadMyProductFileController::class)
         ->post('/marketplace/my/products/{id:[0-9]+}/image', 'marketplace.my.products.image', C\UploadMyProductImageController::class)
+        ->post('/marketplace/my/products/{id:[0-9]+}/github/import', 'marketplace.my.products.github.import', C\ImportMyProductGithubReleasesController::class)
 
         ->get('/marketplace/connect/authorize', 'marketplace.connect.authorize', C\StripeConnectAuthorizeController::class)
         ->get('/marketplace/connect/callback', 'marketplace.connect.callback', C\StripeConnectCallbackController::class)
@@ -391,6 +392,7 @@ return array_merge($gdprExtenders, [
         ->serializeToForum('marketplace_digital_enabled',        'marketplace.digital_enabled',  fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_pool_enabled',           'marketplace.pool_enabled',     fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_composer_enabled',       'marketplace.composer_enabled', fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_github_connected',       'marketplace.github_connected_login', fn ($v) => (string) $v !== '')
         ->serializeToForum('marketplace_course_enabled',         'marketplace.course_enabled',   fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_book_enabled',           'marketplace.book_enabled',     fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_sellers_enabled',        'marketplace.sellers_enabled',  fn ($v) => (bool) $v)

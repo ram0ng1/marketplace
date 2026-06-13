@@ -26,6 +26,27 @@ declare const flarum: any;
 const ROUTE = 'marketplace.user_seller';
 
 class CoreSellerUserPage extends UserPage {
+  oninit(vnode: any) {
+    super.oninit(vnode);
+    // Carrega o user direto (find por slug), sem o loadUser/show() do core —
+    // que dependem do preload da rota e de history.push(routeName). Nesta rota
+    // custom isso deixava this.user nulo → loading eterno. Espelha o avocado.
+    const username = m.route.param('username');
+    const cached = app.store.all('users').find((u: any) => (u.slug?.() === username || u.username?.() === username) && u.joinTime?.());
+    if (cached) {
+      (this as any).user = cached;
+      return;
+    }
+    app.store
+      .find('users', username, { bySlug: true })
+      .then((u: any) => {
+        (this as any).user = u;
+        if (u?.displayName) app.setTitle(u.displayName());
+        m.redraw();
+      })
+      .catch(() => m.redraw());
+  }
+
   content() {
     return m(SellerProfileSection, { user: (this as any).user });
   }
