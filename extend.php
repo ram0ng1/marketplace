@@ -432,6 +432,13 @@ return array_merge($gdprExtenders, [
                 ->visible(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id)
                 ->get(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id
                     && $user->hasPermission('marketplace.sell')),
+            // Público: indica se o usuário tem loja ATIVA — usado para mostrar a
+            // aba "Vendedor" no perfil. Uma query por usuário (no perfil é 1 só).
+            \Flarum\Api\Schema\Boolean::make('marketplaceSellerActive')
+                ->get(fn ($user) => Seller::query()
+                    ->where('user_id', (int) $user->id)
+                    ->where('status', Seller::STATUS_ACTIVE)
+                    ->exists()),
         ]),
 
     (function () use ($debugMode) {

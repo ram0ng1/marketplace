@@ -67,6 +67,7 @@ ramon-marketplace:
       free: "Free"
 
     seller_profile:
+      tab: "Seller"
       reviews_label: "ratings"
       products_title: "Products"
       no_products: "No products yet."
@@ -257,8 +258,6 @@ ramon-marketplace:
       details: "View details"
       owned: "Owned"
       load_more: "Load more"
-      filter_all: "All"
-      filter_books: "Books"
       book_chip: "Book"
       by_seller: "by {name}"
       search_placeholder: "Search products..."
