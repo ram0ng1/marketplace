@@ -486,7 +486,7 @@ export default class ProductFormModal extends Modal<Attrs> {
             oninput={(e: InputEvent) => (this.form.plan_webhook_url = (e.target as HTMLInputElement).value)}
           />
           <small className="helpText">
-            {this.t('plan_webhook_hint') || 'POST com { event: activated|cancelled, plan_id, user_id, username } ao ativar/cancelar.'}
+            {this.t('plan_webhook_hint') || 'POST com o evento (activated ou cancelled) mais plan_id, user_id e username ao ativar/cancelar o plano.'}
           </small>
         </div>
       </div>

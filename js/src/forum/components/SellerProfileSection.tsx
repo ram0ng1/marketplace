@@ -3,6 +3,7 @@ import Component from 'flarum/common/Component';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
+import MpSkeleton from './MpSkeleton';
 
 declare const m: any;
 
@@ -102,7 +103,15 @@ export default class SellerProfileSection extends Component {
     if (!user || typeof user.id !== 'function') return null;
     this.ensureLoaded(Number(user.id()));
 
-    if (this.notSeller || (!this.data && this.loading) || !this.data) return null;
+    // Carregando: mostra skeleton em vez de tela em branco.
+    if (!this.data && this.loading && !this.notSeller) {
+      return (
+        <section className="MpSellerProfile">
+          <MpSkeleton variant="detail" />
+        </section>
+      );
+    }
+    if (this.notSeller || !this.data) return null;
     const d = this.data;
 
     return (

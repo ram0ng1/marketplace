@@ -1538,7 +1538,7 @@ ramon-marketplace:
       plan_section: "Plano (tier) — acesso"
       plan_hint: "Conceda um grupo do Flarum e/ou dispare um webhook externo enquanto o comprador tiver o plano ativo (compra única paga ou assinatura ativa). Aparece em /plans."
       plan_no_group: "— Não concede grupo —"
-      plan_webhook_hint: "POST com { event: activated|cancelled, plan_id, user_id, username } ao ativar/cancelar."
+      plan_webhook_hint: "POST com o evento (activated ou cancelled) mais plan_id, user_id e username quando o plano é concedido ou revogado."
       load_error: "Falha ao carregar produtos."
       retry: "Tentar novamente"
       delete_error: "Falha ao remover produto."
