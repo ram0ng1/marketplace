@@ -27,6 +27,9 @@ type Product = {
   already_owned?: boolean;
   unique_per_buyer?: boolean;
   pool_available?: number;
+  is_book?: boolean;
+  book?: { authors: string | null; format: string } | null;
+  seller?: { store_name: string; username: string | null; rating: number; rating_count: number } | null;
 };
 
 type Category = {
@@ -73,6 +76,7 @@ export default class DiscoverView {
   offset = 0;
   cartUnsub?: () => void;
   addingBundleId: number | null = null;
+  bookMode = false;
 
   oninit() {
     this.loadCategories();
@@ -139,6 +143,7 @@ export default class DiscoverView {
     const params = new URLSearchParams();
     if (this.search) params.set('search', this.search);
     if (this.selectedCategory) params.set('category', String(this.selectedCategory));
+    if (this.bookMode) params.set('book', '1');
     // NÃO força type=digital — o backend já esconde physical se a setting estiver off,
     // então deixamos `digital` + `service` aparecerem juntos no Discover.
     params.set('sort', this.sort);
@@ -264,18 +269,18 @@ export default class DiscoverView {
           </a>
         </div>
 
+        {this.renderFilters()}
+
         {this.loading ? (
           this.renderSkeleton()
         ) : this.products.length === 0 && this.bundles.length === 0 ? (
           this.renderEmpty()
         ) : (
           <>
-            <div className="MpShop-grid">
-              {/* Bundles aparecem PRIMEIRO no mesmo grid dos produtos —
-                  mesmo card visual, identificável pelos chips "Pacote"
-                  e "−X%". Sem seção separada. */}
-              {this.bundles.map((b) => this.renderBundleCard(b))}
-              {this.products.map((p) => this.renderCard(p))}
+            <div className={'MpShop-grid' + (this.bookMode ? ' MpShop-grid--books' : '')}>
+              {/* Bundles só no modo geral (não são livros). */}
+              {!this.bookMode && this.bundles.map((b) => this.renderBundleCard(b))}
+              {this.products.map((p) => (this.bookMode ? this.renderBookCard(p) : this.renderCard(p)))}
             </div>
             {this.hasMore && (
               <div className="MpShop-loadMoreWrap">
@@ -373,10 +378,83 @@ export default class DiscoverView {
         {p.description && p.description.trim() !== '' && <p className="MpShop-cardDesc">{p.description}</p>}
 
         <div className="MpShop-cardFoot">
-          <span className="MpShop-cardCategory">{p.category?.name || (p.package_name ? p.package_name : '')}</span>
+          {p.seller ? (
+            this.renderSellerTag(p.seller)
+          ) : (
+            <span className="MpShop-cardCategory">{p.category?.name || (p.package_name ? p.package_name : '')}</span>
+          )}
           <span className="MpShop-cardDetails">
             {this.t('details') || 'Ver detalhes'} <i className="fas fa-chevron-right" />
           </span>
+        </div>
+      </a>
+    );
+  }
+
+  renderFilters() {
+    const chips = [
+      { k: 'all', label: (this.t('filter_all') as unknown as string) || 'Tudo', icon: 'fa-th', active: !this.bookMode },
+      { k: 'books', label: (this.t('filter_books') as unknown as string) || 'Livros', icon: 'fa-book', active: this.bookMode },
+    ];
+    return (
+      <div className="MpShop-filters">
+        {chips.map((c) => (
+          <button
+            key={c.k}
+            type="button"
+            className={'MpChip MpChip--filter ' + (c.active ? 'active' : '')}
+            onclick={() => {
+              const next = c.k === 'books';
+              if (next === this.bookMode) return;
+              this.bookMode = next;
+              this.fetch(true);
+            }}
+          >
+            <i className={'fas ' + c.icon} /> {c.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  renderSellerTag(seller: NonNullable<Product['seller']>) {
+    return (
+      <span
+        className="MpShop-cardSeller"
+        role="link"
+        title={(this.t('by_seller', { name: seller.store_name }) as unknown as string) || seller.store_name}
+        onclick={(e: Event) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (seller.username) m.route.set(app.route('user', { username: seller.username }));
+        }}
+      >
+        <i className="fas fa-store" /> {seller.store_name}
+        {seller.rating > 0 && (
+          <span className="MpShop-cardSeller-rating">
+            <i className="fas fa-star" /> {seller.rating.toFixed(1)}
+          </span>
+        )}
+      </span>
+    );
+  }
+
+  renderBookCard(p: Product) {
+    const cover = p.image ? `/assets/marketplace/${p.image}` : null;
+    const isFree = !!p.is_open_source;
+    return (
+      <a href={productUrl(p)} config={m.route.link} className="MpBookCard" key={p.id}>
+        <div className="MpBookCard-cover">
+          {cover ? <img src={cover} alt={p.name} loading="lazy" /> : <i className="fas fa-book" />}
+          {p.book?.format && <span className="MpBookCard-format">{p.book.format}</span>}
+        </div>
+        <div className="MpBookCard-body">
+          <h3 className="MpBookCard-title">{p.name}</h3>
+          {p.book?.authors && <p className="MpBookCard-author">{p.book.authors}</p>}
+          {p.seller && this.renderSellerTag(p.seller)}
+          <div className="MpBookCard-foot">
+            <strong className="MpBookCard-price">{isFree ? (this.t('free') as unknown as string) || 'Grátis' : formatMoney(p.price)}</strong>
+          </div>
         </div>
       </a>
     );
@@ -399,6 +477,7 @@ export default class DiscoverView {
       chips.push({ icon: 'fas fa-sync-alt', label: (this.t('yearly') as unknown as string) || 'Anual', cls: 'MpChip--sub' });
     }
 
+    if (p.is_book) chips.push({ icon: 'fas fa-book', label: (this.t('book_chip') as unknown as string) || 'Livro', cls: 'MpChip--ot' });
     if (p.type === 'service')
       chips.push({ icon: 'fas fa-concierge-bell', label: (this.t('service') as unknown as string) || 'Serviço', cls: 'MpChip--ot' });
     if (p.package_name) chips.push({ icon: 'fab fa-php', label: 'Composer', cls: 'MpChip--ot' });

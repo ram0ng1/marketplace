@@ -23,11 +23,19 @@ class ProductListingQueryBuilder
      */
     public function build(?User $actor, array $params): Builder
     {
-        $query = Product::with('category')
+        $query = Product::with('category', 'seller.user', 'linkedBook')
             ->withCount(['reviews as reviews_count' => fn ($r) => $r->where('approved', true)])
             ->withAvg(['reviews as rating_avg' => fn ($r) => $r->where('approved', true)], 'rating')
             ->withCount(['digitalAssets as pool_available' => fn ($d) => $d->whereNull('claimed_by_order_item_id')])
             ->where('active', true);
+
+        // Produto de vendedor só aparece se a loja está aprovada (active).
+        // Produto do admin (seller_id NULL) sempre aparece. Subquery em vez de
+        // orWhereHas para não depender do Eloquent\Builder dentro do closure.
+        $activeSellerIds = \Ramon\Marketplace\Seller::query()->where('status', 'active')->select('id');
+        $query->where(function ($w) use ($activeSellerIds) {
+            $w->whereNull('seller_id')->orWhereIn('seller_id', $activeSellerIds);
+        });
 
         if (! ($actor && ! $actor->isGuest() && $actor->isAdmin())) {
             $query->where('visibility', Product::VISIBILITY_PUBLIC);
@@ -94,6 +102,12 @@ class ProductListingQueryBuilder
         }
         if (!empty($params['type']) && in_array($params['type'], ['physical', 'digital', 'service'], true)) {
             $query->where('type', $params['type']);
+        }
+        // Filtro "Livros": só produtos realmente cadastrados como livro (book_id).
+        // Produtos de vendedor NÃO são necessariamente livros — aparecem na loja
+        // normalmente, e só entram aqui se tiverem um livro vinculado.
+        if (isset($params['book']) && (string) $params['book'] === '1') {
+            $query->whereNotNull('book_id');
         }
         if (isset($params['pool'])) {
             if ((string) $params['pool'] === '1') {

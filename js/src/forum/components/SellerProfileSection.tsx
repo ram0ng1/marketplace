@@ -1,0 +1,200 @@
+import app from 'flarum/forum/app';
+import Component from 'flarum/common/Component';
+import Button from 'flarum/common/components/Button';
+import { api } from '../../common/utils/api';
+import { formatMoney } from '../../common/utils/currency';
+
+declare const m: any;
+
+type Review = {
+  id: number;
+  rating: number;
+  body: string | null;
+  seller_reply: string | null;
+  author: { username: string; display_name: string } | null;
+  created_at: string | null;
+};
+
+type StoreData = {
+  store: { id: number; store_name: string; bio: string | null; logo: string | null; rating_avg: number; rating_count: number };
+  products: Array<{ id: number; name: string; slug: string; image: string | null; price: number; type: string }>;
+  reviews: Review[];
+  can_review: boolean;
+  my_review: Review | null;
+};
+
+/**
+ * Seção "Vendedor" embutida no perfil do usuário (substitui a página /loja/{slug}):
+ * nota média, vitrine de produtos e as avaliações aprovadas. Quem comprou do
+ * vendedor pode avaliar (uma vez, sujeito à aprovação do admin). Não renderiza
+ * nada se o usuário não for um vendedor ativo.
+ */
+export default class SellerProfileSection extends Component {
+  loading = false;
+  notSeller = false;
+  data: StoreData | null = null;
+  fetchedFor = 0;
+  draftRating = 5;
+  draftBody = '';
+  sending = false;
+
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.forum.seller_profile.' + k, vars);
+  }
+
+  /** Carrega os dados do vendedor uma vez por usuário (o perfil carrega o user async). */
+  ensureLoaded(userId: number) {
+    if (!userId || this.fetchedFor === userId) return;
+    this.fetchedFor = userId;
+    this.loading = true;
+    this.notSeller = false;
+    this.data = null;
+    api('GET', '/marketplace/sellers/by-user/' + userId)
+      .then((r: any) => {
+        this.data = r.data;
+        if (this.data?.my_review) {
+          this.draftRating = this.data.my_review.rating;
+          this.draftBody = this.data.my_review.body ?? '';
+        }
+      })
+      .catch((e: any) => {
+        if (e?.status === 404) this.notSeller = true;
+      })
+      .then(() => {
+        this.loading = false;
+        m.redraw();
+      });
+  }
+
+  async submitReview() {
+    if (!this.data) return;
+    this.sending = true;
+    m.redraw();
+    try {
+      await api('POST', `/marketplace/sellers/${this.data.store.id}/reviews`, {
+        rating: this.draftRating,
+        body: this.draftBody,
+      });
+      app.alerts.show({ type: 'success' }, this.t('sent'));
+      this.fetchedFor = 0;
+      this.ensureLoaded(Number((this.attrs as any).user?.id()));
+    } catch (e: any) {
+      const code = e?.response?.error === 'purchase_required' ? 'purchase_required' : 'review_failed';
+      app.alerts.show({ type: 'error' }, this.t(code));
+    } finally {
+      this.sending = false;
+      m.redraw();
+    }
+  }
+
+  stars(rating: number) {
+    return (
+      <span className="MpSellerProfile-stars">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <i key={n} className={'fas fa-star' + (n <= rating ? ' is-on' : '')} />
+        ))}
+      </span>
+    );
+  }
+
+  view() {
+    const user = (this.attrs as any).user;
+    if (!user || typeof user.id !== 'function') return null;
+    this.ensureLoaded(Number(user.id()));
+
+    if (this.notSeller || (!this.data && this.loading) || !this.data) return null;
+    const d = this.data;
+
+    return (
+      <section className="MpSellerProfile">
+        <div className="MpSellerProfile-head">
+          <span className="MpSellerProfile-icon">
+            <i className="fas fa-store" />
+          </span>
+          <div className="MpSellerProfile-headText">
+            <h3 className="MpSellerProfile-title">{d.store.store_name}</h3>
+            <div className="MpSellerProfile-rating">
+              {this.stars(Math.round(d.store.rating_avg))}
+              <span className="MpSellerProfile-ratingNum">
+                {d.store.rating_avg.toFixed(1)} · {d.store.rating_count} {this.t('reviews_label')}
+              </span>
+            </div>
+          </div>
+        </div>
+        {d.store.bio && <p className="MpSellerProfile-bio">{d.store.bio}</p>}
+
+        {d.products.length > 0 && (
+          <div className="MpSellerProfile-block">
+            <h4 className="MpSellerProfile-subtitle">{this.t('products_title')}</h4>
+            <div className="MpSellerProfile-grid">
+              {d.products.map((p) => (
+                <a key={p.id} href={app.route('marketplace.product', { id: p.id })} config={m.route.link} className="MpSellerProfile-card">
+                  <div className="MpSellerProfile-cover">
+                    {p.image ? <img src={`/assets/marketplace/${p.image}`} alt={p.name} /> : <i className="fas fa-box" />}
+                  </div>
+                  <div className="MpSellerProfile-cardBody">
+                    <span className="MpSellerProfile-cardName">{p.name}</span>
+                    <strong className="MpSellerProfile-cardPrice">{p.price > 0 ? formatMoney(p.price) : this.t('free')}</strong>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="MpSellerProfile-block">
+          <h4 className="MpSellerProfile-subtitle">{this.t('reviews_title')}</h4>
+          {d.can_review && this.renderForm()}
+          {d.reviews.length === 0 ? (
+            <p className="MpSellerProfile-empty">{this.t('no_reviews')}</p>
+          ) : (
+            <div className="MpSellerProfile-reviews">{d.reviews.map((r) => this.renderReview(r))}</div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  renderForm() {
+    return (
+      <div className="MpSellerProfile-form">
+        <h5 className="MpSellerProfile-formTitle">{this.data?.my_review ? this.t('edit_review') : this.t('write_review')}</h5>
+        <div className="MpSellerProfile-ratePick">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <i key={n} className={'fas fa-star' + (n <= this.draftRating ? ' is-on' : '')} onclick={() => (this.draftRating = n)} />
+          ))}
+        </div>
+        <textarea
+          className="FormControl MpSellerProfile-textarea"
+          rows={3}
+          maxlength={2000}
+          placeholder={this.t('review_placeholder') as unknown as string}
+          value={this.draftBody}
+          oninput={(e: InputEvent) => (this.draftBody = (e.target as HTMLTextAreaElement).value)}
+        />
+        <Button className="Button Button--primary" loading={this.sending} onclick={() => this.submitReview()}>
+          {this.t('submit')}
+        </Button>
+        <p className="MpSellerProfile-formHint">{this.t('moderation_hint')}</p>
+      </div>
+    );
+  }
+
+  renderReview(r: Review) {
+    return (
+      <div className="MpSellerProfile-review" key={r.id}>
+        <div className="MpSellerProfile-reviewHead">
+          {this.stars(r.rating)}
+          <strong className="MpSellerProfile-reviewAuthor">{r.author?.display_name || r.author?.username || '—'}</strong>
+        </div>
+        {r.body && <p className="MpSellerProfile-reviewBody">{r.body}</p>}
+        {r.seller_reply && (
+          <div className="MpSellerProfile-reply">
+            <span className="MpSellerProfile-replyLabel">{this.t('seller_reply_label')}</span>
+            <p>{r.seller_reply}</p>
+          </div>
+        )}
+      </div>
+    );
+  }
+}

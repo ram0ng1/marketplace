@@ -799,3 +799,44 @@
 
   &:hover { background: var(--mp-danger); }
 }
+
+// ── Toggles de navegação do marketplace (Settings → Menu) ────────────
+.MarketplaceNavToggles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px 18px;
+  margin-top: 10px;
+
+  &-item.is-off { opacity: 0.55; }
+
+  &-icon {
+    width: 16px;
+    margin-right: 8px;
+    text-align: center;
+    color: var(--primary-color);
+  }
+
+  &-important {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+    padding: 1px 7px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: #b45309;
+    background: color-mix(in srgb, #f59e0b 14%, transparent);
+    border-radius: 999px;
+
+    i { font-size: 9px; }
+  }
+}
+
+// ── Moderação de avaliações de vendedores ────────────────────────────
+.MpAdminReviews-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}

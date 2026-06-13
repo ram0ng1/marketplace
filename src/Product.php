@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /**
  * @property int $id
  * @property int $category_id
+ * @property ?int $seller_id
  * @property string $name
  * @property string $slug
  * @property float $price
@@ -21,16 +22,18 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property ?string $features
  * @property bool $active
  * @property int $views
+ * @property ?int $book_id
+ * @property-read ?Book $linkedBook
  */
 class Product extends AbstractModel
 {
     protected $table = 'marketplace_products';
 
     protected $fillable = [
-        'category_id', 'name', 'slug', 'price', 'price_yearly', 'shipping_cost', 'stock',
+        'category_id', 'seller_id', 'name', 'slug', 'price', 'price_yearly', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active', 'visibility',
         'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation',
-        'package_name', 'course_id', 'github_repo', 'github_permission',
+        'package_name', 'course_id', 'book_id', 'github_repo', 'github_permission',
         'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
     ];
 
@@ -117,6 +120,22 @@ class Product extends AbstractModel
         return $this->belongsTo(Category::class, 'category_id');
     }
 
+    /**
+     * Vendedor dono do produto. NULL = produto do admin/legado.
+     *
+     * @return BelongsTo<Seller, $this>
+     */
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Seller::class, 'seller_id');
+    }
+
+    /** Produto do admin/plataforma (sem vendedor associado). */
+    public function isPlatformOwned(): bool
+    {
+        return $this->seller_id === null;
+    }
+
     public function digital(): HasOne
     {
         return $this->hasOne(DigitalProduct::class, 'product_id');
@@ -125,6 +144,12 @@ class Product extends AbstractModel
     public function linkedCourse(): BelongsTo
     {
         return $this->belongsTo(Course::class, 'course_id');
+    }
+
+    /** @return BelongsTo<Book, $this> */
+    public function linkedBook(): BelongsTo
+    {
+        return $this->belongsTo(Book::class, 'book_id');
     }
 
     public function digitalAssets(): HasMany

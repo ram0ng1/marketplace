@@ -37,6 +37,7 @@
 .MarketplaceBadge--cancelled,
 .MarketplaceBadge--refunded,
 .MarketplaceBadge--failed,
+.MarketplaceBadge--suspended,
 .MarketplaceBadge--revoked    { background: rgba(239, 68, 68, 0.14);   color: #991b1b; border-color: transparent; }
 .MarketplaceBadge--past_due,
 .MarketplaceBadge--unpaid,
@@ -82,6 +83,15 @@
   border-color: transparent;
 
   i { color: #6e41e2; }
+}
+
+// Atribuição a vendedor (multivendedor) — produto pertence à loja de um membro
+.MarketplaceBadge--seller {
+  background: color-mix(in srgb, #0ea5e9 14%, transparent);
+  color: #0369a1;
+  border-color: transparent;
+
+  i { color: #0ea5e9; }
 }
 
 // Status de invite (usado em ProductInvitesModal)

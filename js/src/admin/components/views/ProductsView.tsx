@@ -324,7 +324,18 @@ export default class ProductsView {
               {this.products.map((p) => (
                 <tr key={p.id}>
                   <td>{p.id}</td>
-                  <td>{p.name}</td>
+                  <td>
+                    <div>{p.name}</div>
+                    {p.seller_name && (
+                      <span
+                        className="MarketplaceBadge MarketplaceBadge--seller"
+                        style={{ marginTop: 4 }}
+                        title={(app.translator.trans('ramon-marketplace.admin.products.seller_owned') as unknown as string) || 'Produto de vendedor'}
+                      >
+                        <i className="fas fa-store" /> {p.seller_name}
+                      </span>
+                    )}
+                  </td>
                   <td>{p.category_name}</td>
                   <td>{this.renderPriceCell(p)}</td>
                   <td>{this.renderStockCell(p)}</td>

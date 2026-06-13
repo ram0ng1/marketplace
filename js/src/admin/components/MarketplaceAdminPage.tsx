@@ -7,6 +7,10 @@ import ProductsView from './views/ProductsView';
 import PoolView from './views/PoolView';
 import CategoriesView from './views/CategoriesView';
 import CoursesView from './views/CoursesView';
+import BooksView from './views/BooksView';
+import SellersView from './views/SellersView';
+import SellerReviewsView from './views/SellerReviewsView';
+import PayoutsView from './views/PayoutsView';
 import OrdersView from './views/OrdersView';
 import OrderDetailView from './views/OrderDetailView';
 import ManualActivationsView from './views/ManualActivationsView';
@@ -121,6 +125,18 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         break;
       case 'courses':
         child = <CoursesView page={this} />;
+        break;
+      case 'books':
+        child = <BooksView page={this} />;
+        break;
+      case 'sellers':
+        child = <SellersView page={this} />;
+        break;
+      case 'seller-reviews':
+        child = <SellerReviewsView page={this} />;
+        break;
+      case 'payouts':
+        child = <PayoutsView page={this} />;
         break;
       case 'settings':
         child = <SettingsView page={this} />;

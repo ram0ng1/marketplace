@@ -129,6 +129,9 @@ class StripeCheckout
                 'order_id'        => (string) $order->id,
                 'order_reference' => $order->reference,
             ],
+            // Liga a charge ao transfer_group do pedido para que os Transfers
+            // por vendedor (separate charges & transfers, F1) o referenciem.
+            'payment_intent_data'  => ['transfer_group' => $order->reference],
             'success_url' => $base.'/checkout/success/'.$order->id.'?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url'  => $base.'/cart',
         ];
@@ -136,6 +139,81 @@ class StripeCheckout
             $payload['discounts'] = [['coupon' => $stripeCouponId]];
         }
         return StripeSession::create($payload);
+    }
+
+    /**
+     * Status de onboarding de uma conta Connect. Usado ao conectar (callback)
+     * e ao reprocessar repasses no webhook account.updated. Falha → ambos false
+     * (mantém o repasse `held` até a conta liberar).
+     *
+     * @return array{charges_enabled: bool, payouts_enabled: bool}
+     */
+    public function retrieveAccountStatus(string $accountId): array
+    {
+        $this->configure();
+        try {
+            $acct = \Stripe\Account::retrieve($accountId);
+            return [
+                'charges_enabled' => (bool) ($acct->charges_enabled ?? false),
+                'payouts_enabled' => (bool) ($acct->payouts_enabled ?? false),
+            ];
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] stripe account retrieve failed: '.$e->getMessage(), [
+                'account_id' => $accountId,
+            ]);
+            return ['charges_enabled' => false, 'payouts_enabled' => false];
+        }
+    }
+
+    /**
+     * Cria um Transfer da conta plataforma para a conta do vendedor. A
+     * `idempotency_key` (derivada de pedido+vendedor) torna retentativas
+     * seguras — o Stripe devolve o mesmo Transfer em vez de criar outro.
+     *
+     * @param array<string, string> $metadata
+     */
+    public function createTransfer(
+        float $amount,
+        string $destinationAccountId,
+        string $transferGroup,
+        string $idempotencyKey,
+        array $metadata = [],
+    ): ?string {
+        $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
+        if ($secret === '') {
+            return null;
+        }
+        $client = new \Stripe\StripeClient($this->clientArgs($secret));
+        $transfer = $client->transfers->create([
+            'amount'         => $this->currency->toStripeAmount($amount),
+            'currency'       => strtolower($this->currency->code()),
+            'destination'    => $destinationAccountId,
+            'transfer_group' => $transferGroup,
+            'metadata'       => $metadata,
+        ], ['idempotency_key' => $idempotencyKey]);
+
+        return $transfer->id ?? null;
+    }
+
+    /**
+     * Reverte (total ou parcial) um Transfer feito a um vendedor — usado no
+     * refund seller-aware para clawback do repasse. Idempotente pela key.
+     */
+    public function reverseTransfer(string $transferId, ?float $amount, string $idempotencyKey): ?string
+    {
+        $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
+        if ($secret === '') {
+            return null;
+        }
+        $client = new \Stripe\StripeClient($this->clientArgs($secret));
+
+        $params = [];
+        if ($amount !== null) {
+            $params['amount'] = $this->currency->toStripeAmount($amount);
+        }
+        $reversal = $client->transfers->createReversal($transferId, $params, ['idempotency_key' => $idempotencyKey]);
+
+        return $reversal->id ?? null;
     }
 
     /**

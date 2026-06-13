@@ -10,11 +10,13 @@ use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderActivation;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CouponService;
 use Ramon\Marketplace\Service\CurrencyFormatter;
 use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Service\MarketplaceMailer;
+use Ramon\Marketplace\Service\SellerSettlement;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Service\UserProvisioner;
 use Ramon\Marketplace\Subscription;
@@ -35,6 +37,7 @@ class EventProcessor
         protected UserProvisioner $provisioner,
         protected LicenseNotifier $notifier,
         protected CurrencyFormatter $currency,
+        protected SellerSettlement $settlement,
     ) {}
 
     public function process(\Stripe\Event $event): void
@@ -67,7 +70,32 @@ class EventProcessor
             case 'invoice.payment_failed':
                 $this->handleInvoiceFailed($event);
                 break;
+
+            case 'account.updated':
+                $this->handleAccountUpdated($event);
+                break;
+
+            case 'charge.dispute.created':
+                $this->handleDisputeCreated($event);
+                break;
         }
+    }
+
+    /**
+     * Webhook de disputa/chargeback. F1+ usa separate charges & transfers, então
+     * uma disputa não reverte o repasse ao vendedor automaticamente — alertamos
+     * o operador para decidir o clawback (refund seller-aware) manualmente.
+     */
+    protected function handleDisputeCreated(\Stripe\Event $event): void
+    {
+        $dispute = $event->data->object;
+        $this->logger->warning('[marketplace] charge dispute opened — review seller payout for clawback', [
+            'dispute_id'     => $dispute->id ?? null,
+            'charge'         => $dispute->charge ?? null,
+            'amount'         => $dispute->amount ?? null,
+            'reason'         => $dispute->reason ?? null,
+            'payment_intent' => $dispute->payment_intent ?? null,
+        ]);
     }
 
     protected function recordCouponIfAny(Order $order): void
@@ -161,6 +189,50 @@ class EventProcessor
         $provision = $this->provisioner->provisionFromOrder($order);
         $this->createPendingActivations($order);
         $this->notifyWelcome($order, $provision);
+        $this->settleSellers($order);
+    }
+
+    /**
+     * Cria os repasses por vendedor APÓS o commit da transação travada do
+     * fulfillment — chamadas Stripe nunca correm dentro do lock. O
+     * SellerSettlement é idempotente, então a re-entrega de webhook não
+     * duplica Transfer.
+     */
+    protected function settleSellers(Order $order): void
+    {
+        try {
+            $this->settlement->settle($order);
+        } catch (\Throwable $e) {
+            $this->logger->error('[marketplace] seller settlement failed: '.$e->getMessage(), [
+                'order_id' => $order->id,
+            ]);
+        }
+    }
+
+    /**
+     * Webhook Connect: a conta do vendedor mudou de status. Atualiza as flags
+     * charges/payouts e, se payouts liberou, reprocessa repasses retidos.
+     */
+    protected function handleAccountUpdated(\Stripe\Event $event): void
+    {
+        $account = $event->data->object;
+        $accountId = $account->id ?? null;
+        if (! is_string($accountId) || $accountId === '') {
+            return;
+        }
+
+        $seller = Seller::query()->where('stripe_account_id', $accountId)->first();
+        if (! $seller) {
+            return;
+        }
+
+        $seller->charges_enabled = (bool) ($account->charges_enabled ?? false);
+        $seller->payouts_enabled = (bool) ($account->payouts_enabled ?? false);
+        $seller->save();
+
+        if ($seller->canReceivePayouts()) {
+            $this->settlement->retryHeldForSeller($seller);
+        }
     }
 
     /**
