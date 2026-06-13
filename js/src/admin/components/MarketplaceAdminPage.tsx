@@ -86,7 +86,14 @@ export default class MarketplaceAdminPage extends ExtensionPage {
   }
 
   content() {
-    const tab = (m.route.param('tab') as string) || 'dashboard';
+    let tab = (m.route.param('tab') as string) || 'dashboard';
+
+    // Kill-switch do multivendedor: acesso direto a ?tab=sellers/seller-reviews/
+    // payouts com a feature desligada cai no dashboard (o nav já some).
+    const sellersEnabled = app.data.settings?.['marketplace.sellers_enabled'] === '1';
+    if (!sellersEnabled && ['sellers', 'seller-reviews', 'payouts'].includes(tab)) {
+      tab = 'dashboard';
+    }
 
     let child;
     switch (tab) {

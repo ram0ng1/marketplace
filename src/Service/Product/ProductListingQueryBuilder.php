@@ -31,13 +31,18 @@ class ProductListingQueryBuilder
             ->withCount(['digitalAssets as pool_available' => fn ($d) => $d->whereNull('claimed_by_order_item_id')])
             ->where('active', true);
 
-        // Produto de vendedor só aparece se a loja está aprovada (active).
-        // Produto do admin (seller_id NULL) sempre aparece. Subquery em vez de
-        // orWhereHas para não depender do Eloquent\Builder dentro do closure.
-        $activeSellerIds = \Ramon\Marketplace\Seller::query()->where('status', 'active')->select('id');
-        $query->where(function ($w) use ($activeSellerIds) {
-            $w->whereNull('seller_id')->orWhereIn('seller_id', $activeSellerIds);
-        });
+        // Multivendedor: produto de vendedor só aparece se a loja está aprovada
+        // (active). Produto do admin (seller_id NULL) sempre aparece. Quando o
+        // marketplace multivendedor está desligado, produtos de vendedor somem
+        // por completo da loja — só o catálogo do admin é exibido.
+        if ((bool) $this->settings->get('marketplace.sellers_enabled', '0')) {
+            $activeSellerIds = \Ramon\Marketplace\Seller::query()->where('status', 'active')->select('id');
+            $query->where(function ($w) use ($activeSellerIds) {
+                $w->whereNull('seller_id')->orWhereIn('seller_id', $activeSellerIds);
+            });
+        } else {
+            $query->whereNull('seller_id');
+        }
 
         if (! ($actor && ! $actor->isGuest() && $actor->isAdmin())) {
             $query->where('visibility', Product::VISIBILITY_PUBLIC);
