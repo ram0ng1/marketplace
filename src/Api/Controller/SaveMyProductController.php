@@ -130,10 +130,12 @@ class SaveMyProductController implements RequestHandlerInterface
                 $pkg = preg_replace('/[^a-z0-9._\-\/]/', '', strtolower(trim((string) $body['package_name']))) ?? '';
                 $attrs['package_name'] = $pkg !== '' ? mb_substr($pkg, 0, 120) : null;
             }
-            // Vínculo com GitHub (importa releases como versões). Só quando o
-            // composer está ligado E o GitHub está conectado no admin.
-            $githubConnected = (string) $this->settings->get('marketplace.github_connected_login', '') !== '';
-            if ($composerEnabled && $githubConnected && array_key_exists('github_repo', $body)) {
+            // Vínculo com GitHub (importa releases como versões). Aceito quando o
+            // composer está ligado E a app OAuth do GitHub está configurada; a
+            // conexão real do vendedor é exigida no momento do import.
+            $githubAvailable = (string) $this->settings->get('marketplace.github_oauth_client_id', '') !== ''
+                && (string) $this->settings->get('marketplace.github_oauth_client_secret', '') !== '';
+            if ($composerEnabled && $githubAvailable && array_key_exists('github_repo', $body)) {
                 $repo = preg_replace('/[^A-Za-z0-9._\-\/]/', '', trim((string) $body['github_repo'])) ?? '';
                 $attrs['github_repo'] = $repo !== '' ? mb_substr($repo, 0, 140) : null;
             }

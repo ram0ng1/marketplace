@@ -42,9 +42,6 @@ class ImportMyProductGithubReleasesController implements RequestHandlerInterface
         if (! (bool) $this->settings->get('marketplace.composer_enabled', '1')) {
             return new JsonResponse(['error' => 'composer_disabled'], 403);
         }
-        if ((string) $this->settings->get('marketplace.github_connected_login', '') === '') {
-            return new JsonResponse(['error' => 'github_not_connected'], 422);
-        }
 
         $id = (int) ($request->getQueryParams()['id'] ?? 0);
         $product = Product::query()->find($id);
@@ -59,6 +56,11 @@ class ImportMyProductGithubReleasesController implements RequestHandlerInterface
         }
         if (empty($product->getAttribute('github_repo'))) {
             return new JsonResponse(['error' => 'no_repo'], 422);
+        }
+        // O import usa o token DO VENDEDOR — exige que ele tenha conectado o
+        // GitHub (não cai no token global do admin para produto de vendedor).
+        if ((string) $product->seller?->getAttribute('github_token') === '') {
+            return new JsonResponse(['error' => 'github_not_connected'], 422);
         }
 
         $body = (array) $request->getParsedBody();

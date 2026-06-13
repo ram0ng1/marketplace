@@ -56,12 +56,19 @@ export default class SellerProductModal extends Modal<Attrs> {
   };
   categories: Array<{ id: number; name: string }> = [];
   importingGithub = false;
+  githubStatus: { configured: boolean; connected: boolean; login: string } | null = null;
+  githubRepos: Array<{ full_name: string; private: boolean }> = [];
+  ghStatusLoaded = false;
+  ghReposLoaded = false;
+  connectingGithub = false;
   composerOn = false;
   digitalFile: File | null = null;
   imageFile: File | null = null;
   imagePreview: string | null = null;
   uploadingFile = false;
   uploadProgress = 0;
+  removingFile = false;
+  fileRemoved = false;
   saving = false;
   activeTab: TabKey = 'basic';
   dragOver: 'image' | 'digital' | null = null;
@@ -367,13 +374,22 @@ export default class SellerProductModal extends Modal<Attrs> {
               <i className="fas fa-times" />
             </button>
           </div>
-        ) : current?.has_file ? (
+        ) : current?.has_file && !this.fileRemoved ? (
           <div className="MpSellerModal-fileChip">
             <i className="fas fa-file-alt" />
             <div className="MpSellerModal-fileChip-info">
               <strong>{current.original_filename || this.t('current_file')}</strong>
               <small>{this.t('replace_hint')}</small>
             </div>
+            <button
+              type="button"
+              className="MpSellerModal-fileChip-remove"
+              title={this.t('remove_file') as unknown as string}
+              disabled={this.removingFile}
+              onclick={() => this.deleteFile(current.id)}
+            >
+              <i className={this.removingFile ? 'fas fa-spinner fa-spin' : 'fas fa-trash'} />
+            </button>
           </div>
         ) : null}
 
@@ -410,8 +426,7 @@ export default class SellerProductModal extends Modal<Attrs> {
   }
 
   renderComposer() {
-    const githubOk = !!app.forum.attribute('marketplace_github_connected');
-    const id = this.attrs.product?.id;
+    const oauthConfigured = !!app.forum.attribute('marketplace_github_oauth_configured');
     return (
       <div className="MpSellerModal-composer">
         <label className="MpSellerModal-toggle">
@@ -448,33 +463,7 @@ export default class SellerProductModal extends Modal<Attrs> {
               <small className="MpSellerModal-hint">{this.t('package_name_hint')}</small>
             </div>
 
-            {githubOk && (
-              <div className="MpSellerModal-field">
-                <label>{this.t('github_repo')}</label>
-                <input
-                  className="FormControl"
-                  placeholder="owner/repo"
-                  value={this.form.github_repo}
-                  oninput={(e: InputEvent) => (this.form.github_repo = (e.target as HTMLInputElement).value.replace(/[^A-Za-z0-9._\-/]/g, ''))}
-                />
-                <small className="MpSellerModal-hint">{this.t('github_repo_hint')}</small>
-                {id ? (
-                  <div style={{ marginTop: 8 }}>
-                    <Button
-                      className="Button"
-                      icon="fab fa-github"
-                      loading={this.importingGithub}
-                      disabled={!this.form.github_repo.trim()}
-                      onclick={() => this.importGithub(id)}
-                    >
-                      {this.t('github_import')}
-                    </Button>
-                  </div>
-                ) : (
-                  <small className="MpSellerModal-hint">{this.t('github_save_first')}</small>
-                )}
-              </div>
-            )}
+            {oauthConfigured && this.renderGithubSection()}
           </div>
         )}
       </div>
@@ -499,6 +488,134 @@ export default class SellerProductModal extends Modal<Attrs> {
     } finally {
       this.importingGithub = false;
       m.redraw();
+    }
+  }
+
+  renderGithubSection() {
+    if (!this.ghStatusLoaded) {
+      this.loadGithubStatus();
+      return (
+        <div className="MpSellerModal-hint">
+          <i className="fas fa-circle-notch fa-spin" /> {this.t('loading')}
+        </div>
+      );
+    }
+    const st = this.githubStatus;
+    const id = this.attrs.product?.id;
+
+    if (!st?.connected) {
+      return (
+        <div className="MpSellerModal-github">
+          <p className="MpSellerModal-hint">
+            <i className="fab fa-github" /> {this.t('github_connect_hint')}
+          </p>
+          <Button className="Button" icon="fab fa-github" loading={this.connectingGithub} onclick={() => this.connectGithub()}>
+            {this.t('github_connect')}
+          </Button>
+        </div>
+      );
+    }
+
+    if (!this.ghReposLoaded) this.loadGithubRepos();
+    return (
+      <div className="MpSellerModal-github">
+        <p className="MpSellerModal-hint">
+          <i className="fab fa-github" /> {this.t('github_connected_as', { login: st.login })}{' '}
+          <button type="button" className="MpSellerModal-linkBtn" onclick={() => this.disconnectGithub()}>
+            {this.t('github_disconnect')}
+          </button>
+        </p>
+        <div className="MpSellerModal-field">
+          <label>{this.t('github_repo')}</label>
+          {this.githubRepos.length > 0 ? (
+            <select
+              className="FormControl"
+              value={this.form.github_repo}
+              onchange={(e: Event) => (this.form.github_repo = (e.target as HTMLSelectElement).value)}
+            >
+              <option value="">{this.t('github_repo_choose')}</option>
+              {this.githubRepos.map((r) => (
+                <option key={r.full_name} value={r.full_name}>
+                  {r.full_name}
+                  {r.private ? ' \u{1F512}' : ''}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              className="FormControl"
+              placeholder="owner/repo"
+              value={this.form.github_repo}
+              oninput={(e: InputEvent) => (this.form.github_repo = (e.target as HTMLInputElement).value.replace(/[^A-Za-z0-9._\-/]/g, ''))}
+            />
+          )}
+          <small className="MpSellerModal-hint">{this.t('github_repo_hint')}</small>
+        </div>
+        {id ? (
+          <Button
+            className="Button"
+            icon="fab fa-github"
+            loading={this.importingGithub}
+            disabled={!this.form.github_repo.trim()}
+            onclick={() => this.importGithub(id)}
+          >
+            {this.t('github_import')}
+          </Button>
+        ) : (
+          <small className="MpSellerModal-hint">{this.t('github_save_first')}</small>
+        )}
+      </div>
+    );
+  }
+
+  async loadGithubStatus() {
+    this.ghStatusLoaded = true;
+    try {
+      const r = await api('GET', '/marketplace/seller-github/status');
+      this.githubStatus = r.data;
+    } catch {
+      this.githubStatus = null;
+    }
+    m.redraw();
+  }
+
+  async loadGithubRepos() {
+    this.ghReposLoaded = true;
+    try {
+      const r = await api('GET', '/marketplace/seller-github/repos');
+      this.githubRepos = r.data ?? [];
+    } catch {
+      this.githubRepos = [];
+    }
+    m.redraw();
+  }
+
+  async connectGithub() {
+    this.connectingGithub = true;
+    m.redraw();
+    try {
+      const r = await api('GET', '/marketplace/seller-github/authorize');
+      if (r?.data?.url) {
+        window.location.href = r.data.url;
+        return;
+      }
+    } catch (e: any) {
+      app.alerts.show({ type: 'error' }, this.t(e?.response?.error || 'github_connect_failed', { fallback: this.t('github_connect_failed') }));
+    }
+    this.connectingGithub = false;
+    m.redraw();
+  }
+
+  async disconnectGithub() {
+    try {
+      await api('POST', '/marketplace/seller-github/disconnect');
+      this.githubStatus = this.githubStatus ? { ...this.githubStatus, connected: false, login: '' } : null;
+      this.githubRepos = [];
+      this.ghReposLoaded = false;
+      this.form.github_repo = '';
+      m.redraw();
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('github_import_failed'));
     }
   }
 
@@ -587,6 +704,21 @@ export default class SellerProductModal extends Modal<Attrs> {
     app.alerts.show({ type: 'success' }, this.t('saved'));
     this.attrs.onSaved();
     this.hide();
+  }
+
+  async deleteFile(id: number) {
+    this.removingFile = true;
+    m.redraw();
+    try {
+      await api('DELETE', `/marketplace/my/products/${id}/file`);
+      this.fileRemoved = true;
+      app.alerts.show({ type: 'success' }, this.t('file_removed'));
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('remove_file_failed'));
+    } finally {
+      this.removingFile = false;
+      m.redraw();
+    }
   }
 
   async uploadImage(id: number, file: File): Promise<void> {

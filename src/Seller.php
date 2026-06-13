@@ -30,6 +30,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $payouts_enabled
  * @property ?\Carbon\Carbon $stripe_connected_at
  * @property ?float $commission_rate
+ * @property ?string $github_token
+ * @property ?string $github_login
  * @property float $rating_avg
  * @property int $rating_count
  * @property ?\Carbon\Carbon $created_at
@@ -55,7 +57,7 @@ class Seller extends AbstractModel
     protected $fillable = [
         'user_id', 'store_name', 'store_slug', 'bio', 'logo', 'status',
         'stripe_account_id', 'charges_enabled', 'payouts_enabled', 'stripe_connected_at',
-        'commission_rate', 'rating_avg', 'rating_count',
+        'commission_rate', 'github_token', 'github_login', 'rating_avg', 'rating_count',
     ];
 
     /** @var array<string, string> */
