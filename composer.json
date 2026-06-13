@@ -95,7 +95,10 @@
             "icon": {
                 "image": "icon.svg",
                 "backgroundColor": "#F2EAD2",
-                "color": "#1F5E37"
+                "color": "#1F5E37",
+                "backgroundSize": "contain",
+                "backgroundPosition": "center",
+                "backgroundRepeat": "no-repeat"
             }
         }
     }

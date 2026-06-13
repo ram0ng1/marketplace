@@ -50,7 +50,7 @@ class ShowProductController implements RequestHandlerInterface
         $name   = trim((string) ($q['name']   ?? ''));
         $slug   = trim((string) ($q['slug']   ?? ''));
 
-        $query = Product::with(['category', 'reviews.user', 'digital', 'linkedCourse.lessons', 'seller.user'])
+        $query = Product::with(['category', 'reviews.user', 'digital', 'linkedCourse.lessons', 'seller.user', 'linkedBook'])
             ->where('active', true);
 
         if ($vendor !== '' && $name !== '') {
@@ -118,6 +118,11 @@ class ShowProductController implements RequestHandlerInterface
                 'username'     => $product->seller->user?->username,
                 'rating'       => round((float) $product->seller->rating_avg, 2),
                 'rating_count' => (int) $product->seller->rating_count,
+            ] : null,
+            'is_book'                  => $product->book_id !== null,
+            'book'                     => $product->linkedBook ? [
+                'authors' => $product->linkedBook->authors,
+                'format'  => $product->linkedBook->format,
             ] : null,
         ];
     }

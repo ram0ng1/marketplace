@@ -285,7 +285,10 @@ export default class ProductPage extends Page {
         {/* Hero */}
         <section className="MpProduct-hero">
           <div className="MpProduct-heroLeft">
-            <div className="MpProduct-heroIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+            <div
+              className={'MpProduct-heroIcon' + (p.is_book ? ' MpProduct-heroIcon--book' : '')}
+              style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
+            >
               {p.image ? <img src={`/assets/marketplace/${p.image}`} alt={p.name} /> : <i className={this.iconFor(p)} />}
             </div>
             <div className="MpProduct-heroMeta">

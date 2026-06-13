@@ -164,6 +164,8 @@ return array_merge($gdprExtenders, [
         ->delete('/marketplace/my/products/{id:[0-9]+}', 'marketplace.my.products.delete', C\DeleteMyProductController::class)
         ->post('/marketplace/my/products/{id:[0-9]+}/file', 'marketplace.my.products.file', C\UploadMyProductFileController::class)
         ->delete('/marketplace/my/products/{id:[0-9]+}/file', 'marketplace.my.products.file.delete', C\DeleteMyProductFileController::class)
+        ->post('/marketplace/my/products/{id:[0-9]+}/screenshots', 'marketplace.my.products.screenshots.add', C\MyProductScreenshotsController::class)
+        ->delete('/marketplace/my/products/{id:[0-9]+}/screenshots', 'marketplace.my.products.screenshots.remove', C\MyProductScreenshotsController::class)
         ->post('/marketplace/my/products/{id:[0-9]+}/image', 'marketplace.my.products.image', C\UploadMyProductImageController::class)
         ->post('/marketplace/my/products/{id:[0-9]+}/github/import', 'marketplace.my.products.github.import', C\ImportMyProductGithubReleasesController::class)
 

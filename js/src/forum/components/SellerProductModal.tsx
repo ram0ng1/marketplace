@@ -19,6 +19,7 @@ export type SellerProduct = {
   image: string | null;
   package_name?: string | null;
   github_repo?: string | null;
+  screenshots?: string[];
   active: boolean;
   has_file: boolean;
   original_filename: string | null;
@@ -61,6 +62,8 @@ export default class SellerProductModal extends Modal<Attrs> {
   ghStatusLoaded = false;
   ghReposLoaded = false;
   connectingGithub = false;
+  screenshots: string[] = [];
+  uploadingShot = false;
   composerOn = false;
   digitalFile: File | null = null;
   imageFile: File | null = null;
@@ -91,6 +94,7 @@ export default class SellerProductModal extends Modal<Attrs> {
         active: !!p.active,
       };
       this.composerOn = !!p.package_name;
+      this.screenshots = Array.isArray(p.screenshots) ? p.screenshots : [];
     }
     this.loadCategories();
   }
@@ -341,6 +345,8 @@ export default class SellerProductModal extends Modal<Attrs> {
           <strong>{this.t('choose_image')}</strong>
           <small>{this.t('image_formats')}</small>
         </label>
+
+        {this.renderScreenshots()}
       </div>
     );
   }
@@ -353,6 +359,93 @@ export default class SellerProductModal extends Modal<Attrs> {
       m.redraw();
     };
     reader.readAsDataURL(file);
+  }
+
+  renderScreenshots() {
+    const id = this.attrs.product?.id;
+    return (
+      <div className="MpSellerModal-shots">
+        <label className="MpSellerModal-shots-label">{this.t('screenshots_title')}</label>
+        {!id ? (
+          <p className="MpSellerModal-hint">{this.t('screenshots_save_first')}</p>
+        ) : (
+          <>
+            <p className="MpSellerModal-hint">{this.t('screenshots_hint')}</p>
+            <div className="MpSellerModal-shots-grid">
+              {this.screenshots.map((s) => (
+                <div className="MpSellerModal-shot" key={s}>
+                  <img src={`/assets/marketplace/${s}`} alt="" />
+                  <button
+                    type="button"
+                    className="MpSellerModal-shot-remove"
+                    title={this.t('remove_screenshot') as unknown as string}
+                    onclick={() => this.removeScreenshot(s)}
+                  >
+                    <i className="fas fa-times" />
+                  </button>
+                </div>
+              ))}
+              {this.screenshots.length < 12 && (
+                <label className={`MpSellerModal-shot-add ${this.uploadingShot ? 'is-uploading' : ''}`}>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/gif,image/webp"
+                    multiple
+                    style={{ display: 'none' }}
+                    onchange={(e: Event) => {
+                      const fs = (e.target as HTMLInputElement).files;
+                      if (fs && fs.length) this.addScreenshots(fs);
+                    }}
+                  />
+                  <i className={this.uploadingShot ? 'fas fa-circle-notch fa-spin' : 'fas fa-plus'} />
+                  <span>{this.t('add_screenshot')}</span>
+                </label>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  async addScreenshots(files: FileList) {
+    const id = this.attrs.product?.id;
+    if (!id) return;
+    const slots = Math.max(0, 12 - this.screenshots.length);
+    const list = Array.from(files).slice(0, slots);
+    this.uploadingShot = true;
+    m.redraw();
+    for (const file of list) {
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const res = await fetch(app.forum.attribute('apiUrl') + `/marketplace/my/products/${id}/screenshots`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'X-CSRF-Token': app.session.csrfToken },
+          body: fd,
+        });
+        if (!res.ok) throw new Error('upload_failed');
+        const r = await res.json();
+        if (Array.isArray(r?.data?.screenshots)) this.screenshots = r.data.screenshots;
+      } catch {
+        app.alerts.show({ type: 'error' }, this.t('screenshot_upload_failed'));
+      }
+    }
+    this.uploadingShot = false;
+    m.redraw();
+  }
+
+  async removeScreenshot(filename: string) {
+    const id = this.attrs.product?.id;
+    if (!id) return;
+    try {
+      const r = await api('DELETE', `/marketplace/my/products/${id}/screenshots`, { filename });
+      this.screenshots = Array.isArray(r?.data?.screenshots) ? r.data.screenshots : this.screenshots.filter((s) => s !== filename);
+      m.redraw();
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('screenshot_upload_failed'));
+    }
   }
 
   renderDelivery() {

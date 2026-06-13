@@ -57,6 +57,7 @@ class ListMyProductsController implements RequestHandlerInterface
                 'image'             => $p->image,
                 'package_name'      => $p->getAttribute('package_name'),
                 'github_repo'       => $p->getAttribute('github_repo'),
+                'screenshots'       => is_array($p->getAttribute('screenshots')) ? array_values($p->getAttribute('screenshots')) : [],
                 'active'            => (bool) $p->active,
                 'has_file'          => $digital !== null && ! empty($digital->file_path),
                 'original_filename' => $digital?->original_filename,

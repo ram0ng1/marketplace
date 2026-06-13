@@ -170,7 +170,7 @@ app.initializers.add('ramon-marketplace', () => {
             ? [{ href: app.route('marketplace.my_courses'), icon: 'fas fa-play-circle', label: t('my_courses') || 'Meus cursos' }]
             : []),
           ...(app.forum?.attribute('marketplace_sellers_enabled') && navOn('store')
-            ? [{ href: app.route('marketplace.store'), icon: 'fas fa-store-alt', label: t('my_store') || 'Minha Loja' }]
+            ? [{ href: app.route('marketplace.store'), icon: 'fas fa-store-alt', label: t('my_store') || 'Minhas vendas' }]
             : []),
           ...(app.forum?.attribute('marketplace_composer_enabled') && navOn('packages')
             ? [{ href: app.route('marketplace.packages'), icon: 'fab fa-php', label: t('my_packages') }]
