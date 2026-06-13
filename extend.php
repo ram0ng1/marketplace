@@ -116,6 +116,9 @@ return array_merge($gdprExtenders, [
         ->exemptRoute('marketplace.composer.download')
         ->exemptRoute('marketplace.license.check'),
 
+    (new Extend\Middleware('api'))
+        ->add(Http\SellersGateMiddleware::class),
+
     (new Extend\Routes('api'))
         ->get('/marketplace/products', 'marketplace.products.index', C\ListProductsController::class)
         ->get('/marketplace/products/{id:[0-9]+}', 'marketplace.products.show', C\ShowProductController::class)

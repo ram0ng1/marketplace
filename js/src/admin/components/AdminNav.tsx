@@ -53,10 +53,16 @@ export default function AdminNav(current: string, trailing?: any) {
     </a>
   );
 
+  // Kill-switch do multivendedor: sem a feature, as abas de vendedor/repasse
+  // somem do nav (e os tabs viram dashboard em MarketplaceAdminPage).
+  const sellersEnabled = app.data.settings?.['marketplace.sellers_enabled'] === '1';
+  const sellerTabs = ['sellers', 'seller-reviews', 'payouts'];
+  const groups = sellersEnabled ? GROUPS : GROUPS.map((g) => g.filter(([tab]) => !sellerTabs.includes(tab))).filter((g) => g.length > 0);
+
   // Array PLANO com todos os vnodes keyed (links + divisórias) — Mithril exige
   // que num fragmento ou todos tenham key ou nenhum tenha.
   const children: any[] = [];
-  GROUPS.forEach((group, i) => {
+  groups.forEach((group, i) => {
     if (i > 0) {
       children.push(<span key={'div' + i} className="MarketplaceAdminNav-divider" />);
     }

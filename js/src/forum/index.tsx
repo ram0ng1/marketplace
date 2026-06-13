@@ -84,6 +84,12 @@ app.initializers.add('ramon-marketplace', () => {
     }
   }
 
+  // Kill-switch do multivendedor: lido aqui (app.forum ainda não existe no
+  // initializer; app.data.resources sim) para nem registrar as rotas/aba de
+  // vendedor quando o admin desliga a feature. A API responde 404 em paralelo
+  // (SellersGateMiddleware), e a loja não lista produtos de vendedor.
+  const sellersEnabled = !!forumResource?.attributes?.marketplace_sellers_enabled;
+
   /*
    * Rotas canônicas + aliases legacy. Quando o admin troca o shop_path
    * (ex.: `/marketplace` → `/loja`), os PHP routes registram também `/shop`
@@ -112,14 +118,19 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
   app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
   app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
-  app.routes['marketplace.store'] = { path: '/my/store', component: MyStorePage };
-  app.routes['marketplace.my_products'] = { path: '/my/products', component: MyProductsPage };
+  if (sellersEnabled) {
+    app.routes['marketplace.store'] = { path: '/my/store', component: MyStorePage };
+    app.routes['marketplace.my_products'] = { path: '/my/products', component: MyProductsPage };
+  }
   app.routes['marketplace.refund_requests'] = { path: '/my/refund-requests', component: MyRefundRequestsPage };
   app.routes['marketplace.bundle'] = { path: '/bundle/:slug', component: BundlePage };
   app.routes['marketplace.invite'] = { path: '/invite/marketplace/:token', component: InviteClaimPage };
 
   // Seção "Vendedor" (vitrine + avaliações) embutida no perfil do usuário.
-  addSellerProfileSection();
+  // Só registra a rota/aba quando o multivendedor está ligado.
+  if (sellersEnabled) {
+    addSellerProfileSection();
+  }
 
   // ── Helpers: construção dos items do marketplace ────────────────────
   // Filosofia: poluir ao mínimo a nav principal. "Loja" é link direto

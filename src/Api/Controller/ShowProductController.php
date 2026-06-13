@@ -33,6 +33,11 @@ class ShowProductController implements RequestHandlerInterface
             throw new RouteNotFoundException();
         }
 
+        // Multivendedor desligado: produto de vendedor não existe publicamente.
+        if ($product->seller_id !== null && ! (bool) $this->settings->get('marketplace.sellers_enabled', '0')) {
+            throw new RouteNotFoundException();
+        }
+
         $actor = RequestUtil::getActor($request);
         if (! $this->ownership->canView($actor, $product)) {
             throw new RouteNotFoundException();
