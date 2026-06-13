@@ -35,6 +35,10 @@ class CreateProductController extends AbstractAdminController
         $visibility    = (string) ($body['visibility'] ?? 'public');
         $billingCycle  = (string) ($body['billing_cycle'] ?? 'one_time');
 
+        // Plano (tier): concede grupo do Flarum E/OU dispara webhook externo.
+        $grantsGroupId = self::sanitizeGroupId($body['grants_group_id'] ?? null);
+        $planWebhook   = self::sanitizeWebhookUrl($body['plan_webhook_url'] ?? null);
+
         $categoryId = (int) ($body['category_id'] ?? 0);
         if ($categoryId <= 0 || ! Category::query()->whereKey($categoryId)->exists()) {
             $categoryId = (int) (Category::query()->min('id') ?? 0);
@@ -66,6 +70,8 @@ class CreateProductController extends AbstractAdminController
             'course_id'       => !empty($body['course_id']) ? (int) $body['course_id'] : null,
             'github_repo'     => !empty($body['github_repo']) ? trim((string) $body['github_repo']) : null,
             'billing_cycle'   => in_array($billingCycle, ['one_time', 'monthly', 'yearly'], true) ? $billingCycle : 'one_time',
+            'grants_group_id' => $grantsGroupId,
+            'plan_webhook_url'=> $planWebhook,
             'stripe_price_id' => !empty($body['stripe_price_id']) ? trim((string) $body['stripe_price_id']) : null,
             'stripe_price_id_yearly' => !empty($body['stripe_price_id_yearly']) ? trim((string) $body['stripe_price_id_yearly']) : null,
         ]);
@@ -83,5 +89,30 @@ class CreateProductController extends AbstractAdminController
             'stripe_price_id'   => $product->stripe_price_id,
             'stripe_product_id' => $product->stripe_product_id,
         ]], 201);
+    }
+
+    /**
+     * Grupo a conceder (plano): aceita o id se existir e não for o grupo guest;
+     * senão null. Admin-controlled.
+     */
+    public static function sanitizeGroupId(mixed $raw): ?int
+    {
+        $id = (int) ($raw ?? 0);
+        if ($id <= 0 || $id === \Flarum\Group\Group::GUEST_ID) {
+            return null;
+        }
+        return \Flarum\Group\Group::query()->whereKey($id)->exists() ? $id : null;
+    }
+
+    /**
+     * URL de webhook do plano: aceita só http(s), até 500 chars; senão null.
+     */
+    public static function sanitizeWebhookUrl(mixed $raw): ?string
+    {
+        $url = trim((string) ($raw ?? ''));
+        if ($url === '' || ! preg_match('#^https?://#i', $url)) {
+            return null;
+        }
+        return mb_substr($url, 0, 500);
     }
 }

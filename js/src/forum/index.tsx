@@ -29,6 +29,7 @@ import MySubscriptionsPage from './components/MySubscriptionsPage';
 import MyMarketplacePage from './components/MyMarketplacePage';
 import MyStorePage from './components/MyStorePage';
 import MyRefundRequestsPage from './components/MyRefundRequestsPage';
+import PlansPage from './components/PlansPage';
 import InviteClaimPage from './components/InviteClaimPage';
 import { cartStore } from '../common/utils/cartStore';
 import { cartPulse } from '../common/utils/cartPulse';
@@ -124,6 +125,7 @@ app.initializers.add('ramon-marketplace', () => {
   }
   app.routes['marketplace.refund_requests'] = { path: '/my/refund-requests', component: MyRefundRequestsPage };
   app.routes['marketplace.bundle'] = { path: '/bundle/:slug', component: BundlePage };
+  app.routes['marketplace.plans'] = { path: '/plans', component: PlansPage };
   app.routes['marketplace.invite'] = { path: '/invite/marketplace/:token', component: InviteClaimPage };
 
   // Seção "Vendedor" (vitrine + avaliações) embutida no perfil do usuário.
@@ -169,6 +171,7 @@ app.initializers.add('ramon-marketplace', () => {
             ? [{ href: app.route('marketplace.account'), icon: 'fas fa-th-large', label: t('dashboard') || 'Marketplace' }]
             : []),
           ...(navOn('shop') ? [{ href: app.route('marketplace.shop'), icon: 'fas fa-store', label: t('shop') }] : []),
+          ...(navOn('plans') ? [{ href: app.route('marketplace.plans'), icon: 'fas fa-layer-group', label: t('plans') || 'Planos' }] : []),
           ...(navOn('cart')
             ? [{ href: app.route('marketplace.cart'), icon: 'fas fa-shopping-cart', label: t('cart') || 'Carrinho', onclick: cartPulse().onclick }]
             : []),

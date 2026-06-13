@@ -36,6 +36,7 @@ class Product extends AbstractModel
         'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation',
         'package_name', 'course_id', 'book_id', 'github_repo', 'github_permission',
         'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
+        'grants_group_id', 'plan_webhook_url',
     ];
 
     protected $casts = [

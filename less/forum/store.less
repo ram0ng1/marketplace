@@ -1184,3 +1184,153 @@
     font-weight: 700;
   }
 }
+
+// ==========================================================================
+// Planos (tiers): pagina /plans com cards de nivel
+// ==========================================================================
+
+.MpPlans {
+  &-header {
+    text-align: center;
+    margin: 8px 0 28px;
+
+    h1 {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--mp-text, inherit);
+    }
+
+    p {
+      color: var(--mp-muted);
+      font-size: 15px;
+      margin-top: 6px;
+    }
+  }
+
+  &-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  &-empty {
+    text-align: center;
+    padding: 48px 16px;
+    color: var(--mp-muted);
+
+    i {
+      font-size: 36px;
+      display: block;
+      margin-bottom: 12px;
+      color: var(--mp-muted);
+    }
+  }
+}
+
+.MpPlanCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 22px;
+  border-radius: var(--mp-radius, 12px);
+  border: 1px solid var(--mp-border);
+  background: var(--mp-surface, #fff);
+  transition: transform var(--mp-t-fast), box-shadow var(--mp-t-fast), border-color var(--mp-t-fast);
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    border-color: var(--primary-color);
+  }
+
+  &--current {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 1px var(--primary-color) inset;
+  }
+
+  &-ribbon {
+    position: absolute;
+    top: 14px;
+    right: -2px;
+    background: var(--primary-color);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 4px 0 0 4px;
+  }
+
+  &-name {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0 0 10px;
+    color: var(--mp-text, inherit);
+  }
+
+  &-price {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 14px;
+
+    strong {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--primary-color);
+    }
+
+    small {
+      color: var(--mp-muted);
+      font-size: 13px;
+    }
+  }
+
+  &-desc {
+    color: var(--mp-muted);
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+
+  &-features {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 16px;
+    flex: 1;
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 14px;
+      padding: 5px 0;
+      color: var(--mp-text, inherit);
+
+      i {
+        color: #16a34a;
+        margin-top: 3px;
+        font-size: 12px;
+      }
+    }
+  }
+
+  &-grants {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mp-muted);
+    background: color-mix(in srgb, var(--mp-accent, var(--primary-color)) 8%, transparent);
+    padding: 6px 10px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+
+  &-cta {
+    width: 100%;
+    justify-content: center;
+    margin-top: auto;
+  }
+}

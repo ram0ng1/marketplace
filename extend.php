@@ -102,6 +102,7 @@ return array_merge($gdprExtenders, [
         ->route('/my/subscriptions', 'marketplace.subscriptions')
         ->route('/my/marketplace', 'marketplace.account')
         ->route('/bundle/{slug}', 'marketplace.bundle')
+        ->route('/plans', 'marketplace.plans')
         ->content(Frontend\OgMetaContent::class),
 
     (new Extend\Frontend('admin'))
@@ -127,6 +128,7 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/products/{vendor:[a-z][a-z0-9_.-]*}/{name:[a-z][a-z0-9_.-]*}/og', 'marketplace.products.og', C\OgImageController::class)
         ->get('/marketplace/products/{vendor:[a-z][a-z0-9_.-]*}/{name:[a-z][a-z0-9_.-]*}', 'marketplace.products.show_by_package', C\ShowProductController::class)
         ->get('/marketplace/categories', 'marketplace.categories.index', C\ListCategoriesController::class)
+        ->get('/marketplace/plans', 'marketplace.plans.index', C\ListPlansController::class)
 
         ->get('/marketplace/cart', 'marketplace.cart.show', C\ShowCartController::class)
         ->post('/marketplace/cart/items', 'marketplace.cart.add', C\AddCartItemController::class)

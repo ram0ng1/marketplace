@@ -4,6 +4,7 @@ ramon-marketplace:
     nav:
       marketplace: "Marketplace"
       shop: "Loja"
+      plans: "Planos"
       cart: "Carrinho"
       dashboard: "Marketplace"
       my_marketplace: "Minha Marketplace"
@@ -16,6 +17,21 @@ ramon-marketplace:
       my_subscriptions: "Assinaturas"
       my_refund_requests: "Reembolsos"
       my_store: "Minhas vendas"
+
+    plans:
+      title: "Planos"
+      subtitle: "Escolha um plano e libere o acesso enquanto ele estiver ativo."
+      current: "Plano atual"
+      buy: "Comprar"
+      subscribe: "Assinar"
+      per_month: "/mês"
+      per_year: "/ano"
+      one_time: "pagamento único"
+      grants: "Inclui o grupo {group}"
+      already_have: "Você já tem este plano."
+      add_error: "Não foi possível iniciar a assinatura."
+      load_error: "Não foi possível carregar os planos."
+      empty: "Nenhum plano disponível ainda."
 
     store:
       title: "Minhas vendas"
@@ -1489,6 +1505,10 @@ ramon-marketplace:
     products:
       empty_title: "Nenhum produto cadastrado"
       empty_hint: "Cadastre o primeiro produto para começar a vender. Você pode cadastrar produtos físicos, digitais ou serviços."
+      plan_section: "Plano (tier) — acesso"
+      plan_hint: "Conceda um grupo do Flarum e/ou dispare um webhook externo enquanto o comprador tiver o plano ativo (compra única paga ou assinatura ativa). Aparece em /plans."
+      plan_no_group: "— Não concede grupo —"
+      plan_webhook_hint: "POST com { event: activated|cancelled, plan_id, user_id, username } ao ativar/cancelar."
       load_error: "Falha ao carregar produtos."
       retry: "Tentar novamente"
       delete_error: "Falha ao remover produto."

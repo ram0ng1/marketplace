@@ -38,7 +38,26 @@ class EventProcessor
         protected LicenseNotifier $notifier,
         protected CurrencyFormatter $currency,
         protected SellerSettlement $settlement,
+        protected \Ramon\Marketplace\Service\PlanAccessService $plans,
     ) {}
+
+    /**
+     * Reconcilia os grupos de plano (tier) do comprador após uma mudança de
+     * estado (pagamento ou ciclo de assinatura). Idempotente.
+     */
+    protected function syncPlanGroupsForUserId(?int $userId): void
+    {
+        if (! $userId) {
+            return;
+        }
+        try {
+            $this->plans->syncUser(\Flarum\User\User::query()->find($userId));
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] plan group sync failed: '.$e->getMessage(), [
+                'user_id' => $userId,
+            ]);
+        }
+    }
 
     public function process(\Stripe\Event $event): void
     {
@@ -190,6 +209,7 @@ class EventProcessor
         $this->createPendingActivations($order);
         $this->notifyWelcome($order, $provision);
         $this->settleSellers($order);
+        $this->syncPlanGroupsForUserId($order->user_id);
     }
 
     /**
@@ -347,7 +367,9 @@ class EventProcessor
     protected function syncSubscription(\Stripe\Event $event): void
     {
         $sub = $event->data->object;
-        $this->upsertSubscriptionFromObject($sub);
+        $local = $this->upsertSubscriptionFromObject($sub);
+        // Assinatura ativou/mudou de status -> reconcilia o grupo do plano.
+        $this->syncPlanGroupsForUserId($local?->user_id);
     }
 
     protected function handleSubscriptionDeleted(\Stripe\Event $event): void
@@ -358,6 +380,9 @@ class EventProcessor
         $local->status = 'cancelled';
         $local->ended_at = Carbon::now();
         $local->save();
+        // Assinatura cancelada -> revoga o grupo do plano (se nao houver outra
+        // posse ativa que o mantenha).
+        $this->syncPlanGroupsForUserId($local->user_id);
     }
 
     protected function handleInvoicePaid(\Stripe\Event $event): void

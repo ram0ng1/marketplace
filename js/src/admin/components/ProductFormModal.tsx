@@ -62,6 +62,8 @@ type ProductForm = {
   stripe_price_id_yearly: string;
   screenshots: string[];
   visibility: Visibility;
+  grants_group_id: number | null;
+  plan_webhook_url: string;
   image?: string | null;
   file_path?: string | null;
   original_filename?: string | null;
@@ -133,8 +135,12 @@ export default class ProductFormModal extends Modal<Attrs> {
     stripe_price_id_yearly: '',
     screenshots: [],
     visibility: 'public',
+    grants_group_id: null,
+    plan_webhook_url: '',
   };
   saving = false;
+  groups: Array<{ id: number; nameSingular: string }> = [];
+  groupsLoaded = false;
   deletingFile = false;
   activationFields: ActivationField[] = [];
   activationFieldsLoaded = false;
@@ -170,6 +176,7 @@ export default class ProductFormModal extends Modal<Attrs> {
       this.form.category_id = this.attrs.categories[0].id;
     }
     this.loadCourses();
+    this.loadGroups();
   }
 
   async loadCourses() {
@@ -179,6 +186,18 @@ export default class ProductFormModal extends Modal<Attrs> {
       m.redraw();
     } catch {
       this.courses = [];
+    }
+  }
+
+  async loadGroups() {
+    try {
+      const groups = (await app.store.find('groups')) as unknown as any[];
+      this.groups = (groups || []).filter((g: any) => Number(g.id()) !== 2).map((g: any) => ({ id: Number(g.id()), nameSingular: g.nameSingular() }));
+      this.groupsLoaded = true;
+      m.redraw();
+    } catch {
+      this.groups = [];
+      this.groupsLoaded = true;
     }
   }
 
@@ -432,6 +451,39 @@ export default class ProductFormModal extends Modal<Attrs> {
               {this.t('visibility_private_hint') || 'Não aparece na loja. Gere convites na aba Convites depois de salvar.'}
             </small>
           )}
+        </div>
+
+        <div className="Form-group MpPlanAdmin">
+          <label>{this.t('plan_section') || 'Plano (tier) — acesso'}</label>
+          <small className="helpText">
+            {this.t('plan_hint') ||
+              'Conceda um grupo do Flarum e/ou dispare um webhook externo enquanto o comprador tiver o plano ativo (compra única paga ou assinatura ativa). Aparece em /plans.'}
+          </small>
+          <select
+            className="FormControl"
+            value={String(this.form.grants_group_id ?? '')}
+            onchange={(e: Event) => {
+              const v = (e.target as HTMLSelectElement).value;
+              this.form.grants_group_id = v ? Number(v) : null;
+            }}
+          >
+            <option value="">{this.t('plan_no_group') || '— Não concede grupo —'}</option>
+            {this.groups.map((g) => (
+              <option key={g.id} value={String(g.id)}>
+                {g.nameSingular}
+              </option>
+            ))}
+          </select>
+          <input
+            className="FormControl"
+            type="url"
+            placeholder="https://exemplo.com/webhook (opcional)"
+            value={this.form.plan_webhook_url || ''}
+            oninput={(e: InputEvent) => (this.form.plan_webhook_url = (e.target as HTMLInputElement).value)}
+          />
+          <small className="helpText">
+            {this.t('plan_webhook_hint') || 'POST com { event: activated|cancelled, plan_id, user_id, username } ao ativar/cancelar.'}
+          </small>
         </div>
       </div>
     );
