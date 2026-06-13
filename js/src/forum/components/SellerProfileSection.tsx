@@ -185,7 +185,7 @@ export default class SellerProfileSection extends Component {
       <div className="MpSellerProfile-review" key={r.id}>
         <div className="MpSellerProfile-reviewHead">
           {this.stars(r.rating)}
-          <strong className="MpSellerProfile-reviewAuthor">{r.author?.display_name || r.author?.username || '—'}</strong>
+          <strong className="MpSellerProfile-reviewAuthor">{r.author?.display_name || r.author?.username || '?'}</strong>
         </div>
         {r.body && <p className="MpSellerProfile-reviewBody">{r.body}</p>}
         {r.seller_reply && (
