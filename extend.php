@@ -450,12 +450,11 @@ return array_merge($gdprExtenders, [
                 ->get(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id
                     && $user->hasPermission('marketplace.sell')),
             // Público: indica se o usuário tem loja ATIVA — usado para mostrar a
-            // aba "Vendedor" no perfil. Uma query por usuário (no perfil é 1 só).
+            // aba "Vendedor" no perfil. Via SellerDirectory (singleton por-request)
+            // para evitar N+1 em listagens de usuários: 1 query por request, não 1
+            // por usuário.
             \Flarum\Api\Schema\Boolean::make('marketplaceSellerActive')
-                ->get(fn ($user) => Seller::query()
-                    ->where('user_id', (int) $user->id)
-                    ->where('status', Seller::STATUS_ACTIVE)
-                    ->exists()),
+                ->get(fn ($user) => resolve(Service\SellerDirectory::class)->isActiveSeller((int) $user->id)),
         ]),
 
     (function () use ($debugMode) {

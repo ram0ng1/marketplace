@@ -370,7 +370,11 @@ export default class DiscoverView {
           )}
         </div>
 
-        {p.description && p.description.trim() !== '' && <p className="MpShop-cardDesc">{p.description}</p>}
+        {p.description && p.description.trim() !== '' ? (
+          <p className="MpShop-cardDesc">{p.description}</p>
+        ) : (
+          <p className="MpShop-cardDesc MpShop-cardDesc--muted">{this.fallbackDesc(p)}</p>
+        )}
 
         <div className="MpShop-cardFoot">
           {p.seller ? (
@@ -485,6 +489,18 @@ export default class DiscoverView {
         ))}
       </div>
     );
+  }
+
+  /**
+   * Descritor curto por tipo quando o produto não tem descrição — evita o card
+   * com corpo vazio (mantém altura uniforme com conteúdo útil em vez de vão).
+   */
+  fallbackDesc(p: Product): string {
+    if (p.is_book) return (this.t('book_chip') as unknown as string) || 'Livro digital';
+    if (p.type === 'service') return (this.t('service') as unknown as string) || 'Serviço';
+    if (p.package_name) return (this.t('composer_desc') as unknown as string) || 'Extensão / pacote Composer';
+    if (p.billing_cycle === 'monthly' || p.billing_cycle === 'yearly') return (this.t('subscription_desc') as unknown as string) || 'Assinatura';
+    return (this.t('digital_desc') as unknown as string) || 'Produto digital';
   }
 
   iconFor(p: Product): string {

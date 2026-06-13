@@ -47,6 +47,7 @@ class ShowOrderController implements RequestHandlerInterface
             'currency'       => $order->currency,
             'subtotal'       => (float) $order->subtotal,
             'shipping_cost'  => (float) $order->shipping_cost,
+            'discount_total' => (float) $order->getAttribute('discount_total'),
             'total'          => (float) $order->total,
             'full_name'      => $order->full_name,
             'email'          => $order->email,

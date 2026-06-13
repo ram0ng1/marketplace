@@ -11,6 +11,7 @@ import BooksView from './views/BooksView';
 import SellersView from './views/SellersView';
 import SellerReviewsView from './views/SellerReviewsView';
 import PayoutsView from './views/PayoutsView';
+import PlansView from './views/PlansView';
 import OrdersView from './views/OrdersView';
 import OrderDetailView from './views/OrderDetailView';
 import ManualActivationsView from './views/ManualActivationsView';
@@ -120,6 +121,9 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         break;
       case 'subscriptions':
         child = <SubscriptionsView page={this} />;
+        break;
+      case 'plans':
+        child = <PlansView page={this} />;
         break;
       case 'customers':
         child = <CustomersView page={this} />;

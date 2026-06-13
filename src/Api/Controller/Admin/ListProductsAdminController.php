@@ -69,6 +69,8 @@ class ListProductsAdminController extends AbstractAdminController
             'github_repo'     => $p->github_repo,
             'course_id'       => $p->course_id,
             'billing_cycle'   => $p->billing_cycle,
+            'grants_group_id' => $p->getAttribute('grants_group_id') !== null ? (int) $p->getAttribute('grants_group_id') : null,
+            'plan_webhook_url'=> $p->getAttribute('plan_webhook_url'),
             'stripe_price_id' => $p->stripe_price_id,
             'has_file'        => (bool) $p->digital,
             'file_path'      => $p->digital?->file_path,
