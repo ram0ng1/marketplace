@@ -469,9 +469,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           >
             <option value="">{this.t('plan_no_group') || '— Não concede grupo —'}</option>
             {this.groups.map((g) => (
-              <option key={g.id} value={String(g.id)}>
-                {g.nameSingular}
-              </option>
+              <option value={String(g.id)}>{g.nameSingular}</option>
             ))}
           </select>
           <input
