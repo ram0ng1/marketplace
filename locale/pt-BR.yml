@@ -87,6 +87,9 @@ ramon-marketplace:
     seller_profile:
       tab: "Vendedor"
       reviews_label: "avaliações"
+      stat_products: "Produtos"
+      stat_rating: "Avaliação"
+      stat_reviews: "Avaliações"
       products_title: "Produtos"
       no_products: "Nenhum produto ainda."
       free: "Grátis"

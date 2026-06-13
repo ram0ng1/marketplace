@@ -1,6 +1,7 @@
 import app from 'flarum/forum/app';
 import Component from 'flarum/common/Component';
 import Button from 'flarum/common/components/Button';
+import humanTime from 'flarum/common/helpers/humanTime';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import MpSkeleton from './MpSkeleton';
@@ -116,6 +117,8 @@ export default class SellerProfileSection extends Component {
 
     return (
       <section className="MpSellerProfile">
+        <div className="MpSellerProfile-banner" />
+
         <div className="MpSellerProfile-head">
           <span className="MpSellerProfile-icon">
             <i className="fas fa-store" />
@@ -130,11 +133,30 @@ export default class SellerProfileSection extends Component {
             </div>
           </div>
         </div>
+
+        <div className="MpSellerProfile-stats">
+          <div className="MpSellerProfile-stat">
+            <div className="MpSellerProfile-statN">{d.products.length}</div>
+            <div className="MpSellerProfile-statL">{this.t('stat_products')}</div>
+          </div>
+          <div className="MpSellerProfile-stat">
+            <div className="MpSellerProfile-statN">{d.store.rating_avg > 0 ? d.store.rating_avg.toFixed(1) : '—'}</div>
+            <div className="MpSellerProfile-statL">{this.t('stat_rating')}</div>
+          </div>
+          <div className="MpSellerProfile-stat">
+            <div className="MpSellerProfile-statN">{d.store.rating_count}</div>
+            <div className="MpSellerProfile-statL">{this.t('stat_reviews')}</div>
+          </div>
+        </div>
+
         {d.store.bio && <p className="MpSellerProfile-bio">{d.store.bio}</p>}
 
         {d.products.length > 0 && (
           <div className="MpSellerProfile-block">
-            <h4 className="MpSellerProfile-subtitle">{this.t('products_title')}</h4>
+            <div className="MpSellerProfile-blockHead">
+              <h4 className="MpSellerProfile-subtitle">{this.t('products_title')}</h4>
+              <span className="MpSellerProfile-count">{d.products.length}</span>
+            </div>
             <div className="MpSellerProfile-grid">
               {d.products.map((p) => (
                 <a key={p.id} href={app.route('marketplace.product', { id: p.id })} config={m.route.link} className="MpSellerProfile-card">
@@ -152,7 +174,10 @@ export default class SellerProfileSection extends Component {
         )}
 
         <div className="MpSellerProfile-block">
-          <h4 className="MpSellerProfile-subtitle">{this.t('reviews_title')}</h4>
+          <div className="MpSellerProfile-blockHead">
+            <h4 className="MpSellerProfile-subtitle">{this.t('reviews_title')}</h4>
+            {d.reviews.length > 0 && <span className="MpSellerProfile-count">{d.reviews.length}</span>}
+          </div>
           {d.can_review && this.renderForm()}
           {d.reviews.length === 0 ? (
             <p className="MpSellerProfile-empty">{this.t('no_reviews')}</p>
@@ -162,6 +187,13 @@ export default class SellerProfileSection extends Component {
         </div>
       </section>
     );
+  }
+
+  /** Gradiente determinístico p/ o avatar da review a partir do nome. */
+  avatarStyle(name: string) {
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+    return { background: `linear-gradient(135deg, hsl(${h}, 62%, 55%), hsl(${(h + 38) % 360}, 58%, 45%))` };
   }
 
   renderForm() {
@@ -190,19 +222,26 @@ export default class SellerProfileSection extends Component {
   }
 
   renderReview(r: Review) {
+    const name = r.author?.display_name || r.author?.username || '?';
     return (
       <div className="MpSellerProfile-review" key={r.id}>
-        <div className="MpSellerProfile-reviewHead">
-          {this.stars(r.rating)}
-          <strong className="MpSellerProfile-reviewAuthor">{r.author?.display_name || r.author?.username || '?'}</strong>
-        </div>
-        {r.body && <p className="MpSellerProfile-reviewBody">{r.body}</p>}
-        {r.seller_reply && (
-          <div className="MpSellerProfile-reply">
-            <span className="MpSellerProfile-replyLabel">{this.t('seller_reply_label')}</span>
-            <p>{r.seller_reply}</p>
+        <span className="MpSellerProfile-reviewAvatar" style={this.avatarStyle(name)}>
+          {name.charAt(0).toUpperCase()}
+        </span>
+        <div className="MpSellerProfile-reviewMain">
+          <div className="MpSellerProfile-reviewTop">
+            <span className="MpSellerProfile-reviewName">{name}</span>
+            {r.created_at && <span className="MpSellerProfile-reviewDate">{humanTime(new Date(r.created_at))}</span>}
+            {this.stars(r.rating)}
           </div>
-        )}
+          {r.body && <p className="MpSellerProfile-reviewText">{r.body}</p>}
+          {r.seller_reply && (
+            <div className="MpSellerProfile-reply">
+              <span className="MpSellerProfile-replyLabel">{this.t('seller_reply_label')}</span>
+              <p>{r.seller_reply}</p>
+            </div>
+          )}
+        </div>
       </div>
     );
   }
