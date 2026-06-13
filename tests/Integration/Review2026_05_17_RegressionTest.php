@@ -359,8 +359,11 @@ final class Review2026_05_17_RegressionTest extends TestCase
      */
     private function extractMapItemBlock(string $source): string
     {
-        $start = strpos($source, '->map(');
-        $this->assertNotFalse($start, 'Controller deve usar ->map() para serializar o item');
+        $start = strpos($source, 'array_map(');
+        if ($start === false) {
+            $start = strpos($source, '->map(');
+        }
+        $this->assertNotFalse($start, 'Controller deve serializar o item via array_map()/->map()');
 
         $openBracket = strpos($source, '=> [', $start);
         $this->assertNotFalse($openBracket, 'map() deve mapear para um array literal');

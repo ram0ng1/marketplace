@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $views
  * @property ?int $book_id
  * @property-read ?Book $linkedBook
+ * @property-read ?Seller $seller
  */
 class Product extends AbstractModel
 {

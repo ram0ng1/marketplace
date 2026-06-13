@@ -28,7 +28,9 @@ class ListSellerReviewsController extends AbstractAdminController
             $query->where('approved', true);
         }
 
-        $rows = $query->limit(200)->get()->map(fn (SellerReview $r) => [
+        /** @var \Illuminate\Support\Collection<int, SellerReview> $reviews */
+        $reviews = $query->limit(200)->get();
+        $rows = array_map(fn (SellerReview $r) => [
             'id'          => (int) $r->id,
             'rating'      => (int) $r->rating,
             'body'        => $r->body,
@@ -43,7 +45,7 @@ class ListSellerReviewsController extends AbstractAdminController
                 'username'     => $r->author->username,
                 'display_name' => $r->author->display_name,
             ] : null,
-        ])->values()->all();
+        ], $reviews->all());
 
         return new JsonResponse(['data' => $rows]);
     }

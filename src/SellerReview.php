@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?\Carbon\Carbon $created_at
  * @property ?\Carbon\Carbon $updated_at
  * @property-read ?\Flarum\User\User $author
+ * @property-read ?Seller $seller
  */
 class SellerReview extends AbstractModel
 {

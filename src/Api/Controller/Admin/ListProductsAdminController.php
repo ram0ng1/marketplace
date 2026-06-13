@@ -36,7 +36,9 @@ class ListProductsAdminController extends AbstractAdminController
         $limit  = min(500, max(1, (int) ($q['limit']  ?? 500)));
         $offset = max(0, (int) ($q['offset'] ?? 0));
 
-        $rows = $query->orderByDesc('created_at')->offset($offset)->limit($limit)->get()->map(fn(Product $p) => [
+        /** @var \Illuminate\Support\Collection<int, Product> $products */
+        $products = $query->orderByDesc('created_at')->offset($offset)->limit($limit)->get();
+        $rows = array_map(fn (Product $p) => [
             'id'            => $p->id,
             'name'          => $p->name,
             'slug'          => $p->slug,
@@ -75,7 +77,7 @@ class ListProductsAdminController extends AbstractAdminController
             'version'        => $p->digital?->version,
             'changelog'      => $p->digital?->changelog,
             'version_updated_at' => $p->digital?->version_updated_at?->toIso8601String(),
-        ]);
+        ], $products->all());
 
         return new JsonResponse(['data' => $rows]);
     }

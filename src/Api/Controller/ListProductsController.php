@@ -28,6 +28,7 @@ class ListProductsController implements RequestHandlerInterface
         $offset = max(0, (int) ($q['offset'] ?? 0));
         $total  = (clone $query)->count();
 
+        /** @var \Illuminate\Support\Collection<int, Product> $products */
         $products = $query->offset($offset)->limit($limit)->get();
 
         $ownedProductIds = [];
@@ -40,7 +41,7 @@ class ListProductsController implements RequestHandlerInterface
             }
         }
 
-        $items = $products->map(fn(Product $p) => [
+        $items = array_map(fn (Product $p) => [
             'id'            => $p->id,
             'name'          => $p->name,
             'slug'          => $p->slug,
@@ -76,7 +77,7 @@ class ListProductsController implements RequestHandlerInterface
                 'rating'       => round((float) $p->seller->rating_avg, 2),
                 'rating_count' => (int) $p->seller->rating_count,
             ] : null,
-        ]);
+        ], $products->all());
 
         return new JsonResponse([
             'data'  => $items,

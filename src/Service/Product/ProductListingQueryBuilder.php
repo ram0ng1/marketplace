@@ -20,6 +20,8 @@ class ProductListingQueryBuilder
 
     /**
      * @param array<string,mixed> $params Query string normalizada.
+     *
+     * @return Builder<Product>
      */
     public function build(?User $actor, array $params): Builder
     {
