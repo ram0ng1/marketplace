@@ -5,7 +5,7 @@ import EmptyState from '../../../common/components/EmptyState';
 import { api } from '../../../common/utils/api';
 import { confirmAsync } from '../../../common/components/confirmAsync';
 import { formatMoney } from '../../../common/utils/currency';
-import ProductFormModal from '../ProductFormModal';
+import PlanFormModal from '../PlanFormModal';
 
 declare const m: any;
 
@@ -16,13 +16,12 @@ interface Attrs {
 /**
  * Aba "Planos" (tiers). Um plano é um produto que concede um grupo do Flarum
  * e/ou dispara um webhook externo. Esta tela lista só esses produtos e abre o
- * mesmo ProductFormModal (seção "Plano (tier)") para criar/editar. Defina preço
- * e ciclo (mensal/anual/único) e vários produtos-plano = vários níveis.
+ * PlanFormModal (modal próprio e enxuto) para criar/editar. Defina preço e ciclo
+ * (mensal/anual/único) e vários produtos-plano = vários níveis.
  */
 export default class PlansView {
   attrs!: Attrs;
   plans: any[] = [];
-  categories: any[] = [];
   groups: Record<number, string> = {};
   loading = true;
   error: string | null = null;
@@ -41,8 +40,7 @@ export default class PlansView {
     this.error = null;
     m.redraw();
     try {
-      const [p, c] = await Promise.all([api('GET', '/marketplace/admin/products'), api('GET', '/marketplace/admin/categories')]);
-      this.categories = c.data ?? [];
+      const p = await api('GET', '/marketplace/admin/products');
       this.plans = (p.data ?? []).filter((x: any) => x.grants_group_id || (x.plan_webhook_url && x.plan_webhook_url !== ''));
       await this.loadGroups();
     } catch (e: any) {
@@ -67,9 +65,8 @@ export default class PlansView {
   }
 
   openForm(plan: any | null) {
-    app.modal.show(ProductFormModal as any, {
-      product: plan,
-      categories: this.categories,
+    app.modal.show(PlanFormModal as any, {
+      plan,
       onSaved: () => this.load(),
     });
   }
