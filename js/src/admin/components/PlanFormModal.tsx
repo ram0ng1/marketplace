@@ -203,6 +203,7 @@ export default class PlanFormModal extends Modal<Attrs> {
       name: this.form.name.trim(),
       type: 'digital',
       visibility: 'public',
+      is_plan: true,
       price: this.form.price,
       billing_cycle: this.form.billing_cycle,
       description: this.form.description,

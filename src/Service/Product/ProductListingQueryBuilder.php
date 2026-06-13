@@ -29,7 +29,9 @@ class ProductListingQueryBuilder
             ->withCount(['reviews as reviews_count' => fn ($r) => $r->where('approved', true)])
             ->withAvg(['reviews as rating_avg' => fn ($r) => $r->where('approved', true)], 'rating')
             ->withCount(['digitalAssets as pool_available' => fn ($d) => $d->whereNull('claimed_by_order_item_id')])
-            ->where('active', true);
+            ->where('active', true)
+            // Planos (tiers) vivem só na página /plans — nunca na loja geral.
+            ->where(fn ($q) => $q->whereNull('is_plan')->orWhere('is_plan', false));
 
         // Multivendedor: produto de vendedor só aparece se a loja está aprovada
         // (active). Produto do admin (seller_id NULL) sempre aparece. Quando o

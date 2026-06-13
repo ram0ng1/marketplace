@@ -31,7 +31,7 @@ class ListPlansController implements RequestHandlerInterface
             ->where('active', true)
             ->where('visibility', Product::VISIBILITY_PUBLIC)
             ->whereNull('seller_id')
-            ->whereNotNull('grants_group_id')
+            ->where('is_plan', true)
             ->orderBy('price')
             ->get();
 

@@ -53,6 +53,7 @@ class UpdateProductController extends AbstractAdminController
             $product->type = $body['type'];
         }
         if (array_key_exists('active', $body)) $product->active = (bool) $body['active'];
+        if (array_key_exists('is_plan', $body)) $product->is_plan = filter_var($body['is_plan'], FILTER_VALIDATE_BOOLEAN);
         if (isset($body['visibility']) && in_array($body['visibility'], ['public', 'private', 'unlisted'], true)) {
             $product->visibility = $body['visibility'];
         }

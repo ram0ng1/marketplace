@@ -72,6 +72,7 @@ class CreateProductController extends AbstractAdminController
             'billing_cycle'   => in_array($billingCycle, ['one_time', 'monthly', 'yearly'], true) ? $billingCycle : 'one_time',
             'grants_group_id' => $grantsGroupId,
             'plan_webhook_url'=> $planWebhook,
+            'is_plan'         => filter_var($body['is_plan'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'stripe_price_id' => !empty($body['stripe_price_id']) ? trim((string) $body['stripe_price_id']) : null,
             'stripe_price_id_yearly' => !empty($body['stripe_price_id_yearly']) ? trim((string) $body['stripe_price_id_yearly']) : null,
         ]);
@@ -98,6 +99,9 @@ class CreateProductController extends AbstractAdminController
     public static function sanitizeGroupId(mixed $raw): ?int
     {
         $id = (int) ($raw ?? 0);
+        // Guarda de REJEIÇÃO: o grupo guest nunca pode ser concedido por um plano.
+        // (Não é concessão de permissão ao guest — é o oposto. Ver CLAUDE.md §4.)
+        // nosemgrep: flarum-v2-guest-permission-grant
         if ($id <= 0 || $id === \Flarum\Group\Group::GUEST_ID) {
             return null;
         }

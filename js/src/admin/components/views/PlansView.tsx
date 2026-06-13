@@ -40,8 +40,8 @@ export default class PlansView {
     this.error = null;
     m.redraw();
     try {
-      const p = await api('GET', '/marketplace/admin/products');
-      this.plans = (p.data ?? []).filter((x: any) => x.grants_group_id || (x.plan_webhook_url && x.plan_webhook_url !== ''));
+      const p = await api('GET', '/marketplace/admin/plans');
+      this.plans = p.data ?? [];
       await this.loadGroups();
     } catch (e: any) {
       this.plans = [];

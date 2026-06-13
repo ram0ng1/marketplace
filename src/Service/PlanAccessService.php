@@ -23,9 +23,12 @@ use Ramon\Marketplace\Subscription;
  */
 class PlanAccessService
 {
+    // Grupos core do Flarum que a reconciliação de planos NUNCA toca (protege o
+    // guest de ser adicionado/removido — é uma allowlist de exclusão, não uma
+    // concessão de permissão ao guest). Ver CLAUDE.md §4.
     private const RESERVED_GROUPS = [
         Group::ADMINISTRATOR_ID,
-        Group::GUEST_ID,
+        Group::GUEST_ID, // nosemgrep: flarum-v2-guest-permission-grant
         Group::MEMBER_ID,
         Group::MODERATOR_ID,
     ];

@@ -229,6 +229,7 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/admin/stats', 'marketplace.admin.stats', A\DashboardStatsController::class)
         ->get('/marketplace/admin/activity', 'marketplace.admin.activity', A\ActivityFeedController::class)
 
+        ->get('/marketplace/admin/plans', 'marketplace.admin.plans.index', A\ListPlansAdminController::class)
         ->get('/marketplace/admin/products', 'marketplace.admin.products.index', A\ListProductsAdminController::class)
         ->get('/marketplace/admin/products/{id:[0-9]+}', 'marketplace.admin.products.show', A\ShowProductAdminController::class)
         ->post('/marketplace/admin/products', 'marketplace.admin.products.create', A\CreateProductController::class)
