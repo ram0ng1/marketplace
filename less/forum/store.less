@@ -1190,21 +1190,11 @@
 // ==========================================================================
 
 .MpPlans {
-  &-header {
+  &-sub {
     text-align: center;
-    margin: 8px 0 28px;
-
-    h1 {
-      font-size: 30px;
-      font-weight: 800;
-      color: var(--mp-text, inherit);
-    }
-
-    p {
-      color: var(--mp-muted);
-      font-size: 15px;
-      margin-top: 6px;
-    }
+    color: var(--mp-muted);
+    font-size: 15px;
+    margin: -8px 0 24px;
   }
 
   &-grid {
@@ -1333,4 +1323,33 @@
     justify-content: center;
     margin-top: auto;
   }
+}
+
+// Skeleton de carregamento dos cards de plano (shimmer)
+.MpPlanCard--skeleton {
+  pointer-events: none;
+}
+
+.MpSkel {
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--mp-border) 25%,
+    color-mix(in srgb, var(--mp-border) 45%, transparent) 50%,
+    var(--mp-border) 75%
+  );
+  background-size: 200% 100%;
+  animation: mp-shimmer 1.3s ease-in-out infinite;
+  margin-bottom: 12px;
+
+  &--title { height: 20px; width: 55%; }
+  &--price { height: 30px; width: 40%; margin-bottom: 18px; }
+  &--line  { height: 14px; width: 100%; margin-bottom: 10px; }
+  &--short { width: 60%; }
+  &--cta   { height: 40px; width: 100%; margin-top: 8px; }
+}
+
+@keyframes mp-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }

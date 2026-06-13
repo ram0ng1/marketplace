@@ -1,7 +1,6 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import Button from 'flarum/common/components/Button';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
 import type Mithril from 'mithril';
 import { MpNavHelper } from './MpNavHelper';
@@ -101,16 +100,27 @@ export default class PlansPage extends Page {
 
   view() {
     return (
-      <div>
+      <div className="MpShop">
         {MpNavHelper()}
+        <header className="MpShop-header">
+          <h1>{this.t('title')}</h1>
+        </header>
         <div className="container MpPlans">
-          <header className="MpPlans-header">
-            <h1>{this.t('title')}</h1>
-            <p>{this.t('subtitle')}</p>
-          </header>
+          <p className="MpPlans-sub">{this.t('subtitle')}</p>
 
           {this.loading ? (
-            <LoadingIndicator />
+            <div className="MpPlans-grid">
+              {[0, 1, 2].map((i) => (
+                <div className="MpPlanCard MpPlanCard--skeleton" key={i}>
+                  <div className="MpSkel MpSkel--title" />
+                  <div className="MpSkel MpSkel--price" />
+                  <div className="MpSkel MpSkel--line" />
+                  <div className="MpSkel MpSkel--line" />
+                  <div className="MpSkel MpSkel--line MpSkel--short" />
+                  <div className="MpSkel MpSkel--cta" />
+                </div>
+              ))}
+            </div>
           ) : this.error ? (
             <div className="MpPlans-empty">
               <i className="fas fa-exclamation-triangle" />
