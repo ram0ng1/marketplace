@@ -241,12 +241,16 @@ export default class SubscriptionsView {
                   this.draft.product_id = Number((e.target as HTMLSelectElement).value);
                 }}
               >
-                <option value={0}>{this.t('manual_pick_product') || '— escolha um produto —'}</option>
-                {this.productOpts.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.billing_cycle === 'yearly' ? 'Anual' : 'Mensal'})
-                  </option>
-                ))}
+                {[
+                  <option key="__static" value={0}>
+                    {this.t('manual_pick_product') || '— escolha um produto —'}
+                  </option>,
+                  ...this.productOpts.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.billing_cycle === 'yearly' ? 'Anual' : 'Mensal'})
+                    </option>
+                  )),
+                ]}
               </select>
               <small className="MpAdminForm-hint">
                 <i className="fas fa-info-circle" />

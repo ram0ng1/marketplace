@@ -461,12 +461,16 @@ export default class ProductFilesView {
                   disabled={this.savingRepo}
                   onchange={(e: Event) => this.saveRepo((e.target as HTMLSelectElement).value)}
                 >
-                  <option value="">{this.t('github_repo_choose') || '— selecione —'}</option>
-                  {this.githubRepos.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
+                  {[
+                    <option key="__static" value="">
+                      {this.t('github_repo_choose') || '— selecione —'}
+                    </option>,
+                    ...this.githubRepos.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    )),
+                  ]}
                 </select>
                 <Button
                   className="Button Button--primary"

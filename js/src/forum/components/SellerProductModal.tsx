@@ -626,13 +626,17 @@ export default class SellerProductModal extends Modal<Attrs> {
               value={this.form.github_repo}
               onchange={(e: Event) => (this.form.github_repo = (e.target as HTMLSelectElement).value)}
             >
-              <option value="">{this.t('github_repo_choose')}</option>
-              {this.githubRepos.map((r) => (
-                <option key={r.full_name} value={r.full_name}>
-                  {r.full_name}
-                  {r.private ? ' \u{1F512}' : ''}
-                </option>
-              ))}
+              {[
+                <option key="__static" value="">
+                  {this.t('github_repo_choose')}
+                </option>,
+                ...this.githubRepos.map((r) => (
+                  <option key={r.full_name} value={r.full_name}>
+                    {r.full_name}
+                    {r.private ? ' \u{1F512}' : ''}
+                  </option>
+                )),
+              ]}
             </select>
           ) : (
             <input

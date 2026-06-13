@@ -467,10 +467,16 @@ export default class ProductFormModal extends Modal<Attrs> {
               this.form.grants_group_id = v ? Number(v) : null;
             }}
           >
-            <option value="">{this.t('plan_no_group') || '— Não concede grupo —'}</option>
-            {this.groups.map((g) => (
-              <option value={String(g.id)}>{g.nameSingular}</option>
-            ))}
+            {[
+              <option key="__static" value="">
+                {this.t('plan_no_group') || '— Não concede grupo —'}
+              </option>,
+              ...this.groups.map((g) => (
+                <option key={g.id} value={String(g.id)}>
+                  {g.nameSingular}
+                </option>
+              )),
+            ]}
           </select>
           <input
             className="FormControl"
@@ -1195,12 +1201,16 @@ export default class ProductFormModal extends Modal<Attrs> {
             value={this.form.github_repo || ''}
             onchange={(e: Event) => (this.form.github_repo = (e.target as HTMLSelectElement).value)}
           >
-            <option value="">{this.t('github_repo_choose') || '— selecione —'}</option>
-            {this.githubRepos.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
+            {[
+              <option key="__static" value="">
+                {this.t('github_repo_choose') || '— selecione —'}
+              </option>,
+              ...this.githubRepos.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              )),
+            ]}
           </select>
         ) : (
           <input
@@ -1289,12 +1299,16 @@ export default class ProductFormModal extends Modal<Attrs> {
               this.form.course_id = v ? Number(v) : null;
             }}
           >
-            <option value="">{this.t('course_link_none')}</option>
-            {this.courses.map((c) => (
-              <option key={c.id} value={String(c.id)}>
-                {c.title}
-              </option>
-            ))}
+            {[
+              <option key="__static" value="">
+                {this.t('course_link_none')}
+              </option>,
+              ...this.courses.map((c) => (
+                <option key={c.id} value={String(c.id)}>
+                  {c.title}
+                </option>
+              )),
+            ]}
           </select>
           <p className="helpText">{this.t('course_link_hint')}</p>
         </div>

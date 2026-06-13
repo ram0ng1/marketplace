@@ -377,14 +377,18 @@ export default class BundlesView {
                 this.selectedProduct = Number((e.target as HTMLSelectElement).value);
               }}
             >
-              <option value={0}>{this.t('pick_product') || '— escolha um produto para adicionar —'}</option>
-              {this.productOpts
-                .filter((p) => !this.draft.products.find((x) => x.product_id === p.id))
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} — {this.formatMoney(p.price)}
-                  </option>
-                ))}
+              {[
+                <option key="__static" value={0}>
+                  {this.t('pick_product') || '— escolha um produto para adicionar —'}
+                </option>,
+                ...this.productOpts
+                  .filter((p) => !this.draft.products.find((x) => x.product_id === p.id))
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} — {this.formatMoney(p.price)}
+                    </option>
+                  )),
+              ]}
             </select>
             <Button
               className="Button"

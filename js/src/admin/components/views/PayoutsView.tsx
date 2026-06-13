@@ -86,12 +86,16 @@ export default class PayoutsView {
               this.load();
             }}
           >
-            <option value="">{this.t('filter_all')}</option>
-            {['held', 'paid', 'failed', 'reversed'].map((s) => (
-              <option key={s} value={s}>
-                {this.t('status_' + s)}
-              </option>
-            ))}
+            {[
+              <option key="__static" value="">
+                {this.t('filter_all')}
+              </option>,
+              ...['held', 'paid', 'failed', 'reversed'].map((s) => (
+                <option key={s} value={s}>
+                  {this.t('status_' + s)}
+                </option>
+              )),
+            ]}
           </select>
         </div>
 
