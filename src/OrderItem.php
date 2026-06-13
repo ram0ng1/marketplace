@@ -10,10 +10,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property int $order_id
  * @property int $product_id
+ * @property ?int $seller_id
  * @property string $product_name
  * @property string $product_type
  * @property int $quantity
  * @property float $price
+ * @property ?string $application_fee_amount
+ * @property ?string $seller_amount
+ * @property ?string $stripe_transfer_id
  * @property int $download_count
  * @property int $download_limit
  */
@@ -24,18 +28,22 @@ class OrderItem extends AbstractModel
     public $timestamps = true;
 
     protected $fillable = [
-        'order_id', 'product_id', 'product_name', 'product_type',
+        'order_id', 'product_id', 'seller_id', 'product_name', 'product_type',
         'bundle_id', 'bundle_name',
         'quantity', 'price', 'selected_cycle', 'download_count', 'download_limit',
         'license_key', 'license_revoked_at', 'license_domain', 'revoked_by_admin',
         'expires_at',
+        'application_fee_amount', 'seller_amount', 'stripe_transfer_id',
     ];
 
     protected $casts = [
         'order_id'           => 'integer',
         'product_id'         => 'integer',
+        'seller_id'          => 'integer',
         'bundle_id'          => 'integer',
         'price'              => 'decimal:2',
+        'application_fee_amount' => 'decimal:2',
+        'seller_amount'      => 'decimal:2',
         'quantity'           => 'int',
         'download_count'     => 'int',
         'download_limit'     => 'int',
@@ -61,6 +69,16 @@ class OrderItem extends AbstractModel
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'product_id');
+    }
+
+    /**
+     * Vendedor que recebe o repasse deste item. NULL = item do admin/legado.
+     *
+     * @return BelongsTo<Seller, $this>
+     */
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Seller::class, 'seller_id');
     }
 
     public function downloads(): HasMany

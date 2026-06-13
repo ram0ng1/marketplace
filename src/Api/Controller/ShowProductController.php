@@ -50,7 +50,7 @@ class ShowProductController implements RequestHandlerInterface
         $name   = trim((string) ($q['name']   ?? ''));
         $slug   = trim((string) ($q['slug']   ?? ''));
 
-        $query = Product::with(['category', 'reviews.user', 'digital', 'linkedCourse.lessons'])
+        $query = Product::with(['category', 'reviews.user', 'digital', 'linkedCourse.lessons', 'seller.user'])
             ->where('active', true);
 
         if ($vendor !== '' && $name !== '') {
@@ -113,6 +113,12 @@ class ShowProductController implements RequestHandlerInterface
             'existing_subscription_id' => $flags['existing_subscription_id'],
             'course'                   => $this->serializeCourse($product),
             'has_readme'               => !empty($product->github_readme),
+            'seller'                   => $product->seller && $product->seller->status === \Ramon\Marketplace\Seller::STATUS_ACTIVE ? [
+                'store_name'   => $product->seller->store_name,
+                'username'     => $product->seller->user?->username,
+                'rating'       => round((float) $product->seller->rating_avg, 2),
+                'rating_count' => (int) $product->seller->rating_count,
+            ] : null,
         ];
     }
 

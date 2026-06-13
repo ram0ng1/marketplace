@@ -1,0 +1,111 @@
+<?php
+
+namespace Ramon\Marketplace\Api\Controller;
+
+use Flarum\Http\Exception\RouteNotFoundException;
+use Flarum\Http\RequestUtil;
+use Flarum\Settings\SettingsRepositoryInterface;
+use Laminas\Diactoros\Response\JsonResponse;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Seller;
+use Ramon\Marketplace\SellerReview;
+use Ramon\Marketplace\Service\SellerReviewService;
+use Ramon\Marketplace\Support\SellerPresenter;
+
+/**
+ * Vitrine pública de uma loja (estande do vendedor): cabeçalho da loja + nota,
+ * produtos ativos e as avaliações aprovadas. Só lojas `active` aparecem. Indica
+ * se o ator pode avaliar (comprou e ainda não avaliou).
+ */
+class ShowSellerStoreController implements RequestHandlerInterface
+{
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+        protected SellerReviewService $reviews,
+    ) {}
+
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        if (! (bool) $this->settings->get('marketplace.sellers_enabled', false)) {
+            throw new RouteNotFoundException();
+        }
+
+        $q = $request->getQueryParams();
+        $userId = (int) ($q['id'] ?? 0);
+        $base = Seller::query()->with('user')->where('status', Seller::STATUS_ACTIVE);
+        $seller = $userId > 0
+            ? $base->where('user_id', $userId)->first()
+            : $base->where('store_slug', (string) ($q['slug'] ?? ''))->first();
+        if ($seller === null) {
+            throw new RouteNotFoundException();
+        }
+
+        $actor = RequestUtil::getActor($request);
+
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Product> $products */
+        $products = Product::query()
+            ->where('seller_id', (int) $seller->id)
+            ->where('active', true)
+            ->where('visibility', '!=', Product::VISIBILITY_PRIVATE)
+            ->orderByDesc('id')
+            ->limit(60)
+            ->get();
+
+        /** @var \Illuminate\Database\Eloquent\Collection<int, SellerReview> $reviews */
+        $reviews = SellerReview::query()
+            ->with('author')
+            ->where('seller_id', (int) $seller->id)
+            ->where('approved', true)
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get();
+
+        $myReview = null;
+        if (! $actor->isGuest()) {
+            $myReview = SellerReview::query()
+                ->where('seller_id', (int) $seller->id)
+                ->where('author_id', (int) $actor->id)
+                ->first();
+        }
+
+        $store = SellerPresenter::forOwner($seller);
+        unset($store['charges_enabled'], $store['payouts_enabled'], $store['connected'], $store['commission_rate']);
+        $store['username'] = $seller->user?->username;
+
+        return new JsonResponse(['data' => [
+            'store'      => $store,
+            'products'   => $products->map(fn (Product $p) => [
+                'id'    => (int) $p->id,
+                'name'  => $p->name,
+                'slug'  => $p->slug,
+                'image' => $p->image,
+                'price' => (float) $p->price,
+                'type'  => $p->type,
+            ])->values()->all(),
+            'reviews'    => $reviews->map(fn (SellerReview $r) => $this->presentReview($r))->values()->all(),
+            'can_review' => $myReview === null && $this->reviews->hasPurchased($actor, $seller),
+            'my_review'  => $myReview !== null ? $this->presentReview($myReview) : null,
+        ]]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function presentReview(SellerReview $r): array
+    {
+        return [
+            'id'           => (int) $r->id,
+            'rating'       => (int) $r->rating,
+            'body'         => $r->body,
+            'seller_reply' => $r->seller_reply,
+            'author'       => $r->author ? [
+                'username'     => $r->author->username,
+                'display_name' => $r->author->display_name,
+            ] : null,
+            'created_at'   => $r->created_at?->toIso8601String(),
+        ];
+    }
+}

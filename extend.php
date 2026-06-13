@@ -93,6 +93,8 @@ return array_merge($gdprExtenders, [
         ->route('/my/orders', 'marketplace.orders')
         ->route('/my/orders/{id:[0-9]+}', 'marketplace.order.detail')
         ->route('/my/downloads', 'marketplace.downloads')
+        ->route('/my/store', 'marketplace.store')
+        ->route('/my/products', 'marketplace.my_products')
         ->route('/courses', 'marketplace.courses_store')
         ->route('/my/courses', 'marketplace.my_courses')
         ->route('/my/courses/{id:[0-9]+}', 'marketplace.course')
@@ -151,6 +153,28 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/asset', 'marketplace.asset.download', C\DownloadAssetController::class)
 
         ->get('/marketplace/my/stats', 'marketplace.my.stats', C\ListMyStatsController::class)
+
+        ->get('/marketplace/my/store', 'marketplace.my.store.show', C\ShowMyStoreController::class)
+        ->post('/marketplace/my/store', 'marketplace.my.store.create', C\SaveMyStoreController::class)
+        ->patch('/marketplace/my/store', 'marketplace.my.store.update', C\SaveMyStoreController::class)
+
+        ->get('/marketplace/my/products', 'marketplace.my.products.index', C\ListMyProductsController::class)
+        ->post('/marketplace/my/products', 'marketplace.my.products.create', C\SaveMyProductController::class)
+        ->patch('/marketplace/my/products/{id:[0-9]+}', 'marketplace.my.products.update', C\SaveMyProductController::class)
+        ->delete('/marketplace/my/products/{id:[0-9]+}', 'marketplace.my.products.delete', C\DeleteMyProductController::class)
+        ->post('/marketplace/my/products/{id:[0-9]+}/file', 'marketplace.my.products.file', C\UploadMyProductFileController::class)
+        ->post('/marketplace/my/products/{id:[0-9]+}/image', 'marketplace.my.products.image', C\UploadMyProductImageController::class)
+
+        ->get('/marketplace/connect/authorize', 'marketplace.connect.authorize', C\StripeConnectAuthorizeController::class)
+        ->get('/marketplace/connect/callback', 'marketplace.connect.callback', C\StripeConnectCallbackController::class)
+        ->get('/marketplace/connect/status', 'marketplace.connect.status', C\StripeConnectStatusController::class)
+        ->post('/marketplace/connect/disconnect', 'marketplace.connect.disconnect', C\StripeConnectDisconnectController::class)
+        ->post('/marketplace/connect/refresh', 'marketplace.connect.refresh', C\StripeConnectRefreshController::class)
+
+        ->get('/marketplace/sellers/by-user/{id:[0-9]+}', 'marketplace.sellers.byuser', C\ShowSellerStoreController::class)
+        ->post('/marketplace/sellers/{id:[0-9]+}/reviews', 'marketplace.sellers.reviews.create', C\CreateSellerReviewController::class)
+        ->post('/marketplace/seller-reviews/{id:[0-9]+}/reply', 'marketplace.seller_reviews.reply', C\SellerReviewReplyController::class)
+
         ->get('/marketplace/courses-store', 'marketplace.courses.store', C\ListCourseProductsController::class)
         ->get('/marketplace/my/courses', 'marketplace.my.courses', C\ListMyCoursesController::class)
         ->get('/marketplace/courses/{id:[0-9]+}', 'marketplace.courses.show', C\ShowMyCourseController::class)
@@ -226,6 +250,12 @@ return array_merge($gdprExtenders, [
         ->post('/marketplace/admin/courses/{id:[0-9]+}/lessons/{lid:[0-9]+}/video', 'marketplace.admin.courses.lessons.video', A\UploadLessonVideoController::class)
         ->delete('/marketplace/admin/courses/{id:[0-9]+}/lessons/{lid:[0-9]+}/video', 'marketplace.admin.courses.lessons.video.delete', A\DeleteLessonVideoController::class)
 
+        ->get('/marketplace/admin/books', 'marketplace.admin.books.index', A\ListBooksController::class)
+        ->post('/marketplace/admin/books', 'marketplace.admin.books.create', A\SaveBookController::class)
+        ->patch('/marketplace/admin/books/{id:[0-9]+}', 'marketplace.admin.books.update', A\SaveBookController::class)
+        ->delete('/marketplace/admin/books/{id:[0-9]+}', 'marketplace.admin.books.delete', A\DeleteBookController::class)
+        ->post('/marketplace/admin/books/{id:[0-9]+}/product', 'marketplace.admin.books.product.create', A\CreateBookProductController::class)
+
         ->get('/marketplace/admin/categories', 'marketplace.admin.categories.index', A\ListCategoriesAdminController::class)
         ->get('/marketplace/admin/categories/{id:[0-9]+}', 'marketplace.admin.categories.show', A\ShowCategoryAdminController::class)
         ->post('/marketplace/admin/categories', 'marketplace.admin.categories.create', A\CreateCategoryController::class)
@@ -264,6 +294,14 @@ return array_merge($gdprExtenders, [
 
         ->get('/marketplace/admin/customers', 'marketplace.admin.customers.index', A\ListCustomersController::class)
         ->get('/marketplace/admin/customers/{id:[0-9]+}/notifications', 'marketplace.admin.customers.notifications', A\ListUserNotificationsController::class)
+
+        ->get('/marketplace/admin/sellers', 'marketplace.admin.sellers.index', A\ListSellersController::class)
+        ->patch('/marketplace/admin/sellers/{id:[0-9]+}', 'marketplace.admin.sellers.update', A\UpdateSellerController::class)
+        ->get('/marketplace/admin/seller-reviews', 'marketplace.admin.seller_reviews.index', A\ListSellerReviewsController::class)
+        ->patch('/marketplace/admin/seller-reviews/{id:[0-9]+}', 'marketplace.admin.seller_reviews.update', A\UpdateSellerReviewController::class)
+        ->delete('/marketplace/admin/seller-reviews/{id:[0-9]+}', 'marketplace.admin.seller_reviews.delete', A\DeleteSellerReviewController::class)
+        ->get('/marketplace/admin/payouts', 'marketplace.admin.payouts.index', A\ListPayoutsController::class)
+        ->post('/marketplace/admin/payouts/{id:[0-9]+}/retry', 'marketplace.admin.payouts.retry', A\RetryPayoutController::class)
 
         ->get('/marketplace/admin/coupons',                          'marketplace.admin.coupons.index',  A\ListCouponsController::class)
         ->post('/marketplace/admin/coupons',                         'marketplace.admin.coupons.create', A\CreateCouponController::class)
@@ -307,6 +345,7 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.stripe_secret_key',         '')
         ->default('marketplace.stripe_secret_key_alt',     '')
         ->default('marketplace.stripe_webhook_secret',     '')
+        ->default('marketplace.stripe_connect_client_id',  '')
         ->default('marketplace.stripe_fee_passthrough',    '0')
         ->default('marketplace.stripe_fee_percent',        '3.99')
         ->default('marketplace.stripe_fee_fixed',          '0.40')
@@ -329,6 +368,10 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.pool_enabled',              '1')
         ->default('marketplace.composer_enabled',          '1')
         ->default('marketplace.course_enabled',            '1')
+        ->default('marketplace.book_enabled',              '1')
+        ->default('marketplace.sellers_enabled',           '0')
+        ->default('marketplace.nav_disabled',              '')
+        ->default('marketplace.commission_percent',        '10.00')
         ->default('marketplace.ticket_link_ttl',           '360')
         ->default('marketplace.auto_create_user',          '0')
         ->default('marketplace.shop_path',                 '/shop')
@@ -349,6 +392,9 @@ return array_merge($gdprExtenders, [
         ->serializeToForum('marketplace_pool_enabled',           'marketplace.pool_enabled',     fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_composer_enabled',       'marketplace.composer_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_course_enabled',         'marketplace.course_enabled',   fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_book_enabled',           'marketplace.book_enabled',     fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_sellers_enabled',        'marketplace.sellers_enabled',  fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_nav_disabled',           'marketplace.nav_disabled',     fn ($v) => array_values(array_filter(array_map('trim', explode(',', (string) $v)))))
         ->serializeToForum('marketplace_embed_enabled',          'marketplace.embed_enabled',    fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_refund_requests_enabled', 'marketplace.refund_requests_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_currency',               'marketplace.currency')
@@ -364,6 +410,36 @@ return array_merge($gdprExtenders, [
         ->serializeToForum('marketplace_stripe_fee_percent',     'marketplace.stripe_fee_percent', fn ($v) => (float) $v)
         ->serializeToForum('marketplace_stripe_fee_fixed',       'marketplace.stripe_fee_fixed',   fn ($v) => (float) $v)
         ->serializeToForum('marketplace_fx_usd',                 'marketplace.fx_usd',             fn ($v) => (float) $v),
+
+    /*
+     * Expõe ao próprio usuário (self-only, sem N+1 em listagens) o status da
+     * loja e se ele pode vender — consumido pela página de Conta para o pill
+     * "Minha Loja" espelhar o botão de verificação. Para outros usuários os
+     * campos não aparecem (visible self-only) e o get retorna sem consultar.
+     */
+    (new Extend\ApiResource(\Flarum\Api\Resource\UserResource::class))
+        ->fields(fn () => [
+            \Flarum\Api\Schema\Str::make('marketplaceStoreStatus')
+                ->visible(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id)
+                ->get(function ($user, $context) {
+                    if ((int) $context->getActor()->id !== (int) $user->id) {
+                        return null;
+                    }
+
+                    return Seller::query()->where('user_id', (int) $user->id)->value('status');
+                }),
+            \Flarum\Api\Schema\Boolean::make('marketplaceCanSell')
+                ->visible(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id)
+                ->get(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id
+                    && $user->hasPermission('marketplace.sell')),
+            // Público: indica se o usuário tem loja ATIVA — usado para mostrar a
+            // aba "Vendedor" no perfil. Uma query por usuário (no perfil é 1 só).
+            \Flarum\Api\Schema\Boolean::make('marketplaceSellerActive')
+                ->get(fn ($user) => Seller::query()
+                    ->where('user_id', (int) $user->id)
+                    ->where('status', Seller::STATUS_ACTIVE)
+                    ->exists()),
+        ]),
 
     (function () use ($debugMode) {
         $console = (new Extend\Console())

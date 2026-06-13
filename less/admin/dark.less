@@ -40,6 +40,22 @@ body.MarketplaceAdmin--dark {
 
     --mp-dark:            rgba(255, 255, 255, 0.10);
     --mp-dark-hvr:        rgba(255, 255, 255, 0.16);
+
+    // Tokens do design system shadcn (--sc-*) também precisam virar dark —
+    // sem isto a nav, os cards, as tabelas e os modais ficavam claros (texto
+    // escuro sobre fundo escuro = dark mode quebrado).
+    --sc-bg:             color-mix(in srgb, #14151a 88%, #fff);
+    --sc-bg-muted:       color-mix(in srgb, #14151a 82%, #fff);
+    --sc-bg-hover:       color-mix(in srgb, #14151a 76%, #fff);
+    --sc-border:         rgba(255, 255, 255, 0.08);
+    --sc-border-strong:  rgba(255, 255, 255, 0.16);
+    --sc-text:           #f4f4f7;
+    --sc-text-muted:     rgba(255, 255, 255, 0.58);
+    --sc-text-subtle:    rgba(255, 255, 255, 0.40);
+    --sc-shadow-sm:      0 1px 3px rgba(0, 0, 0, 0.35);
+    --sc-shadow:         0 10px 24px rgba(0, 0, 0, 0.45);
+    --sc-shadow-lg:      0 20px 48px rgba(0, 0, 0, 0.6);
+    --sc-overlay:        rgba(0, 0, 0, 0.62);
   }
 
   // Background do painel inteiro
@@ -141,9 +157,11 @@ body.MarketplaceAdmin--dark {
   > .MarketplaceAdminNav-links {
     display: flex;
     flex: 1 1 auto;
-    gap: 2px;
+    gap: 4px;
+    row-gap: 6px;
     min-width: 0;
     flex-wrap: wrap;
+    align-items: center;
   }
 
   > .MarketplaceAdminNav-trailing {
@@ -151,6 +169,16 @@ body.MarketplaceAdmin--dark {
     align-items: center;
     flex-shrink: 0;
   }
+}
+
+// Divisória entre grupos de abas (Catálogo · Vendas · Marketplace · …).
+.MarketplaceAdminNav-divider {
+  flex: 0 0 auto;
+  align-self: stretch;
+  min-height: 22px;
+  width: 1px;
+  margin: 0 6px;
+  background: var(--sc-border, var(--mp-border));
 }
 
 // ==========================================================================
@@ -194,5 +222,44 @@ body.MarketplaceAdmin--dark {
 
   .Form-group:last-child {
     margin-bottom: 8px;
+  }
+}
+
+// ==========================================================================
+// Badges no dark do admin. badges.less só ativa dark via [data-theme^=dark];
+// o nosso toggle usa body.MarketplaceAdmin--dark, então reaplicamos aqui.
+// ==========================================================================
+body.MarketplaceAdmin--dark .MarketplaceAdminPage {
+  .MarketplaceBadge {
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.78);
+    border-color: var(--mp-border);
+  }
+  .MarketplaceBadge--pending,
+  .MarketplaceBadge--processing,
+  .MarketplaceBadge--held {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fbbf24;
+    border-color: transparent;
+  }
+  .MarketplaceBadge--paid,
+  .MarketplaceBadge--delivered,
+  .MarketplaceBadge--active {
+    background: rgba(34, 197, 94, 0.2);
+    color: #86efac;
+    border-color: transparent;
+  }
+  .MarketplaceBadge--shipped {
+    background: rgba(63, 136, 246, 0.2);
+    color: #93c5fd;
+    border-color: transparent;
+  }
+  .MarketplaceBadge--cancelled,
+  .MarketplaceBadge--refunded,
+  .MarketplaceBadge--failed,
+  .MarketplaceBadge--suspended {
+    background: rgba(239, 68, 68, 0.22);
+    color: #fca5a5;
+    border-color: transparent;
   }
 }

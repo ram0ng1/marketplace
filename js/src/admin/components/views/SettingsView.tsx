@@ -70,6 +70,25 @@ const COMMON_TIMEZONES = [
   'UTC',
 ];
 
+/**
+ * Itens do menu do marketplace no fórum, na mesma ordem do submenu. A chave
+ * casa com `navOn(key)` do forum/index.tsx; desligar adiciona a chave em
+ * `marketplace.nav_disabled` (CSV).
+ */
+const NAV_ITEMS: Array<{ key: string; icon: string; label: string; important?: boolean }> = [
+  { key: 'marketplace', icon: 'fas fa-th-large', label: 'nav_item_marketplace', important: true },
+  { key: 'shop', icon: 'fas fa-store', label: 'nav_item_shop', important: true },
+  { key: 'cart', icon: 'fas fa-shopping-cart', label: 'nav_item_cart', important: true },
+  { key: 'orders', icon: 'fas fa-receipt', label: 'nav_item_orders', important: true },
+  { key: 'downloads', icon: 'fas fa-download', label: 'nav_item_downloads' },
+  { key: 'courses_store', icon: 'fas fa-graduation-cap', label: 'nav_item_courses' },
+  { key: 'my_courses', icon: 'fas fa-play-circle', label: 'nav_item_my_courses' },
+  { key: 'store', icon: 'fas fa-store-alt', label: 'nav_item_store' },
+  { key: 'packages', icon: 'fab fa-php', label: 'nav_item_packages' },
+  { key: 'subscriptions', icon: 'fas fa-sync-alt', label: 'nav_item_subscriptions' },
+  { key: 'refunds', icon: 'fas fa-undo-alt', label: 'nav_item_refunds' },
+];
+
 export default class SettingsView {
   attrs!: Attrs;
   resyncing = false;
@@ -163,6 +182,35 @@ export default class SettingsView {
   /** Proxy to the parent ExtensionPage's setting stream. */
   setting(key: string) {
     return this.attrs.page.setting(key);
+  }
+
+  /** Conjunto de chaves de menu desativadas (lê o CSV `marketplace.nav_disabled`). */
+  navDisabledSet(): Set<string> {
+    return new Set(
+      String(this.setting('marketplace.nav_disabled')() || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    );
+  }
+
+  toggleNav(key: string, enabled: boolean) {
+    // Avisa antes de desligar um item crítico (Loja, Carrinho, etc.) — sem ele
+    // o usuário perde acesso a partes centrais do marketplace.
+    if (!enabled && NAV_ITEMS.find((i) => i.key === key)?.important) {
+      const warn = this.ghT(
+        'nav_disable_warning',
+        'Atenção: este é um item importante do marketplace. Desativá-lo remove o acesso por ele no fórum. Continuar?'
+      );
+      if (!window.confirm(warn)) {
+        m.redraw();
+        return;
+      }
+    }
+    const s = this.navDisabledSet();
+    if (enabled) s.delete(key);
+    else s.add(key);
+    this.setting('marketplace.nav_disabled')(Array.from(s).join(','));
   }
 
   resyncStripe() {
@@ -270,7 +318,7 @@ export default class SettingsView {
               'Desligue os tipos que você não vende. Produtos do tipo desabilitado somem da loja, do checkout e da página de detalhe.'}
           </p>
 
-          {(['physical', 'digital', 'composer', 'pool', 'course'] as const).map((kind) => (
+          {(['physical', 'digital', 'composer', 'pool', 'course', 'book'] as const).map((kind) => (
             <div key={kind} className="Form-group" style={{ marginBottom: 8 }}>
               <label className="MarketplaceToggle">
                 <input
@@ -504,6 +552,100 @@ export default class SettingsView {
               </span>
             </label>
           </div>
+        </section>
+
+        <section className="MarketplaceSettings-section">
+          <h3>
+            <i className="fas fa-store" style={{ marginRight: 8, color: 'var(--primary-color)' }} />
+            {app.translator.trans('ramon-marketplace.admin.settings.sellers_title') || 'Marketplace multivendedor'}
+          </h3>
+          <p className="helpText" style={{ marginTop: 0 }}>
+            {app.translator.trans('ramon-marketplace.admin.settings.sellers_hint') ||
+              'Permite que membros com a permissão "Abrir loja" vendam pelo marketplace. As lojas nascem pendentes e você aprova na aba Vendedores. O conector Stripe Connect e os repasses chegam na próxima fase.'}
+          </p>
+
+          <div className="Form-group" style={{ marginBottom: 8 }}>
+            <label className="MarketplaceToggle">
+              <input
+                type="checkbox"
+                checked={this.setting('marketplace.sellers_enabled')() === '1'}
+                onchange={(e: Event) => this.setting('marketplace.sellers_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
+              />
+              <span className="MarketplaceToggle-track" />
+              <span className="MarketplaceToggle-label">
+                {app.translator.trans('ramon-marketplace.admin.settings.sellers_enabled') || 'Ativar marketplace multivendedor'}
+                <small>
+                  {app.translator.trans('ramon-marketplace.admin.settings.sellers_enabled_hint') ||
+                    'Quando ligado, membros autorizados veem a área "Minha Loja" no fórum.'}
+                </small>
+              </span>
+            </label>
+          </div>
+
+          <div className="Form-group">
+            <label>{app.translator.trans('ramon-marketplace.admin.settings.commission_percent') || 'Comissão da plataforma (%)'}</label>
+            <input
+              className="FormControl"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              value={this.setting('marketplace.commission_percent')() || '10'}
+              oninput={(e: Event) => {
+                const v = Math.max(0, Math.min(100, parseFloat((e.target as HTMLInputElement).value || '10') || 0));
+                this.setting('marketplace.commission_percent')(String(v));
+              }}
+            />
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.commission_percent_hint') ||
+                'Percentual que a plataforma retém sobre cada venda de vendedor. Pode ser sobrescrito por vendedor na aba Vendedores. O repasse do restante chega na fase do Stripe Connect.'}
+            </p>
+          </div>
+
+          <div className="Form-group">
+            <label>{app.translator.trans('ramon-marketplace.admin.settings.connect_client_id') || 'Stripe Connect Client ID (ca_…)'}</label>
+            <input className="FormControl" type="text" bidi={this.setting('marketplace.stripe_connect_client_id')} />
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.connect_client_id_hint') ||
+                'No painel do Stripe → Connect → Settings, copie o OAuth client ID (ca_…) do seu app Standard e cole aqui. Use a Callback URL abaixo no campo Redirects do app.'}
+            </p>
+            <p className="helpText">
+              {app.translator.trans('ramon-marketplace.admin.settings.connect_callback_label') || 'Callback URL'}:{' '}
+              <code>{app.forum.attribute('apiUrl')}/marketplace/connect/callback</code>
+            </p>
+          </div>
+        </section>
+
+        <section className="MarketplaceSettings-section">
+          <h3>
+            <i className="fas fa-bars" style={{ marginRight: 8, color: 'var(--primary-color)' }} />
+            {this.ghT('nav_title', 'Menu do marketplace')}
+          </h3>
+          <p className="helpText" style={{ marginTop: 0 }}>
+            {this.ghT(
+              'nav_hint',
+              'Ligue ou desligue cada item do menu do marketplace no fórum. Itens de recursos desligados (Cursos, Livros, Pacotes, Loja, Reembolsos) só aparecem se o recurso também estiver ligado.'
+            )}
+          </p>
+          {NAV_ITEMS.map((item) => {
+            const enabled = !this.navDisabledSet().has(item.key);
+            return (
+              <div className="Form-group" key={item.key} style={{ marginBottom: 6 }}>
+                <label className="MarketplaceToggle">
+                  <input
+                    type="checkbox"
+                    checked={enabled}
+                    onchange={(e: Event) => this.toggleNav(item.key, (e.target as HTMLInputElement).checked)}
+                  />
+                  <span className="MarketplaceToggle-track" />
+                  <span className="MarketplaceToggle-label">
+                    <i className={item.icon} style={{ marginRight: 8, width: 16, textAlign: 'center' }} />
+                    {this.ghT(item.label, item.key)}
+                  </span>
+                </label>
+              </div>
+            );
+          })}
         </section>
 
         <section className="MarketplaceSettings-section">

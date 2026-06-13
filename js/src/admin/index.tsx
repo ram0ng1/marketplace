@@ -24,5 +24,19 @@ if (typeof window !== 'undefined' && !(window as any).__mpUnhandledHookedAdmin) 
 }
 
 app.initializers.add('ramon-marketplace', () => {
-  app.registry.for('ramon-marketplace').registerPage(MarketplaceAdminPage);
+  // A permissão que habilita um membro a abrir loja aparece na grade
+  // Administração → Permissões (coluna "Criar"); a loja só fica pública
+  // após aprovação do admin na aba Vendedores.
+  app.registry
+    .for('ramon-marketplace')
+    .registerPage(MarketplaceAdminPage)
+    .registerPermission(
+      {
+        icon: 'fas fa-store',
+        label: app.translator.trans('ramon-marketplace.admin.permissions.sell'),
+        permission: 'marketplace.sell',
+      },
+      'start',
+      95
+    );
 });

@@ -12,7 +12,7 @@ class ListProductsAdminController extends AbstractAdminController
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $q = $request->getQueryParams();
-        $query = Product::with('category', 'digital')
+        $query = Product::with('category', 'digital', 'seller')
             ->withCount([
                 'digitalAssets as pool_total',
                 'digitalAssets as pool_available' => fn ($q) => $q->whereNull('claimed_by_order_item_id'),
@@ -51,6 +51,9 @@ class ListProductsAdminController extends AbstractAdminController
             'features'      => $p->features,
             'category_id'    => $p->category_id,
             'category_name'  => $p->category?->name,
+            'seller_id'      => $p->seller_id !== null ? (int) $p->seller_id : null,
+            'seller_name'    => $p->seller?->store_name,
+            'seller_slug'    => $p->seller?->store_slug,
             'is_open_source'  => (bool) $p->is_open_source,
             'is_saas'         => (bool) $p->is_saas,
             'unique_per_buyer'=> (bool) $p->unique_per_buyer,

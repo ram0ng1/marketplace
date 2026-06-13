@@ -27,6 +27,9 @@ type Product = {
   already_owned?: boolean;
   unique_per_buyer?: boolean;
   pool_available?: number;
+  is_book?: boolean;
+  book?: { authors: string | null; format: string } | null;
+  seller?: { store_name: string; username: string | null; rating: number; rating_count: number } | null;
 };
 
 type Category = {
@@ -271,9 +274,6 @@ export default class DiscoverView {
         ) : (
           <>
             <div className="MpShop-grid">
-              {/* Bundles aparecem PRIMEIRO no mesmo grid dos produtos —
-                  mesmo card visual, identificável pelos chips "Pacote"
-                  e "−X%". Sem seção separada. */}
               {this.bundles.map((b) => this.renderBundleCard(b))}
               {this.products.map((p) => this.renderCard(p))}
             </div>
@@ -373,12 +373,38 @@ export default class DiscoverView {
         {p.description && p.description.trim() !== '' && <p className="MpShop-cardDesc">{p.description}</p>}
 
         <div className="MpShop-cardFoot">
-          <span className="MpShop-cardCategory">{p.category?.name || (p.package_name ? p.package_name : '')}</span>
+          {p.seller ? (
+            this.renderSellerTag(p.seller)
+          ) : (
+            <span className="MpShop-cardCategory">{p.category?.name || (p.package_name ? p.package_name : '')}</span>
+          )}
           <span className="MpShop-cardDetails">
             {this.t('details') || 'Ver detalhes'} <i className="fas fa-chevron-right" />
           </span>
         </div>
       </a>
+    );
+  }
+
+  renderSellerTag(seller: NonNullable<Product['seller']>) {
+    return (
+      <span
+        className="MpShop-cardSeller"
+        role="link"
+        title={(this.t('by_seller', { name: seller.store_name }) as unknown as string) || seller.store_name}
+        onclick={(e: Event) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (seller.username) m.route.set(app.route('user', { username: seller.username }));
+        }}
+      >
+        <i className="fas fa-store" /> {seller.store_name}
+        {seller.rating > 0 && (
+          <span className="MpShop-cardSeller-rating">
+            <i className="fas fa-star" /> {seller.rating.toFixed(1)}
+          </span>
+        )}
+      </span>
     );
   }
 
@@ -399,6 +425,7 @@ export default class DiscoverView {
       chips.push({ icon: 'fas fa-sync-alt', label: (this.t('yearly') as unknown as string) || 'Anual', cls: 'MpChip--sub' });
     }
 
+    if (p.is_book) chips.push({ icon: 'fas fa-book', label: (this.t('book_chip') as unknown as string) || 'Livro', cls: 'MpChip--ot' });
     if (p.type === 'service')
       chips.push({ icon: 'fas fa-concierge-bell', label: (this.t('service') as unknown as string) || 'Serviço', cls: 'MpChip--ot' });
     if (p.package_name) chips.push({ icon: 'fab fa-php', label: 'Composer', cls: 'MpChip--ot' });

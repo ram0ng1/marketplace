@@ -65,6 +65,17 @@ class ListProductsController implements RequestHandlerInterface
             'already_owned'  => isset($ownedProductIds[$p->id]),
             'unique_per_buyer' => (bool) $p->unique_per_buyer,
             'pool_available'   => $p->isUniquePerBuyer() ? (int) ($p->pool_available ?? 0) : null,
+            'is_book'        => $p->book_id !== null,
+            'book'           => $p->linkedBook ? [
+                'authors' => $p->linkedBook->authors,
+                'format'  => $p->linkedBook->format,
+            ] : null,
+            'seller'         => $p->seller ? [
+                'store_name'   => $p->seller->store_name,
+                'username'     => $p->seller->user?->username,
+                'rating'       => round((float) $p->seller->rating_avg, 2),
+                'rating_count' => (int) $p->seller->rating_count,
+            ] : null,
         ]);
 
         return new JsonResponse([

@@ -290,6 +290,21 @@ export default class ProductPage extends Page {
             </div>
             <div className="MpProduct-heroMeta">
               <h1 className="MpProduct-title">{p.name}</h1>
+              {p.seller && p.seller.username && (
+                <a
+                  href={app.route('user', { username: p.seller.username })}
+                  config={m.route.link}
+                  className="MpProduct-seller"
+                  title={this.t('product.by_seller', { name: p.seller.store_name }) as unknown as string}
+                >
+                  <i className="fas fa-store" /> {p.seller.store_name}
+                  {p.seller.rating > 0 && (
+                    <span className="MpProduct-seller-rating">
+                      <i className="fas fa-star" /> {Number(p.seller.rating).toFixed(1)} ({p.seller.rating_count})
+                    </span>
+                  )}
+                </a>
+              )}
               <div className="MpProduct-heroRow">
                 {p.category && (
                   <span className="MpProduct-author">
