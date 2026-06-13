@@ -1,7 +1,7 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import Button from 'flarum/common/components/Button';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
@@ -55,7 +55,7 @@ export default class InviteClaimPage extends Page {
     return (
       <div className="container MpInvitePage">
         {MpNavHelper()}
-        <div className="MpInvitePage-card">{this.loading ? <LoadingIndicator /> : this.renderContent()}</div>
+        <div className="MpInvitePage-card">{this.loading ? <MpSkeleton variant="detail" /> : this.renderContent()}</div>
       </div>
     );
   }

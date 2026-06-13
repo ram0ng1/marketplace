@@ -2,7 +2,7 @@ import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
@@ -162,7 +162,7 @@ export default class OrderDetailPage extends Page {
       return (
         <div className="MpOrderDetail">
           {MpNavHelper()}
-          <LoadingIndicator />
+          <MpSkeleton variant="detail" />
         </div>
       );
     if (!this.order) {

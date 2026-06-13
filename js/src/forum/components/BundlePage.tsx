@@ -1,6 +1,6 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import extractText from 'flarum/common/utils/extractText';
 import { api } from '../../common/utils/api';
 import { cartStore } from '../../common/utils/cartStore';
@@ -120,7 +120,7 @@ export default class BundlePage extends Page {
       return (
         <div className="MpBundle">
           {MpNavHelper()}
-          <LoadingIndicator />
+          <MpSkeleton variant="detail" />
         </div>
       );
     }

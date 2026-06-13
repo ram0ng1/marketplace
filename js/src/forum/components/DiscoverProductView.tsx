@@ -1,6 +1,6 @@
 import app from 'flarum/forum/app';
 import Button from 'flarum/common/components/Button';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import { api } from '../../common/utils/api';
 import { cartStore } from '../../common/utils/cartStore';
 import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
@@ -40,7 +40,7 @@ export default class DiscoverProductView {
     if (this.attrs.loading || !p) {
       return (
         <div className="container">
-          <LoadingIndicator />
+          <MpSkeleton variant="detail" />
         </div>
       );
     }

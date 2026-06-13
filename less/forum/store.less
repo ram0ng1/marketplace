@@ -1353,3 +1353,44 @@
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
+
+// Variantes do MpSkeleton (avatar/hero + layouts list/cards/detail)
+.MpSkel {
+  &--avatar { width: 44px; height: 44px; border-radius: 50%; flex: none; margin-bottom: 0; }
+  &--hero   { height: 180px; width: 100%; border-radius: var(--mp-radius, 12px); margin-bottom: 18px; }
+}
+
+.MpSkel-detail {
+  max-width: 860px;
+  margin: 16px auto;
+}
+
+.MpSkel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.MpSkel-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius, 12px);
+  background: var(--mp-surface, #fff);
+}
+
+.MpSkel-rowText { flex: 1; }
+.MpSkel-rowText .MpSkel:last-child { margin-bottom: 0; }
+
+.MpSkel-cardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.MpSkel-cardHeadText { flex: 1; }
+.MpSkel-cardHeadText .MpSkel:last-child { margin-bottom: 0; }

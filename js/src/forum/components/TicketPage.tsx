@@ -1,6 +1,6 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import Button from 'flarum/common/components/Button';
 import QRCode from 'qrcode';
 import { api } from '../../common/utils/api';
@@ -152,7 +152,7 @@ export default class TicketPage extends Page {
       return (
         <div className="MarketplacePage">
           <div className="container">
-            <LoadingIndicator />
+            <MpSkeleton variant="detail" />
           </div>
         </div>
       );
@@ -243,7 +243,7 @@ export default class TicketPage extends Page {
                 <div className="MpTicket-qrWrap">
                   {this.qrLoading ? (
                     <div className="MpTicket-qrLoading">
-                      <LoadingIndicator />
+                      <MpSkeleton variant="detail" />
                     </div>
                   ) : this.qrDataUrl ? (
                     <>

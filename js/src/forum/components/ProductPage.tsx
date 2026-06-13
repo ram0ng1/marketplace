@@ -3,7 +3,7 @@ import { confirmAsync } from '../../common/components/confirmAsync';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
@@ -248,7 +248,7 @@ export default class ProductPage extends Page {
       return (
         <div className="MpProduct">
           {MpNavHelper()}
-          <LoadingIndicator />
+          <MpSkeleton variant="detail" />
         </div>
       );
     }

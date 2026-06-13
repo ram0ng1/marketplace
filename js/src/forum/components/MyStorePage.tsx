@@ -2,7 +2,7 @@ import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import Button from 'flarum/common/components/Button';
 import LinkButton from 'flarum/common/components/LinkButton';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
@@ -119,7 +119,7 @@ export default class MyStorePage extends Page {
   }
 
   renderBody() {
-    if (this.loading) return <LoadingIndicator />;
+    if (this.loading) return <MpSkeleton variant="detail" />;
 
     if (this.errored) {
       return (

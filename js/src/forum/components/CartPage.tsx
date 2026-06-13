@@ -3,7 +3,7 @@ import { confirmAsync } from '../../common/components/confirmAsync';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import { cartStore, CartState } from '../../common/utils/cartStore';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
@@ -98,7 +98,7 @@ export default class CartPage extends Page {
           )}
 
           {state.loading ? (
-            <LoadingIndicator />
+            <MpSkeleton variant="list" />
           ) : state.items.length === 0 ? (
             <div className="MpCart-empty">
               <i className="fas fa-shopping-cart" />
