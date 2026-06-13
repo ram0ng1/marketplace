@@ -129,12 +129,24 @@ class SellerSettlement
         }
 
         try {
+            // Charge de origem do pedido — obrigatória como source_transaction
+            // para Transfers a contas no Brasil (Stripe recusa sem ela).
+            $sourceTransaction = $this->stripe->chargeIdForPaymentIntent($order->stripe_payment_intent);
+
+            // Idempotency-key inclui um hash dos parâmetros: retentativa com os
+            // MESMOS dados é deduplicada pelo Stripe (sem repasse duplo), mas se
+            // os parâmetros mudam (ex.: correção que passa a enviar a charge), a
+            // key muda e a retentativa não colide com a tentativa antiga.
+            $idempotencyKey = 'transfer-order-'.$order->id.'-seller-'.$seller->id
+                .'-'.substr(hash('sha256', $amount.'|'.$accountId.'|'.(string) $sourceTransaction), 0, 12);
+
             $transferId = $this->stripe->createTransfer(
                 $amount,
                 $accountId,
                 (string) $order->reference,
-                'transfer-order-'.$order->id.'-seller-'.$seller->id,
+                $idempotencyKey,
                 ['order_id' => (string) $order->id, 'seller_id' => (string) $seller->id],
+                $sourceTransaction,
             );
             $payout->stripe_transfer_id = $transferId;
             $payout->status = $transferId ? MarketplacePayout::STATUS_PAID : MarketplacePayout::STATUS_FAILED;

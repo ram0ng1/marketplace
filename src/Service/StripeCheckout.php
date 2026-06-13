@@ -178,21 +178,51 @@ class StripeCheckout
         string $transferGroup,
         string $idempotencyKey,
         array $metadata = [],
+        ?string $sourceTransaction = null,
     ): ?string {
         $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
         if ($secret === '') {
             return null;
         }
         $client = new \Stripe\StripeClient($this->clientArgs($secret));
-        $transfer = $client->transfers->create([
+        $params = [
             'amount'         => $this->currency->toStripeAmount($amount),
             'currency'       => strtolower($this->currency->code()),
             'destination'    => $destinationAccountId,
             'transfer_group' => $transferGroup,
             'metadata'       => $metadata,
-        ], ['idempotency_key' => $idempotencyKey]);
+        ];
+        // O Stripe EXIGE `source_transaction` (a charge de origem) em Transfers
+        // cujo destino é uma conta no Brasil; amarrar à charge tambem garante
+        // disponibilidade dos fundos. Inócuo nas demais regiões.
+        if ($sourceTransaction !== null && $sourceTransaction !== '') {
+            $params['source_transaction'] = $sourceTransaction;
+        }
+        $transfer = $client->transfers->create($params, ['idempotency_key' => $idempotencyKey]);
 
         return $transfer->id ?? null;
+    }
+
+    /**
+     * Resolve a charge (`ch_...`) de um PaymentIntent — usada como
+     * `source_transaction` no Transfer ao vendedor (obrigatória p/ destinos no
+     * Brasil). Devolve null quando não há PI ou charge associada.
+     */
+    public function chargeIdForPaymentIntent(?string $paymentIntentId): ?string
+    {
+        $paymentIntentId = trim((string) $paymentIntentId);
+        if ($paymentIntentId === '') {
+            return null;
+        }
+        $secret = (string) $this->settings->get('marketplace.stripe_secret_key');
+        if ($secret === '') {
+            return null;
+        }
+        $client = new \Stripe\StripeClient($this->clientArgs($secret));
+        $pi = $client->paymentIntents->retrieve($paymentIntentId, []);
+        $charge = $pi->latest_charge ?? null;
+
+        return is_string($charge) && $charge !== '' ? $charge : null;
     }
 
     /**
