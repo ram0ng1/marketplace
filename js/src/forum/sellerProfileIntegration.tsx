@@ -2,6 +2,7 @@ import app from 'flarum/forum/app';
 import { extend } from 'flarum/common/extend';
 import LinkButton from 'flarum/common/components/LinkButton';
 import UserPage from 'flarum/forum/components/UserPage';
+import DefaultResolver from 'flarum/common/resolvers/DefaultResolver';
 import SellerProfileSection from './components/SellerProfileSection';
 
 declare const m: any;
@@ -9,15 +10,18 @@ declare const flarum: any;
 
 /**
  * Aba "Vendedor" no perfil do usuário (substitui a antiga página /loja/{slug}).
- * A vitrine + avaliações ficam vinculadas ao próprio usuário, numa aba ao lado
- * de Posts/Discussões. A aba só aparece em quem tem loja ATIVA
+ * Vitrine + avaliações ficam numa aba ao lado de Posts/Discussões, vinculadas
+ * ao próprio usuário. A aba só aparece em quem tem loja ATIVA
  * (`marketplaceSellerActive`, atributo público do UserResource).
  *
- * Tema avocado: o perfil é um `AvocadoUserBase` cujo `view()` monta a nav a
- * partir de `page.navItems()` (core), então `extend(UserPage.prototype,
- * 'navItems')` alcança as duas variantes. A página da aba estende o próprio
- * `AvocadoUserBase` para herdar o layout (hero + nav); fora do avocado, cai no
- * core `UserPage`.
+ * Tema avocado: o perfil monta a nav via `page.navItems()` (core), então
+ * `extend(UserPage.prototype, 'navItems')` alcança as duas variantes. A página
+ * da aba precisa herdar o layout do tema (hero + nav); como o `AvocadoUserBase`
+ * só existe depois que o chunk do avocado carrega — e o `mapRoutes` do core
+ * captura `route.component` no boot — registramos a rota com um RESOLVER próprio
+ * e trocamos `resolver.component` quando o avocado carrega (o `onmatch` lê
+ * `this.component` no momento da navegação, então a troca tardia vale). Fora do
+ * avocado, cai no core `UserPage`.
  */
 const ROUTE = 'marketplace.user_seller';
 
@@ -28,7 +32,8 @@ class CoreSellerUserPage extends UserPage {
 }
 
 export default function addSellerProfileTab(): void {
-  app.routes[ROUTE] = { path: '/u/:username/loja', component: CoreSellerUserPage };
+  const resolver: any = new DefaultResolver(CoreSellerUserPage as any, ROUTE);
+  app.routes[ROUTE] = { path: '/u/:username/seller', resolver } as any;
 
   // No avocado, estende o AvocadoUserBase para herdar hero + nav do tema.
   flarum.reg.onLoad('ramon-avocado', 'forum/components/UserProfilePage', (mod: any) => {
@@ -42,7 +47,8 @@ export default function addSellerProfileTab(): void {
         return m(SellerProfileSection, { user: (this as any).user });
       }
     }
-    (app.routes[ROUTE] as any).component = AvocadoSellerUserPage;
+    // Atualiza o resolver vivo — o onmatch usa este componente na próxima navegação.
+    resolver.component = AvocadoSellerUserPage;
   });
 
   // Aba "Vendedor" — só em perfis com loja ativa.
