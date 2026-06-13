@@ -71,16 +71,43 @@ export default class PlansView {
     });
   }
 
-  async remove(id: number) {
+  /** Desativar/ativar sem remover: o plano some da loja mas continua no banco. */
+  async toggleActive(p: any) {
+    try {
+      await api('PATCH', `/marketplace/admin/products/${p.id}`, { active: !p.active });
+      p.active = !p.active;
+      app.alerts.show(
+        { type: 'success' },
+        (this.t(p.active ? 'activated' : 'deactivated') as unknown as string) || (p.active ? 'Plano ativado.' : 'Plano desativado.')
+      );
+      m.redraw();
+    } catch {
+      app.alerts.show({ type: 'error' }, (this.t('toggle_error') as unknown as string) || 'Falha ao alterar o plano.');
+    }
+  }
+
+  /** Apagar de verdade (hard-delete). Sem compras: some do banco. Com compras:
+   *  o backend arquiva no lugar (FK RESTRICT) e avisamos o admin. */
+  async removeHard(p: any) {
     const ok = await confirmAsync({
-      title: (this.t('confirm_delete_title') as unknown as string) || 'Excluir plano',
-      message: (this.t('confirm_delete') as unknown as string) || 'Tem certeza? Compradores atuais perdem o acesso concedido.',
-      confirmLabel: (this.t('confirm_delete_action') as unknown as string) || 'Excluir',
+      title: (this.t('confirm_delete_title') as unknown as string) || 'Apagar plano',
+      message: (this.t('confirm_delete_hard') as unknown as string) || 'Apagar este plano do banco de dados? Esta ação não pode ser desfeita.',
+      confirmLabel: (this.t('delete_hard') as unknown as string) || 'Apagar',
       danger: true,
     });
     if (!ok) return;
     try {
-      await api('DELETE', `/marketplace/admin/products/${id}`);
+      const r = await api('DELETE', `/marketplace/admin/products/${p.id}?hard=1`);
+      if (r?.data?.hard_deleted) {
+        app.alerts.show({ type: 'success' }, (this.t('deleted') as unknown as string) || 'Plano apagado.');
+      } else {
+        // Tinha compras/assinaturas: foi arquivado em vez de apagado.
+        app.alerts.show(
+          { type: 'warning' },
+          (this.t('archived_instead') as unknown as string) ||
+            'O plano tinha compras, então foi desativado (não pode ser apagado sem perder o histórico).'
+        );
+      }
       this.load();
     } catch {
       app.alerts.show({ type: 'error' }, (this.t('delete_error') as unknown as string) || 'Falha ao remover o plano.');
@@ -173,8 +200,24 @@ export default class PlansView {
                     </span>
                   </td>
                   <td>
-                    <Button className="Button Button--icon" icon="fas fa-edit" onclick={() => this.openForm(p)} />
-                    <Button className="Button Button--icon" icon="fas fa-trash" onclick={() => this.remove(p.id)} />
+                    <Button
+                      className="Button Button--icon"
+                      icon="fas fa-edit"
+                      title={(this.t('edit') as unknown as string) || 'Editar'}
+                      onclick={() => this.openForm(p)}
+                    />
+                    <Button
+                      className="Button Button--icon"
+                      icon={p.active ? 'fas fa-eye-slash' : 'fas fa-eye'}
+                      title={(this.t(p.active ? 'deactivate' : 'activate') as unknown as string) || (p.active ? 'Desativar' : 'Ativar')}
+                      onclick={() => this.toggleActive(p)}
+                    />
+                    <Button
+                      className="Button Button--icon MarketplaceAdmin-danger"
+                      icon="fas fa-trash"
+                      title={(this.t('delete_hard') as unknown as string) || 'Apagar'}
+                      onclick={() => this.removeHard(p)}
+                    />
                   </td>
                 </tr>
               ))}

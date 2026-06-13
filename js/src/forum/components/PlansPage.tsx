@@ -98,16 +98,28 @@ export default class PlansPage extends Page {
     }
   }
 
-  view() {
-    return (
-      <div className="MpShop">
-        {MpNavHelper()}
-        <header className="MpShop-header">
-          <h1>{this.t('title')}</h1>
-        </header>
-        <div className="container MpPlans">
-          <p className="MpPlans-sub">{this.t('subtitle')}</p>
+  /** Tier em destaque ("Mais popular"): o do meio quando há 3+ planos. */
+  featuredIndex(): number {
+    return this.plans.length >= 3 ? Math.floor(this.plans.length / 2) : -1;
+  }
 
+  view() {
+    const hasPlans = !this.loading && !this.error && this.plans.length > 0;
+    const featured = this.featuredIndex();
+
+    return (
+      <div className="MpShop MpPlansPage">
+        {MpNavHelper()}
+
+        <section className="MpPlansHero">
+          <span className="MpPlansHero-icon">
+            <i className="fas fa-gem" />
+          </span>
+          <h1 className="MpPlansHero-title">{this.t('title')}</h1>
+          <p className="MpPlansHero-sub">{this.t('subtitle')}</p>
+        </section>
+
+        <div className="container">
           {this.loading ? (
             <div className="MpPlans-grid">
               {[0, 1, 2].map((i) => (
@@ -135,24 +147,40 @@ export default class PlansPage extends Page {
               <p>{this.t('empty') || 'Nenhum plano disponivel.'}</p>
             </div>
           ) : (
-            <div className="MpPlans-grid">{this.plans.map((p) => this.renderCard(p))}</div>
+            <div className={'MpPlans-grid MpPlans-grid--n' + Math.min(this.plans.length, 4)}>
+              {this.plans.map((p, i) => this.renderCard(p, i === featured))}
+            </div>
+          )}
+
+          {hasPlans && (
+            <p className="MpPlans-trust">
+              <i className="fas fa-lock" /> {this.t('secure_note')}
+            </p>
           )}
         </div>
       </div>
     );
   }
 
-  renderCard(p: Plan) {
+  renderCard(p: Plan, featured: boolean) {
     const features = this.featureList(p);
+    const cls = 'MpPlanCard' + (p.is_current ? ' MpPlanCard--current' : '') + (featured ? ' MpPlanCard--featured' : '');
     return (
-      <article className={'MpPlanCard' + (p.is_current ? ' MpPlanCard--current' : '')} key={p.id}>
+      <article className={cls} key={p.id}>
+        {featured && (
+          <div className="MpPlanCard-badge">
+            <i className="fas fa-star" /> {this.t('popular') || 'Mais popular'}
+          </div>
+        )}
         {p.is_current && <div className="MpPlanCard-ribbon">{this.t('current') || 'Plano atual'}</div>}
+
         <h3 className="MpPlanCard-name">{p.name}</h3>
         <div className="MpPlanCard-price">
           <strong>{formatMoney(p.price)}</strong>
           <small>{this.cycleLabel(p)}</small>
         </div>
         {p.description && <p className="MpPlanCard-desc">{p.description}</p>}
+
         {features.length > 0 && (
           <ul className="MpPlanCard-features">
             {features.map((f, i) => (
@@ -167,6 +195,7 @@ export default class PlansPage extends Page {
             <i className="fas fa-user-shield" /> {this.t('grants', { group: p.grants_group }) || p.grants_group}
           </div>
         )}
+
         <Button
           className={'Button MpPlanCard-cta ' + (p.is_current ? '' : 'Button--primary')}
           disabled={p.is_current}

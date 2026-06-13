@@ -22,6 +22,7 @@ ramon-marketplace:
       title: "Plans"
       subtitle: "Choose a plan and unlock access while it is active."
       current: "Current plan"
+      popular: "Most popular"
       buy: "Buy"
       subscribe: "Subscribe"
       per_month: "/month"
@@ -32,6 +33,7 @@ ramon-marketplace:
       add_error: "Could not start the subscription."
       load_error: "Could not load the plans."
       empty: "No plans available yet."
+      secure_note: "Cancel anytime. Secure payment via Stripe."
 
     store:
       title: "My sales"
@@ -1017,6 +1019,15 @@ ramon-marketplace:
       form_save: "Save plan"
       saved: "Plan saved."
       save_error: "Failed to save the plan. Check the fields and try again."
+      deactivate: "Deactivate"
+      activate: "Activate"
+      deactivated: "Plan deactivated."
+      activated: "Plan activated."
+      toggle_error: "Failed to change the plan."
+      delete_hard: "Delete"
+      confirm_delete_hard: "Delete this plan from the database? This cannot be undone."
+      deleted: "Plan deleted."
+      archived_instead: "This plan had purchases, so it was deactivated instead (it can't be deleted without losing history)."
 
     seller_reviews:
       title: "Seller reviews"
