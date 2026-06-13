@@ -86,7 +86,9 @@ class ShowSellerStoreController implements RequestHandlerInterface
                 'type'  => $p->type,
             ])->values()->all(),
             'reviews'    => $reviews->map(fn (SellerReview $r) => $this->presentReview($r))->values()->all(),
-            'can_review' => $myReview === null && $this->reviews->hasPurchased($actor, $seller),
+            'can_review' => $myReview === null
+                && (int) $actor->id !== (int) $seller->user_id
+                && $this->reviews->hasPurchased($actor, $seller),
             'my_review'  => $myReview !== null ? $this->presentReview($myReview) : null,
         ]]);
     }

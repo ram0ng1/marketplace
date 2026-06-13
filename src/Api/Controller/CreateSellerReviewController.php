@@ -40,6 +40,11 @@ class CreateSellerReviewController implements RequestHandlerInterface
             throw new RouteNotFoundException();
         }
 
+        // O vendedor não avalia a própria loja (anti-fraude de nota).
+        if ((int) $actor->id === (int) $seller->user_id) {
+            return new JsonResponse(['error' => 'self_review'], 403);
+        }
+
         if (! $this->reviews->hasPurchased($actor, $seller)) {
             return new JsonResponse(['error' => 'purchase_required'], 403);
         }
