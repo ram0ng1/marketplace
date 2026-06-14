@@ -89,155 +89,157 @@ export default class CourseFormModal extends Modal<Attrs> {
 
   content() {
     if (this.loadingDetail || !this.course) {
-      return [
-        <div className="Modal-body" key="body" style={{ textAlign: 'center', padding: '48px' }}>
+      return (
+        <div className="Modal-body" style={{ textAlign: 'center', padding: '48px' }}>
           <LoadingIndicator />
-        </div>,
-      ];
+        </div>
+      );
     }
 
     const c = this.course;
-    return [
-      <div className="Modal-body" key="body">
-        <div className="MpForm">
-          <div className="MpForm-field">
-            <label>{this.t('field_title')}</label>
-            <input className="FormControl" value={c.title} oninput={(e: InputEvent) => (c.title = (e.target as HTMLInputElement).value)} />
-          </div>
-
-          <div className="MpForm-field">
-            <label>{this.t('field_intro_video')}</label>
-            <input
-              className="FormControl"
-              value={c.intro_video_url || ''}
-              oninput={(e: InputEvent) => (c.intro_video_url = (e.target as HTMLInputElement).value)}
-            />
-          </div>
-
-          <div className="MpForm-field">
-            <label>{this.t('field_overview')}</label>
-            <textarea
-              className="FormControl"
-              rows={3}
-              value={c.overview || ''}
-              oninput={(e: InputEvent) => (c.overview = (e.target as HTMLTextAreaElement).value)}
-            />
-          </div>
-
-          <div className="MpForm-row2">
+    return (
+      <div className="MpAdminModal-inner">
+        <div className="Modal-body">
+          <div className="MpForm">
             <div className="MpForm-field">
-              <label>{this.t('field_unlock_threshold')}</label>
+              <label>{this.t('field_title')}</label>
+              <input className="FormControl" value={c.title} oninput={(e: InputEvent) => (c.title = (e.target as HTMLInputElement).value)} />
+            </div>
+
+            <div className="MpForm-field">
+              <label>{this.t('field_intro_video')}</label>
               <input
                 className="FormControl"
-                type="number"
-                min="1"
-                max="100"
-                value={c.unlock_threshold_pct}
-                oninput={(e: InputEvent) => (c.unlock_threshold_pct = Number((e.target as HTMLInputElement).value))}
+                value={c.intro_video_url || ''}
+                oninput={(e: InputEvent) => (c.intro_video_url = (e.target as HTMLInputElement).value)}
               />
             </div>
+
             <div className="MpForm-field">
-              <label>{this.t('field_heartbeat')}</label>
-              <input
+              <label>{this.t('field_overview')}</label>
+              <textarea
                 className="FormControl"
-                type="number"
-                min="1"
-                max="120"
-                value={c.heartbeat_interval}
-                oninput={(e: InputEvent) => (c.heartbeat_interval = Number((e.target as HTMLInputElement).value))}
+                rows={3}
+                value={c.overview || ''}
+                oninput={(e: InputEvent) => (c.overview = (e.target as HTMLTextAreaElement).value)}
               />
             </div>
-          </div>
 
-          <label className="MpToggle">
-            <input type="checkbox" checked={c.active} onchange={(e: Event) => (c.active = (e.target as HTMLInputElement).checked)} />
-            <span className="MpToggle-track" />
-            <span className="MpToggle-label">{this.t('field_active')}</span>
-          </label>
-
-          <div className="MpForm-section">
-            <span className="MpForm-sectionTitle">{this.t('sell_title')}</span>
-            {c.products.length > 0 ? (
-              <p className="MpForm-hint">
-                <i className="fas fa-check-circle" style={{ color: 'var(--mp-success)' }} />{' '}
-                {this.t('linked_products', { names: c.products.map((p) => p.name).join(', ') })}
-              </p>
-            ) : (
-              <>
-                <p className="MpForm-sectionHint">{this.t('no_linked_products')}</p>
-                <div className="MpForm-row2">
-                  <div className="MpForm-field">
-                    <label>{this.t('product_price')}</label>
-                    <input
-                      className="FormControl"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={this.newProductPrice}
-                      oninput={(e: InputEvent) => (this.newProductPrice = (e.target as HTMLInputElement).value)}
-                    />
-                  </div>
-                  <div className="MpForm-field" style={{ justifyContent: 'flex-end' }}>
-                    <Button className="Button" icon="fas fa-store" loading={this.creatingProduct} onclick={() => this.createProduct()}>
-                      {this.t('create_product')}
-                    </Button>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-
-          <p className="MpForm-hint">
-            <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-warning)' }} /> {this.t('embed_warning')}
-          </p>
-
-          <div className="MpForm-section">
-            <span className="MpForm-sectionTitle">{this.t('lessons')}</span>
-            {c.lessons.length === 0 ? (
-              <p className="MpForm-sectionHint">{this.t('no_lessons')}</p>
-            ) : (
-              <div className="MarketplaceAdmin-lessons">{c.lessons.map((l) => this.renderLessonRow(l))}</div>
-            )}
-
-            <div className="MarketplaceAdmin-newCategory">
-              <input
-                className="FormControl"
-                placeholder={this.t('lesson_title') as unknown as string}
-                value={this.newLesson.title || ''}
-                oninput={(e: InputEvent) => (this.newLesson.title = (e.target as HTMLInputElement).value)}
-              />
-              <select
-                className="FormControl"
-                value={this.newLesson.source}
-                onchange={(e: Event) => (this.newLesson.source = (e.target as HTMLSelectElement).value)}
-              >
-                <option value="embed">{this.t('source_embed')}</option>
-                <option value="upload">{this.t('source_upload')}</option>
-              </select>
-              {this.newLesson.source === 'embed' && (
+            <div className="MpForm-row2">
+              <div className="MpForm-field">
+                <label>{this.t('field_unlock_threshold')}</label>
                 <input
                   className="FormControl"
-                  placeholder={this.t('video_url') as unknown as string}
-                  value={this.newLesson.video_url || ''}
-                  oninput={(e: InputEvent) => (this.newLesson.video_url = (e.target as HTMLInputElement).value)}
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={c.unlock_threshold_pct}
+                  oninput={(e: InputEvent) => (c.unlock_threshold_pct = Number((e.target as HTMLInputElement).value))}
                 />
+              </div>
+              <div className="MpForm-field">
+                <label>{this.t('field_heartbeat')}</label>
+                <input
+                  className="FormControl"
+                  type="number"
+                  min="1"
+                  max="120"
+                  value={c.heartbeat_interval}
+                  oninput={(e: InputEvent) => (c.heartbeat_interval = Number((e.target as HTMLInputElement).value))}
+                />
+              </div>
+            </div>
+
+            <label className="MpToggle">
+              <input type="checkbox" checked={c.active} onchange={(e: Event) => (c.active = (e.target as HTMLInputElement).checked)} />
+              <span className="MpToggle-track" />
+              <span className="MpToggle-label">{this.t('field_active')}</span>
+            </label>
+
+            <div className="MpForm-section">
+              <span className="MpForm-sectionTitle">{this.t('sell_title')}</span>
+              {c.products.length > 0 ? (
+                <p className="MpForm-hint">
+                  <i className="fas fa-check-circle" style={{ color: 'var(--mp-success)' }} />{' '}
+                  {this.t('linked_products', { names: c.products.map((p) => p.name).join(', ') })}
+                </p>
+              ) : (
+                <>
+                  <p className="MpForm-sectionHint">{this.t('no_linked_products')}</p>
+                  <div className="MpForm-row2">
+                    <div className="MpForm-field">
+                      <label>{this.t('product_price')}</label>
+                      <input
+                        className="FormControl"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={this.newProductPrice}
+                        oninput={(e: InputEvent) => (this.newProductPrice = (e.target as HTMLInputElement).value)}
+                      />
+                    </div>
+                    <div className="MpForm-field" style={{ justifyContent: 'flex-end' }}>
+                      <Button className="Button" icon="fas fa-store" loading={this.creatingProduct} onclick={() => this.createProduct()}>
+                        {this.t('create_product')}
+                      </Button>
+                    </div>
+                  </div>
+                </>
               )}
-              <Button className="Button Button--primary" icon="fas fa-plus" onclick={() => this.addLesson()}>
-                {this.t('add')}
-              </Button>
+            </div>
+
+            <p className="MpForm-hint">
+              <i className="fas fa-exclamation-triangle" style={{ color: 'var(--mp-warning)' }} /> {this.t('embed_warning')}
+            </p>
+
+            <div className="MpForm-section">
+              <span className="MpForm-sectionTitle">{this.t('lessons')}</span>
+              {c.lessons.length === 0 ? (
+                <p className="MpForm-sectionHint">{this.t('no_lessons')}</p>
+              ) : (
+                <div className="MarketplaceAdmin-lessons">{c.lessons.map((l) => this.renderLessonRow(l))}</div>
+              )}
+
+              <div className="MarketplaceAdmin-newCategory">
+                <input
+                  className="FormControl"
+                  placeholder={this.t('lesson_title') as unknown as string}
+                  value={this.newLesson.title || ''}
+                  oninput={(e: InputEvent) => (this.newLesson.title = (e.target as HTMLInputElement).value)}
+                />
+                <select
+                  className="FormControl"
+                  value={this.newLesson.source}
+                  onchange={(e: Event) => (this.newLesson.source = (e.target as HTMLSelectElement).value)}
+                >
+                  <option value="embed">{this.t('source_embed')}</option>
+                  <option value="upload">{this.t('source_upload')}</option>
+                </select>
+                {this.newLesson.source === 'embed' && (
+                  <input
+                    className="FormControl"
+                    placeholder={this.t('video_url') as unknown as string}
+                    value={this.newLesson.video_url || ''}
+                    oninput={(e: InputEvent) => (this.newLesson.video_url = (e.target as HTMLInputElement).value)}
+                  />
+                )}
+                <Button className="Button Button--primary" icon="fas fa-plus" onclick={() => this.addLesson()}>
+                  {this.t('add')}
+                </Button>
+              </div>
             </div>
           </div>
         </div>
-      </div>,
-      <div className="MpAdminModal-footer" key="footer">
-        <Button className="Button" onclick={() => this.hide()}>
-          {this.t('back') || 'Cancelar'}
-        </Button>
-        <Button className="Button Button--primary" icon="fas fa-save" loading={this.saving} onclick={() => this.save()}>
-          {this.t('save_course')}
-        </Button>
-      </div>,
-    ];
+        <div className="MpAdminModal-footer">
+          <Button className="Button" onclick={() => this.hide()}>
+            {this.t('back') || 'Cancelar'}
+          </Button>
+          <Button className="Button Button--primary" icon="fas fa-save" loading={this.saving} onclick={() => this.save()}>
+            {this.t('save_course')}
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   renderLessonRow(l: Lesson) {

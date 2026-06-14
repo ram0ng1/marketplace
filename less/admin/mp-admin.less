@@ -102,21 +102,36 @@
   }
 
   .Modal-alert { margin: 0 20px; }
-}
 
-// Larguras do modal. O Modal base do Flarum aplica .Modal--small/medium/large;
-// reforçamos com nossas próprias larguras pra ficarem previsíveis e on-brand.
-.MpAdminModal {
-  &.Modal,
-  .Modal-dialog,
-  .Modal-content {
-    max-width: calc(100vw - 32px);
+  // Wrapper unico do content() (body + footer) nos modais MP. content() retorna
+  // UM elemento sem key (o Modal do core prepara um header sem key; um array com
+  // key quebraria o fragment). Body rola, footer fica colado embaixo.
+  .MpAdminModal-inner {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    > .Modal-body { flex: 1 1 auto; min-height: 0; }
   }
 }
 
-.MpAdminModal--sm .Modal-content { width: 480px; }
-.MpAdminModal--md .Modal-content { width: 600px; }
-.MpAdminModal--lg .Modal-content { width: 820px; }
+// Larguras do modal. No Flarum 2 a className() do modal vai na raiz (que é o
+// proprio .Modal.modal-dialog). A largura precisa ser fixada NA RAIZ, nao no
+// .Modal-content interno (senao o dialogo fica largo e o conteudo estreito,
+// dando o efeito de "caixa gigante"). Especificidade de classe dupla
+// (.MpAdminModal.MpAdminModal--md) vence o .Modal--medium do core por origem.
+.MpAdminModal {
+  max-width: calc(100vw - 32px);
+
+  .Modal-content {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+.MpAdminModal.MpAdminModal--sm { width: 460px; }
+.MpAdminModal.MpAdminModal--md { width: 600px; }
+.MpAdminModal.MpAdminModal--lg { width: 780px; }
 
 // Retrofit das raízes legadas para a mesma régua de largura.
 .MarketplaceProductModal,

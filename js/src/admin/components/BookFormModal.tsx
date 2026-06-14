@@ -80,93 +80,95 @@ export default class BookFormModal extends Modal<Attrs> {
 
   content() {
     const b = this.form;
-    return [
-      <div className="Modal-body" key="body">
-        <div className="MpForm">
-          <div className="MpForm-row2">
-            {this.field('field_title', 'title')}
-            {this.field('field_authors', 'authors')}
-          </div>
-
-          <div className="MpForm-row2">
-            <div className="MpForm-field">
-              <label>{this.t('field_format')}</label>
-              <select className="FormControl" value={b.format} onchange={(e: Event) => (b.format = (e.target as HTMLSelectElement).value)}>
-                {FORMATS.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
+    return (
+      <div className="MpAdminModal-inner">
+        <div className="Modal-body">
+          <div className="MpForm">
+            <div className="MpForm-row2">
+              {this.field('field_title', 'title')}
+              {this.field('field_authors', 'authors')}
             </div>
-            {this.field('field_language', 'language')}
-          </div>
 
-          <div className="MpForm-row2">
-            {this.field('field_isbn', 'isbn')}
-            {this.field('field_publisher', 'publisher')}
-          </div>
-
-          <div className="MpForm-row3">
-            {this.field('field_year', 'year', 'number')}
-            {this.field('field_edition', 'edition')}
-            {this.field('field_page_count', 'page_count', 'number')}
-          </div>
-
-          <div className="MpForm-row2">
-            {this.field('field_cover_image', 'cover_image')}
-            {this.field('field_sample_url', 'sample_url')}
-          </div>
-
-          <div className="MpForm-field">
-            <label>{this.t('field_overview')}</label>
-            <textarea
-              className="FormControl"
-              rows={3}
-              value={b.overview || ''}
-              oninput={(e: InputEvent) => (b.overview = (e.target as HTMLTextAreaElement).value)}
-            />
-          </div>
-
-          <label className="MpToggle">
-            <input type="checkbox" checked={b.active} onchange={(e: Event) => (b.active = (e.target as HTMLInputElement).checked)} />
-            <span className="MpToggle-track" />
-            <span className="MpToggle-label">{this.t('field_active')}</span>
-          </label>
-
-          <div className="MpForm-section">
-            <span className="MpForm-sectionTitle">{this.t('sell_title')}</span>
-            <p className="MpForm-sectionHint">{this.t('sell_hint')}</p>
             <div className="MpForm-row2">
               <div className="MpForm-field">
-                <label>{this.t('product_price')}</label>
-                <input
-                  className="FormControl"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={this.newProductPrice}
-                  oninput={(e: InputEvent) => (this.newProductPrice = (e.target as HTMLInputElement).value)}
-                />
+                <label>{this.t('field_format')}</label>
+                <select className="FormControl" value={b.format} onchange={(e: Event) => (b.format = (e.target as HTMLSelectElement).value)}>
+                  {FORMATS.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <div className="MpForm-field" style={{ justifyContent: 'flex-end' }}>
-                <Button className="Button" icon="fas fa-book" loading={this.creatingProduct} onclick={() => this.createProduct()}>
-                  {this.t('create_product')}
-                </Button>
+              {this.field('field_language', 'language')}
+            </div>
+
+            <div className="MpForm-row2">
+              {this.field('field_isbn', 'isbn')}
+              {this.field('field_publisher', 'publisher')}
+            </div>
+
+            <div className="MpForm-row3">
+              {this.field('field_year', 'year', 'number')}
+              {this.field('field_edition', 'edition')}
+              {this.field('field_page_count', 'page_count', 'number')}
+            </div>
+
+            <div className="MpForm-row2">
+              {this.field('field_cover_image', 'cover_image')}
+              {this.field('field_sample_url', 'sample_url')}
+            </div>
+
+            <div className="MpForm-field">
+              <label>{this.t('field_overview')}</label>
+              <textarea
+                className="FormControl"
+                rows={3}
+                value={b.overview || ''}
+                oninput={(e: InputEvent) => (b.overview = (e.target as HTMLTextAreaElement).value)}
+              />
+            </div>
+
+            <label className="MpToggle">
+              <input type="checkbox" checked={b.active} onchange={(e: Event) => (b.active = (e.target as HTMLInputElement).checked)} />
+              <span className="MpToggle-track" />
+              <span className="MpToggle-label">{this.t('field_active')}</span>
+            </label>
+
+            <div className="MpForm-section">
+              <span className="MpForm-sectionTitle">{this.t('sell_title')}</span>
+              <p className="MpForm-sectionHint">{this.t('sell_hint')}</p>
+              <div className="MpForm-row2">
+                <div className="MpForm-field">
+                  <label>{this.t('product_price')}</label>
+                  <input
+                    className="FormControl"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={this.newProductPrice}
+                    oninput={(e: InputEvent) => (this.newProductPrice = (e.target as HTMLInputElement).value)}
+                  />
+                </div>
+                <div className="MpForm-field" style={{ justifyContent: 'flex-end' }}>
+                  <Button className="Button" icon="fas fa-book" loading={this.creatingProduct} onclick={() => this.createProduct()}>
+                    {this.t('create_product')}
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>,
-      <div className="MpAdminModal-footer" key="footer">
-        <Button className="Button" onclick={() => this.hide()}>
-          {app.translator.trans('ramon-marketplace.admin.books.back') || 'Cancelar'}
-        </Button>
-        <Button className="Button Button--primary" icon="fas fa-save" loading={this.saving} onclick={() => this.save()}>
-          {this.t('save')}
-        </Button>
-      </div>,
-    ];
+        <div className="MpAdminModal-footer">
+          <Button className="Button" onclick={() => this.hide()}>
+            {app.translator.trans('ramon-marketplace.admin.books.back') || 'Cancelar'}
+          </Button>
+          <Button className="Button Button--primary" icon="fas fa-save" loading={this.saving} onclick={() => this.save()}>
+            {this.t('save')}
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   field(label: string, key: keyof BookDetail, type = 'text') {
