@@ -101,6 +101,10 @@ ramon-marketplace:
       empty: "No reviews yet."
       received_label: "reviewed this store"
 
+    notifications:
+      seller_approved: "Your store {store} was approved"
+      seller_review_approved: "Your review of {store} was published"
+
     seller_profile:
       tab: "Seller"
       reviews_label: "ratings"
@@ -218,6 +222,8 @@ ramon-marketplace:
       store_pending: "Store under review"
       store_active: "Your store is active"
       store_suspended: "Store suspended"
+      notify_sellerApproved_label: "My store is approved"
+      notify_sellerReviewApproved_label: "A review of my store is published"
 
     coupon:
       placeholder: "Coupon code"

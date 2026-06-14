@@ -3,9 +3,11 @@
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
 use Flarum\Http\Exception\RouteNotFoundException;
+use Flarum\Notification\NotificationSyncer;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Ramon\Marketplace\Notification\SellerApprovedBlueprint;
 use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Support\SellerPresenter;
 
@@ -18,6 +20,10 @@ use Ramon\Marketplace\Support\SellerPresenter;
  */
 class UpdateSellerController extends AbstractAdminController
 {
+    public function __construct(
+        protected NotificationSyncer $notifications,
+    ) {}
+
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $id = (int) ($request->getQueryParams()['id'] ?? 0);
@@ -25,6 +31,8 @@ class UpdateSellerController extends AbstractAdminController
         if (! $seller) {
             throw new RouteNotFoundException();
         }
+
+        $oldStatus = $seller->status;
 
         $body = (array) $request->getParsedBody();
 
@@ -50,6 +58,16 @@ class UpdateSellerController extends AbstractAdminController
         }
 
         $seller->save();
+
+        if ($oldStatus !== Seller::STATUS_ACTIVE
+            && $seller->status === Seller::STATUS_ACTIVE
+            && $seller->user !== null
+        ) {
+            $this->notifications->sync(
+                new SellerApprovedBlueprint($seller, $seller->user),
+                [$seller->user]
+            );
+        }
 
         return new JsonResponse(['data' => SellerPresenter::forAdmin($seller)]);
     }

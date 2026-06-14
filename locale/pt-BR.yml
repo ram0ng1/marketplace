@@ -101,6 +101,10 @@ ramon-marketplace:
       empty: "Nenhuma avaliação ainda."
       received_label: "avaliou esta loja"
 
+    notifications:
+      seller_approved: "Sua loja {store} foi aprovada"
+      seller_review_approved: "Sua avaliação de {store} foi publicada"
+
     seller_profile:
       tab: "Vendedor"
       reviews_label: "avaliações"
@@ -218,6 +222,8 @@ ramon-marketplace:
       store_pending: "Loja em análise"
       store_active: "Sua loja está ativa"
       store_suspended: "Loja suspensa"
+      notify_sellerApproved_label: "Minha loja é aprovada"
+      notify_sellerReviewApproved_label: "Uma avaliação da minha loja é publicada"
 
     embed:
       types:

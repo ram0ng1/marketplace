@@ -111,6 +111,10 @@ return array_merge($gdprExtenders, [
 
     new Extend\Locales(__DIR__.'/locale'),
 
+    (new Extend\Notification())
+        ->type(Notification\SellerApprovedBlueprint::class, ['alert'])
+        ->type(Notification\SellerReviewApprovedBlueprint::class, ['alert']),
+
     (new Extend\Csrf())
         ->exemptRoute('marketplace.stripe.webhook')
         ->exemptRoute('marketplace.composer.packages')

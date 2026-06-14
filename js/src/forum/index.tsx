@@ -24,6 +24,8 @@ import CoursesStorePage from './components/CoursesStorePage';
 import MyProductsPage from './components/MyProductsPage';
 import addSellerProfileSection from './sellerProfileIntegration';
 import addReviewsProfileTab from './reviewsProfileIntegration';
+import SellerApprovedNotification from './components/SellerApprovedNotification';
+import SellerReviewApprovedNotification from './components/SellerReviewApprovedNotification';
 import TicketPage from './components/TicketPage';
 import PackagesPage from './components/PackagesPage';
 import MySubscriptionsPage from './components/MySubscriptionsPage';
@@ -138,6 +140,24 @@ app.initializers.add('ramon-marketplace', () => {
   // Aba "Reviews" no perfil (avaliacoes escritas pelo usuario). Independente do
   // multivendedor; a aba se auto-oculta quando o usuario nao tem avaliacoes.
   addReviewsProfileTab();
+
+  // Notificacoes in-app (alert). flarum/realtime as transmite automaticamente
+  // pelo NotificationSyncer, sem precisar de Extend\Realtime.
+  app.notificationComponents.sellerApproved = SellerApprovedNotification;
+  app.notificationComponents.sellerReviewApproved = SellerReviewApprovedNotification;
+
+  extend('flarum/forum/components/NotificationGrid', 'notificationTypes', function (items: any) {
+    items.add('sellerApproved', {
+      name: 'sellerApproved',
+      icon: 'fas fa-store',
+      label: app.translator.trans('ramon-marketplace.forum.settings.notify_sellerApproved_label'),
+    });
+    items.add('sellerReviewApproved', {
+      name: 'sellerReviewApproved',
+      icon: 'fas fa-star',
+      label: app.translator.trans('ramon-marketplace.forum.settings.notify_sellerReviewApproved_label'),
+    });
+  });
 
   // ── Helpers: construção dos items do marketplace ────────────────────
   // Filosofia: poluir ao mínimo a nav principal. "Loja" é link direto
