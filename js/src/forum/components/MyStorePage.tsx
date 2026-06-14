@@ -42,6 +42,7 @@ export default class MyStorePage extends Page {
   saving = false;
   connecting = false;
   refreshing = false;
+  uploadingLogo = false;
   form = { store_name: '', bio: '' };
 
   oninit(vnode: any) {
@@ -74,6 +75,41 @@ export default class MyStorePage extends Page {
       this.errored = true;
     } finally {
       this.loading = false;
+      m.redraw();
+    }
+  }
+
+  /** URL do logo: filename do upload vira /assets/marketplace/...; URL/data fica como está. */
+  logoUrl(logo: string | null): string | null {
+    if (!logo) return null;
+    return /^(https?:|data:|\/)/.test(logo) ? logo : '/assets/marketplace/' + logo;
+  }
+
+  async uploadLogo(file: File | null | undefined) {
+    if (!file || this.uploadingLogo) return;
+    if (file.size > 3 * 1024 * 1024) {
+      app.alerts.show({ type: 'error' }, this.t('logo_too_large'));
+      return;
+    }
+    this.uploadingLogo = true;
+    m.redraw();
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch(app.forum.attribute('apiUrl') + '/marketplace/my/store/logo', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-CSRF-Token': app.session.csrfToken },
+        body: fd,
+      });
+      if (!res.ok) throw new Error('upload_failed');
+      const json = await res.json();
+      if (this.store) this.store.logo = json?.data?.logo ?? this.store.logo;
+      app.alerts.show({ type: 'success' }, this.t('logo_saved'));
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('logo_failed'));
+    } finally {
+      this.uploadingLogo = false;
       m.redraw();
     }
   }
@@ -270,6 +306,28 @@ export default class MyStorePage extends Page {
       <div className="MpStore-form">
         <h3>{creating ? this.t('open_title') : this.t('edit_title')}</h3>
         {creating && <p className="MpStore-hint">{this.t('open_desc')}</p>}
+
+        {!creating && (
+          <div className="MpStore-field">
+            {this.t('field_logo')}
+            <div className="MpStore-logoRow">
+              <span className="MpStore-logoPreview">
+                {this.store?.logo ? <img src={this.logoUrl(this.store.logo) as string} alt="" /> : <i className="fas fa-store" />}
+              </span>
+              <label className={'MpStore-logoUpload' + (this.uploadingLogo ? ' is-uploading' : '')}>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"
+                  style={{ display: 'none' }}
+                  onchange={(e: Event) => this.uploadLogo((e.target as HTMLInputElement).files?.[0])}
+                />
+                <i className={this.uploadingLogo ? 'fas fa-circle-notch fa-spin' : 'fas fa-upload'} />
+                <span>{this.t('logo_choose')}</span>
+              </label>
+            </div>
+            <small className="MpStore-hint">{this.t('logo_hint')}</small>
+          </div>
+        )}
 
         <label className="MpStore-field">
           {this.t('field_store_name')}

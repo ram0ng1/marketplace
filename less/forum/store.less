@@ -3,6 +3,58 @@
 // ==========================================================================
 
 .MpStore {
+  &-logoRow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 6px 0 4px;
+  }
+
+  &-logoPreview {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: var(--mp-radius);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--mp-surface-alt);
+    border: 1px solid var(--mp-border);
+    color: var(--mp-muted);
+    font-size: 24px;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &-logoUpload {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: var(--mp-radius-full);
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-alt);
+    color: var(--mp-text);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background var(--mp-t-fast), border-color var(--mp-t-fast), color var(--mp-t-fast);
+
+    &:hover {
+      border-color: var(--mp-accent);
+      color: var(--mp-accent);
+    }
+
+    &.is-uploading {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+  }
+
   &-notice {
     display: flex;
     gap: 12px;

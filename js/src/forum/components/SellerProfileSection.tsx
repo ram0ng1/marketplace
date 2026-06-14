@@ -139,7 +139,7 @@ export default class SellerProfileSection extends Component {
       <section className="MpSellerProfile MpSellerProfile--editorial">
         <header className="MpSellerProfile-id">
           <span className="MpSellerProfile-avatar">
-            {d.store.logo ? <img src={d.store.logo} alt={d.store.store_name} /> : <i className="fas fa-store" />}
+            {d.store.logo ? <img src={this.logoUrl(d.store.logo)} alt={d.store.store_name} /> : <i className="fas fa-store" />}
             {d.store.verified && (
               <span className="MpSellerProfile-storeBadge" title={this.t('verified_title') as unknown as string}>
                 <i className="fas fa-certificate" />
@@ -228,6 +228,11 @@ export default class SellerProfileSection extends Component {
       /* extensão verified ausente */
     }
     return { color, label };
+  }
+
+  /** URL do logo: filename do upload vira /assets/marketplace/...; URL/data fica como está. */
+  logoUrl(logo: string): string {
+    return /^(https?:|data:|\/)/.test(logo) ? logo : '/assets/marketplace/' + logo;
   }
 
   /** Produto em destaque = o mais vendido (com ao menos 1 venda). */

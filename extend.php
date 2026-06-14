@@ -162,6 +162,7 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/my/store', 'marketplace.my.store.show', C\ShowMyStoreController::class)
         ->post('/marketplace/my/store', 'marketplace.my.store.create', C\SaveMyStoreController::class)
         ->patch('/marketplace/my/store', 'marketplace.my.store.update', C\SaveMyStoreController::class)
+        ->post('/marketplace/my/store/logo', 'marketplace.my.store.logo', C\UploadMyStoreLogoController::class)
 
         ->get('/marketplace/my/products', 'marketplace.my.products.index', C\ListMyProductsController::class)
         ->post('/marketplace/my/products', 'marketplace.my.products.create', C\SaveMyProductController::class)
