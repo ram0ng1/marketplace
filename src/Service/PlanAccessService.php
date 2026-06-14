@@ -3,8 +3,11 @@
 namespace Ramon\Marketplace\Service;
 
 use Flarum\Group\Group;
+use Flarum\Notification\NotificationSyncer;
 use Flarum\User\User;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\Notification\PlanActivatedBlueprint;
+use Ramon\Marketplace\Notification\PlanCancelledBlueprint;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
@@ -37,6 +40,7 @@ class PlanAccessService
 
     public function __construct(
         protected LoggerInterface $logger,
+        protected NotificationSyncer $notifications,
     ) {}
 
     /**
@@ -53,7 +57,7 @@ class PlanAccessService
                         $q->whereNotNull('plan_webhook_url')->where('plan_webhook_url', '!=', '');
                     });
             })
-            ->get(['id', 'name', 'grants_group_id', 'plan_webhook_url']);
+            ->get(['id', 'name', 'grants_group_id', 'plan_webhook_url', 'plan_notify']);
     }
 
     public function syncUser(?User $user): void
@@ -134,10 +138,14 @@ class PlanAccessService
 
         $byId = $plans->keyBy('id');
         foreach ($added as $pid) {
-            $this->fireWebhook($byId->get($pid), $user, 'activated');
+            $plan = $byId->get($pid);
+            $this->fireWebhook($plan, $user, 'activated');
+            $this->notifyTransition($plan, $user, 'activated');
         }
         foreach ($removed as $pid) {
-            $this->fireWebhook($byId->get($pid), $user, 'cancelled');
+            $plan = $byId->get($pid);
+            $this->fireWebhook($plan, $user, 'cancelled');
+            $this->notifyTransition($plan, $user, 'cancelled');
         }
 
         $prefs[self::PREF_KEY] = array_values($entitledPlanIds);
@@ -169,6 +177,32 @@ class PlanAccessService
             $client->post($url, ['json' => $payload, 'http_errors' => false]);
         } catch (\Throwable $e) {
             $this->logger->warning('[marketplace] plan webhook failed: '.$e->getMessage(), [
+                'plan_id' => $plan->id,
+                'event'   => $event,
+            ]);
+        }
+    }
+
+    /**
+     * Envia ao próprio assinante o aviso in-app + e-mail da transição de plano,
+     * gated pelo toggle `plan_notify` do plano. O destinatário é o próprio
+     * usuário, então a checagem de visibilidade do subject é trivial. Uma falha
+     * de notificação não pode abortar a reconciliação de grupos: log e segue.
+     */
+    protected function notifyTransition(?Product $plan, User $user, string $event): void
+    {
+        if ($plan === null || ! (bool) $plan->getAttribute('plan_notify')) {
+            return;
+        }
+
+        $blueprint = $event === 'activated'
+            ? new PlanActivatedBlueprint($user, (int) $plan->id, (string) $plan->name)
+            : new PlanCancelledBlueprint($user, (int) $plan->id, (string) $plan->name);
+
+        try {
+            $this->notifications->sync($blueprint, [$user]);
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] plan notification failed: '.$e->getMessage(), [
                 'plan_id' => $plan->id,
                 'event'   => $event,
             ]);

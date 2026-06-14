@@ -81,6 +81,7 @@ class CreateProductController extends AbstractAdminController
             'billing_cycle'   => in_array($billingCycle, ['one_time', 'monthly', 'yearly'], true) ? $billingCycle : 'one_time',
             'grants_group_id' => $grantsGroupId,
             'plan_webhook_url'=> $planWebhook,
+            'plan_notify'     => filter_var($body['plan_notify'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'is_plan'         => filter_var($body['is_plan'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'stripe_price_id' => !empty($body['stripe_price_id']) ? trim((string) $body['stripe_price_id']) : null,
             'stripe_price_id_yearly' => !empty($body['stripe_price_id_yearly']) ? trim((string) $body['stripe_price_id_yearly']) : null,

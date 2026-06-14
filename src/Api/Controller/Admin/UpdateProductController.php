@@ -109,6 +109,9 @@ class UpdateProductController extends AbstractAdminController
         if (array_key_exists('plan_webhook_url', $body)) {
             $product->plan_webhook_url = CreateProductController::sanitizeWebhookUrl($body['plan_webhook_url']);
         }
+        if (array_key_exists('plan_notify', $body)) {
+            $product->plan_notify = filter_var($body['plan_notify'], FILTER_VALIDATE_BOOLEAN);
+        }
 
         $product->save();
 

@@ -63,6 +63,7 @@ class ShowProductAdminController extends AbstractAdminController
             'stripe_product_id' => $product->stripe_product_id,
             'grants_group_id'   => $product->getAttribute('grants_group_id') !== null ? (int) $product->getAttribute('grants_group_id') : null,
             'plan_webhook_url'  => $product->getAttribute('plan_webhook_url'),
+            'plan_notify'       => (bool) $product->getAttribute('plan_notify'),
             'pool_available'    => (bool) $product->unique_per_buyer ? (int) ($product->pool_available ?? 0) : null,
             'pool_total'        => (bool) $product->unique_per_buyer ? (int) ($product->pool_total ?? 0) : null,
             'screenshots'       => is_array($product->screenshots) ? $product->screenshots : [],

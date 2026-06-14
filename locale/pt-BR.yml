@@ -114,6 +114,8 @@ ramon-marketplace:
     notifications:
       seller_approved: "Sua loja {store} foi aprovada"
       seller_review_approved: "Sua avaliação de {store} foi publicada"
+      plan_activated: "Seu plano {plan} está ativo"
+      plan_cancelled: "Seu plano {plan} foi encerrado"
 
     seller_profile:
       tab: "Vendedor"
@@ -245,6 +247,8 @@ ramon-marketplace:
       store_suspended: "Loja suspensa"
       notify_sellerApproved_label: "Minha loja é aprovada"
       notify_sellerReviewApproved_label: "Uma avaliação da minha loja é publicada"
+      notify_planActivated_label: "Um plano que eu assino é ativado"
+      notify_planCancelled_label: "Um plano que eu assino é encerrado"
 
     embed:
       types:
@@ -1010,6 +1014,14 @@ ramon-marketplace:
       error_product_unavailable: "Produto indisponível."
       error_claim_failed: "Não foi possível aceitar o convite. Tente novamente."
 
+  email:
+    plan_activated:
+      subject: "Seu plano {plan} está ativo"
+      body: "Olá {username}, seu plano {plan} está ativo. Aproveite todos os benefícios."
+    plan_cancelled:
+      subject: "Seu plano {plan} foi encerrado"
+      body: "Olá {username}, seu plano {plan} foi encerrado e os benefícios não estão mais disponíveis. Você pode assinar novamente quando quiser."
+
   admin:
     types:
       physical: "Físico"
@@ -1075,6 +1087,8 @@ ramon-marketplace:
       form_webhook: "URL do webhook (opcional)"
       form_webhook_hint: "Enviamos um POST com o evento (activated ou cancelled) mais plan_id, user_id e username quando o plano é concedido ou revogado."
       form_active: "Ativo (visível e disponível para compra)"
+      notify_label: "Notificar o assinante (in-app + e-mail)"
+      notify_hint: "Envia um alerta in-app e um e-mail quando o assinante ganha ou perde este plano."
       form_save: "Salvar plano"
       saved: "Plano salvo."
       save_error: "Falha ao salvar o plano. Verifique os campos e tente novamente."

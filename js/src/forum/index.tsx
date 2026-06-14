@@ -26,6 +26,8 @@ import addSellerProfileSection from './sellerProfileIntegration';
 import addReviewsProfileTab from './reviewsProfileIntegration';
 import SellerApprovedNotification from './components/SellerApprovedNotification';
 import SellerReviewApprovedNotification from './components/SellerReviewApprovedNotification';
+import PlanActivatedNotification from './components/PlanActivatedNotification';
+import PlanCancelledNotification from './components/PlanCancelledNotification';
 import TicketPage from './components/TicketPage';
 import PackagesPage from './components/PackagesPage';
 import MySubscriptionsPage from './components/MySubscriptionsPage';
@@ -145,6 +147,8 @@ app.initializers.add('ramon-marketplace', () => {
   // pelo NotificationSyncer, sem precisar de Extend\Realtime.
   app.notificationComponents.sellerApproved = SellerApprovedNotification;
   app.notificationComponents.sellerReviewApproved = SellerReviewApprovedNotification;
+  app.notificationComponents.planActivated = PlanActivatedNotification;
+  app.notificationComponents.planCancelled = PlanCancelledNotification;
 
   extend('flarum/forum/components/NotificationGrid', 'notificationTypes', function (items: any) {
     items.add('sellerApproved', {
@@ -156,6 +160,16 @@ app.initializers.add('ramon-marketplace', () => {
       name: 'sellerReviewApproved',
       icon: 'fas fa-star',
       label: app.translator.trans('ramon-marketplace.forum.settings.notify_sellerReviewApproved_label'),
+    });
+    items.add('planActivated', {
+      name: 'planActivated',
+      icon: 'fas fa-circle-check',
+      label: app.translator.trans('ramon-marketplace.forum.settings.notify_planActivated_label'),
+    });
+    items.add('planCancelled', {
+      name: 'planCancelled',
+      icon: 'fas fa-circle-xmark',
+      label: app.translator.trans('ramon-marketplace.forum.settings.notify_planCancelled_label'),
     });
   });
 

@@ -35,6 +35,7 @@ class ListPlansAdminController extends AbstractAdminController
             'features'        => $p->features,
             'grants_group_id' => $p->getAttribute('grants_group_id') !== null ? (int) $p->getAttribute('grants_group_id') : null,
             'plan_webhook_url'=> $p->getAttribute('plan_webhook_url'),
+            'plan_notify'     => (bool) $p->getAttribute('plan_notify'),
             'is_plan'         => true,
         ], $plans->all());
 

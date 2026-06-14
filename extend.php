@@ -111,9 +111,14 @@ return array_merge($gdprExtenders, [
 
     new Extend\Locales(__DIR__.'/locale'),
 
+    (new Extend\View())
+        ->namespace('ramon-marketplace', __DIR__.'/resources/views'),
+
     (new Extend\Notification())
         ->type(Notification\SellerApprovedBlueprint::class, ['alert'])
-        ->type(Notification\SellerReviewApprovedBlueprint::class, ['alert']),
+        ->type(Notification\SellerReviewApprovedBlueprint::class, ['alert'])
+        ->type(Notification\PlanActivatedBlueprint::class, ['alert', 'email'])
+        ->type(Notification\PlanCancelledBlueprint::class, ['alert', 'email']),
 
     (new Extend\Csrf())
         ->exemptRoute('marketplace.stripe.webhook')

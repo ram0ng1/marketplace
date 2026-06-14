@@ -114,6 +114,8 @@ ramon-marketplace:
     notifications:
       seller_approved: "Your store {store} was approved"
       seller_review_approved: "Your review of {store} was published"
+      plan_activated: "Your {plan} plan is now active"
+      plan_cancelled: "Your {plan} plan has ended"
 
     seller_profile:
       tab: "Seller"
@@ -245,6 +247,8 @@ ramon-marketplace:
       store_suspended: "Store suspended"
       notify_sellerApproved_label: "My store is approved"
       notify_sellerReviewApproved_label: "A review of my store is published"
+      notify_planActivated_label: "A plan I subscribe to becomes active"
+      notify_planCancelled_label: "A plan I subscribe to ends"
 
     coupon:
       placeholder: "Coupon code"
@@ -1010,6 +1014,14 @@ ramon-marketplace:
       error_product_unavailable: "Product unavailable."
       error_claim_failed: "Could not accept the invite. Please try again."
 
+  email:
+    plan_activated:
+      subject: "Your {plan} plan is active"
+      body: "Hi {username}, your {plan} plan is now active. Enjoy all of its benefits."
+    plan_cancelled:
+      subject: "Your {plan} plan has ended"
+      body: "Hi {username}, your {plan} plan has ended and its benefits are no longer available. You can subscribe again at any time."
+
   admin:
     types:
       physical: "Physical"
@@ -1075,6 +1087,8 @@ ramon-marketplace:
       form_webhook: "Webhook URL (optional)"
       form_webhook_hint: "We POST the event (activated or cancelled) plus plan_id, user_id and username when the plan is granted or revoked."
       form_active: "Active (visible and purchasable)"
+      notify_label: "Notify the subscriber (in-app + email)"
+      notify_hint: "Send an in-app alert and an email when the subscriber gains or loses this plan."
       form_save: "Save plan"
       saved: "Plan saved."
       save_error: "Failed to save the plan. Check the fields and try again."

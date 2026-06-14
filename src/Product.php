@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property ?string $features
  * @property bool $active
  * @property bool $is_plan
+ * @property bool $plan_notify
  * @property int $views
  * @property ?int $book_id
  * @property-read ?Book $linkedBook
@@ -37,7 +38,7 @@ class Product extends AbstractModel
         'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation',
         'package_name', 'course_id', 'book_id', 'github_repo', 'github_permission',
         'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
-        'grants_group_id', 'plan_webhook_url', 'is_plan',
+        'grants_group_id', 'plan_webhook_url', 'is_plan', 'plan_notify',
     ];
 
     protected $casts = [
@@ -51,6 +52,7 @@ class Product extends AbstractModel
         'unique_per_buyer'   => 'bool',
         'manual_activation'  => 'bool',
         'is_plan'            => 'bool',
+        'plan_notify'        => 'bool',
         'views'            => 'int',
         'screenshots'      => 'array',
         'github_readme_fetched_at' => 'datetime',

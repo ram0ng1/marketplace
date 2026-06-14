@@ -29,6 +29,7 @@ export default class PlanFormModal extends Modal<Attrs> {
     features: '',
     grants_group_id: null as number | null,
     plan_webhook_url: '',
+    plan_notify: false,
     active: true,
   };
   groups: Array<{ id: number; nameSingular: string }> = [];
@@ -47,6 +48,7 @@ export default class PlanFormModal extends Modal<Attrs> {
         features: p.features || '',
         grants_group_id: p.grants_group_id ? Number(p.grants_group_id) : null,
         plan_webhook_url: p.plan_webhook_url || '',
+        plan_notify: !!p.plan_notify,
         active: p.active === undefined ? true : !!p.active,
       };
     }
@@ -191,6 +193,18 @@ export default class PlanFormModal extends Modal<Attrs> {
             <label>
               <input
                 type="checkbox"
+                checked={this.form.plan_notify}
+                onchange={(e: Event) => (this.form.plan_notify = (e.target as HTMLInputElement).checked)}
+              />{' '}
+              {this.t('notify_label')}
+            </label>
+            <p className="helpText">{this.t('notify_hint')}</p>
+          </div>
+
+          <div className="Form-group">
+            <label>
+              <input
+                type="checkbox"
                 checked={this.form.active}
                 onchange={(e: Event) => (this.form.active = (e.target as HTMLInputElement).checked)}
               />{' '}
@@ -230,6 +244,7 @@ export default class PlanFormModal extends Modal<Attrs> {
       features: this.form.features,
       grants_group_id: this.form.grants_group_id,
       plan_webhook_url: this.form.plan_webhook_url,
+      plan_notify: this.form.plan_notify,
       active: this.form.active,
     };
 
