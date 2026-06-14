@@ -36,6 +36,10 @@ class UpdateSellerController extends AbstractAdminController
             $seller->status = $status;
         }
 
+        if (array_key_exists('verified', $body)) {
+            $seller->setAttribute('verified', filter_var($body['verified'], FILTER_VALIDATE_BOOLEAN));
+        }
+
         if (array_key_exists('commission_rate', $body)) {
             $raw = $body['commission_rate'];
             if ($raw === null || $raw === '') {

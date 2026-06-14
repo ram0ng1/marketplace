@@ -134,47 +134,52 @@ export default class SellerProfileSection extends Component {
     if (this.notSeller || !this.data) return null;
     const d = this.data;
 
+    const acct = this.accountTier();
     return (
-      <section className="MpSellerProfile">
-        <div className="MpSellerProfile-banner" />
-
-        <div className="MpSellerProfile-head">
-          <span className="MpSellerProfile-icon">
-            <i className="fas fa-store" />
+      <section className="MpSellerProfile MpSellerProfile--editorial">
+        <header className="MpSellerProfile-id">
+          <span className="MpSellerProfile-avatar">
+            {d.store.logo ? <img src={d.store.logo} alt={d.store.store_name} /> : <i className="fas fa-store" />}
             {d.store.verified && (
-              <span className="MpSellerProfile-verified" title={this.t('verified_title') as unknown as string}>
-                <i className="fas fa-check" />
+              <span className="MpSellerProfile-storeBadge" title={this.t('verified_title') as unknown as string}>
+                <i className="fas fa-certificate" />
               </span>
             )}
           </span>
-          <div className="MpSellerProfile-headText">
-            <h3 className="MpSellerProfile-title">{d.store.store_name}</h3>
-            <div className="MpSellerProfile-rating">
-              {this.stars(Math.round(d.store.rating_avg))}
-              <span className="MpSellerProfile-ratingNum">
-                {d.store.rating_avg.toFixed(1)} · {d.store.rating_count} {this.t('reviews_label')}
-                {d.store.member_since ? ` · ${this.t('member_since', { year: d.store.member_since })}` : ''}
+
+          <h2 className="MpSellerProfile-name">
+            {d.store.store_name}
+            {acct && (
+              <span className="MpSellerProfile-acctBadge" style={{ color: acct.color }} title={acct.label}>
+                <i className="fas fa-circle-check" />
               </span>
-            </div>
-          </div>
-        </div>
+            )}
+          </h2>
 
-        <div className="MpSellerProfile-stats">
-          <div className="MpSellerProfile-stat">
-            <div className="MpSellerProfile-statN">{d.products.length}</div>
-            <div className="MpSellerProfile-statL">{this.t('stat_products')}</div>
+          <div className="MpSellerProfile-meta">
+            {this.stars(Math.round(d.store.rating_avg))}
+            <span className="MpSellerProfile-ratingNum">
+              {d.store.rating_avg.toFixed(1)} · {d.store.rating_count} {this.t('reviews_label')}
+              {d.store.member_since ? ` · ${this.t('member_since', { year: d.store.member_since })}` : ''}
+            </span>
           </div>
-          <div className="MpSellerProfile-stat">
-            <div className="MpSellerProfile-statN">{d.store.sales_count ?? 0}</div>
-            <div className="MpSellerProfile-statL">{this.t('stat_sales')}</div>
-          </div>
-          <div className="MpSellerProfile-stat">
-            <div className="MpSellerProfile-statN">{d.store.rating_avg > 0 ? d.store.rating_avg.toFixed(1) : '—'}</div>
-            <div className="MpSellerProfile-statL">{this.t('stat_rating')}</div>
-          </div>
-        </div>
 
-        {d.store.bio && <p className="MpSellerProfile-bio">{d.store.bio}</p>}
+          <div className="MpSellerProfile-statline">
+            <span>
+              <strong>{d.products.length}</strong> {this.t('stat_products')}
+            </span>
+            <span className="MpSellerProfile-statDot" />
+            <span>
+              <strong>{d.store.sales_count ?? 0}</strong> {this.t('stat_sales')}
+            </span>
+            <span className="MpSellerProfile-statDot" />
+            <span>
+              <strong>{d.store.rating_avg > 0 ? d.store.rating_avg.toFixed(1) : '—'}</strong> {this.t('stat_rating')}
+            </span>
+          </div>
+
+          {d.store.bio && <p className="MpSellerProfile-bio">{d.store.bio}</p>}
+        </header>
 
         {d.products.length > 0 && (
           <div className="MpSellerProfile-block">
@@ -200,6 +205,29 @@ export default class SellerProfileSection extends Component {
         </div>
       </section>
     );
+  }
+
+  /**
+   * Verificação de CONTA (extensão ramon/verified), lida do próprio user model
+   * do perfil. Devolve cor/label do tier, ou null se não verificado/instalado.
+   */
+  accountTier(): { color: string; label: string } | null {
+    const user = (this.attrs as any).user;
+    if (!user || typeof user.attribute !== 'function' || !user.attribute('isVerified')) return null;
+    const tierId = user.attribute('verifiedTier');
+    let color = '#1d9bf0';
+    let label = (this.t('account_verified') as unknown as string) || 'Conta verificada';
+    try {
+      const tiers = app.forum.attribute('ramonVerifiedTiers') as any[];
+      const tier = Array.isArray(tiers) ? tiers.find((t: any) => t && t.id === tierId) : null;
+      if (tier) {
+        if (tier.color) color = tier.color;
+        if (tier.label) label = tier.label;
+      }
+    } catch {
+      /* extensão verified ausente */
+    }
+    return { color, label };
   }
 
   /** Produto em destaque = o mais vendido (com ao menos 1 venda). */

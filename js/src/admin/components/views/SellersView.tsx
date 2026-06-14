@@ -10,6 +10,7 @@ type Seller = {
   store_name: string;
   store_slug: string;
   status: 'pending' | 'active' | 'suspended';
+  verified: boolean;
   connected: boolean;
   charges_enabled: boolean;
   payouts_enabled: boolean;
@@ -133,6 +134,7 @@ export default class SellersView {
                 <th>{this.t('col_products')}</th>
                 <th>{this.t('col_connected')}</th>
                 <th>{this.t('col_status')}</th>
+                <th>{this.t('col_verified')}</th>
                 <th>{this.t('col_commission')}</th>
                 <th></th>
               </tr>
@@ -157,6 +159,16 @@ export default class SellersView {
                     )}
                   </td>
                   <td>{this.statusBadge(s.status)}</td>
+                  <td>
+                    <Button
+                      className={'Button Button--small ' + (s.verified ? 'Button--primary' : '')}
+                      loading={this.savingId === s.id}
+                      icon={s.verified ? 'fas fa-certificate' : 'far fa-circle'}
+                      onclick={() => this.patch(s, { verified: !s.verified })}
+                    >
+                      {s.verified ? this.t('verified_yes') : this.t('verified_no')}
+                    </Button>
+                  </td>
                   <td>
                     <input
                       className="FormControl"

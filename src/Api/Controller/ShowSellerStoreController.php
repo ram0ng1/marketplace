@@ -89,8 +89,7 @@ class ShowSellerStoreController implements RequestHandlerInterface
         }
 
         $store = SellerPresenter::forOwner($seller);
-        // "Verificado" = loja com Stripe conectado e apta a receber (payouts).
-        $store['verified'] = (bool) $seller->payouts_enabled;
+        // store['verified'] (selo da LOJA) vem do presenter (coluna admin-controlled).
         unset($store['charges_enabled'], $store['payouts_enabled'], $store['connected'], $store['commission_rate']);
         $store['username']     = $seller->user?->username;
         $store['member_since'] = $seller->created_at?->year;

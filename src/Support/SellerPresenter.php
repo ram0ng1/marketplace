@@ -25,6 +25,7 @@ class SellerPresenter
             'bio'             => $s->bio,
             'logo'            => $s->logo,
             'status'          => $s->status,
+            'verified'        => (bool) $s->getAttribute('verified'),
             'connected'       => $s->isConnected(),
             'charges_enabled' => (bool) $s->charges_enabled,
             'payouts_enabled' => (bool) $s->payouts_enabled,

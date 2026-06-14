@@ -55,7 +55,7 @@ class Seller extends AbstractModel
     ];
 
     protected $fillable = [
-        'user_id', 'store_name', 'store_slug', 'bio', 'logo', 'status',
+        'user_id', 'store_name', 'store_slug', 'bio', 'logo', 'status', 'verified',
         'stripe_account_id', 'charges_enabled', 'payouts_enabled', 'stripe_connected_at',
         'commission_rate', 'github_token', 'github_login', 'rating_avg', 'rating_count',
     ];
@@ -63,6 +63,7 @@ class Seller extends AbstractModel
     /** @var array<string, string> */
     protected $casts = [
         'user_id'             => 'integer',
+        'verified'            => 'bool',
         'charges_enabled'     => 'bool',
         'payouts_enabled'     => 'bool',
         'stripe_connected_at' => 'datetime',

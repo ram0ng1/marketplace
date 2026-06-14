@@ -225,91 +225,75 @@
 
 .MpSellerProfile {
   margin: 0 0 22px;
-  border-radius: var(--mp-radius-lg);
-  border: 1px solid var(--mp-border);
-  background: var(--mp-surface-raised);
-  box-shadow: var(--mp-shadow-sm);
-  overflow: hidden;
 
-  // ── Banner sutil (tom de acento leve sobre surface-alt) ───────────
-  &-banner {
-    height: 96px;
-    background:
-      radial-gradient(130% 200% at 0% 0%, var(--mp-accent-soft), transparent 60%),
-      var(--mp-surface-alt);
+  // ── Identidade (editorial, centralizada) ──────────────────────────
+  &-id {
+    text-align: center;
+    padding: 6px 0 28px;
     border-bottom: 1px solid var(--mp-border);
   }
 
-  // ── Cabeçalho ─────────────────────────────────────────────────────
-  &-head {
-    display: flex;
-    align-items: flex-end;
-    gap: 16px;
-    padding: 0 24px;
-    margin-top: -38px;
-  }
-
-  &-icon {
+  &-avatar {
     position: relative;
-    flex: none;
-    width: 76px;
-    height: 76px;
-    display: grid;
+    display: inline-grid;
     place-items: center;
-    border-radius: var(--mp-radius);
-    background: var(--mp-surface-raised);
+    width: 92px;
+    height: 92px;
+    margin: 0 auto 16px;
+    border-radius: var(--mp-radius-lg);
+    background: var(--mp-surface-alt);
     color: var(--mp-accent);
-    font-size: 30px;
+    font-size: 36px;
     border: 1px solid var(--mp-border);
-    box-shadow: var(--mp-shadow-sm);
 
     img {
       width: 100%;
       height: 100%;
-      border-radius: calc(var(--mp-radius) - 1px);
+      border-radius: var(--mp-radius-lg);
       object-fit: cover;
     }
   }
 
-  &-verified {
+  &-storeBadge {
     position: absolute;
-    right: -5px;
-    bottom: -5px;
-    width: 24px;
-    height: 24px;
+    right: -4px;
+    bottom: -4px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     display: grid;
     place-items: center;
-    font-size: 11px;
+    font-size: 13px;
     color: #fff;
     background: var(--mp-success);
     border: 3px solid var(--mp-surface-raised);
   }
 
-  &-headText {
-    flex: 1;
-    min-width: 0;
-    padding-bottom: 6px;
-  }
-
-  &-title {
+  &-name {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     margin: 0;
-    font-size: 21px;
-    font-weight: 800;
-    letter-spacing: -0.3px;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: -0.6px;
     color: var(--mp-text);
   }
 
-  &-rating {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 5px;
-    font-size: 13px;
-    color: var(--mp-muted);
+  &-acctBadge {
+    display: inline-grid;
+    place-items: center;
+    font-size: 19px;
+    line-height: 1;
   }
 
-  &-ratingNum {
+  &-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 13px;
     color: var(--mp-muted);
   }
 
@@ -325,52 +309,44 @@
     }
   }
 
-  // ── Faixa de estatísticas (painel sutil) ──────────────────────────
-  &-stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    margin: 18px 24px 0;
-    border: 1px solid var(--mp-border);
-    border-radius: var(--mp-radius);
-    background: var(--mp-surface-alt);
-    overflow: hidden;
-  }
-
-  &-stat {
-    text-align: center;
-    padding: 14px 8px;
-
-    & + & {
-      border-left: 1px solid var(--mp-border);
-    }
-  }
-
-  &-statN {
-    font-size: 20px;
-    font-weight: 800;
-    color: var(--mp-text);
-    line-height: 1.1;
-  }
-
-  &-statL {
-    margin-top: 3px;
-    font-size: 12px;
+  &-ratingNum {
     color: var(--mp-muted);
   }
 
+  &-statline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--mp-muted);
+
+    strong {
+      color: var(--mp-text);
+      font-weight: 800;
+    }
+  }
+
+  &-statDot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--mp-muted);
+    opacity: 0.5;
+  }
+
   &-bio {
-    margin: 18px 24px 0;
+    max-width: 560px;
+    margin: 16px auto 0;
     color: var(--mp-text-soft);
     line-height: 1.6;
   }
 
-  // ── Blocos / seções ───────────────────────────────────────────────
+  // ── Seções ────────────────────────────────────────────────────────
   &-block {
-    margin: 26px 24px 0;
-
-    &:last-child {
-      padding-bottom: 24px;
-    }
+    margin-top: 30px;
   }
 
   &-blockHead {
@@ -378,16 +354,15 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
   }
 
   &-subtitle {
     margin: 0;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--mp-muted);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    color: var(--mp-text);
   }
 
   &-count {
@@ -404,7 +379,7 @@
   // ── Grade de produtos ─────────────────────────────────────────────
   &-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     gap: 14px;
   }
 
