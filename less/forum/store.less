@@ -225,25 +225,28 @@
 
 .MpSellerProfile {
   margin: 0 0 22px;
-  border-radius: var(--mp-radius);
+  border-radius: var(--mp-radius-lg);
   border: 1px solid var(--mp-border);
-  background: var(--mp-surface);
+  background: var(--mp-surface-raised);
+  box-shadow: var(--mp-shadow-sm);
   overflow: hidden;
 
-  // ── Banner decorativo (gradiente de acento) ──────────────────────
+  // ── Banner sutil (tom de acento leve sobre surface-alt) ───────────
   &-banner {
-    height: 104px;
+    height: 96px;
     background:
-      radial-gradient(130% 200% at 0% 0%, color-mix(in srgb, var(--mp-accent) 40%, transparent), transparent 58%),
-      linear-gradient(120deg, color-mix(in srgb, var(--mp-accent) 26%, var(--mp-surface)), color-mix(in srgb, var(--mp-accent) 7%, var(--mp-surface)));
+      radial-gradient(130% 200% at 0% 0%, var(--mp-accent-soft), transparent 60%),
+      var(--mp-surface-alt);
+    border-bottom: 1px solid var(--mp-border);
   }
 
+  // ── Cabeçalho ─────────────────────────────────────────────────────
   &-head {
     display: flex;
     align-items: flex-end;
     gap: 16px;
-    padding: 0 20px;
-    margin-top: -36px; // puxa o ícone sobre o banner
+    padding: 0 24px;
+    margin-top: -38px;
   }
 
   &-icon {
@@ -253,25 +256,25 @@
     height: 76px;
     display: grid;
     place-items: center;
-    border-radius: 22px;
-    background: color-mix(in srgb, var(--mp-accent) 16%, var(--mp-surface));
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface-raised);
     color: var(--mp-accent);
     font-size: 30px;
-    border: 3px solid var(--mp-surface);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+    border: 1px solid var(--mp-border);
+    box-shadow: var(--mp-shadow-sm);
 
     img {
       width: 100%;
       height: 100%;
-      border-radius: 19px;
+      border-radius: calc(var(--mp-radius) - 1px);
       object-fit: cover;
     }
   }
 
   &-verified {
     position: absolute;
-    right: -4px;
-    bottom: -4px;
+    right: -5px;
+    bottom: -5px;
     width: 24px;
     height: 24px;
     border-radius: 50%;
@@ -279,14 +282,14 @@
     place-items: center;
     font-size: 11px;
     color: #fff;
-    background: #1d9bf0;
-    border: 3px solid var(--mp-surface);
+    background: var(--mp-success);
+    border: 3px solid var(--mp-surface-raised);
   }
 
   &-headText {
     flex: 1;
     min-width: 0;
-    padding-bottom: 4px;
+    padding-bottom: 6px;
   }
 
   &-title {
@@ -301,16 +304,20 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 4px;
+    margin-top: 5px;
     font-size: 13px;
     color: var(--mp-muted);
   }
 
+  &-ratingNum {
+    color: var(--mp-muted);
+  }
+
   &-stars {
-    color: #f59e0b;
+    color: var(--mp-warning);
 
     i {
-      opacity: 0.3;
+      opacity: 0.28;
 
       &.is-on {
         opacity: 1;
@@ -318,18 +325,20 @@
     }
   }
 
-  // ── Faixa de estatísticas ────────────────────────────────────────
+  // ── Faixa de estatísticas (painel sutil) ──────────────────────────
   &-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    margin: 16px 20px 0;
-    padding: 14px 0;
-    border-top: 1px solid var(--mp-border);
-    border-bottom: 1px solid var(--mp-border);
+    margin: 18px 24px 0;
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface-alt);
+    overflow: hidden;
   }
 
   &-stat {
     text-align: center;
+    padding: 14px 8px;
 
     & + & {
       border-left: 1px solid var(--mp-border);
@@ -350,22 +359,23 @@
   }
 
   &-bio {
-    margin: 16px 20px 0;
-    color: var(--mp-muted);
-    line-height: 1.55;
+    margin: 18px 24px 0;
+    color: var(--mp-text-soft);
+    line-height: 1.6;
   }
 
+  // ── Blocos / seções ───────────────────────────────────────────────
   &-block {
-    margin: 24px 20px 0;
+    margin: 26px 24px 0;
 
     &:last-child {
-      padding-bottom: 22px;
+      padding-bottom: 24px;
     }
   }
 
   &-blockHead {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 10px;
     margin-bottom: 14px;
@@ -376,7 +386,7 @@
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     color: var(--mp-muted);
   }
 
@@ -386,10 +396,12 @@
     font-weight: 700;
     color: var(--mp-muted);
     background: var(--mp-surface-alt);
+    border: 1px solid var(--mp-border);
     padding: 2px 9px;
-    border-radius: 999px;
+    border-radius: var(--mp-radius-full);
   }
 
+  // ── Grade de produtos ─────────────────────────────────────────────
   &-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -401,7 +413,8 @@
     flex-direction: column;
     border-radius: var(--mp-radius);
     border: 1px solid var(--mp-border);
-    background: var(--mp-surface-raised, var(--mp-surface));
+    background: var(--mp-surface-raised);
+    box-shadow: var(--mp-shadow-sm);
     overflow: hidden;
     text-decoration: none;
     color: var(--mp-text);
@@ -409,8 +422,8 @@
 
     &:hover {
       transform: translateY(-3px);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.1);
-      border-color: color-mix(in srgb, var(--mp-accent) 45%, var(--mp-border));
+      box-shadow: var(--mp-shadow-hover);
+      border-color: var(--mp-accent);
       text-decoration: none;
     }
   }
@@ -436,17 +449,18 @@
     top: 8px;
     left: 8px;
     font-size: 10px;
-    font-weight: 800;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #fff;
-    background: linear-gradient(145deg, var(--mp-accent), color-mix(in srgb, var(--mp-accent) 62%, #000 8%));
+    color: var(--mp-accent);
+    background: var(--mp-accent-soft);
+    border: 1px solid color-mix(in srgb, var(--mp-accent) 30%, transparent);
     padding: 3px 8px;
-    border-radius: 999px;
+    border-radius: var(--mp-radius-full);
   }
 
   &-cardBody {
-    padding: 11px 13px;
+    padding: 12px 13px;
     display: flex;
     flex-direction: column;
     gap: 5px;
@@ -455,8 +469,9 @@
 
   &-cardName {
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.3;
+    color: var(--mp-text);
   }
 
   &-cardMeta {
@@ -468,7 +483,7 @@
   }
 
   &-cardRate {
-    color: #f59e0b;
+    color: var(--mp-warning);
     font-weight: 700;
 
     i {
@@ -491,6 +506,7 @@
     color: var(--mp-accent);
   }
 
+  // ── Formulário de avaliação ───────────────────────────────────────
   &-form {
     padding: 16px;
     margin-bottom: 16px;
@@ -502,11 +518,12 @@
   &-formTitle {
     margin: 0 0 10px;
     font-size: 14px;
+    font-weight: 700;
     color: var(--mp-text);
   }
 
   &-ratePick {
-    color: #f59e0b;
+    color: var(--mp-warning);
     font-size: 22px;
     display: flex;
     gap: 4px;
@@ -514,7 +531,7 @@
 
     i {
       cursor: pointer;
-      opacity: 0.3;
+      opacity: 0.28;
       transition: opacity var(--mp-t-fast);
 
       &.is-on {
@@ -533,6 +550,7 @@
     color: var(--mp-muted);
   }
 
+  // ── Avaliações ────────────────────────────────────────────────────
   &-reviews {
     display: flex;
     flex-direction: column;
@@ -545,7 +563,7 @@
     padding: 14px 16px;
     border-radius: var(--mp-radius);
     border: 1px solid var(--mp-border);
-    background: var(--mp-surface-raised, var(--mp-surface));
+    background: var(--mp-surface-raised);
   }
 
   &-reviewAvatar {
@@ -555,9 +573,10 @@
     border-radius: 50%;
     display: grid;
     place-items: center;
-    color: #fff;
     font-weight: 800;
     font-size: 15px;
+    color: var(--mp-accent);
+    background: var(--mp-accent-soft);
   }
 
   &-reviewMain {
@@ -583,7 +602,6 @@
     color: var(--mp-muted);
   }
 
-  // estrelas da review: empurra pra direita e reduz
   &-reviewTop &-stars {
     margin-left: auto;
     font-size: 12px;
@@ -591,18 +609,20 @@
 
   &-reviewText {
     margin: 0;
-    color: var(--mp-text);
+    color: var(--mp-text-soft);
     line-height: 1.55;
   }
 
   &-reply {
     margin-top: 10px;
-    padding-left: 12px;
-    border-left: 3px solid color-mix(in srgb, var(--mp-accent) 40%, var(--mp-border));
+    padding: 8px 12px;
+    border-radius: var(--mp-radius-sm);
+    background: var(--mp-surface-alt);
+    border-left: 3px solid var(--mp-accent);
 
     p {
       margin: 2px 0 0;
-      color: var(--mp-text);
+      color: var(--mp-text-soft);
     }
   }
 

@@ -202,13 +202,6 @@ export default class SellerProfileSection extends Component {
     );
   }
 
-  /** Gradiente determinístico p/ o avatar da review a partir do nome. */
-  avatarStyle(name: string) {
-    let h = 0;
-    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
-    return { background: `linear-gradient(135deg, hsl(${h}, 62%, 55%), hsl(${(h + 38) % 360}, 58%, 45%))` };
-  }
-
   /** Produto em destaque = o mais vendido (com ao menos 1 venda). */
   featuredProductId(): number {
     let id = 0;
@@ -278,9 +271,7 @@ export default class SellerProfileSection extends Component {
     const name = r.author?.display_name || r.author?.username || '?';
     return (
       <div className="MpSellerProfile-review" key={r.id}>
-        <span className="MpSellerProfile-reviewAvatar" style={this.avatarStyle(name)}>
-          {name.charAt(0).toUpperCase()}
-        </span>
+        <span className="MpSellerProfile-reviewAvatar">{name.charAt(0).toUpperCase()}</span>
         <div className="MpSellerProfile-reviewMain">
           <div className="MpSellerProfile-reviewTop">
             <span className="MpSellerProfile-reviewName">{name}</span>
