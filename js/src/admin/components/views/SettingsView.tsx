@@ -441,7 +441,7 @@ export default class SettingsView {
           )}
 
           <div className="MpForm-toggles">
-            {(['physical', 'digital', 'composer', 'pool', 'course', 'book', 'plans'] as const).map((kind) =>
+            {(['physical', 'digital', 'composer', 'pool', 'course', 'book', 'plans', 'subscriptions'] as const).map((kind) =>
               this.toggle({
                 key: 'marketplace.' + kind + '_enabled',
                 label: this.t(kind + '_enabled'),

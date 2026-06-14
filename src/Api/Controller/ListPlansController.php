@@ -27,7 +27,10 @@ class ListPlansController implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        if (! (bool) $this->settings->get('marketplace.plans_enabled', '1')) {
+        // Planos são vendidos como assinaturas (cobrança recorrente); desligar
+        // qualquer um dos dois recursos esconde a página /plans.
+        if (! (bool) $this->settings->get('marketplace.plans_enabled', '1')
+            || ! (bool) $this->settings->get('marketplace.subscriptions_enabled', '1')) {
             throw new RouteNotFoundException();
         }
 

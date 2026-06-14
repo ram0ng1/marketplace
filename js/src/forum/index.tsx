@@ -224,7 +224,7 @@ app.initializers.add('ramon-marketplace', () => {
             ? [{ href: app.route('marketplace.account'), icon: 'fas fa-th-large', label: t('dashboard') || 'Marketplace' }]
             : []),
           ...(navOn('shop') ? [{ href: app.route('marketplace.shop'), icon: 'fas fa-store', label: t('shop') }] : []),
-          ...(app.forum?.attribute('marketplace_plans_enabled') && navOn('plans')
+          ...(app.forum?.attribute('marketplace_plans_enabled') && app.forum?.attribute('marketplace_subscriptions_enabled') && navOn('plans')
             ? [{ href: app.route('marketplace.plans'), icon: 'fas fa-layer-group', label: t('plans') || 'Planos' }]
             : []),
           ...(navOn('cart')
@@ -244,7 +244,7 @@ app.initializers.add('ramon-marketplace', () => {
           ...(app.forum?.attribute('marketplace_composer_enabled') && navOn('packages')
             ? [{ href: app.route('marketplace.packages'), icon: 'fab fa-php', label: t('my_packages') }]
             : []),
-          ...(navOn('subscriptions')
+          ...(app.forum?.attribute('marketplace_subscriptions_enabled') && navOn('subscriptions')
             ? [{ href: app.route('marketplace.subscriptions'), icon: 'fas fa-sync-alt', label: t('my_subscriptions') }]
             : []),
           ...(app.forum?.attribute('marketplace_refund_requests_enabled') && navOn('refunds')
