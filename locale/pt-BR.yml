@@ -116,6 +116,7 @@ ramon-marketplace:
       seller_review_approved: "Sua avaliação de {store} foi publicada"
       plan_activated: "Seu plano {plan} está ativo"
       plan_cancelled: "Seu plano {plan} foi encerrado"
+      plan_expiring: "Seu plano {plan} expira em {days} dia(s)"
       plan_subscribed_admin: "{subscriber} assinou o plano {plan}"
 
     seller_profile:
@@ -250,6 +251,7 @@ ramon-marketplace:
       notify_sellerReviewApproved_label: "Uma avaliação da minha loja é publicada"
       notify_planActivated_label: "Um plano que eu assino é ativado"
       notify_planCancelled_label: "Um plano que eu assino é encerrado"
+      notify_planExpiring_label: "Um plano que eu assino está prestes a expirar"
       notify_planSubscribedAdmin_label: "Alguém assina um plano (equipe)"
 
     embed:
@@ -1023,6 +1025,9 @@ ramon-marketplace:
     plan_cancelled:
       subject: "Seu plano {plan} foi encerrado"
       body: "Olá {username}, seu plano {plan} foi encerrado e os benefícios não estão mais disponíveis. Você pode assinar novamente quando quiser."
+    plan_expiring:
+      subject: "Seu plano {plan} expira em breve"
+      body: "Olá {username}, seu plano {plan} expira em {days} dia(s). Renove para não perder os benefícios."
     plan_subscribed_admin:
       subject: "Novo assinante do plano {plan}"
       body: "{subscriber} acabou de assinar o plano {plan}."
@@ -1113,6 +1118,19 @@ ramon-marketplace:
       email_subject_label: "Assunto do e-mail"
       email_body_label: "Corpo do e-mail"
       email_hint: "Usado no lugar do e-mail padrão de ativação. Tokens disponíveis: {plano} (nome do plano) e {usuario} (nome do membro). O alerta in-app mantém o texto curto padrão."
+      automation_section: "Automações de ativação (opcional)"
+      expiry_reminder_days_label: "Lembrar N dias antes do fim"
+      expiry_reminder_days_hint: "Avisa o assinante (in-app + e-mail) e dispara o webhook expiring_soon N dias antes do fim do ciclo. Deixe 0 ou em branco para não lembrar. Exige o aviso ao assinante ligado para o e-mail/in-app."
+      welcome_discussion_label: "Criar discussão de boas-vindas ao ativar"
+      welcome_discussion_hint: "Abre uma discussão pública no fórum, autorada pela equipe, quando o assinante ganha o plano."
+      welcome_title_label: "Título da discussão"
+      welcome_body_label: "Mensagem da discussão"
+      welcome_body_hint: "Tokens disponíveis: {plano} (nome do plano) e {usuario} (nome do membro)."
+      welcome_tag_label: "Tag da discussão"
+      welcome_tag_none: "Selecione uma tag"
+      welcome_tag_hint: "Com a extensão Tags instalada, escolha a tag principal da discussão. Sem uma tag válida a discussão não é criada."
+      welcome_dm_label: "Mensagem privada de boas-vindas (byobu)"
+      welcome_dm_hint: "Com a extensão Byobu instalada, envia uma mensagem privada da equipe ao assinante. Tokens: {plano} e {usuario}. Deixe em branco para não enviar."
       form_save: "Salvar plano"
       saved: "Plano salvo."
       save_error: "Falha ao salvar o plano. Verifique os campos e tente novamente."

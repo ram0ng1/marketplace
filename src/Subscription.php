@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?\Carbon\Carbon $started_at
  * @property ?\Carbon\Carbon $ended_at
  * @property ?string $last_error
+ * @property ?\Carbon\Carbon $plan_expiry_reminded_period_end
  */
 class Subscription extends AbstractModel
 {
@@ -33,6 +34,7 @@ class Subscription extends AbstractModel
         'current_period_start', 'current_period_end',
         'started_at', 'ended_at', 'last_error',
         'license_key', 'license_revoked_at', 'license_domain', 'revoked_by_admin',
+        'plan_expiry_reminded_period_end',
     ];
 
     protected $casts = [
@@ -47,6 +49,7 @@ class Subscription extends AbstractModel
         'last_checked_at'      => 'datetime',
         'last_reminder_at'     => 'datetime',
         'expired_notified_at'  => 'datetime',
+        'plan_expiry_reminded_period_end' => 'datetime',
         'license_revoked_at'   => 'datetime',
         'revoke_notified_at'   => 'datetime',
         'revoked_by_admin'     => 'bool',

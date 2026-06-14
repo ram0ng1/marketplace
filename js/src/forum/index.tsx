@@ -28,6 +28,7 @@ import SellerApprovedNotification from './components/SellerApprovedNotification'
 import SellerReviewApprovedNotification from './components/SellerReviewApprovedNotification';
 import PlanActivatedNotification from './components/PlanActivatedNotification';
 import PlanCancelledNotification from './components/PlanCancelledNotification';
+import PlanExpiringNotification from './components/PlanExpiringNotification';
 import PlanSubscribedAdminNotification from './components/PlanSubscribedAdminNotification';
 import TicketPage from './components/TicketPage';
 import PackagesPage from './components/PackagesPage';
@@ -150,6 +151,7 @@ app.initializers.add('ramon-marketplace', () => {
   app.notificationComponents.sellerReviewApproved = SellerReviewApprovedNotification;
   app.notificationComponents.planActivated = PlanActivatedNotification;
   app.notificationComponents.planCancelled = PlanCancelledNotification;
+  app.notificationComponents.planExpiring = PlanExpiringNotification;
   app.notificationComponents.planSubscribedAdmin = PlanSubscribedAdminNotification;
 
   extend('flarum/forum/components/NotificationGrid', 'notificationTypes', function (items: any) {
@@ -172,6 +174,11 @@ app.initializers.add('ramon-marketplace', () => {
       name: 'planCancelled',
       icon: 'fas fa-circle-xmark',
       label: app.translator.trans('ramon-marketplace.forum.settings.notify_planCancelled_label'),
+    });
+    items.add('planExpiring', {
+      name: 'planExpiring',
+      icon: 'fas fa-clock',
+      label: app.translator.trans('ramon-marketplace.forum.settings.notify_planExpiring_label'),
     });
     items.add('planSubscribedAdmin', {
       name: 'planSubscribedAdmin',

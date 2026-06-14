@@ -2335,6 +2335,18 @@ parameters:
 			path: src/Console/SendRemindersCommand.php
 
 		-
+			message: '#^Cannot call method save\(\) on stdClass\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Console/PlanExpiryReminderCommand.php
+
+		-
+			message: '#^Method Ramon\\Marketplace\\Service\\PlanWelcomeService\:\:resolveAdmin\(\) should return Flarum\\User\\User\|null but returns stdClass\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Service/PlanWelcomeService.php
+
+		-
 			message: '#^Parameter \#1 \$sub of method Ramon\\Marketplace\\Service\\MarketplaceMailer\:\:sendExpired\(\) expects Ramon\\Marketplace\\Subscription, stdClass given\.$#'
 			identifier: argument.type
 			count: 1

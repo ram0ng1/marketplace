@@ -42,6 +42,12 @@ class ListPlansAdminController extends AbstractAdminController
             'plan_notify_admin'  => (bool) $p->getAttribute('plan_notify_admin'),
             'plan_email_subject' => $p->getAttribute('plan_email_subject'),
             'plan_email_body'    => $p->getAttribute('plan_email_body'),
+            'plan_expiry_reminder_days' => $p->getAttribute('plan_expiry_reminder_days') !== null ? (int) $p->getAttribute('plan_expiry_reminder_days') : null,
+            'plan_welcome_discussion'   => (bool) $p->getAttribute('plan_welcome_discussion'),
+            'plan_welcome_title' => $p->getAttribute('plan_welcome_title'),
+            'plan_welcome_body'  => $p->getAttribute('plan_welcome_body'),
+            'plan_welcome_tag_id'=> $p->getAttribute('plan_welcome_tag_id') !== null ? (int) $p->getAttribute('plan_welcome_tag_id') : null,
+            'plan_welcome_dm'    => $p->getAttribute('plan_welcome_dm'),
             'is_plan'         => true,
         ], $plans->all());
 

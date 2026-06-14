@@ -119,6 +119,7 @@ return array_merge($gdprExtenders, [
         ->type(Notification\SellerReviewApprovedBlueprint::class, ['alert'])
         ->type(Notification\PlanActivatedBlueprint::class, ['alert', 'email'])
         ->type(Notification\PlanCancelledBlueprint::class, ['alert', 'email'])
+        ->type(Notification\PlanExpiringBlueprint::class, ['alert', 'email'])
         ->type(Notification\PlanSubscribedAdminBlueprint::class, ['alert', 'email']),
 
     (new Extend\Csrf())
@@ -480,6 +481,7 @@ return array_merge($gdprExtenders, [
         $console = (new Extend\Console())
             ->command(Console\SyncLicensesCommand::class)
             ->command(Console\SendRemindersCommand::class)
+            ->command(Console\PlanExpiryReminderCommand::class)
             ->command(Console\CleanupZipsCommand::class)
             ->command(Console\PurgeTelemetryCommand::class)
             ->command(Console\PurgeStripeEventsCommand::class)
@@ -505,6 +507,9 @@ return array_merge($gdprExtenders, [
         })
         ->schedule(Console\SendRemindersCommand::class, function ($event) {
             $event->dailyAt('09:00')->withoutOverlapping();
+        })
+        ->schedule(Console\PlanExpiryReminderCommand::class, function ($event) {
+            $event->dailyAt('09:30')->withoutOverlapping();
         })
         ->schedule(Console\CleanupZipsCommand::class, function ($event) {
             $event->dailyAt('03:00')->withoutOverlapping();

@@ -91,6 +91,12 @@ class CreateProductController extends AbstractAdminController
             'plan_notify_admin'  => filter_var($body['plan_notify_admin'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'plan_email_subject' => self::sanitizePlanText($body['plan_email_subject'] ?? null, 150),
             'plan_email_body'    => self::sanitizePlanText($body['plan_email_body'] ?? null, 5000),
+            'plan_expiry_reminder_days' => self::sanitizeReminderDays($body['plan_expiry_reminder_days'] ?? null),
+            'plan_welcome_discussion'   => filter_var($body['plan_welcome_discussion'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'plan_welcome_title' => self::sanitizePlanText($body['plan_welcome_title'] ?? null, 200),
+            'plan_welcome_body'  => self::sanitizePlanText($body['plan_welcome_body'] ?? null, 5000),
+            'plan_welcome_tag_id'=> self::sanitizeWelcomeTagId($body['plan_welcome_tag_id'] ?? null),
+            'plan_welcome_dm'    => self::sanitizePlanText($body['plan_welcome_dm'] ?? null, 5000),
             'is_plan'         => filter_var($body['is_plan'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'stripe_price_id' => !empty($body['stripe_price_id']) ? trim((string) $body['stripe_price_id']) : null,
             'stripe_price_id_yearly' => !empty($body['stripe_price_id_yearly']) ? trim((string) $body['stripe_price_id_yearly']) : null,
@@ -212,5 +218,35 @@ class CreateProductController extends AbstractAdminController
             return null;
         }
         return mb_substr($text, 0, $max);
+    }
+
+    /**
+     * Dias antes do fim do ciclo para o lembrete de expiração. Aceita 1..365;
+     * vazio/<=0 vira null (sem lembrete). Teto evita janela de busca absurda.
+     */
+    public static function sanitizeReminderDays(mixed $raw): ?int
+    {
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+        $days = (int) $raw;
+        if ($days <= 0) {
+            return null;
+        }
+        return min($days, 365);
+    }
+
+    /**
+     * Id da tag de boas-vindas (flarum/tags). Aceita só inteiro positivo; vazio
+     * /<=0 vira null. A existência da tag é checada no momento de criar a
+     * discussão (a extensão pode nem estar instalada aqui).
+     */
+    public static function sanitizeWelcomeTagId(mixed $raw): ?int
+    {
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+        $id = (int) $raw;
+        return $id > 0 ? $id : null;
     }
 }

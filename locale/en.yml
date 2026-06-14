@@ -116,6 +116,7 @@ ramon-marketplace:
       seller_review_approved: "Your review of {store} was published"
       plan_activated: "Your {plan} plan is now active"
       plan_cancelled: "Your {plan} plan has ended"
+      plan_expiring: "Your {plan} plan expires in {days} day(s)"
       plan_subscribed_admin: "{subscriber} subscribed to the {plan} plan"
 
     seller_profile:
@@ -250,6 +251,7 @@ ramon-marketplace:
       notify_sellerReviewApproved_label: "A review of my store is published"
       notify_planActivated_label: "A plan I subscribe to becomes active"
       notify_planCancelled_label: "A plan I subscribe to ends"
+      notify_planExpiring_label: "A plan I subscribe to is about to expire"
       notify_planSubscribedAdmin_label: "Someone subscribes to a plan (staff)"
 
     coupon:
@@ -1023,6 +1025,9 @@ ramon-marketplace:
     plan_cancelled:
       subject: "Your {plan} plan has ended"
       body: "Hi {username}, your {plan} plan has ended and its benefits are no longer available. You can subscribe again at any time."
+    plan_expiring:
+      subject: "Your {plan} plan expires soon"
+      body: "Hi {username}, your {plan} plan expires in {days} day(s). Renew it so you don't lose its benefits."
     plan_subscribed_admin:
       subject: "New subscriber to the {plan} plan"
       body: "{subscriber} just subscribed to the {plan} plan."
@@ -1113,6 +1118,19 @@ ramon-marketplace:
       email_subject_label: "Email subject"
       email_body_label: "Email body"
       email_hint: "Used in place of the default activation email. Available tokens: {plano} (plan name) and {usuario} (member name). The in-app alert keeps the default short text."
+      automation_section: "Activation automations (optional)"
+      expiry_reminder_days_label: "Remind N days before the end"
+      expiry_reminder_days_hint: "Alerts the subscriber (in-app + email) and fires the expiring_soon webhook N days before the cycle ends. Leave 0 or blank to skip. Requires the subscriber notification toggle for the email/in-app."
+      welcome_discussion_label: "Create a welcome discussion on activation"
+      welcome_discussion_hint: "Opens a public forum discussion, authored by the team, when the subscriber gains the plan."
+      welcome_title_label: "Discussion title"
+      welcome_body_label: "Discussion message"
+      welcome_body_hint: "Available tokens: {plano} (plan name) and {usuario} (member name)."
+      welcome_tag_label: "Discussion tag"
+      welcome_tag_none: "Select a tag"
+      welcome_tag_hint: "With the Tags extension installed, choose the primary tag for the discussion. Without a valid tag the discussion is not created."
+      welcome_dm_label: "Welcome private message (byobu)"
+      welcome_dm_hint: "With the Byobu extension installed, sends a private message from the team to the subscriber. Tokens: {plano} and {usuario}. Leave blank to skip."
       form_save: "Save plan"
       saved: "Plan saved."
       save_error: "Failed to save the plan. Check the fields and try again."

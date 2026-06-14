@@ -39,9 +39,16 @@ export default class PlanFormModal extends Modal<Attrs> {
     plan_notify_admin: false,
     plan_email_subject: '',
     plan_email_body: '',
+    plan_expiry_reminder_days: null as number | null,
+    plan_welcome_discussion: false,
+    plan_welcome_title: '',
+    plan_welcome_body: '',
+    plan_welcome_tag_id: null as number | null,
+    plan_welcome_dm: '',
     active: true,
   };
   groups: Array<{ id: number; nameSingular: string }> = [];
+  tags: Array<{ id: number; name: string }> = [];
   saving = false;
 
   oninit(vnode: Mithril.Vnode<Attrs, this>) {
@@ -73,10 +80,18 @@ export default class PlanFormModal extends Modal<Attrs> {
         plan_notify_admin: !!p.plan_notify_admin,
         plan_email_subject: p.plan_email_subject || '',
         plan_email_body: p.plan_email_body || '',
+        plan_expiry_reminder_days:
+          p.plan_expiry_reminder_days != null && p.plan_expiry_reminder_days !== '' ? Number(p.plan_expiry_reminder_days) : null,
+        plan_welcome_discussion: !!p.plan_welcome_discussion,
+        plan_welcome_title: p.plan_welcome_title || '',
+        plan_welcome_body: p.plan_welcome_body || '',
+        plan_welcome_tag_id: p.plan_welcome_tag_id != null && p.plan_welcome_tag_id !== '' ? Number(p.plan_welcome_tag_id) : null,
+        plan_welcome_dm: p.plan_welcome_dm || '',
         active: p.active === undefined ? true : !!p.active,
       };
     }
     this.loadGroups();
+    this.loadTags();
   }
 
   async loadGroups() {
@@ -86,6 +101,22 @@ export default class PlanFormModal extends Modal<Attrs> {
       m.redraw();
     } catch {
       this.groups = [];
+    }
+  }
+
+  /**
+   * Carrega as tags do flarum/tags para o select da discussao de boas-vindas.
+   * Best-effort: quando a extensao nao esta instalada o endpoint falha e cai no
+   * input numerico de id manual. So tags primarias (sem pai) servem de tag
+   * principal de uma discussao.
+   */
+  async loadTags() {
+    try {
+      const tags = (await app.store.find('tags')) as unknown as any[];
+      this.tags = (tags || []).filter((tag: any) => !tag.isChild || !tag.isChild()).map((tag: any) => ({ id: Number(tag.id()), name: tag.name() }));
+      m.redraw();
+    } catch {
+      this.tags = [];
     }
   }
 
@@ -319,6 +350,111 @@ export default class PlanFormModal extends Modal<Attrs> {
             </div>
           </fieldset>
 
+          <fieldset className="Form-group">
+            <legend>{this.t('automation_section')}</legend>
+
+            <div className="Form-group">
+              <label>{this.t('expiry_reminder_days_label')}</label>
+              <input
+                className="FormControl"
+                type="number"
+                min="0"
+                max="365"
+                step="1"
+                placeholder="0"
+                value={this.form.plan_expiry_reminder_days ?? ''}
+                oninput={(e: InputEvent) => {
+                  const v = (e.target as HTMLInputElement).value;
+                  this.form.plan_expiry_reminder_days = v === '' ? null : Number(v);
+                }}
+              />
+              <p className="helpText">{this.t('expiry_reminder_days_hint')}</p>
+            </div>
+
+            <div className="Form-group">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={this.form.plan_welcome_discussion}
+                  onchange={(e: Event) => (this.form.plan_welcome_discussion = (e.target as HTMLInputElement).checked)}
+                />{' '}
+                {this.t('welcome_discussion_label')}
+              </label>
+              <p className="helpText">{this.t('welcome_discussion_hint')}</p>
+            </div>
+
+            {this.form.plan_welcome_discussion ? (
+              <div>
+                <div className="Form-group">
+                  <label>{this.t('welcome_title_label')}</label>
+                  <input
+                    className="FormControl"
+                    maxlength={200}
+                    value={this.form.plan_welcome_title}
+                    oninput={(e: InputEvent) => (this.form.plan_welcome_title = (e.target as HTMLInputElement).value)}
+                  />
+                </div>
+                <div className="Form-group">
+                  <label>{this.t('welcome_body_label')}</label>
+                  <textarea
+                    className="FormControl"
+                    rows={4}
+                    maxlength={5000}
+                    value={this.form.plan_welcome_body}
+                    oninput={(e: InputEvent) => (this.form.plan_welcome_body = (e.target as HTMLTextAreaElement).value)}
+                  />
+                  <p className="helpText">{this.t('welcome_body_hint')}</p>
+                </div>
+                <div className="Form-group">
+                  <label>{this.t('welcome_tag_label')}</label>
+                  {this.tags.length > 0 ? (
+                    <select
+                      className="FormControl"
+                      value={this.form.plan_welcome_tag_id ?? ''}
+                      onchange={(e: Event) => {
+                        const v = (e.target as HTMLSelectElement).value;
+                        this.form.plan_welcome_tag_id = v === '' ? null : Number(v);
+                      }}
+                    >
+                      <option value="">{this.t('welcome_tag_none')}</option>
+                      {this.tags.map((tag) => (
+                        <option key={tag.id} value={String(tag.id)}>
+                          {tag.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      className="FormControl"
+                      type="number"
+                      min="0"
+                      step="1"
+                      placeholder="0"
+                      value={this.form.plan_welcome_tag_id ?? ''}
+                      oninput={(e: InputEvent) => {
+                        const v = (e.target as HTMLInputElement).value;
+                        this.form.plan_welcome_tag_id = v === '' ? null : Number(v);
+                      }}
+                    />
+                  )}
+                  <p className="helpText">{this.t('welcome_tag_hint')}</p>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="Form-group">
+              <label>{this.t('welcome_dm_label')}</label>
+              <textarea
+                className="FormControl"
+                rows={3}
+                maxlength={5000}
+                value={this.form.plan_welcome_dm}
+                oninput={(e: InputEvent) => (this.form.plan_welcome_dm = (e.target as HTMLTextAreaElement).value)}
+              />
+              <p className="helpText">{this.t('welcome_dm_hint')}</p>
+            </div>
+          </fieldset>
+
           <div className="Form-group">
             <label>
               <input
@@ -371,6 +507,12 @@ export default class PlanFormModal extends Modal<Attrs> {
       plan_notify_admin: this.form.plan_notify_admin,
       plan_email_subject: this.form.plan_email_subject,
       plan_email_body: this.form.plan_email_body,
+      plan_expiry_reminder_days: this.form.plan_expiry_reminder_days,
+      plan_welcome_discussion: this.form.plan_welcome_discussion,
+      plan_welcome_title: this.form.plan_welcome_title,
+      plan_welcome_body: this.form.plan_welcome_body,
+      plan_welcome_tag_id: this.form.plan_welcome_tag_id,
+      plan_welcome_dm: this.form.plan_welcome_dm,
       active: this.form.active,
     };
 

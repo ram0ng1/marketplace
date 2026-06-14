@@ -130,6 +130,24 @@ class UpdateProductController extends AbstractAdminController
         if (array_key_exists('plan_email_body', $body)) {
             $product->plan_email_body = CreateProductController::sanitizePlanText($body['plan_email_body'], 5000);
         }
+        if (array_key_exists('plan_expiry_reminder_days', $body)) {
+            $product->plan_expiry_reminder_days = CreateProductController::sanitizeReminderDays($body['plan_expiry_reminder_days']);
+        }
+        if (array_key_exists('plan_welcome_discussion', $body)) {
+            $product->plan_welcome_discussion = filter_var($body['plan_welcome_discussion'], FILTER_VALIDATE_BOOLEAN);
+        }
+        if (array_key_exists('plan_welcome_title', $body)) {
+            $product->plan_welcome_title = CreateProductController::sanitizePlanText($body['plan_welcome_title'], 200);
+        }
+        if (array_key_exists('plan_welcome_body', $body)) {
+            $product->plan_welcome_body = CreateProductController::sanitizePlanText($body['plan_welcome_body'], 5000);
+        }
+        if (array_key_exists('plan_welcome_tag_id', $body)) {
+            $product->plan_welcome_tag_id = CreateProductController::sanitizeWelcomeTagId($body['plan_welcome_tag_id']);
+        }
+        if (array_key_exists('plan_welcome_dm', $body)) {
+            $product->plan_welcome_dm = CreateProductController::sanitizePlanText($body['plan_welcome_dm'], 5000);
+        }
 
         $product->save();
 

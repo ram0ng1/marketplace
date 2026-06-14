@@ -56,6 +56,7 @@ class PlanAccessService
     public function __construct(
         protected LoggerInterface $logger,
         protected NotificationSyncer $notifications,
+        protected PlanWelcomeService $welcome,
     ) {}
 
     /**
@@ -71,6 +72,8 @@ class PlanAccessService
                 'id', 'name', 'grants_group_id', 'plan_group_ids', 'plan_webhook_url',
                 'plan_webhook_secret', 'plan_webhook_events', 'plan_notify',
                 'plan_notify_admin', 'plan_email_subject', 'plan_email_body', 'seller_id',
+                'plan_welcome_discussion', 'plan_welcome_title', 'plan_welcome_body',
+                'plan_welcome_tag_id', 'plan_welcome_dm',
             ]);
     }
 
@@ -197,6 +200,9 @@ class PlanAccessService
             $this->fireWebhook($plan, $user, 'activated');
             $this->notifyTransition($plan, $user, 'activated');
             $this->notifyStaff($plan, $user);
+            if ($plan !== null) {
+                $this->welcome->onActivated($plan, $user);
+            }
         }
         foreach ($removed as $pid) {
             $plan = $byId->get($pid);

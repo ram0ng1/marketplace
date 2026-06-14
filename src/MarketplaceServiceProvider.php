@@ -67,6 +67,7 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
         $this->container->singleton(StripeConnectService::class);
         $this->container->singleton(SellerSettlement::class);
         $this->container->singleton(SellerReviewService::class);
+        $this->container->singleton(\Ramon\Marketplace\Service\PlanWelcomeService::class);
         $this->container->singleton(\Ramon\Marketplace\Service\PlanAccessService::class);
         $this->container->singleton(\Ramon\Marketplace\Service\SellerDirectory::class);
         $this->container->singleton(\Ramon\Marketplace\Service\ReviewDirectory::class);
