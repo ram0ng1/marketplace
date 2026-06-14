@@ -4,4 +4,11 @@ __pycache__/
 *.log
 *.log.json
 logs/
-api/results.jsonl
+api/
+# Scripts de captura/E2E ad-hoc: rodados localmente, podem conter tokens/dados
+# de teste. Nunca versionar (token de sessao ja vazou via final-capture.mjs).
+*.mjs
+*.sh
+*.php
+*.json
+.e2e-*
