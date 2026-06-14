@@ -72,7 +72,8 @@ export default function addReviewsProfileTab(): void {
       'marketplace-reviews',
       LinkButton.component({ href: app.route(ROUTE, { username }), icon: 'fas fa-star' }, [
         app.translator.trans('ramon-marketplace.forum.user_reviews.tab'),
-        m('span.MpReviewsNav-count', count),
+        ' ',
+        m('span.Button-badge', count),
       ]),
       45
     );
