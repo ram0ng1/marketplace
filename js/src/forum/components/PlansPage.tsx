@@ -1,11 +1,12 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import Button from 'flarum/common/components/Button';
+import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
 import type Mithril from 'mithril';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
-import { formatMoney } from '../../common/utils/currency';
+import { formatMoneyParts } from '../../common/utils/currency';
 import { cartStore } from '../../common/utils/cartStore';
 
 declare const m: any;
@@ -150,24 +151,25 @@ export default class PlansPage extends Page {
       <div className="MpShop MpPlansPage">
         {MpNavHelper()}
 
-        <section className="MpPlansHero">
-          <span className="MpPlansHero-eyebrow">{this.t('eyebrow')}</span>
-          <h1 className="MpPlansHero-title">{this.t('title')}</h1>
-          <p className="MpPlansHero-sub">{this.t('subtitle')}</p>
-          {hasPlans && this.hasAnnual() && this.renderBillingToggle()}
-        </section>
+        <section className="MpPlans">
+          <header className="MpPlans-head">
+            <span className="MpPlans-eyebrow">{this.t('eyebrow')}</span>
+            <h1 className="MpPlans-title">{this.t('title')}</h1>
+            <p className="MpPlans-sub">{this.t('subtitle')}</p>
+            {hasPlans && this.hasAnnual() && this.renderBillingToggle()}
+          </header>
 
-        <div className="container">
           {this.loading ? (
             <div className="MpPlans-grid">
               {[0, 1, 2].map((i) => (
-                <div className="MpPlanCard MpPlanCard--skeleton" key={i}>
+                <div className="MpPlan MpPlan--skeleton" key={i}>
                   <div className="MpSkel MpSkel--title" />
+                  <div className="MpSkel MpSkel--line MpSkel--short" />
                   <div className="MpSkel MpSkel--price" />
+                  <div className="MpSkel MpSkel--cta" />
                   <div className="MpSkel MpSkel--line" />
                   <div className="MpSkel MpSkel--line" />
                   <div className="MpSkel MpSkel--line MpSkel--short" />
-                  <div className="MpSkel MpSkel--cta" />
                 </div>
               ))}
             </div>
@@ -191,11 +193,11 @@ export default class PlansPage extends Page {
           )}
 
           {hasPlans && (
-            <p className="MpPlans-trust">
+            <p className="MpPlans-foot">
               <i className="fas fa-lock" /> {this.t('secure_note')}
             </p>
           )}
-        </div>
+        </section>
       </div>
     );
   }
@@ -216,43 +218,37 @@ export default class PlansPage extends Page {
     );
   }
 
+  ctaLabel(p: Plan): string {
+    if (p.is_current) return (this.t('current') as unknown as string) || 'Plano atual';
+    if (p.billing_cycle === 'one_time') return (this.t('buy') as unknown as string) || 'Comprar';
+    return (this.t('subscribe') as unknown as string) || 'Assinar';
+  }
+
   renderCard(p: Plan, featured: boolean) {
     const features = this.featureList(p);
     const note = this.billNote(p);
-    const cls = 'MpPlanCard' + (p.is_current ? ' MpPlanCard--current' : '') + (featured ? ' MpPlanCard--featured' : '');
+    const price = formatMoneyParts(this.displayAmount(p));
+    const cls = 'MpPlan' + (featured ? ' is-featured' : '') + (p.is_current ? ' is-current' : '');
     return (
       <article className={cls} key={p.id}>
-        {featured && (
-          <div className="MpPlanCard-badge">
-            <i className="fas fa-star" /> {this.t('popular') || 'Mais popular'}
-          </div>
-        )}
-        {p.is_current && <div className="MpPlanCard-ribbon">{this.t('current') || 'Plano atual'}</div>}
+        {featured && <span className="MpPlan-badge">{this.t('popular') || 'Mais popular'}</span>}
 
-        <h3 className="MpPlanCard-name">{p.name}</h3>
-        {p.description && <p className="MpPlanCard-tagline">{p.description}</p>}
+        <span className="MpPlan-name">{p.name}</span>
+        {p.description && <p className="MpPlan-tagline">{p.description}</p>}
 
-        <div className="MpPlanCard-price">
-          <strong>{formatMoney(this.displayAmount(p))}</strong>
-          <small>{this.displayPeriod(p)}</small>
+        <div className="MpPlan-price">
+          <span className="MpPlan-currency">{price.symbol}</span>
+          <span className="MpPlan-amount">{price.value}</span>
+          <span className="MpPlan-period">{this.displayPeriod(p)}</span>
         </div>
-        {note && <p className="MpPlanCard-billnote">{note}</p>}
+        <p className="MpPlan-billnote">{note}</p>
 
-        <Button
-          className={'Button MpPlanCard-cta ' + (p.is_current ? '' : 'Button--primary')}
-          disabled={p.is_current}
-          loading={this.adding === p.id}
-          onclick={() => this.subscribe(p)}
-        >
-          {p.is_current
-            ? (this.t('current') as unknown as string) || 'Plano atual'
-            : p.billing_cycle === 'one_time'
-              ? (this.t('buy') as unknown as string) || 'Comprar'
-              : (this.t('subscribe') as unknown as string) || 'Assinar'}
-        </Button>
+        <button className="MpPlan-cta" disabled={p.is_current || this.adding === p.id} onclick={() => this.subscribe(p)}>
+          {this.adding === p.id ? <LoadingIndicator display="inline" size="small" /> : this.ctaLabel(p)}
+        </button>
 
         {features.length > 0 && (
-          <ul className="MpPlanCard-features">
+          <ul className="MpPlan-features">
             {features.map((f, i) => (
               <li key={i}>
                 <i className="fas fa-check" /> {f}
@@ -261,7 +257,7 @@ export default class PlansPage extends Page {
           </ul>
         )}
         {p.grants_group && (
-          <div className="MpPlanCard-grants">
+          <div className="MpPlan-grants">
             <i className="fas fa-user-shield" /> {this.t('grants', { group: p.grants_group }) || p.grants_group}
           </div>
         )}

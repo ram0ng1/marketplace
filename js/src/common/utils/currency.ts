@@ -99,6 +99,35 @@ export function formatMoney(amount: number | string): string {
   }
 }
 
+/**
+ * Quebra o preço em símbolo + valor (sem casas quando inteiro), respeitando
+ * locale/conversão. Para páginas que estilizam moeda/valor/período separados.
+ */
+export function formatMoneyParts(amount: number | string): { symbol: string; value: string } {
+  const n = Number(amount) || 0;
+  const target = targetCurrency();
+  const converted = n * fxRate(target);
+  const loc = locale() || 'pt-BR';
+  try {
+    const parts = new Intl.NumberFormat(loc, {
+      style: 'currency',
+      currency: target,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).formatToParts(converted);
+    let symbol = '';
+    let value = '';
+    for (const p of parts) {
+      if (p.type === 'currency') symbol += p.value;
+      else if (p.type !== 'literal') value += p.value;
+    }
+    return { symbol, value: value.trim() };
+  } catch {
+    const c = storeCurrency();
+    return { symbol: c.symbol, value: String(Math.round(converted * 100) / 100) };
+  }
+}
+
 /** Indica visualmente quando o valor exibido é uma conversão (não o cobrado). */
 export function isConvertedDisplay(): boolean {
   const target = targetCurrency();
