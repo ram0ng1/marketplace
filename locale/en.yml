@@ -1064,6 +1064,7 @@ ramon-marketplace:
       title: "Plans"
       subtitle: "Subscription tiers that grant a Flarum group and/or fire a webhook."
       new: "New plan"
+      cancel: "Cancel"
       empty_title: "No plans yet"
       empty_hint: "Create a plan to grant a Flarum group (badge/permissions) and/or fire a webhook on activate/cancel. Set price and cycle (monthly/yearly/one-time)."
       load_error: "Failed to load the plans."
@@ -1923,6 +1924,8 @@ ramon-marketplace:
     courses:
       title: "Courses"
       intro: "Courses are independent content. To sell one, link it to a digital or service product in the product editor."
+      edit: "Edit course"
+      new: "New course"
       new_course_title: "New course title"
       title_required: "Enter a title before creating the course."
       create: "Create course"
@@ -2180,6 +2183,8 @@ ramon-marketplace:
     books:
       title: "Books"
       intro: "Manage your book catalog. A book is sold by a digital product linked to it - create the product here, then upload the PDF/epub in the Products tab."
+      edit: "Edit book"
+      new: "New book"
       empty: "No books yet."
       load_failed: "Could not load books."
       save_failed: "Could not save."

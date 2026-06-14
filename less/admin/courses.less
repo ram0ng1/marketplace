@@ -1,35 +1,6 @@
 // Admin de cursos — grid de formulário, linhas de aula e avisos.
 
 .MarketplaceAdmin {
-  &-formGrid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    margin: 12px 0;
-
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-weight: 600;
-      font-size: 13px;
-    }
-
-    .MarketplaceAdmin-fullRow {
-      grid-column: 1 / -1;
-    }
-
-    .MarketplaceAdmin-checkbox {
-      flex-direction: row;
-      align-items: center;
-      gap: 8px;
-    }
-
-    @media (max-width: 640px) {
-      grid-template-columns: 1fr;
-    }
-  }
-
   &-note {
     display: flex;
     align-items: flex-start;
@@ -129,18 +100,5 @@
 
   &-actions {
     margin: 10px 0;
-  }
-
-  &-sellBox {
-    margin: 16px 0;
-    padding: 14px 16px;
-    border: 1px solid #e6e7ee;
-    border-radius: 10px;
-
-    h4 {
-      margin: 0 0 10px;
-      font-size: 14px;
-      font-weight: 700;
-    }
   }
 }

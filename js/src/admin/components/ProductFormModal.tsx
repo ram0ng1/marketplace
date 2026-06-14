@@ -217,7 +217,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   className() {
-    return 'Modal--large MarketplaceProductModal';
+    return 'Modal--large MpAdminModal MpAdminModal--lg MarketplaceProductModal';
   }
 
   title() {
@@ -271,18 +271,20 @@ export default class ProductFormModal extends Modal<Attrs> {
   content() {
     const v = this.tabVisibility();
     return [
-      this.renderTabs(),
-      <div key="panel">
-        {this.activeTab === 'basic' && this.renderBasic()}
-        {this.activeTab === 'media' && this.renderMedia()}
-        {this.activeTab === 'delivery' && v.showDelivery && this.renderDelivery()}
-        {this.activeTab === 'course' && v.showCourse && this.renderCourseTab()}
-        {this.activeTab === 'book' && v.showBook && this.renderBookTab()}
-        {this.activeTab === 'pool' && v.showPool && this.renderPool()}
-        {this.activeTab === 'billing' && this.renderBilling()}
-        {this.activeTab === 'versions' && v.showVersions && this.renderVersion()}
+      <div className="Modal-body" key="body">
+        {this.renderTabs()}
+        <div key="panel">
+          {this.activeTab === 'basic' && this.renderBasic()}
+          {this.activeTab === 'media' && this.renderMedia()}
+          {this.activeTab === 'delivery' && v.showDelivery && this.renderDelivery()}
+          {this.activeTab === 'course' && v.showCourse && this.renderCourseTab()}
+          {this.activeTab === 'book' && v.showBook && this.renderBookTab()}
+          {this.activeTab === 'pool' && v.showPool && this.renderPool()}
+          {this.activeTab === 'billing' && this.renderBilling()}
+          {this.activeTab === 'versions' && v.showVersions && this.renderVersion()}
+        </div>
+        {this.renderFooter()}
       </div>,
-      this.renderFooter(),
     ];
   }
 

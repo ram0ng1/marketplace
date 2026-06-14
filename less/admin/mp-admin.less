@@ -1,0 +1,569 @@
+// ==========================================================================
+// MP Admin — design system autoritativo de modais e formulários.
+//
+// Importado por ÚLTIMO em admin.less: vence as camadas antigas (layout,
+// shadcn, minimal, refund, courses) por ordem de origem, sem precisar
+// deletar nada. Fonte única da verdade para o "chrome" dos modais admin.
+//
+// Tudo aqui usa SÓ tokens --mp-* (que dark.less sobrescreve via
+// body.MarketplaceAdmin--dark), então herda dark mode automaticamente.
+//
+// Classes principais:
+//   .MpAdminModal (+ --sm/--md/--lg)  shell uniforme aplicado aos modais
+//   .MpForm / .MpForm-*               sistema de formulário reusável
+//   .MpAdminBtn (+ modifiers)         botões consistentes
+//   .MpTypeChooser / .MpToggle        cards de tipo + switch
+// ==========================================================================
+
+// --------------------------------------------------------------------------
+// 1) Shell de modal
+// --------------------------------------------------------------------------
+// Aplicado tanto à classe compartilhada .MpAdminModal quanto às raízes dos
+// modais existentes, garantindo um visual idêntico em todos.
+
+.MpAdminModal,
+.MarketplaceProductModal,
+.PlanFormModal,
+.MarketplaceProductInvitesModal,
+.SigningKeyRevealModal {
+  .Modal-content {
+    background: var(--mp-surface-raised);
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius-lg);
+    box-shadow: var(--mp-shadow);
+    overflow: hidden;
+    color: var(--mp-text);
+  }
+
+  .Modal-close {
+    top: 12px;
+    right: 12px;
+
+    .Button {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--mp-radius-sm);
+      color: var(--mp-muted);
+      background: transparent;
+      box-shadow: none;
+      transition: background var(--mp-t-fast), color var(--mp-t-fast);
+
+      &:hover {
+        background: var(--mp-surface-alt);
+        color: var(--mp-text);
+      }
+    }
+  }
+
+  // Header enxuto: título + respiro confortável, NUNCA grosso.
+  .Modal-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--mp-border);
+    background: var(--mp-surface-raised);
+    text-align: left;
+
+    h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--mp-text);
+      letter-spacing: -0.01em;
+    }
+  }
+
+  // Corpo com ritmo vertical e rolagem própria.
+  .Modal-body {
+    padding: 20px;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+
+  // Footer fixo no rodapé, ações à direita.
+  .MpAdminModal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--mp-border);
+    background: var(--mp-surface);
+
+    .MpAdminModal-footerMeta {
+      margin-right: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--mp-muted);
+
+      i { color: var(--mp-accent); }
+    }
+  }
+
+  .Modal-alert { margin: 0 20px; }
+}
+
+// Larguras do modal. O Modal base do Flarum aplica .Modal--small/medium/large;
+// reforçamos com nossas próprias larguras pra ficarem previsíveis e on-brand.
+.MpAdminModal {
+  &.Modal,
+  .Modal-dialog,
+  .Modal-content {
+    max-width: calc(100vw - 32px);
+  }
+}
+
+.MpAdminModal--sm .Modal-content { width: 480px; }
+.MpAdminModal--md .Modal-content { width: 600px; }
+.MpAdminModal--lg .Modal-content { width: 820px; }
+
+// Retrofit das raízes legadas para a mesma régua de largura.
+.MarketplaceProductModal,
+.MarketplaceProductInvitesModal {
+  &.Modal-dialog,
+  .Modal-dialog { max-width: calc(100vw - 32px); }
+}
+
+// --------------------------------------------------------------------------
+// 2) Sistema de formulário .MpForm
+// --------------------------------------------------------------------------
+
+.MpForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .MpForm-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    > label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mp-muted-strong);
+    }
+  }
+
+  // Controles base — borda mais contrastante que cards + foco com anel.
+  .FormControl {
+    width: 100%;
+    border: 1px solid var(--mp-input-border);
+    border-radius: var(--mp-radius-sm);
+    padding: 9px 12px;
+    background: var(--mp-surface-raised);
+    color: var(--mp-text);
+    font-size: 14px;
+    transition: border-color var(--mp-t-fast), box-shadow var(--mp-t-fast);
+
+    &::placeholder { color: var(--mp-muted); }
+
+    &:hover { border-color: var(--mp-input-border-hover); }
+
+    &:focus {
+      outline: 0;
+      border-color: var(--mp-accent);
+      box-shadow: var(--mp-shadow-focus);
+    }
+  }
+
+  textarea.FormControl { resize: vertical; min-height: 72px; line-height: 1.5; }
+
+  .MpForm-row2,
+  .MpForm-row3 {
+    display: grid;
+    gap: 12px;
+  }
+  .MpForm-row2 { grid-template-columns: 1fr 1fr; }
+  .MpForm-row3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  @media (max-width: 560px) {
+    .MpForm-row2,
+    .MpForm-row3 { grid-template-columns: 1fr; }
+  }
+
+  .MpForm-hint {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--mp-muted);
+
+    strong { color: var(--mp-text-soft); }
+  }
+
+  // Seção: painel sutil agrupando campos relacionados.
+  .MpForm-section {
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface);
+    padding: 16px;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    > legend,
+    > .MpForm-sectionTitle {
+      float: none;
+      width: auto;
+      padding: 0;
+      margin: 0 0 2px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--mp-text);
+      letter-spacing: 0.01em;
+    }
+
+    .MpForm-sectionHint {
+      margin: -8px 0 0;
+      font-size: 12px;
+      color: var(--mp-muted);
+      line-height: 1.45;
+    }
+  }
+}
+
+// --------------------------------------------------------------------------
+// 3) Toggle switch (.MpToggle) — limpo, on-brand.
+// --------------------------------------------------------------------------
+.MpToggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+
+  > input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .MpToggle-track {
+    position: relative;
+    flex-shrink: 0;
+    width: 42px;
+    height: 24px;
+    border-radius: var(--mp-radius-full);
+    background: var(--mp-border-strong);
+    transition: background var(--mp-t-fast);
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform var(--mp-t-fast);
+    }
+  }
+
+  > input:checked + .MpToggle-track {
+    background: var(--mp-accent);
+    &::after { transform: translateX(18px); }
+  }
+
+  .MpToggle-label {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--mp-text);
+
+    small {
+      font-weight: 400;
+      font-size: 12px;
+      color: var(--mp-muted);
+      line-height: 1.4;
+    }
+  }
+}
+
+// --------------------------------------------------------------------------
+// 4) Type chooser compacto (.MpTypeChooser) — cards icon + título + hint.
+// --------------------------------------------------------------------------
+.MpTypeChooser {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+
+  .MpTypeChooser-opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface);
+    cursor: pointer;
+    transition: border-color var(--mp-t-fast), background var(--mp-t-fast);
+
+    > input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .MpTypeChooser-icon {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--mp-radius-sm);
+      background: var(--mp-surface-alt);
+      color: var(--mp-muted);
+      font-size: 15px;
+      transition: background var(--mp-t-fast), color var(--mp-t-fast);
+    }
+
+    .MpTypeChooser-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+
+      strong {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--mp-text);
+      }
+      small {
+        font-size: 11px;
+        line-height: 1.3;
+        color: var(--mp-muted);
+      }
+    }
+
+    &:hover { border-color: var(--mp-input-border-hover); }
+
+    &.active {
+      border-color: var(--mp-accent);
+      background: var(--mp-accent-soft);
+
+      .MpTypeChooser-icon {
+        background: var(--mp-accent);
+        color: var(--mp-accent-contrast);
+      }
+    }
+  }
+}
+
+// --------------------------------------------------------------------------
+// 5) Botões (.MpAdminBtn) + retrofit dos botões do Flarum nos modais.
+// --------------------------------------------------------------------------
+.MpAdminBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--mp-input-border);
+  border-radius: var(--mp-radius-sm);
+  background: var(--mp-surface-raised);
+  color: var(--mp-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--mp-t-fast), border-color var(--mp-t-fast), color var(--mp-t-fast);
+
+  &:hover { background: var(--mp-surface-alt); border-color: var(--mp-input-border-hover); }
+
+  &--primary {
+    background: var(--mp-accent);
+    border-color: var(--mp-accent);
+    color: var(--mp-accent-contrast);
+    &:hover { background: var(--mp-accent); filter: brightness(0.95); }
+  }
+
+  &--ghost,
+  &--text {
+    border-color: transparent;
+    background: transparent;
+    color: var(--mp-muted-strong);
+    &:hover { background: var(--mp-surface-alt); color: var(--mp-text); }
+  }
+
+  &--danger {
+    background: var(--mp-danger);
+    border-color: var(--mp-danger);
+    color: #fff;
+    &:hover { filter: brightness(0.95); }
+  }
+}
+
+// Botões do Flarum dentro dos modais admin: altura/raio/peso consistentes.
+.MpAdminModal,
+.MarketplaceProductModal,
+.PlanFormModal,
+.MarketplaceProductInvitesModal,
+.SigningKeyRevealModal {
+  .Modal-footer .Button,
+  .MpAdminModal-footer .Button {
+    height: 36px;
+    border-radius: var(--mp-radius-sm);
+    font-weight: 600;
+  }
+
+  .Button--primary {
+    background: var(--mp-accent);
+    color: var(--mp-accent-contrast);
+    border-color: var(--mp-accent);
+    box-shadow: none;
+
+    &:hover { filter: brightness(0.95); }
+  }
+}
+
+// --------------------------------------------------------------------------
+// 6) Tabs internas (pill/underline) — usadas por ProductFormModal e
+//    ProductInvitesModal. Visual idêntico ao .MpSellerModal do fórum.
+// --------------------------------------------------------------------------
+.MpAdminModal,
+.MarketplaceProductModal,
+.MarketplaceProductInvitesModal {
+  .MarketplaceProductModal-tabs,
+  .MarketplaceProductInvitesModal-tabs,
+  .MpAdminModal-tabs {
+    display: flex;
+    gap: 2px;
+    flex-wrap: wrap;
+    margin: -4px 0 18px;
+    padding: 0;
+    border-bottom: 1px solid var(--mp-border);
+    overflow-x: auto;
+    background: transparent;
+
+    button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mp-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: color var(--mp-t-fast), border-color var(--mp-t-fast);
+
+      i { font-size: 12px; opacity: 0.85; }
+
+      &:hover { color: var(--mp-text); }
+
+      &.active {
+        color: var(--mp-accent);
+        border-bottom-color: var(--mp-accent);
+        background: transparent;
+        i { opacity: 1; }
+        &::after { display: none; }
+      }
+
+      &:disabled { opacity: 0.4; cursor: not-allowed; }
+    }
+  }
+}
+
+// Painéis internos do ProductFormModal: remove o padding lateral duplicado
+// (a .Modal-body já dá o respiro). Mantém só o ritmo vertical.
+.MarketplaceProductModal {
+  .Modal-body { padding: 20px; }
+
+  .MarketplaceProductModal-panel {
+    padding: 0;
+
+    > h4 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--mp-text);
+    }
+    > p.helpText {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: var(--mp-muted);
+    }
+  }
+
+  // Footer interno (com .meta + .actions) na mesma régua do footer uniforme.
+  .MarketplaceProductModal-footer {
+    margin: 20px -20px -20px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--mp-border);
+    background: var(--mp-surface);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+
+    .meta {
+      margin-right: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--mp-muted);
+      i { color: var(--mp-accent); }
+    }
+    .actions { display: flex; gap: 8px; }
+  }
+}
+
+// --------------------------------------------------------------------------
+// 7) Polish leve das listas (consistência ao redor dos modais).
+// --------------------------------------------------------------------------
+.MarketplaceAdminPage {
+  .MarketplaceAdmin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+
+    h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--mp-text);
+    }
+
+    .MarketplaceAdmin-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  }
+
+  .MarketplaceAdmin-subtitle,
+  .MarketplaceAdmin-help {
+    margin: 2px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--mp-muted);
+    max-width: 70ch;
+  }
+
+  // Linha "criar rápido" (input + botão) usada por Books/Courses/Categorias.
+  .MarketplaceAdmin-newCategory {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+
+    .FormControl { flex: 1; min-width: 220px; }
+  }
+}

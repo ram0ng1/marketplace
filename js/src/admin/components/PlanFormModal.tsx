@@ -159,7 +159,7 @@ export default class PlanFormModal extends Modal<Attrs> {
   }
 
   className() {
-    return 'Modal--medium PlanFormModal';
+    return 'Modal--medium MpAdminModal MpAdminModal--md PlanFormModal';
   }
 
   title() {
@@ -167,9 +167,9 @@ export default class PlanFormModal extends Modal<Attrs> {
   }
 
   content() {
-    return (
-      <div className="Modal-body">
-        <div className="Form">
+    return [
+      <div className="Modal-body" key="body">
+        <div className="MpForm">
           <div className="Form-group">
             <label>{this.t('form_name')}</label>
             <input
@@ -478,15 +478,23 @@ export default class PlanFormModal extends Modal<Attrs> {
               {this.t('form_active')}
             </label>
           </div>
-
-          <div className="Form-group">
-            <Button className="Button Button--primary" loading={this.saving} disabled={!this.form.name.trim()} onclick={() => this.save()}>
-              {this.t('form_save')}
-            </Button>
-          </div>
         </div>
-      </div>
-    );
+      </div>,
+      <div className="MpAdminModal-footer" key="footer">
+        <Button className="Button" onclick={() => this.hide()}>
+          {this.t('cancel') || 'Cancelar'}
+        </Button>
+        <Button
+          className="Button Button--primary"
+          icon="fas fa-check"
+          loading={this.saving}
+          disabled={!this.form.name.trim()}
+          onclick={() => this.save()}
+        >
+          {this.t('form_save')}
+        </Button>
+      </div>,
+    ];
   }
 
   onsubmit(e: Event) {

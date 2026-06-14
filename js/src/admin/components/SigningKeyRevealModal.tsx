@@ -24,7 +24,7 @@ export default class SigningKeyRevealModal extends Modal<Attrs> {
   private pageHideHandler?: (e: PageTransitionEvent) => void;
 
   className() {
-    return 'Modal--medium SigningKeyRevealModal';
+    return 'Modal--medium MpAdminModal MpAdminModal--md SigningKeyRevealModal';
   }
 
   title() {
@@ -56,8 +56,8 @@ export default class SigningKeyRevealModal extends Modal<Attrs> {
     const key = this.attrs.generatedKey || '';
     const snippet = key ? `'${this.attrs.configKey}' => '${key}',` : '';
 
-    return (
-      <div className="Modal-body">
+    return [
+      <div className="Modal-body" key="body">
         <p>
           {t(
             'signing_key_reveal_intro',
@@ -96,17 +96,16 @@ export default class SigningKeyRevealModal extends Modal<Attrs> {
         >
           <code>{snippet}</code>
         </pre>
-
-        <div className="Form-group" style={{ display: 'flex', gap: '8px', marginTop: 12 }}>
-          <Button className="Button" icon="fas fa-copy" onclick={() => this.copy(snippet)}>
-            {this.copied ? t('signing_key_reveal_copied', 'Copiado!') : t('signing_key_reveal_copy', 'Copiar')}
-          </Button>
-          <Button className="Button Button--primary" onclick={() => this.hide()}>
-            {t('signing_key_reveal_close', 'Fechar')}
-          </Button>
-        </div>
-      </div>
-    );
+      </div>,
+      <div className="MpAdminModal-footer" key="footer">
+        <Button className="Button" icon="fas fa-copy" onclick={() => this.copy(snippet)}>
+          {this.copied ? t('signing_key_reveal_copied', 'Copiado!') : t('signing_key_reveal_copy', 'Copiar')}
+        </Button>
+        <Button className="Button Button--primary" onclick={() => this.hide()}>
+          {t('signing_key_reveal_close', 'Fechar')}
+        </Button>
+      </div>,
+    ];
   }
 
   copy(snippet: string) {
