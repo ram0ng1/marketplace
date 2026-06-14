@@ -9,7 +9,7 @@ import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 declare const m: any;
 
 type Stats = {
-  // null = ainda carregando aquela seção (mostra "—" no card até chegar,
+  // null = ainda carregando aquela seção (mostra um traço no card até chegar,
   // em vez de esperar TODAS as chamadas terminarem juntas).
   orders_count: number | null;
   downloads_count: number | null;
@@ -100,9 +100,9 @@ export default class MyMarketplacePage extends Page {
   }
 
   formatDate(iso: string | null | undefined): string {
-    if (!iso) return '—';
+    if (!iso) return '-';
     const d = new Date(iso);
-    if (isNaN(d.getTime())) return '—';
+    if (isNaN(d.getTime())) return '-';
     return d.toLocaleDateString('pt-BR', {
       day: '2-digit',
       month: 'short',
@@ -262,7 +262,7 @@ export default class MyMarketplacePage extends Page {
           )}
         </div>
         <div className="MpAccount-cardStat">
-          <strong>{cfg.errored || cfg.value === null || cfg.value === undefined ? '—' : cfg.value}</strong>
+          <strong>{cfg.errored || cfg.value === null || cfg.value === undefined ? '-' : cfg.value}</strong>
           <small>{cfg.valueLabel}</small>
           {cfg.hint && <em>{cfg.hint}</em>}
         </div>

@@ -170,7 +170,7 @@ export default class SellerProfileSection extends Component {
             </span>
             <span className="MpSellerProfile-statDot" />
             <span>
-              <strong>{d.store.rating_avg > 0 ? d.store.rating_avg.toFixed(1) : '—'}</strong> {this.t('stat_rating')}
+              <strong>{d.store.rating_avg.toFixed(1)}</strong> {this.t('stat_rating')}
             </span>
           </div>
 

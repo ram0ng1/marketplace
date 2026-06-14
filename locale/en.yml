@@ -1515,9 +1515,9 @@ ramon-marketplace:
     products:
       empty_title: "No products yet"
       empty_hint: "Add your first product to start selling. You can add physical, digital or service products."
-      plan_section: "Plan (tier) — access"
+      plan_section: "Plan (tier) access"
       plan_hint: "Grant a Flarum group and/or fire an external webhook while the buyer keeps the plan active (paid one-time purchase or active subscription). Shows under /plans."
-      plan_no_group: "— Grants no group —"
+      plan_no_group: "Grants no group"
       plan_webhook_hint: "POST with the event (activated or cancelled) plus plan_id, user_id and username when the plan is granted or revoked."
       load_error: "Failed to load products."
       retry: "Try again"

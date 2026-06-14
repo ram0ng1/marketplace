@@ -311,7 +311,7 @@ export default class MySubscriptionsPage extends Page {
                 </span>
               ) : (
                 <span>
-                  <i className="fas fa-infinity" /> {this.t('lifetime_hint') || 'Acesso vitalício — sem renovação'}
+                  <i className="fas fa-infinity" /> {this.t('lifetime_hint') || 'Acesso vitalício - sem renovação'}
                 </span>
               )
             ) : (

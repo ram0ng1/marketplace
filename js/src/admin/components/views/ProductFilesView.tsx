@@ -163,7 +163,7 @@ export default class ProductFilesView {
   }
 
   formatSize(bytes: number): string {
-    if (!bytes) return '—';
+    if (!bytes) return '-';
     if (bytes < 1024) return bytes + ' B';
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
     if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
@@ -238,7 +238,7 @@ export default class ProductFilesView {
         if (proc.obfuscated_count)
           parts.push((this.t('obfuscated_n', { n: proc.obfuscated_count }) as unknown as string) || `${proc.obfuscated_count} PHP ofuscados`);
         if (proc.normalized) parts.push((this.t('paths_normalized') as unknown as string) || 'paths normalizados');
-        if (parts.length) msg = msg + ' — ' + parts.join(', ');
+        if (parts.length) msg = msg + ' - ' + parts.join(', ');
       }
       app.alerts.show({ type: 'success' }, msg);
 
@@ -443,7 +443,7 @@ export default class ProductFilesView {
           <h3>
             <i className="fab fa-github" /> {this.t('github_title') || 'GitHub'}
           </h3>
-          <p>{this.t('github_hint') || 'Importe as releases direto do GitHub — substitui o upload manual e poupa armazenamento.'}</p>
+          <p>{this.t('github_hint') || 'Importe as releases direto do GitHub - substitui o upload manual e poupa armazenamento.'}</p>
         </header>
         <div className="MpCard-body">
           {!this.githubConnected ? (
@@ -463,7 +463,7 @@ export default class ProductFilesView {
                 >
                   {[
                     <option key="__static" value="">
-                      {this.t('github_repo_choose') || '— selecione —'}
+                      {this.t('github_repo_choose') || '- selecione -'}
                     </option>,
                     ...this.githubRepos.map((r) => (
                       <option key={r} value={r}>
@@ -511,7 +511,7 @@ export default class ProductFilesView {
             <i className="fab fa-github" />
             <span>
               {this.t('github_replaces_local') ||
-                'As versões deste produto vêm do GitHub. O upload manual fica desativado para poupar armazenamento — use "Sincronizar releases" acima.'}
+                'As versões deste produto vêm do GitHub. O upload manual fica desativado para poupar armazenamento - use "Sincronizar releases" acima.'}
             </span>
           </div>
         </div>
@@ -681,7 +681,7 @@ export default class ProductFilesView {
                           month: 'short',
                           year: 'numeric',
                         })
-                      : '—'}
+                      : '-'}
                   </td>
                   <td>
                     {v.file_path ? (

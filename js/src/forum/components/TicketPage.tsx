@@ -222,11 +222,11 @@ export default class TicketPage extends Page {
                       <strong>
                         {this.secondsLeft > 0
                           ? (this.t('expires_in', { time: this.formatCountdown() }) as any) || `Link válido por ${this.formatCountdown()}`
-                          : (this.t('expired') as any) || 'Link expirado — regenerando…'}
+                          : (this.t('expired') as any) || 'Link expirado - regenerando…'}
                       </strong>
                       <small>
                         {this.t('expiry_hint') ||
-                          'Por segurança, o link é regenerado periodicamente — sempre que você abrir esta página, gera um QR novo.'}
+                          'Por segurança, o link é regenerado periodicamente - sempre que você abrir esta página, gera um QR novo.'}
                       </small>
                     </div>
                     <button

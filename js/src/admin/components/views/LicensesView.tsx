@@ -380,7 +380,7 @@ export default class LicensesView {
                     <small style={{ color: 'var(--mp-muted)' }}>{l.email}</small>
                   </td>
                   <td>
-                    <code style={{ fontSize: 11 }}>{l.package_name || '—'}</code>
+                    <code style={{ fontSize: 11 }}>{l.package_name || '-'}</code>
                     <br />
                     <small style={{ color: 'var(--mp-muted)' }}>
                       {l.product_name} · {l.scope === 'subscription' ? this.t('sub') : this.t('one_time')}
@@ -441,7 +441,7 @@ export default class LicensesView {
                   </td>
                   <td>
                     <span className={'MarketplaceBadge MarketplaceBadge--' + this.statusClass(l)}>
-                      {l.license_revoked_at ? this.t('st_revoked') : l.display_status ? this.t('st_' + l.display_status) || l.display_status : '—'}
+                      {l.license_revoked_at ? this.t('st_revoked') : l.display_status ? this.t('st_' + l.display_status) || l.display_status : '-'}
                     </span>
                   </td>
                   <td>
@@ -555,7 +555,7 @@ export default class LicensesView {
                           </td>
                           <td>{d.check_count}</td>
                           <td>
-                            <small>{d.last_seen_at ? formatSp(d.last_seen_at) : '—'}</small>
+                            <small>{d.last_seen_at ? formatSp(d.last_seen_at) : '-'}</small>
                           </td>
                           <td style={{ whiteSpace: 'nowrap' }}>
                             <button type="button" className="Button Button--text" onclick={() => this.toggleDomain(d)}>
@@ -600,20 +600,20 @@ export default class LicensesView {
                       {this.drilldownTelemetry.map((t) => (
                         <tr key={t.id}>
                           <td>
-                            <small>{t.recorded_at ? formatSp(t.recorded_at) : '—'}</small>
+                            <small>{t.recorded_at ? formatSp(t.recorded_at) : '-'}</small>
                           </td>
                           <td>
-                            <small>{t.domain || '—'}</small>
+                            <small>{t.domain || '-'}</small>
                           </td>
                           <td>
-                            <small>{t.ip || '—'}</small>
+                            <small>{t.ip || '-'}</small>
                           </td>
                           <td>
                             <small>{`php ${t.php_version || '?'} / flarum ${t.flarum_version || '?'}`}</small>
                           </td>
                           <td>
                             <span className={'MarketplaceBadge MarketplaceBadge--' + (t.result === 'ok' ? 'paid' : 'pending')}>
-                              {t.result || '—'}
+                              {t.result || '-'}
                             </span>
                           </td>
                         </tr>

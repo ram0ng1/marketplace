@@ -147,7 +147,7 @@ export default class SellersView {
                     <br />
                     <small className="MarketplaceAdmin-muted">/{s.store_slug}</small>
                   </td>
-                  <td>{s.user ? s.user.display_name || s.user.username : '—'}</td>
+                  <td>{s.user ? s.user.display_name || s.user.username : '-'}</td>
                   <td>{s.products_count}</td>
                   <td>
                     {s.connected ? (

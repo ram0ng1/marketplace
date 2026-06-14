@@ -241,7 +241,7 @@ export default class OrderDetailView {
                 <td>{it.quantity}</td>
                 <td>{formatMoney(it.price)}</td>
                 <td>{formatMoney(it.price * it.quantity)}</td>
-                <td>{it.product_type === 'digital' ? this.renderDownloadControls(it) : '—'}</td>
+                <td>{it.product_type === 'digital' ? this.renderDownloadControls(it) : '-'}</td>
               </tr>
             ))}
           </tbody>

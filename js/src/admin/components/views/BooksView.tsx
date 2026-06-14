@@ -189,7 +189,7 @@ export default class BooksView {
               {this.books.map((b) => (
                 <tr key={b.id}>
                   <td>{b.title}</td>
-                  <td>{b.authors || '—'}</td>
+                  <td>{b.authors || '-'}</td>
                   <td>{b.format}</td>
                   <td>{b.product_count}</td>
                   <td>{b.active ? <i className="fas fa-check" /> : <i className="fas fa-times" />}</td>

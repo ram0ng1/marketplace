@@ -152,7 +152,7 @@ export default class SettingsView {
       return (
         <div className="MarketplaceAdmin-note" style={{ marginTop: 10 }}>
           <i className="fab fa-github" />
-          <span style={{ flex: 1 }}>{this.ghT('github_connected_as', 'Conectado') + (s.login ? ' — ' + s.login : '')}</span>
+          <span style={{ flex: 1 }}>{this.ghT('github_connected_as', 'Conectado') + (s.login ? ' - ' + s.login : '')}</span>
           <button type="button" className="Button Button--text" onclick={() => this.disconnectGithub()}>
             {this.ghT('github_disconnect', 'Desconectar')}
           </button>
@@ -486,7 +486,7 @@ export default class SettingsView {
           <h3>{app.translator.trans('ramon-marketplace.admin.settings.emails') || 'E-mails automáticos'}</h3>
           <p className="helpText">
             {app.translator.trans('ramon-marketplace.admin.settings.emails_hint') ||
-              'Usa o sistema de e-mail do Flarum (configurado em "E-mail" no admin do Flarum). Disparos diários são feitos via cron — configure php flarum schedule:run no servidor.'}
+              'Usa o sistema de e-mail do Flarum (configurado em "E-mail" no admin do Flarum). Disparos diários são feitos via cron - configure php flarum schedule:run no servidor.'}
           </p>
           <div className="Form-group">
             <label>
@@ -776,7 +776,7 @@ export default class SettingsView {
             </label>
             <p className="helpText" style={{ marginTop: 6 }}>
               {app.translator.trans('ramon-marketplace.admin.settings.allow_self_regenerate_hint') ||
-                'Quando desligado, o botão "Regenerar chave" some do /my/ — toda rotação de chave precisa passar pelo suporte. Revogações manuais ("Revogar" no painel) já bloqueiam regenerate independente desse toggle.'}
+                'Quando desligado, o botão "Regenerar chave" some do /my/ - toda rotação de chave precisa passar pelo suporte. Revogações manuais ("Revogar" no painel) já bloqueiam regenerate independente desse toggle.'}
             </p>
           </div>
 
@@ -796,7 +796,7 @@ export default class SettingsView {
             />
             <p className="helpText">
               {app.translator.trans('ramon-marketplace.admin.settings.ticket_link_ttl_hint') ||
-                'Validade do link assinado de download de asset pool (QR code). Regenerado a cada visita ao /my/ticket — link antigo expira para não vazar via screenshot. Mín. 60s, máx. 1h. Default 360s (6 min).'}
+                'Validade do link assinado de download de asset pool (QR code). Regenerado a cada visita ao /my/ticket - link antigo expira para não vazar via screenshot. Mín. 60s, máx. 1h. Default 360s (6 min).'}
             </p>
           </div>
         </section>
@@ -810,7 +810,7 @@ export default class SettingsView {
           </h3>
           <p className="helpText" style={{ marginTop: 0 }}>
             {app.translator.trans('ramon-marketplace.admin.settings.refund_requests_hint') ||
-              'Permite que o cliente abra solicitações de reembolso pelo painel /my/orders. Avalie cada caso manualmente — produto digital geralmente não é reembolsado.'}
+              'Permite que o cliente abra solicitações de reembolso pelo painel /my/orders. Avalie cada caso manualmente - produto digital geralmente não é reembolsado.'}
           </p>
 
           <div className="Form-group">

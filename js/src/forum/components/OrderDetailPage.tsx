@@ -249,7 +249,7 @@ export default class OrderDetailPage extends Page {
                       {o.address1}
                       {o.address2 ? ', ' + o.address2 : ''}
                       <br />
-                      {o.city} {o.postcode && ' — ' + o.postcode}
+                      {o.city} {o.postcode && ' - ' + o.postcode}
                       <br />
                       {o.country}
                     </div>

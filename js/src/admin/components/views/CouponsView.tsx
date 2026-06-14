@@ -130,7 +130,7 @@ export default class CouponsView {
   }
 
   formatDate(iso: string | null): string {
-    if (!iso) return '—';
+    if (!iso) return '-';
     return new Date(iso).toLocaleDateString('pt-BR', {
       day: '2-digit',
       month: 'short',
@@ -156,7 +156,7 @@ export default class CouponsView {
             <h2>{this.t('title') || 'Cupons de desconto'}</h2>
             <p className="MarketplaceAdmin-help">
               {this.t('help') ||
-                'Cupons sincronizam com o Stripe automaticamente — funcionam em pedidos one-time E em assinaturas (zera só a primeira fatura quando duration=once).'}
+                'Cupons sincronizam com o Stripe automaticamente - funcionam em pedidos one-time E em assinaturas (zera só a primeira fatura quando duration=once).'}
             </p>
           </div>
           {!this.showForm && (

@@ -443,8 +443,8 @@ export default class ProductFormModal extends Modal<Attrs> {
             value={this.form.visibility || 'public'}
             onchange={(e: Event) => (this.form.visibility = (e.target as HTMLSelectElement).value as Visibility)}
           >
-            <option value="public">{this.t('visibility_public') || 'Pública — aparece na loja'}</option>
-            <option value="private">{this.t('visibility_private') || 'Privada — só por convite'}</option>
+            <option value="public">{this.t('visibility_public') || 'Pública - aparece na loja'}</option>
+            <option value="private">{this.t('visibility_private') || 'Privada - só por convite'}</option>
           </select>
           {this.form.visibility === 'private' && (
             <small className="helpText">
@@ -454,7 +454,7 @@ export default class ProductFormModal extends Modal<Attrs> {
         </div>
 
         <div className="Form-group MpPlanAdmin">
-          <label>{this.t('plan_section') || 'Plano (tier) — acesso'}</label>
+          <label>{this.t('plan_section') || 'Plano (tier) - acesso'}</label>
           <small className="helpText">
             {this.t('plan_hint') ||
               'Conceda um grupo do Flarum e/ou dispare um webhook externo enquanto o comprador tiver o plano ativo (compra única paga ou assinatura ativa). Aparece em /plans.'}
@@ -469,7 +469,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           >
             {[
               <option key="__static" value="">
-                {this.t('plan_no_group') || '— Não concede grupo —'}
+                {this.t('plan_no_group') || '- Não concede grupo -'}
               </option>,
               ...this.groups.map((g) => (
                 <option key={g.id} value={String(g.id)}>
@@ -1203,7 +1203,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           >
             {[
               <option key="__static" value="">
-                {this.t('github_repo_choose') || '— selecione —'}
+                {this.t('github_repo_choose') || '- selecione -'}
               </option>,
               ...this.githubRepos.map((r) => (
                 <option key={r} value={r}>
@@ -1483,7 +1483,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                   <strong>{this.t('stripe_price_yearly_will_create') || 'Price anual será criado ao salvar'}</strong>
                   <small className="helpText">
                     {this.t('stripe_price_yearly_will_create_hint') ||
-                      'Stripe Price recorrente com interval=year e o valor que você definiu acima — sem precisar abrir o dashboard.'}
+                      'Stripe Price recorrente com interval=year e o valor que você definiu acima - sem precisar abrir o dashboard.'}
                   </small>
                 </div>
               </div>
@@ -1491,7 +1491,7 @@ export default class ProductFormModal extends Modal<Attrs> {
             <details className="MarketplaceAdmin-stripeSync-advanced">
               <summary>{this.t('stripe_price_advanced')}</summary>
               <div className="Form-group" style={{ marginTop: 8 }}>
-                <label>{this.t('stripe_price_id_yearly') || 'Stripe Price ID — anual'}</label>
+                <label>{this.t('stripe_price_id_yearly') || 'Stripe Price ID - anual'}</label>
                 <input
                   className="FormControl"
                   placeholder="price_XXXXXXXXXXXXXX"
@@ -1500,7 +1500,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                 />
                 <small className="helpText">
                   {this.t('stripe_price_id_yearly_hint_manual') ||
-                    'Opcional — cole aqui um Price ID anual já existente no Stripe se quiser reaproveitar.'}
+                    'Opcional - cole aqui um Price ID anual já existente no Stripe se quiser reaproveitar.'}
                 </small>
               </div>
             </details>
@@ -1591,7 +1591,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                         )}
                       </td>
                       <td>
-                        <small>{v.released_at ? new Date(v.released_at).toLocaleDateString() : '—'}</small>
+                        <small>{v.released_at ? new Date(v.released_at).toLocaleDateString() : '-'}</small>
                       </td>
                       <td>
                         {this.editingVersion === v.version ? (
@@ -2022,7 +2022,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                       <span className="MpAdmin-pill MpAdmin-pill--available">{this.t('available') || 'Disponível'}</span>
                     )}
                   </td>
-                  <td>{a.claimed_at ? new Date(a.claimed_at).toLocaleString() : '—'}</td>
+                  <td>{a.claimed_at ? new Date(a.claimed_at).toLocaleString() : '-'}</td>
                   <td>
                     {!a.claimed && (
                       <button
@@ -2041,7 +2041,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           </table>
         ) : (
           <p className="helpText" style={{ marginTop: 10 }}>
-            {this.t('pool_empty') || 'Pool vazio — envie arquivos acima.'}
+            {this.t('pool_empty') || 'Pool vazio - envie arquivos acima.'}
           </p>
         )}
       </div>

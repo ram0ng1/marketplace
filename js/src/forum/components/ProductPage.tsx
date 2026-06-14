@@ -470,7 +470,7 @@ export default class ProductPage extends Page {
               <i className="fab fa-php" />
               <div>
                 <strong>{this.t('product.composer_only') || 'Pacote Composer'}</strong>
-                <small>{this.t('product.composer_hint') || 'Entregue via composer require — sem download ZIP direto.'}</small>
+                <small>{this.t('product.composer_hint') || 'Entregue via composer require - sem download ZIP direto.'}</small>
               </div>
             </div>
             <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(`composer require ${p.package_name}`)}>
@@ -530,7 +530,7 @@ export default class ProductPage extends Page {
           : null;
         const msg = endsAt
           ? this.t('product.subscription_cancelling_until', { date: endsAt }) || `Assinatura cancelada. Acesso até ${endsAt}.`
-          : this.t('product.subscription_cancelling') || 'Assinatura cancelada — acesso até o fim do ciclo.';
+          : this.t('product.subscription_cancelling') || 'Assinatura cancelada - acesso até o fim do ciclo.';
         return (
           <div className="MpProduct-cancelling">
             <button

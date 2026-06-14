@@ -119,7 +119,7 @@ export default class PayoutsView {
               {this.payouts.map((p) => (
                 <tr key={p.id}>
                   <td>{p.order_reference || '#' + p.order_id}</td>
-                  <td>{p.seller?.store_name || '—'}</td>
+                  <td>{p.seller?.store_name || '-'}</td>
                   <td>{this.money(p.amount, p.currency)}</td>
                   <td>{this.money(p.application_fee_amount, p.currency)}</td>
                   <td>

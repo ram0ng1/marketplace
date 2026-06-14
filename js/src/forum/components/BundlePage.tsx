@@ -214,7 +214,7 @@ export default class BundlePage extends Page {
             <strong>{this.t('info_title') || 'O que você recebe'}</strong>
             <p>
               {this.t('info_body') ||
-                'Compra única — sem renovação automática. Você recebe acesso individual a cada produto: chave de licença Composer, download de arquivo digital ou acesso a serviço, conforme o tipo. Cada item aparece separadamente em "Pedidos", "Downloads" e "Pacotes Composer".'}
+                'Compra única - sem renovação automática. Você recebe acesso individual a cada produto: chave de licença Composer, download de arquivo digital ou acesso a serviço, conforme o tipo. Cada item aparece separadamente em "Pedidos", "Downloads" e "Pacotes Composer".'}
             </p>
           </div>
         </section>

@@ -195,7 +195,7 @@ export default class InviteClaimPage extends Page {
     if (isComp) {
       explainKey = 'accept_explain_comp';
       acceptKey = 'accept_comp';
-      fallbackExplain = 'Você foi presenteado com esta extensão. Ao aceitar, ela é liberada gratuitamente para você — sem cobrança.';
+      fallbackExplain = 'Você foi presenteado com esta extensão. Ao aceitar, ela é liberada gratuitamente para você - sem cobrança.';
       fallbackAccept = 'Aceitar presente';
     } else if (trial) {
       const days = this.invite.trial_days;
@@ -206,7 +206,7 @@ export default class InviteClaimPage extends Page {
     } else if (isFree) {
       explainKey = 'accept_explain_free';
       acceptKey = 'accept_free';
-      fallbackExplain = 'Ao aceitar, você ganha acesso à extensão imediatamente — uma licença será criada para você sem custo.';
+      fallbackExplain = 'Ao aceitar, você ganha acesso à extensão imediatamente - uma licença será criada para você sem custo.';
       fallbackAccept = 'Aceitar convite';
     } else {
       explainKey = 'accept_explain_paid';
@@ -265,7 +265,7 @@ export default class InviteClaimPage extends Page {
       if (r.data.duplicate) {
         msg =
           ((r.data.already_purchased ? this.t('claimed_already_purchased') : this.t('claimed_duplicate')) as unknown as string) ||
-          'Você já tinha acesso — abrindo a extensão.';
+          'Você já tinha acesso - abrindo a extensão.';
       } else if (mode === 'comp') {
         msg = (this.t('claimed_comp') as unknown as string) || 'Presente recebido! Acesso vitalício liberado.';
       } else if (mode === 'trial') {

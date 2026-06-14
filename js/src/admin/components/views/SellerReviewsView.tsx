@@ -112,8 +112,8 @@ export default class SellerReviewsView {
             <tbody>
               {this.reviews.map((r) => (
                 <tr key={r.id}>
-                  <td>{r.seller?.store_name || '—'}</td>
-                  <td>{r.author?.display_name || r.author?.username || '—'}</td>
+                  <td>{r.seller?.store_name || '-'}</td>
+                  <td>{r.author?.display_name || r.author?.username || '-'}</td>
                   <td>
                     <span className="MarketplaceStars">
                       {[1, 2, 3, 4, 5].map((n) => (
