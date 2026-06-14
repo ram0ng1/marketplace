@@ -9,6 +9,7 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\SellerReview;
@@ -50,9 +51,25 @@ class ShowSellerStoreController implements RequestHandlerInterface
             ->where('seller_id', (int) $seller->id)
             ->where('active', true)
             ->where('visibility', '!=', Product::VISIBILITY_PRIVATE)
+            ->withAvg(['reviews as rating_avg' => fn ($r) => $r->where('approved', true)], 'rating')
             ->orderByDesc('id')
             ->limit(60)
             ->get();
+
+        // Vendas pagas por produto (1 query agrupada) + total da loja. Join com
+        // orders (em vez de whereHas) p/ contar só itens de pedidos pagos.
+        $salesByProduct = OrderItem::query()
+            ->join('marketplace_orders', 'marketplace_orders.id', '=', 'marketplace_order_items.order_id')
+            ->where('marketplace_orders.payment_status', 'paid')
+            ->whereIn('marketplace_order_items.product_id', $products->pluck('id')->all())
+            ->groupBy('marketplace_order_items.product_id')
+            ->selectRaw('marketplace_order_items.product_id as pid, COUNT(*) as c')
+            ->pluck('c', 'pid');
+        $sellerSales = (int) OrderItem::query()
+            ->join('marketplace_orders', 'marketplace_orders.id', '=', 'marketplace_order_items.order_id')
+            ->where('marketplace_orders.payment_status', 'paid')
+            ->where('marketplace_order_items.seller_id', (int) $seller->id)
+            ->count();
 
         /** @var \Illuminate\Database\Eloquent\Collection<int, SellerReview> $reviews */
         $reviews = SellerReview::query()
@@ -72,18 +89,24 @@ class ShowSellerStoreController implements RequestHandlerInterface
         }
 
         $store = SellerPresenter::forOwner($seller);
+        // "Verificado" = loja com Stripe conectado e apta a receber (payouts).
+        $store['verified'] = (bool) $seller->payouts_enabled;
         unset($store['charges_enabled'], $store['payouts_enabled'], $store['connected'], $store['commission_rate']);
-        $store['username'] = $seller->user?->username;
+        $store['username']     = $seller->user?->username;
+        $store['member_since'] = $seller->created_at?->year;
+        $store['sales_count']  = $sellerSales;
 
         return new JsonResponse(['data' => [
             'store'      => $store,
             'products'   => $products->map(fn (Product $p) => [
-                'id'    => (int) $p->id,
-                'name'  => $p->name,
-                'slug'  => $p->slug,
-                'image' => $p->image,
-                'price' => (float) $p->price,
-                'type'  => $p->type,
+                'id'      => (int) $p->id,
+                'name'    => $p->name,
+                'slug'    => $p->slug,
+                'image'   => $p->image,
+                'price'   => (float) $p->price,
+                'type'    => $p->type,
+                'sales'   => (int) ($salesByProduct[$p->id] ?? 0),
+                'rating'  => $p->getAttribute('rating_avg') !== null ? round((float) $p->getAttribute('rating_avg'), 1) : null,
             ])->values()->all(),
             'reviews'    => $reviews->map(fn (SellerReview $r) => $this->presentReview($r))->values()->all(),
             'can_review' => $myReview === null

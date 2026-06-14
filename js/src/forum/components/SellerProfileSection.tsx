@@ -18,8 +18,27 @@ type Review = {
 };
 
 type StoreData = {
-  store: { id: number; store_name: string; bio: string | null; logo: string | null; rating_avg: number; rating_count: number };
-  products: Array<{ id: number; name: string; slug: string; image: string | null; price: number; type: string }>;
+  store: {
+    id: number;
+    store_name: string;
+    bio: string | null;
+    logo: string | null;
+    rating_avg: number;
+    rating_count: number;
+    verified?: boolean;
+    member_since?: number | null;
+    sales_count?: number;
+  };
+  products: Array<{
+    id: number;
+    name: string;
+    slug: string;
+    image: string | null;
+    price: number;
+    type: string;
+    sales?: number;
+    rating?: number | null;
+  }>;
   reviews: Review[];
   can_review: boolean;
   my_review: Review | null;
@@ -122,6 +141,11 @@ export default class SellerProfileSection extends Component {
         <div className="MpSellerProfile-head">
           <span className="MpSellerProfile-icon">
             <i className="fas fa-store" />
+            {d.store.verified && (
+              <span className="MpSellerProfile-verified" title={this.t('verified_title') as unknown as string}>
+                <i className="fas fa-check" />
+              </span>
+            )}
           </span>
           <div className="MpSellerProfile-headText">
             <h3 className="MpSellerProfile-title">{d.store.store_name}</h3>
@@ -129,6 +153,7 @@ export default class SellerProfileSection extends Component {
               {this.stars(Math.round(d.store.rating_avg))}
               <span className="MpSellerProfile-ratingNum">
                 {d.store.rating_avg.toFixed(1)} · {d.store.rating_count} {this.t('reviews_label')}
+                {d.store.member_since ? ` · ${this.t('member_since', { year: d.store.member_since })}` : ''}
               </span>
             </div>
           </div>
@@ -140,12 +165,12 @@ export default class SellerProfileSection extends Component {
             <div className="MpSellerProfile-statL">{this.t('stat_products')}</div>
           </div>
           <div className="MpSellerProfile-stat">
-            <div className="MpSellerProfile-statN">{d.store.rating_avg > 0 ? d.store.rating_avg.toFixed(1) : '—'}</div>
-            <div className="MpSellerProfile-statL">{this.t('stat_rating')}</div>
+            <div className="MpSellerProfile-statN">{d.store.sales_count ?? 0}</div>
+            <div className="MpSellerProfile-statL">{this.t('stat_sales')}</div>
           </div>
           <div className="MpSellerProfile-stat">
-            <div className="MpSellerProfile-statN">{d.store.rating_count}</div>
-            <div className="MpSellerProfile-statL">{this.t('stat_reviews')}</div>
+            <div className="MpSellerProfile-statN">{d.store.rating_avg > 0 ? d.store.rating_avg.toFixed(1) : '—'}</div>
+            <div className="MpSellerProfile-statL">{this.t('stat_rating')}</div>
           </div>
         </div>
 
@@ -157,19 +182,7 @@ export default class SellerProfileSection extends Component {
               <h4 className="MpSellerProfile-subtitle">{this.t('products_title')}</h4>
               <span className="MpSellerProfile-count">{d.products.length}</span>
             </div>
-            <div className="MpSellerProfile-grid">
-              {d.products.map((p) => (
-                <a key={p.id} href={app.route('marketplace.product', { id: p.id })} config={m.route.link} className="MpSellerProfile-card">
-                  <div className="MpSellerProfile-cover">
-                    {p.image ? <img src={`/assets/marketplace/${p.image}`} alt={p.name} /> : <i className="fas fa-box" />}
-                  </div>
-                  <div className="MpSellerProfile-cardBody">
-                    <span className="MpSellerProfile-cardName">{p.name}</span>
-                    <strong className="MpSellerProfile-cardPrice">{p.price > 0 ? formatMoney(p.price) : this.t('free')}</strong>
-                  </div>
-                </a>
-              ))}
-            </div>
+            <div className="MpSellerProfile-grid">{d.products.map((p) => this.renderProduct(p, p.id === this.featuredProductId()))}</div>
           </div>
         )}
 
@@ -194,6 +207,46 @@ export default class SellerProfileSection extends Component {
     let h = 0;
     for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
     return { background: `linear-gradient(135deg, hsl(${h}, 62%, 55%), hsl(${(h + 38) % 360}, 58%, 45%))` };
+  }
+
+  /** Produto em destaque = o mais vendido (com ao menos 1 venda). */
+  featuredProductId(): number {
+    let id = 0;
+    let best = 0;
+    for (const p of this.data?.products ?? []) {
+      const s = p.sales ?? 0;
+      if (s > best) {
+        best = s;
+        id = p.id;
+      }
+    }
+    return id;
+  }
+
+  renderProduct(p: NonNullable<StoreData['products']>[number], featured: boolean) {
+    return (
+      <a key={p.id} href={app.route('marketplace.product', { id: p.id })} config={m.route.link} className="MpSellerProfile-card">
+        <div className="MpSellerProfile-cover">
+          {featured && <span className="MpSellerProfile-coverTag">{this.t('featured')}</span>}
+          {p.image ? <img src={`/assets/marketplace/${p.image}`} alt={p.name} /> : <i className="fas fa-box" />}
+        </div>
+        <div className="MpSellerProfile-cardBody">
+          <span className="MpSellerProfile-cardName">{p.name}</span>
+          {(p.rating || (p.sales ?? 0) > 0) && (
+            <span className="MpSellerProfile-cardMeta">
+              {p.rating ? (
+                <span className="MpSellerProfile-cardRate">
+                  <i className="fas fa-star" /> {p.rating.toFixed(1)}
+                </span>
+              ) : null}
+              {p.rating && (p.sales ?? 0) > 0 ? <span className="MpSellerProfile-dot" /> : null}
+              {(p.sales ?? 0) > 0 ? <span>{this.t('sales_count', { count: p.sales })}</span> : null}
+            </span>
+          )}
+          <strong className="MpSellerProfile-cardPrice">{p.price > 0 ? formatMoney(p.price) : this.t('free')}</strong>
+        </div>
+      </a>
+    );
   }
 
   renderForm() {

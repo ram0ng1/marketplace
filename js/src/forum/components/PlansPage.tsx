@@ -34,6 +34,7 @@ export default class PlansPage extends Page {
   loading = true;
   error = false;
   adding: number | null = null;
+  billing: 'monthly' | 'annual' = 'monthly';
 
   oninit(vnode: Mithril.Vnode) {
     super.oninit(vnode);
@@ -79,6 +80,44 @@ export default class PlansPage extends Page {
     return (this.t('one_time') as unknown as string) || 'pagamento unico';
   }
 
+  /** Algum plano oferece preço anual? Só então o toggle Mensal/Anual aparece. */
+  hasAnnual(): boolean {
+    return this.plans.some((p) => (p.price_yearly ?? 0) > 0);
+  }
+
+  /** Maior desconto anual entre os planos (para o selo "-X%"). */
+  savingsPct(): number {
+    let best = 0;
+    for (const p of this.plans) {
+      if ((p.price_yearly ?? 0) > 0 && p.price > 0) {
+        const pct = Math.round((1 - p.price_yearly! / 12 / p.price) * 100);
+        if (pct > best) best = pct;
+      }
+    }
+    return best;
+  }
+
+  /** Valor exibido conforme o ciclo escolhido (anual mostra o equivalente mensal). */
+  displayAmount(p: Plan): number {
+    if (this.billing === 'annual' && (p.price_yearly ?? 0) > 0) return p.price_yearly! / 12;
+    return p.price;
+  }
+
+  /** Sufixo do preço (/mês, /ano ou único). */
+  displayPeriod(p: Plan): string {
+    if (p.billing_cycle === 'one_time') return (this.t('one_time') as unknown as string) || 'pagamento unico';
+    if (this.billing === 'annual' && (p.price_yearly ?? 0) > 0) return (this.t('per_month') as unknown as string) || '/mes';
+    return this.cycleLabel(p);
+  }
+
+  /** Nota sob o preço: cobrado mensal/anualmente ou "para sempre" (grátis). */
+  billNote(p: Plan): string {
+    if (p.billing_cycle === 'one_time') return '';
+    if (p.price === 0 && !(p.price_yearly ?? 0)) return (this.t('bill_forever') as unknown as string) || '';
+    if (this.billing === 'annual' && (p.price_yearly ?? 0) > 0) return (this.t('billed_annually') as unknown as string) || '';
+    return (this.t('billed_monthly') as unknown as string) || '';
+  }
+
   async subscribe(p: Plan) {
     this.adding = p.id;
     m.redraw();
@@ -112,11 +151,10 @@ export default class PlansPage extends Page {
         {MpNavHelper()}
 
         <section className="MpPlansHero">
-          <span className="MpPlansHero-icon">
-            <i className="fas fa-gem" />
-          </span>
+          <span className="MpPlansHero-eyebrow">{this.t('eyebrow')}</span>
           <h1 className="MpPlansHero-title">{this.t('title')}</h1>
           <p className="MpPlansHero-sub">{this.t('subtitle')}</p>
+          {hasPlans && this.hasAnnual() && this.renderBillingToggle()}
         </section>
 
         <div className="container">
@@ -162,8 +200,25 @@ export default class PlansPage extends Page {
     );
   }
 
+  renderBillingToggle() {
+    const save = this.savingsPct();
+    return (
+      <div className={'MpPlans-toggle' + (this.billing === 'annual' ? ' is-annual' : '')}>
+        <span className="MpPlans-toggleThumb" />
+        <button className={'MpPlans-toggleBtn' + (this.billing === 'monthly' ? ' is-active' : '')} onclick={() => (this.billing = 'monthly')}>
+          {this.t('billing_monthly')}
+        </button>
+        <button className={'MpPlans-toggleBtn' + (this.billing === 'annual' ? ' is-active' : '')} onclick={() => (this.billing = 'annual')}>
+          {this.t('billing_annual')}
+          {save > 0 && <span className="MpPlans-save">-{save}%</span>}
+        </button>
+      </div>
+    );
+  }
+
   renderCard(p: Plan, featured: boolean) {
     const features = this.featureList(p);
+    const note = this.billNote(p);
     const cls = 'MpPlanCard' + (p.is_current ? ' MpPlanCard--current' : '') + (featured ? ' MpPlanCard--featured' : '');
     return (
       <article className={cls} key={p.id}>
@@ -175,11 +230,26 @@ export default class PlansPage extends Page {
         {p.is_current && <div className="MpPlanCard-ribbon">{this.t('current') || 'Plano atual'}</div>}
 
         <h3 className="MpPlanCard-name">{p.name}</h3>
+        {p.description && <p className="MpPlanCard-tagline">{p.description}</p>}
+
         <div className="MpPlanCard-price">
-          <strong>{formatMoney(p.price)}</strong>
-          <small>{this.cycleLabel(p)}</small>
+          <strong>{formatMoney(this.displayAmount(p))}</strong>
+          <small>{this.displayPeriod(p)}</small>
         </div>
-        {p.description && <p className="MpPlanCard-desc">{p.description}</p>}
+        {note && <p className="MpPlanCard-billnote">{note}</p>}
+
+        <Button
+          className={'Button MpPlanCard-cta ' + (p.is_current ? '' : 'Button--primary')}
+          disabled={p.is_current}
+          loading={this.adding === p.id}
+          onclick={() => this.subscribe(p)}
+        >
+          {p.is_current
+            ? (this.t('current') as unknown as string) || 'Plano atual'
+            : p.billing_cycle === 'one_time'
+              ? (this.t('buy') as unknown as string) || 'Comprar'
+              : (this.t('subscribe') as unknown as string) || 'Assinar'}
+        </Button>
 
         {features.length > 0 && (
           <ul className="MpPlanCard-features">
@@ -195,19 +265,6 @@ export default class PlansPage extends Page {
             <i className="fas fa-user-shield" /> {this.t('grants', { group: p.grants_group }) || p.grants_group}
           </div>
         )}
-
-        <Button
-          className={'Button MpPlanCard-cta ' + (p.is_current ? '' : 'Button--primary')}
-          disabled={p.is_current}
-          loading={this.adding === p.id}
-          onclick={() => this.subscribe(p)}
-        >
-          {p.is_current
-            ? (this.t('current') as unknown as string) || 'Plano atual'
-            : p.billing_cycle === 'one_time'
-              ? (this.t('buy') as unknown as string) || 'Comprar'
-              : (this.t('subscribe') as unknown as string) || 'Assinar'}
-        </Button>
       </article>
     );
   }

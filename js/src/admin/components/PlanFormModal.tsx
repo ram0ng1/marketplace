@@ -23,6 +23,7 @@ export default class PlanFormModal extends Modal<Attrs> {
   form = {
     name: '',
     price: 0,
+    price_yearly: null as number | null,
     billing_cycle: 'monthly' as BillingCycle,
     description: '',
     features: '',
@@ -40,6 +41,7 @@ export default class PlanFormModal extends Modal<Attrs> {
       this.form = {
         name: p.name || '',
         price: Number(p.price) || 0,
+        price_yearly: p.price_yearly != null && p.price_yearly !== '' ? Number(p.price_yearly) : null,
         billing_cycle: (['one_time', 'monthly', 'yearly'].includes(p.billing_cycle) ? p.billing_cycle : 'monthly') as BillingCycle,
         description: p.description || '',
         features: p.features || '',
@@ -110,6 +112,23 @@ export default class PlanFormModal extends Modal<Attrs> {
                 <option value="one_time">{this.t('cycle_one_time')}</option>
               </select>
             </div>
+          </div>
+
+          <div className="Form-group">
+            <label>{this.t('form_price_yearly')}</label>
+            <input
+              className="FormControl"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="0"
+              value={this.form.price_yearly ?? ''}
+              oninput={(e: InputEvent) => {
+                const v = (e.target as HTMLInputElement).value;
+                this.form.price_yearly = v === '' ? null : Number(v);
+              }}
+            />
+            <p className="helpText">{this.t('form_price_yearly_hint')}</p>
           </div>
 
           <div className="Form-group">
@@ -205,6 +224,7 @@ export default class PlanFormModal extends Modal<Attrs> {
       visibility: 'public',
       is_plan: true,
       price: this.form.price,
+      price_yearly: this.form.price_yearly,
       billing_cycle: this.form.billing_cycle,
       description: this.form.description,
       features: this.form.features,
