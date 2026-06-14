@@ -5,7 +5,6 @@ import humanTime from 'flarum/common/helpers/humanTime';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import MpSkeleton from './MpSkeleton';
-import VerifiedBadge from '../../common/verified/VerifiedBadge';
 import StoreVerifiedBadge from './StoreVerifiedBadge';
 
 declare const m: any;
@@ -175,7 +174,6 @@ export default class SellerProfileSection extends Component {
           <h2 className="MpSellerProfile-name">
             {d.store.store_name}
             {d.store.verified && <StoreVerifiedBadge />}
-            <VerifiedBadge user={user} className="MpSellerProfile-acctBadge" />
           </h2>
 
           <div className="MpSellerProfile-meta">

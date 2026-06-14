@@ -14,6 +14,7 @@ use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\RefundRequest;
+use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Service\PackageRegistry;
 use Ramon\Marketplace\Service\ProductOwnership;
 use Ramon\Marketplace\Subscription;
@@ -50,7 +51,13 @@ class ListMyStatsController implements RequestHandlerInterface
 
         $activeStatuses = [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES];
 
+        // Contagem de produtos do vendedor (0 quando o ator não tem loja) — alimenta
+        // o card "Meus produtos" do hub, atalho para a área de vendas.
+        $sellerId = (int) (Seller::query()->where('user_id', $uid)->value('id') ?? 0);
+        $productsCount = $sellerId > 0 ? Product::query()->where('seller_id', $sellerId)->count() : 0;
+
         return new JsonResponse(['data' => [
+            'products_count'          => $productsCount,
             'orders_count'            => Order::query()->where('user_id', $uid)->count(),
             'downloads_count'         => $downloadsCount,
             'packages_count'          => $this->packages->itemsForUser($actor)->count(),
