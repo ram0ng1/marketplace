@@ -57,6 +57,7 @@ class PlanExpiryReminderCommand extends AbstractCommand
         // busca ao maior N entre os planos, para o whereBetween cobrir todos.
         $planDays = Product::query()
             ->where('is_plan', true)
+            ->where('active', true)
             ->whereNotNull('plan_expiry_reminder_days')
             ->where('plan_expiry_reminder_days', '>', 0)
             ->pluck('plan_expiry_reminder_days', 'id')

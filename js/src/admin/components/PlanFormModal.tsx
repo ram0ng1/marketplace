@@ -45,10 +45,14 @@ export default class PlanFormModal extends Modal<Attrs> {
     plan_welcome_body: '',
     plan_welcome_tag_id: null as number | null,
     plan_welcome_dm: '',
+    plan_grants_product_ids: [] as number[],
+    plan_grants_bundle_id: null as number | null,
     active: true,
   };
   groups: Array<{ id: number; nameSingular: string }> = [];
   tags: Array<{ id: number; name: string }> = [];
+  products: Array<{ id: number; name: string; type: string }> = [];
+  bundles: Array<{ id: number; name: string }> = [];
   saving = false;
 
   oninit(vnode: Mithril.Vnode<Attrs, this>) {
@@ -87,11 +91,16 @@ export default class PlanFormModal extends Modal<Attrs> {
         plan_welcome_body: p.plan_welcome_body || '',
         plan_welcome_tag_id: p.plan_welcome_tag_id != null && p.plan_welcome_tag_id !== '' ? Number(p.plan_welcome_tag_id) : null,
         plan_welcome_dm: p.plan_welcome_dm || '',
+        plan_grants_product_ids: Array.isArray(p.plan_grants_product_ids)
+          ? p.plan_grants_product_ids.map((g: any) => Number(g)).filter((g: number) => g > 0)
+          : [],
+        plan_grants_bundle_id: p.plan_grants_bundle_id != null && p.plan_grants_bundle_id !== '' ? Number(p.plan_grants_bundle_id) : null,
         active: p.active === undefined ? true : !!p.active,
       };
     }
     this.loadGroups();
     this.loadTags();
+    this.loadGrantOptions();
   }
 
   async loadGroups() {
@@ -117,6 +126,37 @@ export default class PlanFormModal extends Modal<Attrs> {
       m.redraw();
     } catch {
       this.tags = [];
+    }
+  }
+
+  /**
+   * Carrega produtos e bundles do admin para os seletores de "Produtos incluídos
+   * no plano". Best-effort: falha de rede deixa as listas vazias e a seção cai
+   * num aviso de "nenhum produto".
+   */
+  async loadGrantOptions() {
+    try {
+      const res = await api('GET', '/marketplace/admin/products?limit=500');
+      const rows = (res?.data || []) as any[];
+      this.products = rows.map((p) => ({ id: Number(p.id), name: String(p.name), type: String(p.type || '') }));
+    } catch {
+      this.products = [];
+    }
+    try {
+      const res = await api('GET', '/marketplace/admin/bundles');
+      const rows = (res?.data || []) as any[];
+      this.bundles = rows.map((b) => ({ id: Number(b.id), name: String(b.name) }));
+    } catch {
+      this.bundles = [];
+    }
+    m.redraw();
+  }
+
+  toggleGrantProduct(id: number, on: boolean) {
+    if (on) {
+      if (!this.form.plan_grants_product_ids.includes(id)) this.form.plan_grants_product_ids.push(id);
+    } else {
+      this.form.plan_grants_product_ids = this.form.plan_grants_product_ids.filter((p) => p !== id);
     }
   }
 
@@ -159,7 +199,7 @@ export default class PlanFormModal extends Modal<Attrs> {
   }
 
   className() {
-    return 'Modal--medium PlanFormModal';
+    return 'Modal--medium MpAdminModal MpAdminModal--md PlanFormModal';
   }
 
   title() {
@@ -168,322 +208,382 @@ export default class PlanFormModal extends Modal<Attrs> {
 
   content() {
     return (
-      <div className="Modal-body">
-        <div className="Form">
-          <div className="Form-group">
-            <label>{this.t('form_name')}</label>
-            <input
-              className="FormControl"
-              value={this.form.name}
-              oninput={(e: InputEvent) => (this.form.name = (e.target as HTMLInputElement).value)}
-            />
-          </div>
+      <div className="MpAdminModal-inner">
+        <div className="Modal-body">
+          <div className="MpForm">
+            <div className="Form-group">
+              <label>{this.t('form_name')}</label>
+              <input
+                className="FormControl"
+                value={this.form.name}
+                oninput={(e: InputEvent) => (this.form.name = (e.target as HTMLInputElement).value)}
+              />
+            </div>
 
-          <div className="Form-group" style={{ display: 'flex', gap: '12px' }}>
-            <div style={{ flex: 1 }}>
-              <label>{this.t('form_price')}</label>
+            <div className="Form-group" style={{ display: 'flex', gap: '12px' }}>
+              <div style={{ flex: 1 }}>
+                <label>{this.t('form_price')}</label>
+                <input
+                  className="FormControl"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={this.form.price}
+                  oninput={(e: InputEvent) => (this.form.price = Number((e.target as HTMLInputElement).value))}
+                />
+              </div>
+              <div style={{ flex: 1 }}>
+                <label>{this.t('form_cycle')}</label>
+                <select
+                  className="FormControl"
+                  value={this.form.billing_cycle}
+                  onchange={(e: Event) => (this.form.billing_cycle = (e.target as HTMLSelectElement).value as BillingCycle)}
+                >
+                  <option value="monthly">{this.t('cycle_monthly')}</option>
+                  <option value="yearly">{this.t('cycle_yearly')}</option>
+                  <option value="one_time">{this.t('cycle_one_time')}</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="Form-group">
+              <label>{this.t('form_price_yearly')}</label>
               <input
                 className="FormControl"
                 type="number"
                 min="0"
                 step="0.01"
-                value={this.form.price}
-                oninput={(e: InputEvent) => (this.form.price = Number((e.target as HTMLInputElement).value))}
-              />
-            </div>
-            <div style={{ flex: 1 }}>
-              <label>{this.t('form_cycle')}</label>
-              <select
-                className="FormControl"
-                value={this.form.billing_cycle}
-                onchange={(e: Event) => (this.form.billing_cycle = (e.target as HTMLSelectElement).value as BillingCycle)}
-              >
-                <option value="monthly">{this.t('cycle_monthly')}</option>
-                <option value="yearly">{this.t('cycle_yearly')}</option>
-                <option value="one_time">{this.t('cycle_one_time')}</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="Form-group">
-            <label>{this.t('form_price_yearly')}</label>
-            <input
-              className="FormControl"
-              type="number"
-              min="0"
-              step="0.01"
-              placeholder="0"
-              value={this.form.price_yearly ?? ''}
-              oninput={(e: InputEvent) => {
-                const v = (e.target as HTMLInputElement).value;
-                this.form.price_yearly = v === '' ? null : Number(v);
-              }}
-            />
-            <p className="helpText">{this.t('form_price_yearly_hint')}</p>
-          </div>
-
-          <div className="Form-group">
-            <label>{this.t('form_description')}</label>
-            <textarea
-              className="FormControl"
-              rows={2}
-              value={this.form.description}
-              oninput={(e: InputEvent) => (this.form.description = (e.target as HTMLTextAreaElement).value)}
-            />
-          </div>
-
-          <div className="Form-group">
-            <label>{this.t('form_features')}</label>
-            <textarea
-              className="FormControl"
-              rows={3}
-              value={this.form.features}
-              oninput={(e: InputEvent) => (this.form.features = (e.target as HTMLTextAreaElement).value)}
-            />
-            <p className="helpText">{this.t('form_features_hint')}</p>
-          </div>
-
-          <div className="Form-group">
-            <label>{this.t('groups_label')}</label>
-            <div className="PlanFormModal-groups">
-              {this.groups.length === 0 ? (
-                <p className="helpText">{this.t('plan_no_group')}</p>
-              ) : (
-                this.groups.map((g) => (
-                  <label key={g.id} style={{ display: 'block' }}>
-                    <input
-                      type="checkbox"
-                      checked={this.form.plan_group_ids.includes(g.id)}
-                      onchange={(e: Event) => this.toggleGroup(g.id, (e.target as HTMLInputElement).checked)}
-                    />{' '}
-                    {g.nameSingular}
-                  </label>
-                ))
-              )}
-            </div>
-            <p className="helpText">{this.t('groups_hint')}</p>
-          </div>
-
-          <fieldset className="Form-group">
-            <legend>{this.t('webhook_section')}</legend>
-            <div className="Form-group">
-              <label>{this.t('form_webhook')}</label>
-              <input
-                className="FormControl"
-                type="url"
-                placeholder="https://exemplo.com/webhook"
-                value={this.form.plan_webhook_url}
-                oninput={(e: InputEvent) => (this.form.plan_webhook_url = (e.target as HTMLInputElement).value)}
-              />
-              <p className="helpText">{this.t('form_webhook_hint')}</p>
-            </div>
-
-            <div className="Form-group">
-              <label>{this.t('webhook_secret_label')}</label>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <input
-                  className="FormControl"
-                  maxlength={120}
-                  style={{ flex: 1 }}
-                  value={this.form.plan_webhook_secret}
-                  oninput={(e: InputEvent) => (this.form.plan_webhook_secret = (e.target as HTMLInputElement).value)}
-                />
-                <Button className="Button" type="button" onclick={() => this.generateSecret()}>
-                  {this.t('webhook_secret_generate')}
-                </Button>
-              </div>
-              <p className="helpText">{this.t('webhook_secret_hint')}</p>
-            </div>
-
-            <div className="Form-group">
-              <label>{this.t('webhook_events_label')}</label>
-              {WEBHOOK_EVENTS.map((ev) => (
-                <label key={ev} style={{ display: 'block' }}>
-                  <input
-                    type="checkbox"
-                    checked={this.form.plan_webhook_events.includes(ev)}
-                    onchange={(e: Event) => this.toggleEvent(ev, (e.target as HTMLInputElement).checked)}
-                  />{' '}
-                  {this.t('webhook_event_' + ev)}
-                </label>
-              ))}
-              <p className="helpText">{this.t('webhook_events_hint')}</p>
-            </div>
-          </fieldset>
-
-          <div className="Form-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={this.form.plan_notify}
-                onchange={(e: Event) => (this.form.plan_notify = (e.target as HTMLInputElement).checked)}
-              />{' '}
-              {this.t('notify_label')}
-            </label>
-            <p className="helpText">{this.t('notify_hint')}</p>
-          </div>
-
-          <div className="Form-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={this.form.plan_notify_admin}
-                onchange={(e: Event) => (this.form.plan_notify_admin = (e.target as HTMLInputElement).checked)}
-              />{' '}
-              {this.t('notify_admin_label')}
-            </label>
-            <p className="helpText">{this.t('notify_admin_hint')}</p>
-          </div>
-
-          <fieldset className="Form-group">
-            <legend>{this.t('email_section')}</legend>
-            <div className="Form-group">
-              <label>{this.t('email_subject_label')}</label>
-              <input
-                className="FormControl"
-                maxlength={150}
-                value={this.form.plan_email_subject}
-                oninput={(e: InputEvent) => (this.form.plan_email_subject = (e.target as HTMLInputElement).value)}
-              />
-            </div>
-            <div className="Form-group">
-              <label>{this.t('email_body_label')}</label>
-              <textarea
-                className="FormControl"
-                rows={4}
-                maxlength={5000}
-                value={this.form.plan_email_body}
-                oninput={(e: InputEvent) => (this.form.plan_email_body = (e.target as HTMLTextAreaElement).value)}
-              />
-              <p className="helpText">{this.t('email_hint', this.tokenVars())}</p>
-            </div>
-          </fieldset>
-
-          <fieldset className="Form-group">
-            <legend>{this.t('automation_section')}</legend>
-
-            <div className="Form-group">
-              <label>{this.t('expiry_reminder_days_label')}</label>
-              <input
-                className="FormControl"
-                type="number"
-                min="0"
-                max="365"
-                step="1"
                 placeholder="0"
-                value={this.form.plan_expiry_reminder_days ?? ''}
+                value={this.form.price_yearly ?? ''}
                 oninput={(e: InputEvent) => {
                   const v = (e.target as HTMLInputElement).value;
-                  this.form.plan_expiry_reminder_days = v === '' ? null : Number(v);
+                  this.form.price_yearly = v === '' ? null : Number(v);
                 }}
               />
-              <p className="helpText">{this.t('expiry_reminder_days_hint')}</p>
+              <p className="helpText">{this.t('form_price_yearly_hint')}</p>
+            </div>
+
+            <div className="Form-group">
+              <label>{this.t('form_description')}</label>
+              <textarea
+                className="FormControl"
+                rows={2}
+                value={this.form.description}
+                oninput={(e: InputEvent) => (this.form.description = (e.target as HTMLTextAreaElement).value)}
+              />
+            </div>
+
+            <div className="Form-group">
+              <label>{this.t('form_features')}</label>
+              <textarea
+                className="FormControl"
+                rows={3}
+                value={this.form.features}
+                oninput={(e: InputEvent) => (this.form.features = (e.target as HTMLTextAreaElement).value)}
+              />
+              <p className="helpText">{this.t('form_features_hint')}</p>
+            </div>
+
+            <div className="Form-group">
+              <label>{this.t('groups_label')}</label>
+              <div className="PlanFormModal-groups">
+                {this.groups.length === 0 ? (
+                  <p className="helpText">{this.t('plan_no_group')}</p>
+                ) : (
+                  this.groups.map((g) => (
+                    <label key={g.id} style={{ display: 'block' }}>
+                      <input
+                        type="checkbox"
+                        checked={this.form.plan_group_ids.includes(g.id)}
+                        onchange={(e: Event) => this.toggleGroup(g.id, (e.target as HTMLInputElement).checked)}
+                      />{' '}
+                      {g.nameSingular}
+                    </label>
+                  ))
+                )}
+              </div>
+              <p className="helpText">{this.t('groups_hint')}</p>
+            </div>
+
+            <fieldset className="Form-group">
+              <legend>{this.t('grants_section')}</legend>
+              <p className="helpText">{this.t('grants_hint')}</p>
+
+              <div className="Form-group">
+                <label>{this.t('grants_products_label')}</label>
+                <div className="PlanFormModal-groups">
+                  {this.products.length === 0 ? (
+                    <p className="helpText">{this.t('grants_no_products')}</p>
+                  ) : (
+                    this.products.map((p) => (
+                      <label key={p.id} style={{ display: 'block' }}>
+                        <input
+                          type="checkbox"
+                          checked={this.form.plan_grants_product_ids.includes(p.id)}
+                          onchange={(e: Event) => this.toggleGrantProduct(p.id, (e.target as HTMLInputElement).checked)}
+                        />{' '}
+                        {p.name}
+                      </label>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="Form-group">
+                <label>{this.t('grants_bundle_label')}</label>
+                <select
+                  className="FormControl"
+                  value={this.form.plan_grants_bundle_id ?? ''}
+                  onchange={(e: Event) => {
+                    const v = (e.target as HTMLSelectElement).value;
+                    this.form.plan_grants_bundle_id = v === '' ? null : Number(v);
+                  }}
+                >
+                  {[
+                    <option key="__none" value="">
+                      {this.t('grants_bundle_none')}
+                    </option>,
+                    ...this.bundles.map((b) => (
+                      <option key={b.id} value={String(b.id)}>
+                        {b.name}
+                      </option>
+                    )),
+                  ]}
+                </select>
+                <p className="helpText">{this.t('grants_bundle_hint')}</p>
+              </div>
+            </fieldset>
+
+            <fieldset className="Form-group">
+              <legend>{this.t('webhook_section')}</legend>
+              <div className="Form-group">
+                <label>{this.t('form_webhook')}</label>
+                <input
+                  className="FormControl"
+                  type="url"
+                  placeholder="https://exemplo.com/webhook"
+                  value={this.form.plan_webhook_url}
+                  oninput={(e: InputEvent) => (this.form.plan_webhook_url = (e.target as HTMLInputElement).value)}
+                />
+                <p className="helpText">{this.t('form_webhook_hint')}</p>
+              </div>
+
+              <div className="Form-group">
+                <label>{this.t('webhook_secret_label')}</label>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <input
+                    className="FormControl"
+                    maxlength={120}
+                    style={{ flex: 1 }}
+                    value={this.form.plan_webhook_secret}
+                    oninput={(e: InputEvent) => (this.form.plan_webhook_secret = (e.target as HTMLInputElement).value)}
+                  />
+                  <Button className="Button" type="button" onclick={() => this.generateSecret()}>
+                    {this.t('webhook_secret_generate')}
+                  </Button>
+                </div>
+                <p className="helpText">{this.t('webhook_secret_hint')}</p>
+              </div>
+
+              <div className="Form-group">
+                <label>{this.t('webhook_events_label')}</label>
+                {WEBHOOK_EVENTS.map((ev) => (
+                  <label key={ev} style={{ display: 'block' }}>
+                    <input
+                      type="checkbox"
+                      checked={this.form.plan_webhook_events.includes(ev)}
+                      onchange={(e: Event) => this.toggleEvent(ev, (e.target as HTMLInputElement).checked)}
+                    />{' '}
+                    {this.t('webhook_event_' + ev)}
+                  </label>
+                ))}
+                <p className="helpText">{this.t('webhook_events_hint')}</p>
+              </div>
+            </fieldset>
+
+            <div className="Form-group">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={this.form.plan_notify}
+                  onchange={(e: Event) => (this.form.plan_notify = (e.target as HTMLInputElement).checked)}
+                />{' '}
+                {this.t('notify_label')}
+              </label>
+              <p className="helpText">{this.t('notify_hint')}</p>
             </div>
 
             <div className="Form-group">
               <label>
                 <input
                   type="checkbox"
-                  checked={this.form.plan_welcome_discussion}
-                  onchange={(e: Event) => (this.form.plan_welcome_discussion = (e.target as HTMLInputElement).checked)}
+                  checked={this.form.plan_notify_admin}
+                  onchange={(e: Event) => (this.form.plan_notify_admin = (e.target as HTMLInputElement).checked)}
                 />{' '}
-                {this.t('welcome_discussion_label')}
+                {this.t('notify_admin_label')}
               </label>
-              <p className="helpText">{this.t('welcome_discussion_hint')}</p>
+              <p className="helpText">{this.t('notify_admin_hint')}</p>
             </div>
 
-            {this.form.plan_welcome_discussion ? (
-              <div>
-                <div className="Form-group">
-                  <label>{this.t('welcome_title_label')}</label>
+            <fieldset className="Form-group">
+              <legend>{this.t('email_section')}</legend>
+              <div className="Form-group">
+                <label>{this.t('email_subject_label')}</label>
+                <input
+                  className="FormControl"
+                  maxlength={150}
+                  value={this.form.plan_email_subject}
+                  oninput={(e: InputEvent) => (this.form.plan_email_subject = (e.target as HTMLInputElement).value)}
+                />
+              </div>
+              <div className="Form-group">
+                <label>{this.t('email_body_label')}</label>
+                <textarea
+                  className="FormControl"
+                  rows={4}
+                  maxlength={5000}
+                  value={this.form.plan_email_body}
+                  oninput={(e: InputEvent) => (this.form.plan_email_body = (e.target as HTMLTextAreaElement).value)}
+                />
+                <p className="helpText">{this.t('email_hint', this.tokenVars())}</p>
+              </div>
+            </fieldset>
+
+            <fieldset className="Form-group">
+              <legend>{this.t('automation_section')}</legend>
+
+              <div className="Form-group">
+                <label>{this.t('expiry_reminder_days_label')}</label>
+                <input
+                  className="FormControl"
+                  type="number"
+                  min="0"
+                  max="365"
+                  step="1"
+                  placeholder="0"
+                  value={this.form.plan_expiry_reminder_days ?? ''}
+                  oninput={(e: InputEvent) => {
+                    const v = (e.target as HTMLInputElement).value;
+                    this.form.plan_expiry_reminder_days = v === '' ? null : Number(v);
+                  }}
+                />
+                <p className="helpText">{this.t('expiry_reminder_days_hint')}</p>
+              </div>
+
+              <div className="Form-group">
+                <label>
                   <input
-                    className="FormControl"
-                    maxlength={200}
-                    value={this.form.plan_welcome_title}
-                    oninput={(e: InputEvent) => (this.form.plan_welcome_title = (e.target as HTMLInputElement).value)}
-                  />
-                </div>
-                <div className="Form-group">
-                  <label>{this.t('welcome_body_label')}</label>
-                  <textarea
-                    className="FormControl"
-                    rows={4}
-                    maxlength={5000}
-                    value={this.form.plan_welcome_body}
-                    oninput={(e: InputEvent) => (this.form.plan_welcome_body = (e.target as HTMLTextAreaElement).value)}
-                  />
-                  <p className="helpText">{this.t('welcome_body_hint', this.tokenVars())}</p>
-                </div>
-                <div className="Form-group">
-                  <label>{this.t('welcome_tag_label')}</label>
-                  {this.tags.length > 0 ? (
-                    <select
-                      className="FormControl"
-                      value={this.form.plan_welcome_tag_id ?? ''}
-                      onchange={(e: Event) => {
-                        const v = (e.target as HTMLSelectElement).value;
-                        this.form.plan_welcome_tag_id = v === '' ? null : Number(v);
-                      }}
-                    >
-                      {[
-                        <option key="__none" value="">
-                          {this.t('welcome_tag_none')}
-                        </option>,
-                        ...this.tags.map((tag) => (
-                          <option key={tag.id} value={String(tag.id)}>
-                            {tag.name}
-                          </option>
-                        )),
-                      ]}
-                    </select>
-                  ) : (
+                    type="checkbox"
+                    checked={this.form.plan_welcome_discussion}
+                    onchange={(e: Event) => (this.form.plan_welcome_discussion = (e.target as HTMLInputElement).checked)}
+                  />{' '}
+                  {this.t('welcome_discussion_label')}
+                </label>
+                <p className="helpText">{this.t('welcome_discussion_hint')}</p>
+              </div>
+
+              {this.form.plan_welcome_discussion ? (
+                <div>
+                  <div className="Form-group">
+                    <label>{this.t('welcome_title_label')}</label>
                     <input
                       className="FormControl"
-                      type="number"
-                      min="0"
-                      step="1"
-                      placeholder="0"
-                      value={this.form.plan_welcome_tag_id ?? ''}
-                      oninput={(e: InputEvent) => {
-                        const v = (e.target as HTMLInputElement).value;
-                        this.form.plan_welcome_tag_id = v === '' ? null : Number(v);
-                      }}
+                      maxlength={200}
+                      value={this.form.plan_welcome_title}
+                      oninput={(e: InputEvent) => (this.form.plan_welcome_title = (e.target as HTMLInputElement).value)}
                     />
-                  )}
-                  <p className="helpText">{this.t('welcome_tag_hint')}</p>
+                  </div>
+                  <div className="Form-group">
+                    <label>{this.t('welcome_body_label')}</label>
+                    <textarea
+                      className="FormControl"
+                      rows={4}
+                      maxlength={5000}
+                      value={this.form.plan_welcome_body}
+                      oninput={(e: InputEvent) => (this.form.plan_welcome_body = (e.target as HTMLTextAreaElement).value)}
+                    />
+                    <p className="helpText">{this.t('welcome_body_hint', this.tokenVars())}</p>
+                  </div>
+                  <div className="Form-group">
+                    <label>{this.t('welcome_tag_label')}</label>
+                    {this.tags.length > 0 ? (
+                      <select
+                        className="FormControl"
+                        value={this.form.plan_welcome_tag_id ?? ''}
+                        onchange={(e: Event) => {
+                          const v = (e.target as HTMLSelectElement).value;
+                          this.form.plan_welcome_tag_id = v === '' ? null : Number(v);
+                        }}
+                      >
+                        {[
+                          <option key="__none" value="">
+                            {this.t('welcome_tag_none')}
+                          </option>,
+                          ...this.tags.map((tag) => (
+                            <option key={tag.id} value={String(tag.id)}>
+                              {tag.name}
+                            </option>
+                          )),
+                        ]}
+                      </select>
+                    ) : (
+                      <input
+                        className="FormControl"
+                        type="number"
+                        min="0"
+                        step="1"
+                        placeholder="0"
+                        value={this.form.plan_welcome_tag_id ?? ''}
+                        oninput={(e: InputEvent) => {
+                          const v = (e.target as HTMLInputElement).value;
+                          this.form.plan_welcome_tag_id = v === '' ? null : Number(v);
+                        }}
+                      />
+                    )}
+                    <p className="helpText">{this.t('welcome_tag_hint')}</p>
+                  </div>
                 </div>
+              ) : null}
+
+              <div className="Form-group">
+                <label>{this.t('welcome_dm_label')}</label>
+                <textarea
+                  className="FormControl"
+                  rows={3}
+                  maxlength={5000}
+                  value={this.form.plan_welcome_dm}
+                  oninput={(e: InputEvent) => (this.form.plan_welcome_dm = (e.target as HTMLTextAreaElement).value)}
+                />
+                <p className="helpText">{this.t('welcome_dm_hint', this.tokenVars())}</p>
               </div>
-            ) : null}
+            </fieldset>
 
             <div className="Form-group">
-              <label>{this.t('welcome_dm_label')}</label>
-              <textarea
-                className="FormControl"
-                rows={3}
-                maxlength={5000}
-                value={this.form.plan_welcome_dm}
-                oninput={(e: InputEvent) => (this.form.plan_welcome_dm = (e.target as HTMLTextAreaElement).value)}
-              />
-              <p className="helpText">{this.t('welcome_dm_hint', this.tokenVars())}</p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={this.form.active}
+                  onchange={(e: Event) => (this.form.active = (e.target as HTMLInputElement).checked)}
+                />{' '}
+                {this.t('form_active')}
+              </label>
+              <p className="helpText">{this.t('form_active_hint')}</p>
             </div>
-          </fieldset>
-
-          <div className="Form-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={this.form.active}
-                onchange={(e: Event) => (this.form.active = (e.target as HTMLInputElement).checked)}
-              />{' '}
-              {this.t('form_active')}
-            </label>
           </div>
-
-          <div className="Form-group">
-            <Button className="Button Button--primary" loading={this.saving} disabled={!this.form.name.trim()} onclick={() => this.save()}>
-              {this.t('form_save')}
-            </Button>
-          </div>
+        </div>
+        <div className="MpAdminModal-footer">
+          <Button className="Button" onclick={() => this.hide()}>
+            {this.t('cancel') || 'Cancelar'}
+          </Button>
+          <Button
+            className="Button Button--primary"
+            icon="fas fa-check"
+            loading={this.saving}
+            disabled={!this.form.name.trim()}
+            onclick={() => this.save()}
+          >
+            {this.t('form_save')}
+          </Button>
         </div>
       </div>
     );
@@ -526,6 +626,8 @@ export default class PlanFormModal extends Modal<Attrs> {
       plan_welcome_body: this.form.plan_welcome_body,
       plan_welcome_tag_id: this.form.plan_welcome_tag_id,
       plan_welcome_dm: this.form.plan_welcome_dm,
+      plan_grants_product_ids: this.form.plan_grants_product_ids,
+      plan_grants_bundle_id: this.form.plan_grants_bundle_id,
       active: this.form.active,
     };
 

@@ -5,13 +5,19 @@ namespace Ramon\Marketplace\Service;
 use Carbon\Carbon;
 use Flarum\User\User;
 use Illuminate\Support\Collection;
+use Ramon\Marketplace\Bundle;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\ProductGrant;
+use Ramon\Marketplace\Service\PlanAccessService;
 use Ramon\Marketplace\Subscription;
 
 class ProductOwnership
 {
+    public function __construct(
+        protected PlanAccessService $plans,
+    ) {}
+
     public function ownedFromSet(?User $actor, array $productIds): array
     {
         if (! $actor || $actor->isGuest() || empty($productIds)) return [];
@@ -50,7 +56,64 @@ class ProductOwnership
             ->pluck('product_id')
             ->all();
 
-        return array_values(array_unique(array_merge($subIds, $itemIds)));
+        $planIds = array_intersect($this->plansGrantedProductIds($actor), $productIds);
+
+        return array_values(array_unique(array_merge($subIds, $itemIds, $planIds)));
+    }
+
+    /**
+     * Produtos concedidos pelos planos ATIVOS do ator: a união de
+     * `plan_grants_product_ids` com os produtos do `plan_grants_bundle_id` de
+     * cada plano vigente. Computado da posse atual — perder o plano (cancelar,
+     * expirar, desativar) remove o acesso sem nenhuma concessão persistida.
+     * Batch: uma query nos planos ativos e uma nos bundles referenciados.
+     *
+     * @return list<int>
+     */
+    public function plansGrantedProductIds(?User $actor): array
+    {
+        if (! $actor || $actor->isGuest()) return [];
+
+        $entitled = $this->plans->entitledPlanProductIds((int) $actor->id);
+        if ($entitled === []) return [];
+
+        /** @var \Illuminate\Support\Collection<int, Product> $plans */
+        $plans = Product::query()
+            ->whereIn('id', $entitled)
+            ->where(function ($w) {
+                $w->whereNotNull('plan_grants_product_ids')
+                    ->orWhereNotNull('plan_grants_bundle_id');
+            })
+            ->get(['id', 'plan_grants_product_ids', 'plan_grants_bundle_id']);
+        if ($plans->isEmpty()) return [];
+
+        $granted = [];
+        $bundleIds = [];
+        foreach ($plans as $plan) {
+            $direct = $plan->plan_grants_product_ids;
+            if (is_array($direct)) {
+                foreach ($direct as $pid) {
+                    $pid = (int) $pid;
+                    if ($pid > 0) $granted[] = $pid;
+                }
+            }
+            $bundleId = (int) $plan->plan_grants_bundle_id;
+            if ($bundleId > 0) $bundleIds[] = $bundleId;
+        }
+
+        if ($bundleIds !== []) {
+            $bundleProductIds = Bundle::query()
+                ->whereIn('marketplace_bundles.id', array_values(array_unique($bundleIds)))
+                ->join('marketplace_bundle_products', 'marketplace_bundles.id', '=', 'marketplace_bundle_products.bundle_id')
+                ->pluck('marketplace_bundle_products.product_id')
+                ->all();
+            foreach ($bundleProductIds as $pid) {
+                $pid = (int) $pid;
+                if ($pid > 0) $granted[] = $pid;
+            }
+        }
+
+        return array_values(array_unique($granted));
     }
 
     /** Single product convenience. */
@@ -76,6 +139,7 @@ class ProductOwnership
         if ($product->visibility !== Product::VISIBILITY_PRIVATE) return true;
         if ($actor && ! $actor->isGuest() && $actor->isAdmin())   return true;
         if ($this->wasPurchasedBy($actor, $product)) return true;
+        if (in_array((int) $product->id, $this->plansGrantedProductIds($actor), true)) return true;
         return $this->hasActiveGrant($actor, $product);
     }
 

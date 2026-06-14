@@ -43,6 +43,7 @@ $boot = (function (): Support\BootSettings {
 $shopPath        = $boot->shopPath();
 $refundsEnabled  = $boot->refundsEnabled();
 $composerEnabled = $boot->composerEnabled();
+$plansEnabled    = $boot->plansEnabled();
 $debugMode       = $boot->debugMode();
 
 $gdprExtenders = [];
@@ -68,6 +69,13 @@ if ($refundsEnabled) {
 }
 if ($composerEnabled) {
     $forumFrontend = $forumFrontend->route('/my/packages', 'marketplace.packages');
+}
+// /plans só é registrada quando planos E assinaturas estão ligados (um plano
+// é vendido como assinatura). Sem registro, /plans retorna o 404 nativo do
+// Flarum em vez de carregar o SPA e mostrar um estado de erro. /my/subscriptions
+// NÃO é afetada: assinantes continuam gerenciando os planos ativos.
+if ($plansEnabled) {
+    $forumFrontend = $forumFrontend->route('/plans', 'marketplace.plans');
 }
 
 return array_merge($gdprExtenders, [
@@ -102,7 +110,6 @@ return array_merge($gdprExtenders, [
         ->route('/my/subscriptions', 'marketplace.subscriptions')
         ->route('/my/marketplace', 'marketplace.account')
         ->route('/bundle/{slug}', 'marketplace.bundle')
-        ->route('/plans', 'marketplace.plans')
         ->content(Frontend\OgMetaContent::class),
 
     (new Extend\Frontend('admin'))
@@ -399,6 +406,8 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.composer_enabled',          '1')
         ->default('marketplace.course_enabled',            '1')
         ->default('marketplace.book_enabled',              '1')
+        ->default('marketplace.plans_enabled',             '1')
+        ->default('marketplace.subscriptions_enabled',     '1')
         ->default('marketplace.sellers_enabled',           '0')
         ->default('marketplace.nav_disabled',              '')
         ->default('marketplace.commission_percent',        '10.00')
@@ -425,6 +434,8 @@ return array_merge($gdprExtenders, [
         ->serializeToForum('marketplace_github_oauth_configured', 'marketplace.github_oauth_client_id', fn ($v) => (string) $v !== '')
         ->serializeToForum('marketplace_course_enabled',         'marketplace.course_enabled',   fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_book_enabled',           'marketplace.book_enabled',     fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_plans_enabled',          'marketplace.plans_enabled',    fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_subscriptions_enabled',  'marketplace.subscriptions_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_sellers_enabled',        'marketplace.sellers_enabled',  fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_nav_disabled',           'marketplace.nav_disabled',     fn ($v) => array_values(array_filter(array_map('trim', explode(',', (string) $v)))))
         ->serializeToForum('marketplace_embed_enabled',          'marketplace.embed_enabled',    fn ($v) => (bool) $v)
@@ -450,32 +461,7 @@ return array_merge($gdprExtenders, [
      * campos não aparecem (visible self-only) e o get retorna sem consultar.
      */
     (new Extend\ApiResource(\Flarum\Api\Resource\UserResource::class))
-        ->fields(fn () => [
-            \Flarum\Api\Schema\Str::make('marketplaceStoreStatus')
-                ->visible(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id)
-                ->get(function ($user, $context) {
-                    if ((int) $context->getActor()->id !== (int) $user->id) {
-                        return null;
-                    }
-
-                    return Seller::query()->where('user_id', (int) $user->id)->value('status');
-                }),
-            \Flarum\Api\Schema\Boolean::make('marketplaceCanSell')
-                ->visible(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id)
-                ->get(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id
-                    && $user->hasPermission('marketplace.sell')),
-            // Público: indica se o usuário tem loja ATIVA — usado para mostrar a
-            // aba "Vendedor" no perfil. Via SellerDirectory (singleton por-request)
-            // para evitar N+1 em listagens de usuários: 1 query por request, não 1
-            // por usuário.
-            \Flarum\Api\Schema\Boolean::make('marketplaceSellerActive')
-                ->get(fn ($user) => resolve(Service\SellerDirectory::class)->isActiveSeller((int) $user->id)),
-            // Publico: quantidade de avaliacoes escritas (produto + vendedor),
-            // para a aba "Reviews" do perfil. Batched via ReviewDirectory para
-            // evitar N+1 (1-2 queries por request, nao por usuario).
-            \Flarum\Api\Schema\Integer::make('marketplaceReviewsCount')
-                ->get(fn ($user) => resolve(Service\ReviewDirectory::class)->reviewsCount((int) $user->id)),
-        ]),
+        ->fields(Api\UserResourceFields::class),
 
     (function () use ($debugMode) {
         $console = (new Extend\Console())

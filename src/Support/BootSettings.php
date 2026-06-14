@@ -21,10 +21,12 @@ class BootSettings
     public function __construct(?SettingsRepositoryInterface $settings = null, ?Config $config = null)
     {
         $this->cache = [
-            'shop_path'        => $settings ? (string) $settings->get('marketplace.shop_path', '/shop') : '/shop',
-            'refunds_enabled'  => $settings ? (bool)   $settings->get('marketplace.refund_requests_enabled', '1') : true,
-            'composer_enabled' => $settings ? (bool)   $settings->get('marketplace.composer_enabled', '1') : true,
-            'debug'            => $config   ? (bool)   ($config['debug'] ?? false) : false,
+            'shop_path'            => $settings ? (string) $settings->get('marketplace.shop_path', '/shop') : '/shop',
+            'refunds_enabled'      => $settings ? (bool)   $settings->get('marketplace.refund_requests_enabled', '1') : true,
+            'composer_enabled'     => $settings ? (bool)   $settings->get('marketplace.composer_enabled', '1') : true,
+            'plans_enabled'        => $settings ? (bool)   $settings->get('marketplace.plans_enabled', '1') : true,
+            'subscriptions_enabled' => $settings ? (bool)  $settings->get('marketplace.subscriptions_enabled', '1') : true,
+            'debug'                => $config   ? (bool)   ($config['debug'] ?? false) : false,
         ];
     }
 
@@ -49,6 +51,16 @@ class BootSettings
     public function composerEnabled(): bool
     {
         return $this->cache['composer_enabled'];
+    }
+
+    /**
+     * Página /plans só existe quando planos E assinaturas estão ligados — um
+     * plano é vendido como assinatura (cobrança recorrente). Desligar qualquer
+     * um dos dois faz a rota nem ser registrada (404 nativo do Flarum).
+     */
+    public function plansEnabled(): bool
+    {
+        return $this->cache['plans_enabled'] && $this->cache['subscriptions_enabled'];
     }
 
     public function debugMode(): bool

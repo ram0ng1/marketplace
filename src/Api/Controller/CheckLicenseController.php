@@ -116,7 +116,15 @@ class CheckLicenseController implements RequestHandlerInterface
      * requisições no fim da janela N e `$max` no início da N+1. Não exige
      * Redis — apenas dois contadores inteiros no cache.
      *
-     * @return bool true se a requisição estoura o limite (e não é contada)
+     * O incremento do bucket é atômico (`add()` semeia em 0 só se ausente,
+     * `increment()` soma 1) em vez de um read-modify-write (`get()` + `put()`),
+     * que sob concorrência perdia incrementos — duas requisições liam o mesmo
+     * valor e ambas gravavam N+1, subcontando e deixando passar mais que o
+     * limite. Em Redis/Memcached/database o incremento é atômico nativamente.
+     * Conta a própria requisição antes de avaliar: uma rajada rejeitada segue
+     * incrementando e mantém o bloqueio (mais estrito, melhor para o abuso).
+     *
+     * @return bool true se a requisição estoura o limite
      */
     protected function rateLimitExceeded(string $prefix, string $id, int $max, int $window): bool
     {
@@ -129,18 +137,15 @@ class CheckLicenseController implements RequestHandlerInterface
         $curKey  = $prefix . $hash . '.' . $current;
         $prevKey = $prefix . $hash . '.' . ($current - 1);
 
-        $curHits  = (int) $this->cache->get($curKey, 0);
-        $prevHits = (int) $this->cache->get($prevKey, 0);
-
-        $estimated = $curHits + (int) ceil($prevHits * $weight);
-        if ($estimated >= $max) {
-            return true;
-        }
-
         // TTL de 2× a janela garante que o bucket anterior continua
         // legível durante toda a janela atual.
-        $this->cache->put($curKey, $curHits + 1, $window * 2);
-        return false;
+        $this->cache->add($curKey, 0, $window * 2);
+        $curHits = (int) $this->cache->increment($curKey);
+
+        $prevHits  = (int) $this->cache->get($prevKey, 0);
+        $estimated = $curHits + (int) ceil($prevHits * $weight);
+
+        return $estimated > $max;
     }
 
     protected function checkSubscription(

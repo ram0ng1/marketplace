@@ -153,7 +153,7 @@ export default class SettingsView {
         <div className="MarketplaceAdmin-note" style={{ marginTop: 10 }}>
           <i className="fab fa-github" />
           <span style={{ flex: 1 }}>{this.ghT('github_connected_as', 'Conectado') + (s.login ? ' - ' + s.login : '')}</span>
-          <button type="button" className="Button Button--text" onclick={() => this.disconnectGithub()}>
+          <button type="button" className="MpAdminBtn MpAdminBtn--text" onclick={() => this.disconnectGithub()}>
             {this.ghT('github_disconnect', 'Desconectar')}
           </button>
         </div>
@@ -162,12 +162,17 @@ export default class SettingsView {
 
     return (
       <div style={{ marginTop: 10 }}>
-        <button type="button" className="Button" disabled={this.githubConnecting || (s ? !s.configured : false)} onclick={() => this.connectGithub()}>
+        <button
+          type="button"
+          className="MpAdminBtn"
+          disabled={this.githubConnecting || (s ? !s.configured : false)}
+          onclick={() => this.connectGithub()}
+        >
           <i className="fab fa-github" />{' '}
           {this.githubConnecting ? this.ghT('github_connecting', 'Conectando…') : this.ghT('github_connect', 'Conectar com GitHub')}
         </button>
         {s && !s.configured && (
-          <p className="helpText">{this.ghT('github_configure_first', 'Preencha o Client ID/Secret e salve antes de conectar.')}</p>
+          <p className="MpForm-hint">{this.ghT('github_configure_first', 'Preencha o Client ID/Secret e salve antes de conectar.')}</p>
         )}
       </div>
     );
@@ -249,17 +254,146 @@ export default class SettingsView {
     }
   }
 
+  /** Título de card do bloco "Configurações". */
+  sectionTitle(key: string, fallback: string) {
+    return (app.translator.trans('ramon-marketplace.admin.settings.' + key) as unknown as string) || fallback;
+  }
+
+  /**
+   * Card padrão das configurações. Agrupa campos relacionados sob um título com
+   * ícone e um texto de apoio, reusando os tokens --mp-* do design system.
+   */
+  card(opts: { icon: string; title: any; hint?: any; children: any }) {
+    return (
+      <section className="MpAdminCard">
+        <header className="MpAdminCard-head">
+          <span className="MpAdminCard-icon">
+            <i className={opts.icon} />
+          </span>
+          <div className="MpAdminCard-heading">
+            <h3 className="MpAdminCard-title">{opts.title}</h3>
+            {opts.hint ? <p className="MpAdminCard-hint">{opts.hint}</p> : null}
+          </div>
+        </header>
+        <div className="MpAdminCard-body MpForm">{opts.children}</div>
+      </section>
+    );
+  }
+
+  /** Sub-título dentro de um card, separando blocos relacionados. */
+  subhead(title: any, hint?: any) {
+    return (
+      <div className="MpAdminCard-subhead">
+        <strong>{title}</strong>
+        {hint ? <p className="MpForm-hint">{hint}</p> : null}
+      </div>
+    );
+  }
+
+  /** Toggle on/off no padrão .MpToggle ligado a um setting booleano ('1'/'0'). */
+  toggle(opts: { key: string; label: any; hint?: any; defaultOn?: boolean }) {
+    const stream = this.setting(opts.key);
+    const checked = opts.defaultOn ? stream() !== '0' : stream() === '1';
+    return (
+      <label className="MpToggle">
+        <input type="checkbox" checked={checked} onchange={(e: Event) => stream((e.target as HTMLInputElement).checked ? '1' : '0')} />
+        <span className="MpToggle-track" />
+        <span className="MpToggle-label">
+          {opts.label}
+          {opts.hint ? <small>{opts.hint}</small> : null}
+        </span>
+      </label>
+    );
+  }
+
+  /** Campo de texto/senha/número ligado direto ao stream do setting via bidi. */
+  textField(key: string, label: any, type = 'text', hint?: any) {
+    return (
+      <div className="MpForm-field">
+        <label>{label}</label>
+        <input className="FormControl" type={type} bidi={this.setting(key)} />
+        {hint ? <p className="MpForm-hint">{hint}</p> : null}
+      </div>
+    );
+  }
+
+  /** Campo numérico com clamp [min,max] e fallback, mantendo o stream string. */
+  numberField(opts: { key: string; label: any; min: number; max: number; step?: number; def: number; hint?: any; integer?: boolean }) {
+    const stream = this.setting(opts.key);
+    return (
+      <div className="MpForm-field">
+        <label>{opts.label}</label>
+        <input
+          className="FormControl"
+          type="number"
+          min={String(opts.min)}
+          max={String(opts.max)}
+          step={String(opts.step ?? 1)}
+          value={stream() || String(opts.def)}
+          oninput={(e: Event) => {
+            const raw = (e.target as HTMLInputElement).value;
+            const parsed = opts.integer ? parseInt(raw || String(opts.def), 10) : parseFloat(raw || String(opts.def));
+            const v = Math.max(opts.min, Math.min(opts.max, isNaN(parsed) ? opts.def : parsed));
+            stream(String(v));
+          }}
+        />
+        {opts.hint ? <p className="MpForm-hint">{opts.hint}</p> : null}
+      </div>
+    );
+  }
+
+  selectField(key: string, label: any, options: string[], hint?: any) {
+    return (
+      <div className="MpForm-field">
+        <label>{label}</label>
+        <select className="FormControl" value={this.setting(key)()} onchange={(e: Event) => this.setting(key)((e.target as HTMLSelectElement).value)}>
+          {options.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+        {hint ? <p className="MpForm-hint">{hint}</p> : null}
+      </div>
+    );
+  }
+
+  t(k: string) {
+    return app.translator.trans('ramon-marketplace.admin.settings.' + k);
+  }
+
   view() {
     return (
-      <>
-        <h2>{app.translator.trans('ramon-marketplace.admin.settings.title')}</h2>
+      <div className="MarketplaceSettings">
+        <div className="MarketplaceSettings-grid">
+          {this.cardStore()}
+          {this.cardPayments()}
+          {this.cardCommission()}
+          {this.cardFeatures()}
+          {this.cardEmails()}
+          {this.cardNav()}
+          {this.cardSecurity()}
+          <SigningKeyCard />
+          {this.cardAdvanced()}
+        </div>
 
-        <section className="MarketplaceSettings-section">
-          <h3>{app.translator.trans('ramon-marketplace.admin.settings.store')}</h3>
-          {this.field('marketplace.store_name', 'store_name')}
+        <div className="MarketplaceSettings-saveBar">{this.attrs.page.submitButton()}</div>
+      </div>
+    );
+  }
 
-          <div className="Form-group">
-            <label>{app.translator.trans('ramon-marketplace.admin.settings.shop_path')}</label>
+  /** Loja: identidade, URL, fuso e tipos de produto. */
+  cardStore() {
+    return this.card({
+      icon: 'fas fa-store',
+      title: this.t('store'),
+      hint: this.sectionTitle('store_card_hint', 'Identidade, endereço e tipos de produto que sua loja vende.'),
+      children: (
+        <>
+          {this.textField('marketplace.store_name', this.t('store_name'))}
+
+          <div className="MpForm-field">
+            <label>{this.t('shop_path')}</label>
             <input
               className="FormControl"
               type="text"
@@ -272,18 +406,18 @@ export default class SettingsView {
                 this.setting('marketplace.shop_path')(v || '/shop');
               }}
             />
-            <p className="helpText">{app.translator.trans('ramon-marketplace.admin.settings.shop_path_hint')}</p>
+            <p className="MpForm-hint">{this.t('shop_path_hint')}</p>
             {this.shopPathDirty() && (
-              <p className="helpText" style={{ color: 'var(--mp-warning)', fontWeight: 600, marginTop: 6 }}>
+              <p className="MpForm-hint MpForm-hint--warn">
                 <i className="fas fa-info-circle" />{' '}
-                {(app.translator.trans('ramon-marketplace.admin.settings.shop_path_reload_hint') as unknown as string) ||
+                {(this.t('shop_path_reload_hint') as unknown as string) ||
                   'Após salvar, recarregue qualquer aba do fórum aberta para a nova URL passar a funcionar.'}
               </p>
             )}
           </div>
 
-          <div className="Form-group">
-            <label>{app.translator.trans('ramon-marketplace.admin.settings.timezone') || 'Timezone'}</label>
+          <div className="MpForm-field">
+            <label>{this.t('timezone') || 'Timezone'}</label>
             <select
               className="FormControl"
               value={this.setting('marketplace.timezone')() || 'America/Sao_Paulo'}
@@ -295,295 +429,128 @@ export default class SettingsView {
                 </option>
               ))}
             </select>
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.timezone_hint') ||
-                'Fuso usado em horários exibidos no admin e nos comandos console. Não afeta o storage (sempre UTC).'}
+            <p className="MpForm-hint">
+              {this.t('timezone_hint') || 'Fuso usado em horários exibidos no admin e nos comandos console. Não afeta o storage (sempre UTC).'}
             </p>
           </div>
 
-          <h4
-            style={{
-              margin: '20px 0 8px',
-              fontSize: 13,
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              color: 'var(--mp-muted)',
-            }}
-          >
-            {app.translator.trans('ramon-marketplace.admin.settings.shop_types_title') || 'Tipos de produto disponíveis'}
-          </h4>
-          <p className="helpText" style={{ marginTop: 0, marginBottom: 12 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.shop_types_hint') ||
-              'Desligue os tipos que você não vende. Produtos do tipo desabilitado somem da loja, do checkout e da página de detalhe.'}
-          </p>
+          {this.subhead(
+            this.t('shop_types_title') || 'Tipos de produto disponíveis',
+            this.t('shop_types_hint') ||
+              'Desligue os tipos que você não vende. Produtos do tipo desabilitado somem da loja, do checkout e da página de detalhe.'
+          )}
 
-          {(['physical', 'digital', 'composer', 'pool', 'course', 'book'] as const).map((kind) => (
-            <div key={kind} className="Form-group" style={{ marginBottom: 8 }}>
-              <label className="MarketplaceToggle">
-                <input
-                  type="checkbox"
-                  checked={this.setting('marketplace.' + kind + '_enabled')() === '1'}
-                  onchange={(e: Event) => this.setting('marketplace.' + kind + '_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
-                />
-                <span className="MarketplaceToggle-track" />
-                <span className="MarketplaceToggle-label">
-                  {app.translator.trans('ramon-marketplace.admin.settings.' + kind + '_enabled')}
-                  <small>{app.translator.trans('ramon-marketplace.admin.settings.' + kind + '_enabled_hint')}</small>
-                </span>
-              </label>
-            </div>
-          ))}
-        </section>
+          <div className="MpForm-toggles">
+            {(['physical', 'digital', 'composer', 'pool', 'course', 'book', 'plans', 'subscriptions'] as const).map((kind) =>
+              this.toggle({
+                key: 'marketplace.' + kind + '_enabled',
+                label: this.t(kind + '_enabled'),
+                hint: this.t(kind + '_enabled_hint'),
+              })
+            )}
+          </div>
+        </>
+      ),
+    });
+  }
 
-        <section className="MarketplaceSettings-section">
-          <h3>{app.translator.trans('ramon-marketplace.admin.settings.github_title') || 'GitHub (Composer)'}</h3>
-          <p className="helpText" style={{ marginTop: 0, marginBottom: 12 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.github_hint') ||
-              'Conecte produtos Composer a um repositório GitHub para puxar releases e o README automaticamente.'}
-          </p>
-
-          <div className="Form-group" style={{ marginBottom: 8 }}>
-            <label className="MarketplaceToggle">
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.github_release_sync_enabled')() !== '0'}
-                onchange={(e: Event) => this.setting('marketplace.github_release_sync_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />
-              <span className="MarketplaceToggle-track" />
-              <span className="MarketplaceToggle-label">
-                {app.translator.trans('ramon-marketplace.admin.settings.github_sync_enabled') || 'Sincronização diária de releases'}
-                <small>
-                  {app.translator.trans('ramon-marketplace.admin.settings.github_sync_enabled_hint') ||
-                    'Roda todo dia e importa novas releases dos produtos com repositório configurado.'}
-                </small>
-              </span>
-            </label>
+  /** Pagamentos & Stripe: moeda, conversão, frete, chaves e taxas. */
+  cardPayments() {
+    return this.card({
+      icon: 'fab fa-stripe-s',
+      title: this.sectionTitle('payments_card_title', 'Pagamentos & Stripe'),
+      hint: this.sectionTitle('payments_card_hint', 'Moeda, conversão de câmbio, frete e a integração de pagamento via Stripe.'),
+      children: (
+        <>
+          {this.subhead(this.t('currency'))}
+          <div className="MpForm-row3">
+            {this.selectField('marketplace.currency', this.t('currency_code'), ['BRL', 'USD', 'EUR', 'GBP', 'CAD', 'AUD'])}
+            {this.textField('marketplace.currency_symbol', this.t('currency_symbol'))}
+            {this.selectField('marketplace.currency_position', this.t('currency_position'), ['before', 'after'])}
+          </div>
+          <div className="MpForm-row2">
+            {this.textField('marketplace.decimal_separator', this.t('decimal_separator'))}
+            {this.textField('marketplace.thousand_separator', this.t('thousand_separator'))}
           </div>
 
-          <h4 style={{ marginTop: 18, fontSize: 14, fontWeight: 700 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.github_oauth_title') || 'Conexão OAuth'}
-          </h4>
-          <p className="helpText">
-            {app.translator.trans('ramon-marketplace.admin.settings.github_oauth_hint') ||
-              'Crie um GitHub OAuth App e cole o Client ID/Secret. Use a URL de callback abaixo no campo "Authorization callback URL" do app.'}
-          </p>
-          <p className="helpText">
-            {app.translator.trans('ramon-marketplace.admin.settings.github_callback_label') || 'Callback URL'}:{' '}
-            <code>{app.forum.attribute('apiUrl')}/marketplace/github/callback</code>
-          </p>
+          {this.subhead(
+            this.t('fx_section') || 'Currency conversion',
+            this.t('fx_section_hint') ||
+              'Customers viewing the forum in English see prices in USD. The store still charges in the configured currency.'
+          )}
+          {this.textField('marketplace.fx_usd', this.t('fx_usd'), 'number', this.t('fx_usd_hint') || '1 BRL = X USD. Update periodically.')}
 
-          {this.field('marketplace.github_oauth_client_id', 'github_client_id')}
-          {this.field('marketplace.github_oauth_client_secret', 'github_client_secret', 'password')}
-
-          {this.renderGithubConnection()}
-
-          <h4 style={{ marginTop: 18, fontSize: 14, fontWeight: 700 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.github_advanced') || 'Avançado'}
-          </h4>
-          {this.field('marketplace.github_token', 'github_token', 'password')}
-          <p className="helpText">
-            {app.translator.trans('ramon-marketplace.admin.settings.github_token_hint') ||
-              'Alternativa ao OAuth: cole um token pessoal (read-only). A conexão OAuth preenche este campo automaticamente.'}
-          </p>
-        </section>
-
-        <section className="MarketplaceSettings-section">
-          <h3>{app.translator.trans('ramon-marketplace.admin.settings.currency')}</h3>
-          <div className="MarketplaceAdmin-row3">
-            {this.select('marketplace.currency', 'currency_code', ['BRL', 'USD', 'EUR', 'GBP', 'CAD', 'AUD'])}
-            {this.field('marketplace.currency_symbol', 'currency_symbol')}
-            {this.select('marketplace.currency_position', 'currency_position', ['before', 'after'])}
-          </div>
-          <div className="MarketplaceAdmin-row2">
-            {this.field('marketplace.decimal_separator', 'decimal_separator')}
-            {this.field('marketplace.thousand_separator', 'thousand_separator')}
+          {this.subhead(this.t('shipping'))}
+          <div className="MpForm-row2">
+            {this.textField('marketplace.free_shipping_over', this.t('free_shipping_over'), 'number')}
+            {this.textField('marketplace.default_shipping_cost', this.t('default_shipping_cost'), 'number')}
           </div>
 
-          <h4 style={{ marginTop: 24, fontSize: 14, fontWeight: 700 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.fx_section') || 'Currency conversion'}
-          </h4>
-          <p className="helpText">
-            {app.translator.trans('ramon-marketplace.admin.settings.fx_section_hint') ||
-              'Customers viewing the forum in English see prices in USD. The store still charges in the configured currency.'}
-          </p>
-          <div className="Form-group">
-            {this.field('marketplace.fx_usd', 'fx_usd', 'number')}
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.fx_usd_hint') || '1 BRL = X USD. Update periodically.'}
-            </p>
-          </div>
-        </section>
-
-        <section className="MarketplaceSettings-section">
-          <h3>{app.translator.trans('ramon-marketplace.admin.settings.shipping')}</h3>
-          <div className="MarketplaceAdmin-row2">
-            {this.field('marketplace.free_shipping_over', 'free_shipping_over', 'number')}
-            {this.field('marketplace.default_shipping_cost', 'default_shipping_cost', 'number')}
-          </div>
-        </section>
-
-        <section className="MarketplaceSettings-section">
-          <h3>{app.translator.trans('ramon-marketplace.admin.settings.stripe')}</h3>
-          <div className="Form-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.stripe_enabled')() === '1'}
-                onchange={(e: Event) => this.setting('marketplace.stripe_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.stripe_enabled')}
-            </label>
-          </div>
+          {this.subhead(this.t('stripe'))}
+          {this.toggle({ key: 'marketplace.stripe_enabled', label: this.t('stripe_enabled') })}
           {this.stripeModeSelect()}
-          {this.field('marketplace.stripe_publishable_key', 'stripe_publishable_key')}
-          {this.field('marketplace.stripe_secret_key', 'stripe_secret_key', 'password')}
-          {this.field('marketplace.stripe_webhook_secret', 'stripe_webhook_secret', 'password')}
-          <p className="helpText">
-            {app.translator.trans('ramon-marketplace.admin.settings.webhook_url')}:{' '}
-            <code>{app.forum.attribute('apiUrl')}/marketplace/stripe/webhook</code>
+          {this.textField('marketplace.stripe_publishable_key', this.t('stripe_publishable_key'))}
+          {this.textField('marketplace.stripe_secret_key', this.t('stripe_secret_key'), 'password')}
+          {this.textField('marketplace.stripe_webhook_secret', this.t('stripe_webhook_secret'), 'password')}
+          <p className="MpForm-hint">
+            {this.t('webhook_url')}: <code>{app.forum.attribute('apiUrl')}/marketplace/stripe/webhook</code>
           </p>
 
-          <div className="Form-group" style={{ marginTop: 16 }}>
-            <button type="button" className="Button" disabled={this.resyncing} onclick={() => this.resyncStripe()}>
+          <div className="MpForm-field">
+            <button type="button" className="MpAdminBtn" disabled={this.resyncing} onclick={() => this.resyncStripe()}>
               <i className={this.resyncing ? 'fas fa-circle-notch fa-spin' : 'fas fa-sync-alt'} />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.stripe_resync') || 'Re-sincronizar Stripe'}
+              {this.t('stripe_resync') || 'Re-sincronizar Stripe'}
             </button>
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.stripe_resync_hint') ||
+            <p className="MpForm-hint">
+              {this.t('stripe_resync_hint') ||
                 'Recria os Stripe Products + Prices de TODOS os produtos recorrentes na conta Stripe atual. Use após trocar de modo test → live (ou vice-versa) para que os IDs antigos não causem erro "No such price". Assinantes existentes mantêm o Price antigo até upgrade/downgrade.'}
             </p>
           </div>
 
-          <h4 style="margin-top: 20px;">{app.translator.trans('ramon-marketplace.admin.settings.stripe_fees') || 'Repasse de taxa Stripe'}</h4>
-          <div className="Form-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.stripe_fee_passthrough')() === '1'}
-                onchange={(e: Event) => this.setting('marketplace.stripe_fee_passthrough')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_passthrough') || 'Repassar taxa de processamento ao cliente'}
-            </label>
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_passthrough_hint') ||
-                'Adiciona uma linha "Taxa de processamento" no checkout, calculada via gross-up para que você receba o valor cheio. Cobre a taxa que o Stripe deduz da sua conta.'}
-            </p>
-          </div>
-          {this.field('marketplace.stripe_fee_percent', 'stripe_fee_percent')}
-          <p className="helpText">
-            {app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_percent_hint') ||
-              'Percentual da taxa Stripe (ex.: 3.99 para 3.99% no BR; 2.9 para 2.9% global). Confira na sua dashboard.'}
-          </p>
-          {this.field('marketplace.stripe_fee_fixed', 'stripe_fee_fixed')}
-          <p className="helpText">
-            {app.translator.trans('ramon-marketplace.admin.settings.stripe_fee_fixed_hint') ||
-              'Valor fixo cobrado por transação (ex.: 0.40 BR; 0.30 USD).'}
-          </p>
-        </section>
+          {this.subhead(this.t('stripe_fees') || 'Repasse de taxa Stripe')}
+          {this.toggle({
+            key: 'marketplace.stripe_fee_passthrough',
+            label: this.t('stripe_fee_passthrough') || 'Repassar taxa de processamento ao cliente',
+            hint:
+              this.t('stripe_fee_passthrough_hint') ||
+              'Adiciona uma linha "Taxa de processamento" no checkout, calculada via gross-up para que você receba o valor cheio. Cobre a taxa que o Stripe deduz da sua conta.',
+          })}
+          {this.textField(
+            'marketplace.stripe_fee_percent',
+            this.t('stripe_fee_percent'),
+            'text',
+            this.t('stripe_fee_percent_hint') ||
+              'Percentual da taxa Stripe (ex.: 3.99 para 3.99% no BR; 2.9 para 2.9% global). Confira na sua dashboard.'
+          )}
+          {this.textField(
+            'marketplace.stripe_fee_fixed',
+            this.t('stripe_fee_fixed'),
+            'text',
+            this.t('stripe_fee_fixed_hint') || 'Valor fixo cobrado por transação (ex.: 0.40 BR; 0.30 USD).'
+          )}
+        </>
+      ),
+    });
+  }
 
-        <section className="MarketplaceSettings-section">
-          <h3>{app.translator.trans('ramon-marketplace.admin.settings.emails') || 'E-mails automáticos'}</h3>
-          <p className="helpText">
-            {app.translator.trans('ramon-marketplace.admin.settings.emails_hint') ||
-              'Usa o sistema de e-mail do Flarum (configurado em "E-mail" no admin do Flarum). Disparos diários são feitos via cron - configure php flarum schedule:run no servidor.'}
-          </p>
-          <div className="Form-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.email_renewal_enabled')() === '1'}
-                onchange={(e: Event) => this.setting('marketplace.email_renewal_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.email_renewal_enabled') || 'Lembrete de renovação'}
-            </label>
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.email_renewal_hint') ||
-                'Manda lembrete de renovação X dias antes da próxima cobrança.'}
-            </p>
-          </div>
-          {this.field('marketplace.email_renewal_days_before', 'email_renewal_days_before')}
-          <div className="Form-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.email_expired_enabled')() === '1'}
-                onchange={(e: Event) => this.setting('marketplace.email_expired_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.email_expired_enabled') || 'Aviso de assinatura expirada'}
-            </label>
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.email_expired_hint') ||
-                'Avisa o cliente quando a assinatura é cancelada/expira (após falha de pagamento ou fim do período).'}
-            </p>
-          </div>
-          <div className="Form-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.email_welcome_enabled')() === '1'}
-                onchange={(e: Event) => this.setting('marketplace.email_welcome_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.email_welcome_enabled') || 'E-mail de boas-vindas'}
-            </label>
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.email_welcome_hint') ||
-                'Manda e-mail de boas-vindas após o primeiro pedido pago.'}
-            </p>
-          </div>
-        </section>
+  /** Comissão & repasses: marketplace multivendedor + Stripe Connect. */
+  cardCommission() {
+    return this.card({
+      icon: 'fas fa-hand-holding-usd',
+      title: this.sectionTitle('commission_card_title', 'Comissão & repasses'),
+      hint:
+        this.t('sellers_hint') ||
+        'Permite que membros com a permissão "Abrir loja" vendam pelo marketplace. As lojas nascem pendentes e você aprova na aba Vendedores.',
+      children: (
+        <>
+          {this.toggle({
+            key: 'marketplace.sellers_enabled',
+            label: this.t('sellers_enabled') || 'Ativar marketplace multivendedor',
+            hint: this.t('sellers_enabled_hint') || 'Quando ligado, membros autorizados veem a área "Minha Loja" no fórum.',
+          })}
 
-        <section className="MarketplaceSettings-section">
-          <h3>{app.translator.trans('ramon-marketplace.admin.settings.accounts') || 'Contas de usuário'}</h3>
-          <div className="Form-group">
-            <label className="MarketplaceToggle">
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.auto_create_user')() === '1'}
-                onchange={(e: Event) => this.setting('marketplace.auto_create_user')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />
-              <span className="MarketplaceToggle-track" />
-              <span className="MarketplaceToggle-label">
-                {app.translator.trans('ramon-marketplace.admin.settings.auto_create_user') || 'Criar conta automaticamente ao comprar'}
-                <small>
-                  {app.translator.trans('ramon-marketplace.admin.settings.auto_create_user_hint') ||
-                    'Se o comprador não tiver conta no fórum, cria uma automaticamente com o e-mail do checkout. O link para definir a senha é incluído no e-mail de boas-vindas.'}
-                </small>
-              </span>
-            </label>
-          </div>
-        </section>
-
-        <section className="MarketplaceSettings-section">
-          <h3>
-            <i className="fas fa-store" style={{ marginRight: 8, color: 'var(--primary-color)' }} />
-            {app.translator.trans('ramon-marketplace.admin.settings.sellers_title') || 'Marketplace multivendedor'}
-          </h3>
-          <p className="helpText" style={{ marginTop: 0 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.sellers_hint') ||
-              'Permite que membros com a permissão "Abrir loja" vendam pelo marketplace. As lojas nascem pendentes e você aprova na aba Vendedores. O conector Stripe Connect e os repasses chegam na próxima fase.'}
-          </p>
-
-          <div className="Form-group" style={{ marginBottom: 8 }}>
-            <label className="MarketplaceToggle">
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.sellers_enabled')() === '1'}
-                onchange={(e: Event) => this.setting('marketplace.sellers_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />
-              <span className="MarketplaceToggle-track" />
-              <span className="MarketplaceToggle-label">
-                {app.translator.trans('ramon-marketplace.admin.settings.sellers_enabled') || 'Ativar marketplace multivendedor'}
-                <small>
-                  {app.translator.trans('ramon-marketplace.admin.settings.sellers_enabled_hint') ||
-                    'Quando ligado, membros autorizados veem a área "Minha Loja" no fórum.'}
-                </small>
-              </span>
-            </label>
-          </div>
-
-          <div className="Form-group">
-            <label>{app.translator.trans('ramon-marketplace.admin.settings.commission_percent') || 'Comissão da plataforma (%)'}</label>
+          <div className="MpForm-field">
+            <label>{this.t('commission_percent') || 'Comissão da plataforma (%)'}</label>
             <input
               className="FormControl"
               type="number"
@@ -596,282 +563,256 @@ export default class SettingsView {
                 this.setting('marketplace.commission_percent')(String(v));
               }}
             />
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.commission_percent_hint') ||
+            <p className="MpForm-hint">
+              {this.t('commission_percent_hint') ||
                 'Percentual que a plataforma retém sobre cada venda de vendedor. Pode ser sobrescrito por vendedor na aba Vendedores. O repasse do restante chega na fase do Stripe Connect.'}
             </p>
           </div>
 
-          <div className="Form-group">
-            <label>{app.translator.trans('ramon-marketplace.admin.settings.connect_client_id') || 'Stripe Connect Client ID (ca_…)'}</label>
+          {this.subhead(this.t('connect_section') || 'Stripe Connect (vendedores)')}
+          <div className="MpForm-field">
+            <label>{this.t('connect_client_id') || 'Stripe Connect Client ID (ca_…)'}</label>
             <input className="FormControl" type="text" bidi={this.setting('marketplace.stripe_connect_client_id')} />
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.connect_client_id_hint') ||
+            <p className="MpForm-hint">
+              {this.t('connect_client_id_hint') ||
                 'No painel do Stripe → Connect → Settings, copie o OAuth client ID (ca_…) do seu app Standard e cole aqui. Use a Callback URL abaixo no campo Redirects do app.'}
             </p>
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.connect_callback_label') || 'Callback URL'}:{' '}
-              <code>{app.forum.attribute('apiUrl')}/marketplace/connect/callback</code>
+            <p className="MpForm-hint">
+              {this.t('connect_callback_label') || 'Callback URL'}: <code>{app.forum.attribute('apiUrl')}/marketplace/connect/callback</code>
             </p>
           </div>
-        </section>
+        </>
+      ),
+    });
+  }
 
-        <section className="MarketplaceSettings-section">
-          <h3>
-            <i className="fas fa-bars" style={{ marginRight: 8, color: 'var(--primary-color)' }} />
-            {this.ghT('nav_title', 'Menu do marketplace')}
-          </h3>
-          <p className="helpText" style={{ marginTop: 0 }}>
-            {this.ghT(
-              'nav_hint',
-              'Ligue ou desligue cada item do menu do marketplace no fórum. Itens de recursos desligados (Cursos, Livros, Pacotes, Loja, Reembolsos) só aparecem se o recurso também estiver ligado.'
-            )}
-          </p>
-          {NAV_ITEMS.map((item) => {
-            const enabled = !this.navDisabledSet().has(item.key);
-            return (
-              <div className="Form-group" key={item.key} style={{ marginBottom: 6 }}>
-                <label className="MarketplaceToggle">
-                  <input
-                    type="checkbox"
-                    checked={enabled}
-                    onchange={(e: Event) => this.toggleNav(item.key, (e.target as HTMLInputElement).checked)}
-                  />
-                  <span className="MarketplaceToggle-track" />
-                  <span className="MarketplaceToggle-label">
-                    <i className={item.icon} style={{ marginRight: 8, width: 16, textAlign: 'center' }} />
-                    {this.ghT(item.label, item.key)}
-                  </span>
-                </label>
-              </div>
-            );
+  /** Recursos: contas automáticas, avaliações, embed em posts. */
+  cardFeatures() {
+    return this.card({
+      icon: 'fas fa-sliders-h',
+      title: this.sectionTitle('features_card_title', 'Recursos'),
+      hint: this.sectionTitle('features_card_hint', 'Contas de comprador, avaliações de produto e cards de embed em posts.'),
+      children: (
+        <>
+          {this.subhead(this.t('accounts') || 'Contas de usuário')}
+          {this.toggle({
+            key: 'marketplace.auto_create_user',
+            label: this.t('auto_create_user') || 'Criar conta automaticamente ao comprar',
+            hint:
+              this.t('auto_create_user_hint') ||
+              'Se o comprador não tiver conta no fórum, cria uma automaticamente com o e-mail do checkout. O link para definir a senha é incluído no e-mail de boas-vindas.',
           })}
-        </section>
 
-        <section className="MarketplaceSettings-section">
-          <h3>{app.translator.trans('ramon-marketplace.admin.settings.reviews')}</h3>
-          <div className="Form-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.allow_reviews')() === '1'}
-                onchange={(e: Event) => this.setting('marketplace.allow_reviews')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.allow_reviews')}
-            </label>
-          </div>
-          <div className="Form-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.require_purchase_to_review')() === '1'}
-                onchange={(e: Event) => this.setting('marketplace.require_purchase_to_review')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.require_purchase')}
-            </label>
-          </div>
-        </section>
+          {this.subhead(this.t('reviews'))}
+          {this.toggle({ key: 'marketplace.allow_reviews', label: this.t('allow_reviews') })}
+          {this.toggle({ key: 'marketplace.require_purchase_to_review', label: this.t('require_purchase') })}
 
-        <section className="MarketplaceSettings-section">
-          <h3>
-            <i className="fas fa-link" style={{ marginRight: 8, color: 'var(--primary-color)' }} />
-            {app.translator.trans('ramon-marketplace.admin.settings.embed') || 'Embed em posts'}
-          </h3>
-          <p className="helpText" style={{ marginTop: 0 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.embed_hint') ||
-              'Quando alguém cola um link de produto da loja num post, vira um card visual com imagem, preço e descrição (igual Discord faz com YouTube).'}
-          </p>
-          <div className="Form-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.embed_enabled')() === '1'}
-                onchange={(e: Event) => this.setting('marketplace.embed_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.embed_enabled') || 'Ativar embed de produtos em posts'}
-            </label>
-          </div>
-        </section>
+          {this.subhead(
+            this.t('embed') || 'Embed em posts',
+            this.t('embed_hint') ||
+              'Quando alguém cola um link de produto da loja num post, vira um card visual com imagem, preço e descrição (igual Discord faz com YouTube).'
+          )}
+          {this.toggle({ key: 'marketplace.embed_enabled', label: this.t('embed_enabled') || 'Ativar embed de produtos em posts' })}
 
-        <section className="MarketplaceSettings-section">
-          <h3>
-            <i className="fas fa-shield-alt" style={{ marginRight: 8, color: 'var(--primary-color)' }} />
-            {app.translator.trans('ramon-marketplace.admin.settings.license_protection') || 'Proteção de licenças'}
-          </h3>
-          <p className="helpText" style={{ marginTop: 0 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.license_protection_hint') ||
-              'Configurações da Camada 5 (multi-domínio + telemetria) e Camada 1 (payload server-side).'}
-          </p>
+          {this.subhead(
+            this.t('refund_requests') || 'Solicitações de reembolso',
+            this.t('refund_requests_hint') ||
+              'Permite que o cliente abra solicitações de reembolso pelo painel /my/orders. Avalie cada caso manualmente - produto digital geralmente não é reembolsado.'
+          )}
+          {this.toggle({
+            key: 'marketplace.refund_requests_enabled',
+            label: this.t('refund_requests_enabled') || 'Ativar painel de solicitações de reembolso',
+          })}
+          {this.numberField({
+            key: 'marketplace.refund_request_window_days',
+            label: this.t('refund_request_window_days') || 'Janela para solicitar (dias após pagamento)',
+            min: 1,
+            max: 180,
+            def: 14,
+            integer: true,
+            hint:
+              this.t('refund_request_window_days_hint') ||
+              'Após esse prazo a partir do paid_at, o botão "Solicitar reembolso" desaparece para o cliente.',
+          })}
+        </>
+      ),
+    });
+  }
 
-          <div className="Form-group">
-            <label>{app.translator.trans('ramon-marketplace.admin.settings.license_max_domains') || 'Domínios autorizados por licença'}</label>
-            <input
-              className="FormControl"
-              type="number"
-              min="1"
-              max="50"
-              step="1"
-              value={this.setting('marketplace.license_max_domains')() || '3'}
-              oninput={(e: Event) => {
-                const v = Math.max(1, Math.min(50, parseInt((e.target as HTMLInputElement).value || '3', 10) || 3));
-                this.setting('marketplace.license_max_domains')(String(v));
-              }}
-            />
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.license_max_domains_hint') ||
-                'Quantos domínios diferentes a mesma chave pode autorizar (default 3 = cobre dev + staging + prod). Acima disso, /license/check rejeita e o admin é alertado.'}
-            </p>
-          </div>
+  /** GitHub / Composer: sync de releases e conexão OAuth. */
+  cardGithub() {
+    return (
+      <>
+        {this.subhead(
+          this.t('github_title') || 'GitHub (Composer)',
+          this.t('github_hint') || 'Conecte produtos Composer a um repositório GitHub para puxar releases e o README automaticamente.'
+        )}
+        {this.toggle({
+          key: 'marketplace.github_release_sync_enabled',
+          label: this.t('github_sync_enabled') || 'Sincronização diária de releases',
+          hint: this.t('github_sync_enabled_hint') || 'Roda todo dia e importa novas releases dos produtos com repositório configurado.',
+          defaultOn: true,
+        })}
 
-          <div className="Form-group">
-            <label>
-              {app.translator.trans('ramon-marketplace.admin.settings.license_suspicious_window_h') || 'Janela de detecção de vazamento (horas)'}
-            </label>
-            <input
-              className="FormControl"
-              type="number"
-              min="1"
-              max="720"
-              step="1"
-              value={this.setting('marketplace.license_suspicious_window_h')() || '24'}
-              oninput={(e: Event) => {
-                const v = Math.max(1, Math.min(720, parseInt((e.target as HTMLInputElement).value || '24', 10) || 24));
-                this.setting('marketplace.license_suspicious_window_h')(String(v));
-              }}
-            />
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.license_suspicious_window_h_hint') ||
-                'Se mais domínios novos surgirem que o limite acima nessa janela, a licença é marcada como "suspeita" no painel.'}
-            </p>
-          </div>
+        {this.subhead(this.t('github_oauth_title') || 'Conexão OAuth')}
+        <p className="MpForm-hint">
+          {this.t('github_oauth_hint') ||
+            'Crie um GitHub OAuth App e cole o Client ID/Secret. Use a URL de callback abaixo no campo "Authorization callback URL" do app.'}
+        </p>
+        <p className="MpForm-hint">
+          {this.t('github_callback_label') || 'Callback URL'}: <code>{app.forum.attribute('apiUrl')}/marketplace/github/callback</code>
+        </p>
+        {this.textField('marketplace.github_oauth_client_id', this.t('github_client_id'))}
+        {this.textField('marketplace.github_oauth_client_secret', this.t('github_client_secret'), 'password')}
+        {this.renderGithubConnection()}
 
-          <div className="Form-group">
-            <label>{app.translator.trans('ramon-marketplace.admin.settings.license_payload_ttl') || 'TTL do payload server-side (segundos)'}</label>
-            <input
-              className="FormControl"
-              type="number"
-              min="300"
-              max="86400"
-              step="60"
-              value={this.setting('marketplace.license_payload_ttl')() || '3600'}
-              oninput={(e: Event) => {
-                const v = Math.max(300, Math.min(86400, parseInt((e.target as HTMLInputElement).value || '3600', 10) || 3600));
-                this.setting('marketplace.license_payload_ttl')(String(v));
-              }}
-            />
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.license_payload_ttl_hint') ||
-                'Por quanto tempo o payload assinado é válido. Mínimo 5 min, máximo 24 h. Menor = revoga mais rápido; maior = menos chamadas ao servidor.'}
-            </p>
-          </div>
-
-          <div className="Form-group">
-            <label className="MarketplaceToggle">
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.allow_self_regenerate')() === '1'}
-                onchange={(e: Event) => this.setting('marketplace.allow_self_regenerate')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.allow_self_regenerate') || 'Permitir cliente regenerar a própria chave'}
-            </label>
-            <p className="helpText" style={{ marginTop: 6 }}>
-              {app.translator.trans('ramon-marketplace.admin.settings.allow_self_regenerate_hint') ||
-                'Quando desligado, o botão "Regenerar chave" some do /my/ - toda rotação de chave precisa passar pelo suporte. Revogações manuais ("Revogar" no painel) já bloqueiam regenerate independente desse toggle.'}
-            </p>
-          </div>
-
-          <div className="Form-group">
-            <label>{app.translator.trans('ramon-marketplace.admin.settings.ticket_link_ttl') || 'TTL do link de ingresso (segundos)'}</label>
-            <input
-              className="FormControl"
-              type="number"
-              min="60"
-              max="3600"
-              step="30"
-              value={this.setting('marketplace.ticket_link_ttl')() || '360'}
-              oninput={(e: Event) => {
-                const v = Math.max(60, Math.min(3600, parseInt((e.target as HTMLInputElement).value || '360', 10) || 360));
-                this.setting('marketplace.ticket_link_ttl')(String(v));
-              }}
-            />
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.ticket_link_ttl_hint') ||
-                'Validade do link assinado de download de asset pool (QR code). Regenerado a cada visita ao /my/ticket - link antigo expira para não vazar via screenshot. Mín. 60s, máx. 1h. Default 360s (6 min).'}
-            </p>
-          </div>
-        </section>
-
-        <SigningKeyCard />
-
-        <section className="MarketplaceSettings-section">
-          <h3>
-            <i className="fas fa-undo-alt" style={{ marginRight: 8, color: 'var(--primary-color)' }} />
-            {app.translator.trans('ramon-marketplace.admin.settings.refund_requests') || 'Solicitações de reembolso'}
-          </h3>
-          <p className="helpText" style={{ marginTop: 0 }}>
-            {app.translator.trans('ramon-marketplace.admin.settings.refund_requests_hint') ||
-              'Permite que o cliente abra solicitações de reembolso pelo painel /my/orders. Avalie cada caso manualmente - produto digital geralmente não é reembolsado.'}
-          </p>
-
-          <div className="Form-group">
-            <label className="MarketplaceToggle">
-              <input
-                type="checkbox"
-                checked={this.setting('marketplace.refund_requests_enabled')() === '1'}
-                onchange={(e: Event) => this.setting('marketplace.refund_requests_enabled')((e.target as HTMLInputElement).checked ? '1' : '0')}
-              />{' '}
-              {app.translator.trans('ramon-marketplace.admin.settings.refund_requests_enabled') || 'Ativar painel de solicitações de reembolso'}
-            </label>
-          </div>
-
-          <div className="Form-group">
-            <label>
-              {app.translator.trans('ramon-marketplace.admin.settings.refund_request_window_days') || 'Janela para solicitar (dias após pagamento)'}
-            </label>
-            <input
-              className="FormControl"
-              type="number"
-              min="1"
-              max="180"
-              step="1"
-              value={this.setting('marketplace.refund_request_window_days')() || '14'}
-              oninput={(e: Event) => {
-                const v = Math.max(1, Math.min(180, parseInt((e.target as HTMLInputElement).value || '14', 10) || 14));
-                this.setting('marketplace.refund_request_window_days')(String(v));
-              }}
-            />
-            <p className="helpText">
-              {app.translator.trans('ramon-marketplace.admin.settings.refund_request_window_days_hint') ||
-                'Após esse prazo a partir do paid_at, o botão "Solicitar reembolso" desaparece para o cliente.'}
-            </p>
-          </div>
-        </section>
-
-        <div className="Form-group">{this.attrs.page.submitButton()}</div>
+        {this.subhead(this.t('github_advanced') || 'Avançado')}
+        {this.textField(
+          'marketplace.github_token',
+          this.t('github_token'),
+          'password',
+          this.t('github_token_hint') ||
+            'Alternativa ao OAuth: cole um token pessoal (read-only). A conexão OAuth preenche este campo automaticamente.'
+        )}
       </>
     );
   }
 
-  field(key: string, label: string, type = 'text') {
-    return (
-      <div className="Form-group">
-        <label>{app.translator.trans('ramon-marketplace.admin.settings.' + label)}</label>
-        <input className="FormControl" type={type} bidi={this.setting(key)} />
-      </div>
-    );
+  /** E-mails automáticos: lembretes, expiração, boas-vindas. */
+  cardEmails() {
+    return this.card({
+      icon: 'fas fa-envelope',
+      title: this.t('emails') || 'E-mails automáticos',
+      hint:
+        this.t('emails_hint') ||
+        'Usa o sistema de e-mail do Flarum (configurado em "E-mail" no admin do Flarum). Disparos diários são feitos via cron - configure php flarum schedule:run no servidor.',
+      children: (
+        <>
+          {this.toggle({
+            key: 'marketplace.email_renewal_enabled',
+            label: this.t('email_renewal_enabled') || 'Lembrete de renovação',
+            hint: this.t('email_renewal_hint') || 'Manda lembrete de renovação X dias antes da próxima cobrança.',
+          })}
+          {this.textField('marketplace.email_renewal_days_before', this.t('email_renewal_days_before'), 'number')}
+          {this.toggle({
+            key: 'marketplace.email_expired_enabled',
+            label: this.t('email_expired_enabled') || 'Aviso de assinatura expirada',
+            hint:
+              this.t('email_expired_hint') || 'Avisa o cliente quando a assinatura é cancelada/expira (após falha de pagamento ou fim do período).',
+          })}
+          {this.toggle({
+            key: 'marketplace.email_welcome_enabled',
+            label: this.t('email_welcome_enabled') || 'E-mail de boas-vindas',
+            hint: this.t('email_welcome_hint') || 'Manda e-mail de boas-vindas após o primeiro pedido pago.',
+          })}
+        </>
+      ),
+    });
   }
 
-  select(key: string, label: string, options: string[]) {
-    return (
-      <div className="Form-group">
-        <label>{app.translator.trans('ramon-marketplace.admin.settings.' + label)}</label>
-        <select className="FormControl" value={this.setting(key)()} onchange={(e: Event) => this.setting(key)((e.target as HTMLSelectElement).value)}>
-          {options.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-      </div>
-    );
+  /** Menu do marketplace: liga/desliga cada item do submenu no fórum. */
+  cardNav() {
+    return this.card({
+      icon: 'fas fa-bars',
+      title: this.ghT('nav_title', 'Menu do marketplace'),
+      hint: this.ghT(
+        'nav_hint',
+        'Ligue ou desligue cada item do menu do marketplace no fórum. Itens de recursos desligados (Cursos, Livros, Pacotes, Loja, Reembolsos) só aparecem se o recurso também estiver ligado.'
+      ),
+      children: (
+        <div className="MpForm-toggles">
+          {NAV_ITEMS.map((item) => {
+            const enabled = !this.navDisabledSet().has(item.key);
+            return (
+              <label className="MpToggle" key={item.key}>
+                <input type="checkbox" checked={enabled} onchange={(e: Event) => this.toggleNav(item.key, (e.target as HTMLInputElement).checked)} />
+                <span className="MpToggle-track" />
+                <span className="MpToggle-label">
+                  <i className={item.icon} style={{ marginRight: 8, width: 16, textAlign: 'center' }} />
+                  {this.ghT(item.label, item.key)}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      ),
+    });
+  }
+
+  /** Segurança: proteção de licenças (multi-domínio, TTLs, telemetria). */
+  cardSecurity() {
+    return this.card({
+      icon: 'fas fa-shield-alt',
+      title: this.t('license_protection') || 'Proteção de licenças',
+      hint: this.t('license_protection_hint') || 'Configurações da Camada 5 (multi-domínio + telemetria) e Camada 1 (payload server-side).',
+      children: (
+        <>
+          {this.numberField({
+            key: 'marketplace.license_max_domains',
+            label: this.t('license_max_domains') || 'Domínios autorizados por licença',
+            min: 1,
+            max: 50,
+            def: 3,
+            integer: true,
+            hint:
+              this.t('license_max_domains_hint') ||
+              'Quantos domínios diferentes a mesma chave pode autorizar (default 3 = cobre dev + staging + prod). Acima disso, /license/check rejeita e o admin é alertado.',
+          })}
+          {this.numberField({
+            key: 'marketplace.license_suspicious_window_h',
+            label: this.t('license_suspicious_window_h') || 'Janela de detecção de vazamento (horas)',
+            min: 1,
+            max: 720,
+            def: 24,
+            integer: true,
+            hint:
+              this.t('license_suspicious_window_h_hint') ||
+              'Se mais domínios novos surgirem que o limite acima nessa janela, a licença é marcada como "suspeita" no painel.',
+          })}
+          {this.numberField({
+            key: 'marketplace.license_payload_ttl',
+            label: this.t('license_payload_ttl') || 'TTL do payload server-side (segundos)',
+            min: 300,
+            max: 86400,
+            step: 60,
+            def: 3600,
+            integer: true,
+            hint:
+              this.t('license_payload_ttl_hint') ||
+              'Por quanto tempo o payload assinado é válido. Mínimo 5 min, máximo 24 h. Menor = revoga mais rápido; maior = menos chamadas ao servidor.',
+          })}
+          {this.toggle({
+            key: 'marketplace.allow_self_regenerate',
+            label: this.t('allow_self_regenerate') || 'Permitir cliente regenerar a própria chave',
+            hint:
+              this.t('allow_self_regenerate_hint') ||
+              'Quando desligado, o botão "Regenerar chave" some do /my/ - toda rotação de chave precisa passar pelo suporte. Revogações manuais ("Revogar" no painel) já bloqueiam regenerate independente desse toggle.',
+          })}
+          {this.numberField({
+            key: 'marketplace.ticket_link_ttl',
+            label: this.t('ticket_link_ttl') || 'TTL do link de ingresso (segundos)',
+            min: 60,
+            max: 3600,
+            step: 30,
+            def: 360,
+            integer: true,
+            hint:
+              this.t('ticket_link_ttl_hint') ||
+              'Validade do link assinado de download de asset pool (QR code). Regenerado a cada visita ao /my/ticket - link antigo expira para não vazar via screenshot. Mín. 60s, máx. 1h. Default 360s (6 min).',
+          })}
+        </>
+      ),
+    });
+  }
+
+  /** Avançado: GitHub / Composer (config técnica, menos usada no dia a dia). */
+  cardAdvanced() {
+    return this.card({
+      icon: 'fab fa-github',
+      title: this.sectionTitle('advanced_card_title', 'GitHub / Composer'),
+      hint: this.sectionTitle('advanced_card_hint', 'Integração com GitHub para produtos Composer: sync de releases e conexão OAuth.'),
+      children: this.cardGithub(),
+    });
   }
 
   /**
@@ -898,8 +839,8 @@ export default class SettingsView {
     const setting = this.setting('marketplace.stripe_mode');
     const currentMode = setting() || 'test';
     return (
-      <div className="Form-group">
-        <label>{app.translator.trans('ramon-marketplace.admin.settings.stripe_mode')}</label>
+      <div className="MpForm-field">
+        <label>{this.t('stripe_mode')}</label>
         <select
           className="FormControl"
           value={currentMode}
@@ -965,11 +906,11 @@ export default class SettingsView {
             m.redraw();
           }}
         >
-          <option value="test">{app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_test')}</option>
-          <option value="live">{app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_live')}</option>
+          <option value="test">{this.t('stripe_mode_test')}</option>
+          <option value="live">{this.t('stripe_mode_live')}</option>
         </select>
-        <p className="helpText">
-          {app.translator.trans('ramon-marketplace.admin.settings.stripe_mode_hint') ||
+        <p className="MpForm-hint">
+          {this.t('stripe_mode_hint') ||
             'Ao trocar de modo, a chave atual é preservada automaticamente como backup (para reembolsos de pagamentos antigos). Depois de trocar, cole a chave nova e clique em "Re-sincronizar Stripe".'}
         </p>
       </div>

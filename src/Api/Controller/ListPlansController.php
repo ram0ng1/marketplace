@@ -3,7 +3,9 @@
 namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Group\Group;
+use Flarum\Http\Exception\RouteNotFoundException;
 use Flarum\Http\RequestUtil;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -20,10 +22,18 @@ class ListPlansController implements RequestHandlerInterface
 {
     public function __construct(
         protected PlanAccessService $plans,
+        protected SettingsRepositoryInterface $settings,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
+        // Planos são vendidos como assinaturas (cobrança recorrente); desligar
+        // qualquer um dos dois recursos esconde a página /plans.
+        if (! (bool) $this->settings->get('marketplace.plans_enabled', '1')
+            || ! (bool) $this->settings->get('marketplace.subscriptions_enabled', '1')) {
+            throw new RouteNotFoundException();
+        }
+
         $actor = RequestUtil::getActor($request);
 
         /** @var \Illuminate\Support\Collection<int, Product> $products */
