@@ -6,6 +6,7 @@ import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import MpSkeleton from './MpSkeleton';
 import VerifiedBadge from '../../common/verified/VerifiedBadge';
+import StoreVerifiedBadge from './StoreVerifiedBadge';
 
 declare const m: any;
 
@@ -115,6 +116,28 @@ export default class SellerProfileSection extends Component {
     }
   }
 
+  async deleteReview() {
+    if (!this.data?.my_review) return;
+    if (!confirm(this.t('confirm_delete') as unknown as string)) return;
+    const reviewId = this.data.my_review.id;
+    this.sending = true;
+    m.redraw();
+    try {
+      await api('DELETE', `/marketplace/seller-reviews/${reviewId}`);
+      app.alerts.show({ type: 'success' }, this.t('deleted'));
+      this.draftRating = 5;
+      this.draftBody = '';
+      this.draftProduct = null;
+      this.fetchedFor = 0;
+      this.ensureLoaded(Number((this.attrs as any).user?.id()));
+    } catch (e) {
+      app.alerts.show({ type: 'error' }, this.t('review_failed'));
+    } finally {
+      this.sending = false;
+      m.redraw();
+    }
+  }
+
   stars(rating: number) {
     return (
       <span className="MpSellerProfile-stars">
@@ -146,20 +169,7 @@ export default class SellerProfileSection extends Component {
         <header className="MpSellerProfile-id">
           <span className="MpSellerProfile-avatar">
             {d.store.logo ? <img src={this.logoUrl(d.store.logo)} alt={d.store.store_name} /> : <i className="fas fa-store" />}
-            {d.store.verified && (
-              <span className="MpSellerProfile-storeBadge" tabIndex={0} aria-label={this.t('verified_title') as unknown as string}>
-                <i className="fas fa-certificate" />
-                <span className="VerifiedPopover" role="tooltip">
-                  <span className="VerifiedPopover-arrow" aria-hidden="true" />
-                  <span className="VerifiedPopover-header">
-                    <span className="VerifiedPopover-headerIcon">
-                      <i className="fas fa-certificate" />
-                    </span>
-                    <span className="VerifiedPopover-headerText">{this.t('verified_desc')}</span>
-                  </span>
-                </span>
-              </span>
-            )}
+            {d.store.verified && <StoreVerifiedBadge />}
           </span>
 
           <h2 className="MpSellerProfile-name">
@@ -304,9 +314,16 @@ export default class SellerProfileSection extends Component {
           value={this.draftBody}
           oninput={(e: InputEvent) => (this.draftBody = (e.target as HTMLTextAreaElement).value)}
         />
-        <Button className="Button Button--primary" loading={this.sending} onclick={() => this.submitReview()}>
-          {this.t('submit')}
-        </Button>
+        <div className="MpSellerProfile-formActions">
+          <Button className="Button Button--primary" loading={this.sending} onclick={() => this.submitReview()}>
+            {this.t('submit')}
+          </Button>
+          {this.data?.my_review ? (
+            <Button className="Button Button--danger MpSellerProfile-deleteBtn" disabled={this.sending} onclick={() => this.deleteReview()}>
+              {this.t('delete_review')}
+            </Button>
+          ) : null}
+        </div>
         <p className="MpSellerProfile-formHint">{this.t('moderation_hint')}</p>
       </div>
     );

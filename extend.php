@@ -194,6 +194,7 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/sellers/by-user/{id:[0-9]+}', 'marketplace.sellers.byuser', C\ShowSellerStoreController::class)
         ->get('/marketplace/users/{id:[0-9]+}/reviews', 'marketplace.users.reviews', C\ListUserReviewsController::class)
         ->post('/marketplace/sellers/{id:[0-9]+}/reviews', 'marketplace.sellers.reviews.create', C\CreateSellerReviewController::class)
+        ->delete('/marketplace/seller-reviews/{id:[0-9]+}', 'marketplace.seller_reviews.delete', C\DeleteSellerReviewUserController::class)
         ->post('/marketplace/seller-reviews/{id:[0-9]+}/reply', 'marketplace.seller_reviews.reply', C\SellerReviewReplyController::class)
 
         ->get('/marketplace/courses-store', 'marketplace.courses.store', C\ListCourseProductsController::class)

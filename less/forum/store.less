@@ -306,53 +306,7 @@
     }
   }
 
-  &-storeBadge {
-    position: absolute;
-    right: -4px;
-    bottom: -4px;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font-size: 13px;
-    color: #fff;
-    background: var(--mp-success);
-    border: 3px solid var(--mp-surface-raised);
-    cursor: default;
-    --tier-color: var(--mp-success); // tinge o popover de verde (loja)
-
-    // ponte de hover abaixo do selo, p/ o cursor alcancar o popover
-    &::after {
-      content: '';
-      position: absolute;
-      top: 100%;
-      left: -10px;
-      right: -10px;
-      height: 12px;
-    }
-
-    // Popover rico (reusa o box do verified), abrindo PRA BAIXO.
-    .VerifiedPopover {
-      bottom: auto;
-      top: calc(100% + 10px);
-      left: 50%;
-    }
-
-    .VerifiedPopover-arrow {
-      bottom: auto;
-      top: -6px;
-      border-right: none;
-      border-bottom: none;
-      border-top: 1px solid var(--control-bg);
-      border-left: 1px solid var(--control-bg);
-    }
-
-    &:hover .VerifiedPopover,
-    &:focus-within .VerifiedPopover {
-      display: block;
-    }
-  }
+  // Selo "loja verificada": ver bloco .MpStoreVerified (self-contained) ao final.
 
   &-name {
     position: relative;
@@ -629,6 +583,18 @@
     margin-bottom: 10px;
   }
 
+  &-formActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  &-deleteBtn {
+    color: var(--mp-danger, #d04545);
+    background: transparent;
+  }
+
   &-formHint {
     margin: 8px 0 0;
     font-size: 12px;
@@ -864,6 +830,57 @@
     margin: 0;
     color: var(--mp-text-soft);
     line-height: 1.55;
+  }
+
+  &-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  &-action {
+    padding: 2px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mp-muted);
+
+    &:hover {
+      color: var(--mp-accent);
+    }
+
+    &--danger:hover {
+      color: var(--mp-danger, #d04545);
+    }
+  }
+
+  &-ratePick {
+    color: var(--mp-warning);
+    font-size: 14px;
+    cursor: pointer;
+
+    i {
+      opacity: 0.28;
+      padding: 0 1px;
+
+      &.is-on {
+        opacity: 1;
+      }
+    }
+  }
+
+  &-edit {
+    margin-top: 8px;
+  }
+
+  &-textarea {
+    width: 100%;
+    resize: vertical;
+  }
+
+  &-editActions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
   }
 }
 
@@ -2047,3 +2064,125 @@
 
 .MpSkel-cardHeadText { flex: 1; }
 .MpSkel-cardHeadText .MpSkel:last-child { margin-bottom: 0; }
+
+// ───────────────────────────────────────────────────────────────────────
+// Selo "loja verificada": MESMO icone (SVG) e visual da extensao verified,
+// porem self-contained (nao depende da verified instalada) e SEMPRE na cor
+// padrao do Flarum (--primary-color). Fica no canto do avatar; o popover rico
+// abre PRA BAIXO. Regras escopadas em .MpStoreVerified vencem as da verified.
+// ───────────────────────────────────────────────────────────────────────
+.MpStoreVerified {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  margin: 0; // reseta o margin-left herdado de .VerifiedPopover-anchor
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  cursor: default;
+
+  // O selo em si: SVG do verified, cor primaria do Flarum, com leve contorno
+  // branco para destacar sobre o avatar (segue a borda recortada do selo).
+  .VerifiedBadge {
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    color: var(--primary-color, #1d9bf0);
+    filter:
+      drop-shadow(0 0 1.5px var(--mp-surface-raised))
+      drop-shadow(0 0 1.5px var(--mp-surface-raised))
+      drop-shadow(0 0 1px var(--mp-surface-raised));
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  }
+
+  // Ponte de hover abaixo do selo: o cursor alcanca o popover sem fechar.
+  &::before {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: -10px;
+    right: -10px;
+    height: 12px;
+  }
+
+  // Box do popover — abre pra baixo, centralizado no selo.
+  .VerifiedPopover {
+    position: absolute;
+    top: calc(100% + 10px);
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    width: 300px;
+    max-width: calc(100vw - 24px);
+    background: var(--body-bg);
+    border: 1px solid var(--control-bg);
+    border-radius: 8px;
+    z-index: 9999;
+    font-size: 14px;
+    font-weight: normal;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    color: var(--text-color);
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.1),
+      0 8px 24px rgba(0, 0, 0, 0.18);
+  }
+
+  &:hover .VerifiedPopover,
+  &:focus-within .VerifiedPopover {
+    display: block;
+  }
+
+  // Seta apontando pra CIMA (popover esta abaixo do selo).
+  .VerifiedPopover-arrow {
+    position: absolute;
+    top: -5px;
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%) rotate(45deg);
+    width: 10px;
+    height: 10px;
+    background: var(--body-bg);
+    border-top: 1px solid var(--control-bg);
+    border-left: 1px solid var(--control-bg);
+  }
+
+  .VerifiedPopover-header {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+  }
+
+  .VerifiedPopover-headerIcon {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    margin-right: 12px;
+    color: var(--primary-color, #1d9bf0);
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  }
+
+  .VerifiedPopover-headerText {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-color);
+
+    strong {
+      font-weight: 600;
+      color: var(--primary-color, #1d9bf0);
+    }
+  }
+}

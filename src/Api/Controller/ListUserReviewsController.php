@@ -40,6 +40,7 @@ class ListUserReviewsController implements RequestHandlerInterface
         foreach ($productReviews as $r) {
             $items[] = [
                 'id'          => 'p' . $r->id,
+                'review_id'   => (int) $r->id,
                 'type'        => 'product',
                 'rating'      => (int) $r->rating,
                 'body'        => $r->getAttribute('comment'),
@@ -61,9 +62,12 @@ class ListUserReviewsController implements RequestHandlerInterface
             $seller = $r->seller;
             $items[] = [
                 'id'           => 's' . $r->id,
+                'review_id'    => (int) $r->id,
                 'type'         => 'seller',
                 'rating'       => (int) $r->rating,
                 'body'         => $r->body,
+                'seller_id'    => (int) $r->seller_id,
+                'product_id'   => $r->product_id !== null ? (int) $r->product_id : null,
                 'target_name'  => $seller?->store_name,
                 'target_user'  => $seller && $seller->user_id ? (int) $seller->user_id : null,
                 'created_at'   => $r->getAttribute('created_at')?->toIso8601String(),
