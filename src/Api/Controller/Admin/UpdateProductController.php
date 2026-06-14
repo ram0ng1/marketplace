@@ -148,6 +148,12 @@ class UpdateProductController extends AbstractAdminController
         if (array_key_exists('plan_welcome_dm', $body)) {
             $product->plan_welcome_dm = CreateProductController::sanitizePlanText($body['plan_welcome_dm'], 5000);
         }
+        if (array_key_exists('plan_grants_product_ids', $body)) {
+            $product->plan_grants_product_ids = CreateProductController::sanitizeGrantProductIds($body['plan_grants_product_ids']);
+        }
+        if (array_key_exists('plan_grants_bundle_id', $body)) {
+            $product->plan_grants_bundle_id = CreateProductController::sanitizeGrantBundleId($body['plan_grants_bundle_id']);
+        }
 
         $product->save();
 

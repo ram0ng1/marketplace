@@ -37,6 +37,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property ?list<int> $plan_group_ids
  * @property ?string $plan_webhook_secret
  * @property ?list<string> $plan_webhook_events
+ * @property ?list<int> $plan_grants_product_ids
+ * @property ?int $plan_grants_bundle_id
  * @property int $views
  * @property ?int $book_id
  * @property-read ?Book $linkedBook
@@ -57,6 +59,7 @@ class Product extends AbstractModel
         'plan_group_ids', 'plan_webhook_secret', 'plan_webhook_events',
         'plan_expiry_reminder_days', 'plan_welcome_discussion', 'plan_welcome_title',
         'plan_welcome_body', 'plan_welcome_tag_id', 'plan_welcome_dm',
+        'plan_grants_product_ids', 'plan_grants_bundle_id',
     ];
 
     protected $casts = [
@@ -79,6 +82,8 @@ class Product extends AbstractModel
         'screenshots'      => 'array',
         'plan_group_ids'     => 'array',
         'plan_webhook_events'=> 'array',
+        'plan_grants_product_ids' => 'array',
+        'plan_grants_bundle_id'   => 'int',
         'github_readme_fetched_at' => 'datetime',
     ];
 
@@ -180,6 +185,16 @@ class Product extends AbstractModel
     public function linkedBook(): BelongsTo
     {
         return $this->belongsTo(Book::class, 'book_id');
+    }
+
+    /**
+     * Bundle cujos produtos este plano concede enquanto ativo. NULL = sem bundle.
+     *
+     * @return BelongsTo<Bundle, $this>
+     */
+    public function linkedGrantBundle(): BelongsTo
+    {
+        return $this->belongsTo(Bundle::class, 'plan_grants_bundle_id');
     }
 
     public function digitalAssets(): HasMany

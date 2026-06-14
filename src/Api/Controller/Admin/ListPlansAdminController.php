@@ -48,6 +48,8 @@ class ListPlansAdminController extends AbstractAdminController
             'plan_welcome_body'  => $p->getAttribute('plan_welcome_body'),
             'plan_welcome_tag_id'=> $p->getAttribute('plan_welcome_tag_id') !== null ? (int) $p->getAttribute('plan_welcome_tag_id') : null,
             'plan_welcome_dm'    => $p->getAttribute('plan_welcome_dm'),
+            'plan_grants_product_ids' => self::intIds($p->getAttribute('plan_grants_product_ids')),
+            'plan_grants_bundle_id'   => $p->getAttribute('plan_grants_bundle_id') !== null ? (int) $p->getAttribute('plan_grants_bundle_id') : null,
             'is_plan'         => true,
         ], $plans->all());
 

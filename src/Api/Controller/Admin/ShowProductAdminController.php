@@ -78,6 +78,10 @@ class ShowProductAdminController extends AbstractAdminController
             'plan_welcome_body' => $product->getAttribute('plan_welcome_body'),
             'plan_welcome_tag_id'=> $product->getAttribute('plan_welcome_tag_id') !== null ? (int) $product->getAttribute('plan_welcome_tag_id') : null,
             'plan_welcome_dm'   => $product->getAttribute('plan_welcome_dm'),
+            'plan_grants_product_ids' => is_array($product->getAttribute('plan_grants_product_ids'))
+                ? array_values(array_filter(array_map('intval', $product->getAttribute('plan_grants_product_ids')), fn (int $id) => $id > 0))
+                : [],
+            'plan_grants_bundle_id'   => $product->getAttribute('plan_grants_bundle_id') !== null ? (int) $product->getAttribute('plan_grants_bundle_id') : null,
             'pool_available'    => (bool) $product->unique_per_buyer ? (int) ($product->pool_available ?? 0) : null,
             'pool_total'        => (bool) $product->unique_per_buyer ? (int) ($product->pool_total ?? 0) : null,
             'screenshots'       => is_array($product->screenshots) ? $product->screenshots : [],

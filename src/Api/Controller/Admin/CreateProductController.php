@@ -97,6 +97,8 @@ class CreateProductController extends AbstractAdminController
             'plan_welcome_body'  => self::sanitizePlanText($body['plan_welcome_body'] ?? null, 5000),
             'plan_welcome_tag_id'=> self::sanitizeWelcomeTagId($body['plan_welcome_tag_id'] ?? null),
             'plan_welcome_dm'    => self::sanitizePlanText($body['plan_welcome_dm'] ?? null, 5000),
+            'plan_grants_product_ids' => self::sanitizeGrantProductIds($body['plan_grants_product_ids'] ?? null),
+            'plan_grants_bundle_id'   => self::sanitizeGrantBundleId($body['plan_grants_bundle_id'] ?? null),
             'is_plan'         => filter_var($body['is_plan'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'stripe_price_id' => !empty($body['stripe_price_id']) ? trim((string) $body['stripe_price_id']) : null,
             'stripe_price_id_yearly' => !empty($body['stripe_price_id_yearly']) ? trim((string) $body['stripe_price_id_yearly']) : null,
@@ -248,5 +250,50 @@ class CreateProductController extends AbstractAdminController
         }
         $id = (int) $raw;
         return $id > 0 ? $id : null;
+    }
+
+    /**
+     * Ids de produtos que o plano concede enquanto ativo. Aceita só inteiros
+     * positivos que EXISTEM como produto; deduplica. Vazio vira null para a
+     * coluna ficar NULL. Admin-controlled, mas a existência é verificada para
+     * não persistir lixo.
+     *
+     * @return list<int>|null
+     */
+    public static function sanitizeGrantProductIds(mixed $raw): ?array
+    {
+        if (! is_array($raw)) {
+            return null;
+        }
+        $ids = [];
+        foreach ($raw as $el) {
+            $id = (int) $el;
+            if ($id > 0) {
+                $ids[] = $id;
+            }
+        }
+        $ids = array_values(array_unique($ids));
+        if ($ids === []) {
+            return null;
+        }
+        $existing = Product::query()->whereIn('id', $ids)->pluck('id')->map(fn ($v) => (int) $v)->all();
+
+        return $existing === [] ? null : array_values($existing);
+    }
+
+    /**
+     * Id do bundle cujos produtos o plano concede. Aceita só um bundle existente;
+     * vazio/inexistente vira null.
+     */
+    public static function sanitizeGrantBundleId(mixed $raw): ?int
+    {
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+        $id = (int) $raw;
+        if ($id <= 0) {
+            return null;
+        }
+        return \Ramon\Marketplace\Bundle::query()->whereKey($id)->exists() ? $id : null;
     }
 }

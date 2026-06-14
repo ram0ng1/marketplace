@@ -403,11 +403,13 @@ class PlanAccessService
 
     /**
      * Planos (product ids) a que o usuário tem direito agora: compra única paga
-     * + assinatura ativa/grace.
+     * + assinatura ativa/grace. Só planos ATIVOS (`active = true`) — desativar um
+     * plano remove o direito a ele (grupos, produtos concedidos e API), e a
+     * próxima reconciliação dispara a transição `cancelled`.
      *
      * @return list<int>
      */
-    protected function entitledPlanProductIds(int $userId): array
+    public function entitledPlanProductIds(int $userId): array
     {
         $paidOrderIds = Order::query()
             ->where('user_id', $userId)
@@ -423,6 +425,7 @@ class PlanAccessService
                 ->all();
 
             $oneTime = Product::query()
+                ->where('active', true)
                 ->where('billing_cycle', 'one_time')
                 ->whereIn('id', $purchasedProductIds)
                 ->where(fn ($w) => $this->scopePlanActions($w))
@@ -432,12 +435,22 @@ class PlanAccessService
         }
 
         $activeStatuses = [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES];
-        $sub = Subscription::query()
+        $subProductIds = Subscription::query()
             ->where('user_id', $userId)
             ->whereIn('status', $activeStatuses)
             ->pluck('product_id')
             ->map(fn ($v) => (int) $v)
             ->all();
+
+        $sub = [];
+        if ($subProductIds !== []) {
+            $sub = Product::query()
+                ->where('active', true)
+                ->whereIn('id', array_values(array_unique($subProductIds)))
+                ->pluck('id')
+                ->map(fn ($v) => (int) $v)
+                ->all();
+        }
 
         return array_values(array_unique([...$oneTime, ...$sub]));
     }
