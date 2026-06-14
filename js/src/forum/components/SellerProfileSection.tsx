@@ -5,6 +5,7 @@ import humanTime from 'flarum/common/helpers/humanTime';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import MpSkeleton from './MpSkeleton';
+import VerifiedBadge from '../../common/verified/VerifiedBadge';
 
 declare const m: any;
 
@@ -134,7 +135,6 @@ export default class SellerProfileSection extends Component {
     if (this.notSeller || !this.data) return null;
     const d = this.data;
 
-    const acct = this.accountTier();
     return (
       <section className="MpSellerProfile MpSellerProfile--editorial">
         <header className="MpSellerProfile-id">
@@ -149,11 +149,7 @@ export default class SellerProfileSection extends Component {
 
           <h2 className="MpSellerProfile-name">
             {d.store.store_name}
-            {acct && (
-              <span className="MpSellerProfile-acctBadge" style={{ color: acct.color }} title={acct.label}>
-                <i className="fas fa-circle-check" />
-              </span>
-            )}
+            <VerifiedBadge user={user} className="MpSellerProfile-acctBadge" />
           </h2>
 
           <div className="MpSellerProfile-meta">
@@ -205,29 +201,6 @@ export default class SellerProfileSection extends Component {
         </div>
       </section>
     );
-  }
-
-  /**
-   * Verificação de CONTA (extensão ramon/verified), lida do próprio user model
-   * do perfil. Devolve cor/label do tier, ou null se não verificado/instalado.
-   */
-  accountTier(): { color: string; label: string } | null {
-    const user = (this.attrs as any).user;
-    if (!user || typeof user.attribute !== 'function' || !user.attribute('isVerified')) return null;
-    const tierId = user.attribute('verifiedTier');
-    let color = '#1d9bf0';
-    let label = (this.t('account_verified') as unknown as string) || 'Conta verificada';
-    try {
-      const tiers = app.forum.attribute('ramonVerifiedTiers') as any[];
-      const tier = Array.isArray(tiers) ? tiers.find((t: any) => t && t.id === tierId) : null;
-      if (tier) {
-        if (tier.color) color = tier.color;
-        if (tier.label) label = tier.label;
-      }
-    } catch {
-      /* extensão verified ausente */
-    }
-    return { color, label };
   }
 
   /** URL do logo: filename do upload vira /assets/marketplace/...; URL/data fica como está. */
