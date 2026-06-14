@@ -71,19 +71,26 @@ export default class ProductInvitesModal extends Modal<Attrs> {
   }
 
   content() {
-    return [
-      <div className="Modal-body" key="body">
-        <div className="MarketplaceProductInvitesModal-tabs" key="tabs">
-          <button type="button" class={this.activeTab === 'invites' ? 'active' : ''} onclick={() => (this.activeTab = 'invites')}>
-            <i className="fas fa-link" /> {this.t('tab_invites') || 'Links de convite'}
-          </button>
-          <button type="button" class={this.activeTab === 'grant' ? 'active' : ''} onclick={() => (this.activeTab = 'grant')}>
-            <i className="fas fa-user-plus" /> {this.t('tab_grant') || 'Liberar usuário direto'}
-          </button>
+    return (
+      <div className="MpAdminModal-inner">
+        <div className="Modal-body">
+          <div className="MarketplaceProductInvitesModal-tabs">
+            <button type="button" class={this.activeTab === 'invites' ? 'active' : ''} onclick={() => (this.activeTab = 'invites')}>
+              <i className="fas fa-link" /> {this.t('tab_invites') || 'Links de convite'}
+            </button>
+            <button type="button" class={this.activeTab === 'grant' ? 'active' : ''} onclick={() => (this.activeTab = 'grant')}>
+              <i className="fas fa-user-plus" /> {this.t('tab_grant') || 'Liberar usuário direto'}
+            </button>
+          </div>
+          {this.activeTab === 'invites' ? this.renderInvites() : this.renderGrant()}
         </div>
-        {this.activeTab === 'invites' ? this.renderInvites() : this.renderGrant()}
-      </div>,
-    ];
+        <div className="MpAdminModal-footer">
+          <Button className="Button" onclick={() => this.hide()}>
+            {this.t('close') || 'Fechar'}
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   renderInvites() {

@@ -1930,6 +1930,7 @@ ramon-marketplace:
 
     invites:
       title: "Convites"
+      close: "Fechar"
       tab_invites: "Links de convite"
       tab_grant: "Liberar usuário direto"
       max_uses: "Máx. usos"
@@ -2271,6 +2272,15 @@ ramon-marketplace:
       status_reversed: "Revertido"
 
     settings:
+      store_card_hint: "Identidade, endereço e os tipos de produto que sua loja vende."
+      payments_card_title: "Pagamentos & Stripe"
+      payments_card_hint: "Moeda, conversão de câmbio, frete e a integração de pagamento via Stripe."
+      commission_card_title: "Comissão & repasses"
+      connect_section: "Stripe Connect (vendedores)"
+      features_card_title: "Recursos"
+      features_card_hint: "Contas de comprador, avaliações de produto e cards de embed em posts."
+      advanced_card_title: "GitHub / Composer"
+      advanced_card_hint: "Integração com GitHub para produtos Composer: sync de releases e conexão OAuth."
       sellers_title: "Marketplace multivendedor"
       sellers_hint: "Permite que membros com a permissão 'Abrir loja' vendam pelo marketplace. As lojas nascem pendentes e você aprova na aba Vendedores. O conector Stripe Connect e os repasses chegam na próxima fase."
       sellers_enabled: "Ativar marketplace multivendedor"

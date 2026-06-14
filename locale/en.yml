@@ -1862,6 +1862,7 @@ ramon-marketplace:
 
     invites:
       title: "Invites"
+      close: "Close"
       tab_invites: "Invite links"
       tab_grant: "Grant a user directly"
       max_uses: "Max uses"
@@ -2269,6 +2270,15 @@ ramon-marketplace:
       status_reversed: "Reversed"
 
     settings:
+      store_card_hint: "Identity, address and the product types your store sells."
+      payments_card_title: "Payments & Stripe"
+      payments_card_hint: "Currency, FX conversion, shipping and the Stripe payment integration."
+      commission_card_title: "Commission & payouts"
+      connect_section: "Stripe Connect (sellers)"
+      features_card_title: "Features"
+      features_card_hint: "Buyer accounts, product reviews and post embed cards."
+      advanced_card_title: "GitHub / Composer"
+      advanced_card_hint: "GitHub integration for Composer products: release sync and OAuth connection."
       sellers_title: "Multi-vendor marketplace"
       sellers_hint: "Let members with the 'Open a store' permission sell on the marketplace. Stores start pending and you approve them in the Sellers tab. The Stripe Connect connector and payouts arrive in the next phase."
       sellers_enabled: "Enable multi-vendor marketplace"

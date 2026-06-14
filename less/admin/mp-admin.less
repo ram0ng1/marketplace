@@ -582,3 +582,187 @@
     .FormControl { flex: 1; min-width: 220px; }
   }
 }
+
+// --------------------------------------------------------------------------
+// 8) Tela de Configurações — cards on-brand (.MpAdminCard) + grade + save bar.
+//    Reusa .MpForm/.MpToggle das seções 2/3; só adiciona o "chrome" do card.
+// --------------------------------------------------------------------------
+.MarketplaceSettings {
+  // Grade fluida: cada card ocupa uma coluna mínima de 360px e cresce.
+  .MarketplaceSettings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 760px) {
+    .MarketplaceSettings-grid { grid-template-columns: 1fr; }
+  }
+
+  // Barra de salvar fixa no rodapé do painel — sempre acessível ao rolar.
+  .MarketplaceSettings-saveBar {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+    padding: 12px 14px;
+    background: var(--mp-surface-raised);
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius);
+    box-shadow: var(--mp-shadow);
+
+    .Button {
+      height: 38px;
+      border-radius: var(--mp-radius-sm);
+      font-weight: 700;
+    }
+
+    .Button--primary {
+      background: var(--mp-accent);
+      border-color: var(--mp-accent);
+      color: var(--mp-accent-contrast);
+      box-shadow: none;
+      &:hover { filter: brightness(0.95); }
+    }
+  }
+}
+
+.MpAdminCard {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+  box-shadow: var(--mp-shadow-sm);
+  overflow: hidden;
+  color: var(--mp-text);
+
+  .MpAdminCard-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--mp-border);
+    background: var(--mp-surface);
+  }
+
+  .MpAdminCard-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--mp-radius-sm);
+    background: var(--mp-accent-soft);
+    color: var(--mp-accent);
+    font-size: 15px;
+  }
+
+  .MpAdminCard-heading { min-width: 0; }
+
+  .MpAdminCard-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--mp-text);
+  }
+
+  .MpAdminCard-hint {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--mp-muted);
+  }
+
+  .MpAdminCard-body {
+    padding: 18px;
+  }
+
+  // Sub-título dentro do card: separa blocos relacionados com um filete.
+  .MpAdminCard-subhead {
+    margin-top: 4px;
+    padding-top: 14px;
+    border-top: 1px solid var(--mp-border-soft);
+
+    &:first-child {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    > strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--mp-text);
+      letter-spacing: 0.01em;
+    }
+
+    .MpForm-hint { margin-top: 4px; }
+  }
+
+  // Pilha de toggles com respiro uniforme.
+  .MpForm-toggles {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  // Variante de aviso do hint (ex.: shop_path mudou, precisa recarregar).
+  .MpForm-hint--warn {
+    color: var(--mp-warning);
+    font-weight: 600;
+    i { margin-right: 2px; }
+  }
+
+  code {
+    font-size: 12px;
+    padding: 1px 6px;
+    border-radius: var(--mp-radius-xs);
+    background: var(--mp-surface-alt);
+    color: var(--mp-text-soft);
+    word-break: break-all;
+  }
+
+  // Nota de conexão (GitHub) reusada dentro do card.
+  .MarketplaceAdmin-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius-sm);
+    background: var(--mp-surface);
+    font-size: 13px;
+    color: var(--mp-text);
+
+    > i { color: var(--mp-accent); }
+  }
+}
+
+// O SigningKeyCard legado renderiza .MarketplaceSettings-section; na grade ele
+// ganha a mesma moldura dos demais cards para não destoar.
+.MarketplaceSettings .MarketplaceSettings-grid > .MarketplaceSettings-section {
+  margin: 0;
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+  box-shadow: var(--mp-shadow-sm);
+  padding: 18px;
+
+  > h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--mp-text);
+  }
+  .helpText { color: var(--mp-muted); }
+}
