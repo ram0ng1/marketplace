@@ -43,6 +43,7 @@ $boot = (function (): Support\BootSettings {
 $shopPath        = $boot->shopPath();
 $refundsEnabled  = $boot->refundsEnabled();
 $composerEnabled = $boot->composerEnabled();
+$plansEnabled    = $boot->plansEnabled();
 $debugMode       = $boot->debugMode();
 
 $gdprExtenders = [];
@@ -68,6 +69,13 @@ if ($refundsEnabled) {
 }
 if ($composerEnabled) {
     $forumFrontend = $forumFrontend->route('/my/packages', 'marketplace.packages');
+}
+// /plans só é registrada quando planos E assinaturas estão ligados (um plano
+// é vendido como assinatura). Sem registro, /plans retorna o 404 nativo do
+// Flarum em vez de carregar o SPA e mostrar um estado de erro. /my/subscriptions
+// NÃO é afetada: assinantes continuam gerenciando os planos ativos.
+if ($plansEnabled) {
+    $forumFrontend = $forumFrontend->route('/plans', 'marketplace.plans');
 }
 
 return array_merge($gdprExtenders, [
@@ -102,7 +110,6 @@ return array_merge($gdprExtenders, [
         ->route('/my/subscriptions', 'marketplace.subscriptions')
         ->route('/my/marketplace', 'marketplace.account')
         ->route('/bundle/{slug}', 'marketplace.bundle')
-        ->route('/plans', 'marketplace.plans')
         ->content(Frontend\OgMetaContent::class),
 
     (new Extend\Frontend('admin'))

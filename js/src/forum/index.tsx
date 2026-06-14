@@ -244,7 +244,7 @@ app.initializers.add('ramon-marketplace', () => {
           ...(app.forum?.attribute('marketplace_composer_enabled') && navOn('packages')
             ? [{ href: app.route('marketplace.packages'), icon: 'fab fa-php', label: t('my_packages') }]
             : []),
-          ...(app.forum?.attribute('marketplace_subscriptions_enabled') && navOn('subscriptions')
+          ...(navOn('subscriptions')
             ? [{ href: app.route('marketplace.subscriptions'), icon: 'fas fa-sync-alt', label: t('my_subscriptions') }]
             : []),
           ...(app.forum?.attribute('marketplace_refund_requests_enabled') && navOn('refunds')

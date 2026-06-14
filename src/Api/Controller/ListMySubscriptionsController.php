@@ -3,7 +3,6 @@
 namespace Ramon\Marketplace\Api\Controller;
 
 use Carbon\Carbon;
-use Flarum\Http\Exception\RouteNotFoundException;
 use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\Exception\NotAuthenticatedException;
@@ -25,10 +24,6 @@ class ListMySubscriptionsController implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        if (! (bool) $this->settings->get('marketplace.subscriptions_enabled', '1')) {
-            throw new RouteNotFoundException();
-        }
-
         $actor = RequestUtil::getActor($request);
         if ($actor->isGuest()) throw new NotAuthenticatedException();
 

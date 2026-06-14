@@ -33,7 +33,6 @@ class CheckoutGate
 
         if ($err = $this->privateAccess($items, $actor)) return $err;
         if ($err = $this->typeDisabled($items)) return $err;
-        if ($err = $this->subscriptionsDisabled($items)) return $err;
         if ($err = $this->guestRestricted($items, $actor)) return $err;
         if ($err = $this->duplicates($request, $items)) return $err;
         if ($err = $this->poolStock($items)) return $err;
@@ -103,33 +102,6 @@ class CheckoutGate
             }
         }
         return $blocked ? ['error' => 'private_no_access', 'products' => array_values(array_unique($blocked))] : null;
-    }
-
-    /**
-     * Bloqueia produtos de cobrança recorrente (assinatura) quando o recurso
-     * de assinaturas está desligado no admin. Produtos one_time seguem livres.
-     * Backstop server-side: a página /plans e a vitrine já escondem recorrentes
-     * nesse estado, mas o gate garante que um POST direto não crie a assinatura.
-     */
-    protected function subscriptionsDisabled(Collection $items): ?array
-    {
-        if ((bool) $this->settings->get('marketplace.subscriptions_enabled', '1')) {
-            return null;
-        }
-
-        $names = [];
-        $check = function ($p) use (&$names) {
-            if ($p && $p->isSubscription()) {
-                $names[] = $p->name;
-            }
-        };
-        foreach ($items as $it) {
-            $check($it->product);
-            if ($it->bundle) {
-                foreach ($it->bundle->products as $bp) $check($bp);
-            }
-        }
-        return $names ? ['error' => 'subscriptions_disabled', 'products' => array_values(array_unique($names))] : null;
     }
 
     protected function typeDisabled(Collection $items): ?array
