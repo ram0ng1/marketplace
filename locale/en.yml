@@ -1604,6 +1604,8 @@ ramon-marketplace:
 
     dashboard:
       title: "Overview"
+      subtitle: "A snapshot of your marketplace, with quick access to everything."
+      quick_actions: "Quick actions"
       top_products: "Top products"
       by_status: "Orders by status"
       recent_activity: "Recent activity"

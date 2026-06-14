@@ -1672,6 +1672,8 @@ ramon-marketplace:
 
     dashboard:
       title: "Visão geral"
+      subtitle: "Um resumo da sua marketplace, com acesso rápido a tudo."
+      quick_actions: "Atalhos rápidos"
       top_products: "Mais vendidos"
       by_status: "Pedidos por status"
       recent_activity: "Atividade recente"

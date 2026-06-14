@@ -720,3 +720,183 @@
   }
   .helpText { color: var(--mp-muted); }
 }
+
+// ==========================================================================
+// 9) Refino uniforme do painel — de-grosso + consistência
+// --------------------------------------------------------------------------
+// Última palavra sobre o "chrome" do admin inteiro (não só modais). Resolve
+// dois pedidos recorrentes: "tudo muito grosso" e "tudo uniforme". A causa era
+// o raio de 14px (herdado do tema do fórum) somado a camadas concorrentes
+// (layout, shadcn redefinindo os mesmos primitivos 3x, minimal) com valores
+// diferentes — o que deixava cada aba com um peso visual distinto.
+//
+// Estratégia: (1) apertar os tokens de raio NO ESCOPO do admin — como tudo
+// consome var(--mp-radius*), isso afina TODOS os cantos de uma vez, uniforme;
+// (2) reafirmar UM spec canônico para nav, stat cards, painéis, seções e
+// tabelas com especificidade .MarketplaceAdmin (0,2,0) + ordem por último,
+// vencendo as camadas anteriores. Só cores via token, então o dark mode
+// (dark.less sobrescreve os --mp-*) continua funcionando.
+// ==========================================================================
+// Raio refinado para um painel denso — o 14px do fórum fica "grosso" aqui.
+// Inclui as raízes de modal porque o Flarum monta os modais no nível do body,
+// FORA de .MarketplaceAdmin: sem isto os modais ficariam no raio antigo (14px)
+// enquanto o resto do painel afina, quebrando a uniformidade.
+.MarketplaceAdmin,
+.MpAdminModal,
+.MarketplaceProductModal,
+.MarketplaceProductInvitesModal,
+.SigningKeyRevealModal {
+  --mp-radius:     10px;
+  --mp-radius-sm:  8px;
+  --mp-radius-lg:  12px;
+  --mp-radius-xs:  6px;
+}
+
+.MarketplaceAdmin {
+  // Cabeçalho da página: título menos pesado, hierarquia clara.
+  .MarketplaceAdmin-body > h2,
+  .MpDash-head h2 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 18px;
+  }
+
+  // Nav: pílulas mais leves e densas, sem sombra "soprada" no ativo.
+  .MarketplaceAdminNav {
+    padding: 14px 28px;
+
+    &-link {
+      padding: 7px 14px;
+      font-size: 13.5px;
+      font-weight: 500;
+      border-radius: var(--mp-radius-sm);
+
+      i { font-size: 12.5px; }
+
+      &.active {
+        background: var(--mp-accent);
+        color: var(--mp-accent-contrast);
+        box-shadow: none;
+      }
+    }
+
+    &-divider {
+      align-self: center;
+      width: 1px;
+      height: 18px;
+      margin: 0 6px;
+      background: var(--mp-border);
+    }
+  }
+
+  // Stat cards: moldura única, ícone menor, valor menos pesado.
+  .MarketplaceStats {
+    gap: 12px;
+    margin-bottom: 22px;
+
+    &-card {
+      padding: 16px 18px;
+      box-shadow: var(--mp-shadow-sm);
+
+      &:hover { transform: none; box-shadow: var(--mp-shadow); }
+
+      > i {
+        width: 40px; height: 40px;
+        font-size: 17px;
+        border-radius: var(--mp-radius-sm);
+      }
+    }
+
+    &-value { font-size: 22px; font-weight: 700; }
+    &-label { font-weight: 600; }
+  }
+
+  // Painéis (dashboard + settings): exatamente a mesma moldura.
+  .MarketplaceDash-panel,
+  .MarketplaceSettings-section {
+    padding: 18px 20px;
+    box-shadow: var(--mp-shadow-sm);
+
+    > h3 {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+  }
+
+  // Tabelas: leves, densas, cabeçalho sóbrio.
+  .MarketplaceAdmin-table {
+    box-shadow: var(--mp-shadow-sm);
+
+    th {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 10px 14px;
+    }
+    td { padding: 11px 14px; }
+  }
+
+  // ── Dashboard: cabeçalho + atalhos rápidos ───────────────────────────
+  .MpDash-head {
+    margin-bottom: 20px;
+
+    p {
+      margin: 0;
+      color: var(--mp-muted);
+      font-size: 13.5px;
+    }
+  }
+
+  .MpDash-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mp-muted);
+    margin: 0 0 10px;
+  }
+
+  .MpQuick {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .MpQuick-card {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 14px;
+    border: 1px solid var(--mp-border);
+    border-radius: var(--mp-radius-sm);
+    background: var(--mp-surface-raised);
+    color: var(--mp-text);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 13.5px;
+    transition: border-color var(--mp-t-fast), box-shadow var(--mp-t-fast), transform var(--mp-t-fast);
+
+    i {
+      width: 34px; height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--mp-radius-xs);
+      background: var(--mp-accent-soft);
+      color: var(--mp-accent-strong);
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      text-decoration: none;
+      color: var(--mp-text);
+      border-color: var(--mp-border-strong);
+      box-shadow: var(--mp-shadow-sm);
+      transform: translateY(-1px);
+    }
+  }
+}

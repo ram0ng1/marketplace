@@ -26,12 +26,41 @@ export default class DashboardView {
     }
   }
 
+  /** Navega para uma aba do painel (mesma base de rota do AdminNav). */
+  go(tab: string) {
+    const base = app.route('extension', { id: 'ramon-marketplace' });
+    m.route.set(tab === 'dashboard' ? base : base + '?tab=' + tab);
+  }
+
+  quick(icon: string, tab: string, key: string) {
+    const base = app.route('extension', { id: 'ramon-marketplace' });
+    const href = tab === 'dashboard' ? base : base + '?tab=' + tab;
+    return (
+      <a
+        key={tab}
+        className="MpQuick-card"
+        href={href}
+        onclick={(e: MouseEvent) => {
+          e.preventDefault();
+          this.go(tab);
+        }}
+      >
+        <i className={'fas ' + icon} />
+        <span>{app.translator.trans('ramon-marketplace.admin.nav.' + key)}</span>
+      </a>
+    );
+  }
+
   view() {
     if (this.loading || !this.stats) return <Skeleton variant="table" rows={5} />;
     const s = this.stats;
+    const sellersEnabled = app.data.settings?.['marketplace.sellers_enabled'] === '1';
     return (
       <>
-        <h2>{app.translator.trans('ramon-marketplace.admin.dashboard.title')}</h2>
+        <div className="MpDash-head">
+          <h2>{app.translator.trans('ramon-marketplace.admin.dashboard.title')}</h2>
+          <p>{app.translator.trans('ramon-marketplace.admin.dashboard.subtitle')}</p>
+        </div>
 
         <div className="MarketplaceStats">
           {this.stat('fa-dollar-sign', 'revenue', formatMoney(s.totals.revenue))}
@@ -39,6 +68,16 @@ export default class DashboardView {
           {this.stat('fa-clock', 'pending', String(s.totals.pending))}
           {this.stat('fa-box', 'products', String(s.totals.products))}
           {this.stat('fa-users', 'customers', String(s.totals.customers))}
+        </div>
+
+        <p className="MpDash-label">{app.translator.trans('ramon-marketplace.admin.dashboard.quick_actions')}</p>
+        <div className="MpQuick">
+          {this.quick('fa-box', 'products', 'products')}
+          {this.quick('fa-shopping-bag', 'orders', 'orders')}
+          {this.quick('fa-layer-group', 'plans', 'plans')}
+          {this.quick('fa-ticket-alt', 'coupons', 'coupons')}
+          {sellersEnabled ? this.quick('fa-store', 'sellers', 'sellers') : null}
+          {this.quick('fa-cog', 'settings', 'settings')}
         </div>
 
         <div className="MarketplaceDash-row">
