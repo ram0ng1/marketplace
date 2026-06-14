@@ -762,34 +762,6 @@
     margin: 0 0 18px;
   }
 
-  // Nav: pílulas mais leves e densas, sem sombra "soprada" no ativo.
-  .MarketplaceAdminNav {
-    padding: 14px 28px;
-
-    &-link {
-      padding: 7px 14px;
-      font-size: 13.5px;
-      font-weight: 500;
-      border-radius: var(--mp-radius-sm);
-
-      i { font-size: 12.5px; }
-
-      &.active {
-        background: var(--mp-accent);
-        color: var(--mp-accent-contrast);
-        box-shadow: none;
-      }
-    }
-
-    &-divider {
-      align-self: center;
-      width: 1px;
-      height: 18px;
-      margin: 0 6px;
-      background: var(--mp-border);
-    }
-  }
-
   // Stat cards: moldura única, ícone menor, valor menos pesado.
   .MarketplaceStats {
     gap: 12px;
@@ -898,5 +870,152 @@
       box-shadow: var(--mp-shadow-sm);
       transform: translateY(-1px);
     }
+  }
+}
+
+// ==========================================================================
+// 10) Layout em barra lateral (app-style) — REORGANIZAÇÃO do painel
+// --------------------------------------------------------------------------
+// O painel deixa de ser "nav horizontal + corpo" e vira "barra lateral +
+// conteúdo", como num app de verdade (Stripe/Vercel). A lateral agrupa as
+// abas por seção rotulada (Catálogo/Vendas/Vendedores/Sistema); o conteúdo
+// ocupa o resto. Em telas estreitas a lateral vira uma barra rolável no topo
+// (evita brigar com a nav do admin do Flarum no mobile).
+// ==========================================================================
+.MarketplaceAdmin.MarketplaceAdminPage {
+  display: flex;
+  align-items: stretch;
+  min-height: 72vh;
+  padding: 0;
+}
+
+.MarketplaceAdmin-sidebar {
+  flex: 0 0 218px;
+  width: 218px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 14px;
+  border-right: 1px solid var(--mp-border);
+  background: var(--mp-surface-alt);
+}
+
+.MarketplaceAdmin-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 10px 14px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--mp-text);
+  border-bottom: 1px solid var(--mp-border);
+
+  i { color: var(--mp-accent); font-size: 16px; }
+}
+
+.MarketplaceAdmin-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.MarketplaceAdmin .MarketplaceAdminNav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1 1 auto;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+
+  .MarketplaceAdminNav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .MarketplaceAdminNav-groupLabel {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--mp-muted);
+    padding: 0 10px 5px;
+  }
+
+  .MarketplaceAdminNav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--mp-radius-sm);
+    color: var(--mp-text-soft);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 13.5px;
+    transition: background var(--mp-t-fast), color var(--mp-t-fast);
+
+    i { width: 18px; text-align: center; font-size: 13px; opacity: 0.7; }
+
+    &:hover {
+      background: var(--mp-surface-raised);
+      color: var(--mp-text);
+      text-decoration: none;
+    }
+
+    &.active {
+      background: var(--mp-accent);
+      color: var(--mp-accent-contrast);
+      box-shadow: none;
+
+      i { opacity: 1; }
+    }
+  }
+}
+
+.MarketplaceAdmin-sidebarFoot {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--mp-border);
+  display: flex;
+  justify-content: flex-end;
+}
+
+// Telas estreitas: a lateral colapsa numa barra horizontal rolável no topo.
+@media (max-width: 880px) {
+  .MarketplaceAdmin.MarketplaceAdminPage {
+    display: block;
+    min-height: 0;
+  }
+
+  .MarketplaceAdmin-sidebar {
+    width: auto;
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-right: none;
+    border-bottom: 1px solid var(--mp-border);
+    overflow-x: auto;
+  }
+
+  .MarketplaceAdmin-brand { display: none; }
+
+  .MarketplaceAdmin-sidebarFoot {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .MarketplaceAdmin .MarketplaceAdminNav {
+    flex-direction: row;
+    gap: 6px;
+    flex-wrap: nowrap;
+
+    .MarketplaceAdminNav-group { flex-direction: row; gap: 4px; }
+    .MarketplaceAdminNav-groupLabel { display: none; }
+    .MarketplaceAdminNav-link { white-space: nowrap; }
   }
 }

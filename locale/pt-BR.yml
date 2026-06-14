@@ -1060,6 +1060,14 @@ ramon-marketplace:
       customers: "Clientes"
       settings: "Configurações"
 
+    brand: "Marketplace"
+
+    nav_group:
+      catalog: "Catálogo"
+      sales: "Vendas"
+      sellers: "Marketplace"
+      system: "Sistema"
+
     plans:
       title: "Planos"
       subtitle: "Níveis de assinatura que concedem um grupo do Flarum e/ou disparam um webhook."

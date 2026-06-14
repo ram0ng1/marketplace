@@ -159,7 +159,9 @@ export default class MarketplaceAdminPage extends ExtensionPage {
     return (
       <div className="MarketplaceAdmin MarketplaceAdminPage">
         {AdminNav(tab, this.renderThemeToggle())}
-        <div className="MarketplaceAdmin-body">{child}</div>
+        <div className="MarketplaceAdmin-main">
+          <div className="MarketplaceAdmin-body">{child}</div>
+        </div>
       </div>
     );
   }
