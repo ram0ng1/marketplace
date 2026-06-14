@@ -398,6 +398,36 @@ class EventProcessor
         }
         if ($sub) {
             $this->maybeAutoUnrevoke($sub);
+            // Renovação bem-sucedida: dispara o webhook `renewed` do plano APÓS
+            // o commit do upsert/unrevoke — nunca dentro de transação/lock
+            // (§62/§56). Best-effort: falha de webhook não afeta o fulfillment.
+            $this->firePlanLifecycleEvent($sub, 'renewed');
+        }
+    }
+
+    /**
+     * Dispara um evento de ciclo de vida do plano (renewed/payment_failed) para
+     * a assinatura, resolvendo o usuário. Best-effort e fora de qualquer
+     * transação/lock — uma falha de webhook nunca pode afetar o fulfillment.
+     */
+    protected function firePlanLifecycleEvent(Subscription $sub, string $event): void
+    {
+        try {
+            $userId = (int) $sub->user_id;
+            $productId = (int) $sub->product_id;
+            if ($userId <= 0 || $productId <= 0) {
+                return;
+            }
+            $this->plans->firePlanEvent(
+                \Flarum\User\User::query()->find($userId),
+                $productId,
+                $event,
+            );
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] plan lifecycle webhook failed: '.$e->getMessage(), [
+                'subscription_id' => $sub->id,
+                'event'           => $event,
+            ]);
         }
     }
 
@@ -436,6 +466,10 @@ class EventProcessor
         $local->status = 'past_due';
         $local->last_error = $invoice->billing_reason ?? 'payment_failed';
         $local->save();
+
+        // Falha de pagamento: dispara o webhook `payment_failed` do plano APÓS o
+        // save — nunca dentro de transação/lock (§62/§56). Best-effort.
+        $this->firePlanLifecycleEvent($local, 'payment_failed');
     }
 
     protected function upsertSubscriptionFromStripe(string $stripeSubId, ?Order $order = null): ?Subscription

@@ -37,9 +37,12 @@ class CreateProductController extends AbstractAdminController
         $visibility    = (string) ($body['visibility'] ?? 'public');
         $billingCycle  = (string) ($body['billing_cycle'] ?? 'one_time');
 
-        // Plano (tier): concede grupo do Flarum E/OU dispara webhook externo.
+        // Plano (tier): concede grupo(s) do Flarum E/OU dispara webhook externo.
         $grantsGroupId = self::sanitizeGroupId($body['grants_group_id'] ?? null);
+        $planGroupIds  = self::sanitizeGroupIds($body['plan_group_ids'] ?? null);
         $planWebhook   = self::sanitizeWebhookUrl($body['plan_webhook_url'] ?? null);
+        $planSecret    = self::sanitizeWebhookSecret($body['plan_webhook_secret'] ?? null);
+        $planEvents    = self::sanitizeWebhookEvents($body['plan_webhook_events'] ?? null);
 
         $categoryId = (int) ($body['category_id'] ?? 0);
         if ($categoryId <= 0 || ! Category::query()->whereKey($categoryId)->exists()) {
@@ -80,7 +83,10 @@ class CreateProductController extends AbstractAdminController
             'github_repo'     => !empty($body['github_repo']) ? trim((string) $body['github_repo']) : null,
             'billing_cycle'   => in_array($billingCycle, ['one_time', 'monthly', 'yearly'], true) ? $billingCycle : 'one_time',
             'grants_group_id' => $grantsGroupId,
+            'plan_group_ids'  => $planGroupIds,
             'plan_webhook_url'=> $planWebhook,
+            'plan_webhook_secret' => $planSecret,
+            'plan_webhook_events' => $planEvents,
             'plan_notify'     => filter_var($body['plan_notify'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'plan_notify_admin'  => filter_var($body['plan_notify_admin'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'plan_email_subject' => self::sanitizePlanText($body['plan_email_subject'] ?? null, 150),
@@ -119,6 +125,67 @@ class CreateProductController extends AbstractAdminController
             return null;
         }
         return \Flarum\Group\Group::query()->whereKey($id)->exists() ? $id : null;
+    }
+
+    /**
+     * Lista de grupos a conceder (plano multi): recebe um array, sanitiza cada
+     * elemento via sanitizeGroupId (positivo, existe, nunca o guest), descarta os
+     * nulos, deduplica. Devolve null quando vazio para a coluna ficar NULL.
+     *
+     * @return list<int>|null
+     */
+    public static function sanitizeGroupIds(mixed $raw): ?array
+    {
+        if (! is_array($raw)) {
+            return null;
+        }
+        $ids = [];
+        foreach ($raw as $el) {
+            $id = self::sanitizeGroupId($el);
+            if ($id !== null) {
+                $ids[] = $id;
+            }
+        }
+        $ids = array_values(array_unique($ids));
+
+        return $ids === [] ? null : $ids;
+    }
+
+    /**
+     * Segredo de assinatura HMAC do webhook (de saída): trim, até 120 chars;
+     * vazio vira null. É controlado pelo admin para o endpoint DELE — texto puro
+     * aceitável. Nunca exposto via serializeToForum nem logado.
+     */
+    public static function sanitizeWebhookSecret(mixed $raw): ?string
+    {
+        $secret = trim((string) ($raw ?? ''));
+        if ($secret === '') {
+            return null;
+        }
+        return mb_substr($secret, 0, 120);
+    }
+
+    /**
+     * Allowlist de eventos do webhook: intersecta com os eventos conhecidos,
+     * deduplica. Vazio vira null = dispara todos (compatibilidade).
+     *
+     * @return list<string>|null
+     */
+    public static function sanitizeWebhookEvents(mixed $raw): ?array
+    {
+        if (! is_array($raw)) {
+            return null;
+        }
+        $events = [];
+        foreach ($raw as $el) {
+            $ev = is_string($el) ? trim($el) : '';
+            if ($ev !== '' && in_array($ev, \Ramon\Marketplace\Service\PlanAccessService::WEBHOOK_EVENTS, true)) {
+                $events[] = $ev;
+            }
+        }
+        $events = array_values(array_unique($events));
+
+        return $events === [] ? null : $events;
     }
 
     /**

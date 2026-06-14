@@ -34,7 +34,10 @@ class ListPlansAdminController extends AbstractAdminController
             'description'     => $p->description,
             'features'        => $p->features,
             'grants_group_id' => $p->getAttribute('grants_group_id') !== null ? (int) $p->getAttribute('grants_group_id') : null,
+            'plan_group_ids'  => self::intIds($p->getAttribute('plan_group_ids')),
             'plan_webhook_url'=> $p->getAttribute('plan_webhook_url'),
+            'plan_webhook_secret' => $p->getAttribute('plan_webhook_secret'),
+            'plan_webhook_events' => is_array($p->getAttribute('plan_webhook_events')) ? array_values($p->getAttribute('plan_webhook_events')) : [],
             'plan_notify'     => (bool) $p->getAttribute('plan_notify'),
             'plan_notify_admin'  => (bool) $p->getAttribute('plan_notify_admin'),
             'plan_email_subject' => $p->getAttribute('plan_email_subject'),
@@ -43,5 +46,19 @@ class ListPlansAdminController extends AbstractAdminController
         ], $plans->all());
 
         return new JsonResponse(['data' => $rows]);
+    }
+
+    /**
+     * Normaliza a coluna `plan_group_ids` (cast 'array') para uma lista de
+     * inteiros positivos; null/não-array vira lista vazia.
+     *
+     * @return list<int>
+     */
+    private static function intIds(mixed $raw): array
+    {
+        if (! is_array($raw)) {
+            return [];
+        }
+        return array_values(array_filter(array_map('intval', $raw), fn (int $id) => $id > 0));
     }
 }

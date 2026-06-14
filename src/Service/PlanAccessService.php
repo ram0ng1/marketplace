@@ -16,9 +16,10 @@ use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Subscription;
 
 /**
- * Motor de planos (tiers). Um plano é um produto com ações: concede um grupo
- * do Flarum (`grants_group_id`) E/OU dispara um webhook externo
- * (`plan_webhook_url`). Reconcilia o estado completo do comprador
+ * Motor de planos (tiers). Um plano é um produto com ações: concede um ou mais
+ * grupos do Flarum (`grants_group_id` legado single + `plan_group_ids` multi)
+ * E/OU dispara um webhook externo (`plan_webhook_url`, opcionalmente assinado
+ * por HMAC e com allowlist de eventos). Reconcilia o estado completo do comprador
  * (idempotente): ele entra nos grupos dos planos que tem ativos — compra única
  * paga OU assinatura ativa/grace — e sai dos demais grupos de plano. As
  * transições de posse (ganhou/perdeu um plano) disparam o webhook do plano com
@@ -40,6 +41,18 @@ class PlanAccessService
 
     private const PREF_KEY = 'marketplacePlans';
 
+    // Eventos válidos do webhook de plano. `activated`/`cancelled` são as
+    // transições de posse; `renewed`/`payment_failed` vêm da Stripe;
+    // `expiring_soon` é reservado para uma fase futura (agendado) mas já é
+    // selecionável na allowlist para o admin pré-habilitar.
+    public const WEBHOOK_EVENTS = [
+        'activated',
+        'cancelled',
+        'renewed',
+        'payment_failed',
+        'expiring_soon',
+    ];
+
     public function __construct(
         protected LoggerInterface $logger,
         protected NotificationSyncer $notifications,
@@ -53,16 +66,57 @@ class PlanAccessService
     protected function planProducts()
     {
         return Product::query()
-            ->where(function ($w) {
-                $w->whereNotNull('grants_group_id')
-                    ->orWhere(function ($q) {
-                        $q->whereNotNull('plan_webhook_url')->where('plan_webhook_url', '!=', '');
-                    });
-            })
+            ->where(fn ($w) => $this->scopePlanActions($w))
             ->get([
-                'id', 'name', 'grants_group_id', 'plan_webhook_url', 'plan_notify',
+                'id', 'name', 'grants_group_id', 'plan_group_ids', 'plan_webhook_url',
+                'plan_webhook_secret', 'plan_webhook_events', 'plan_notify',
                 'plan_notify_admin', 'plan_email_subject', 'plan_email_body', 'seller_id',
             ]);
+    }
+
+    /**
+     * Predicado "tem ao menos uma ação de plano": grupo single, lista de grupos
+     * OU webhook. Reutilizado pelo planProducts() e pelo entitledPlanProductIds()
+     * para que ambos enxerguem o mesmo conjunto de planos.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<Product> $w
+     */
+    protected function scopePlanActions($w): void
+    {
+        $w->whereNotNull('grants_group_id')
+            ->orWhere(function ($q) {
+                $q->whereNotNull('plan_group_ids')->where('plan_group_ids', '!=', '');
+            })
+            ->orWhere(function ($q) {
+                $q->whereNotNull('plan_webhook_url')->where('plan_webhook_url', '!=', '');
+            });
+    }
+
+    /**
+     * Conjunto final de grupos que um plano concede: o legado `grants_group_id`
+     * (single) unido aos `plan_group_ids` (multi), deduplicado, só inteiros
+     * positivos e SEM os grupos reservados (core). Ver CLAUDE.md §4.
+     *
+     * @return list<int>
+     */
+    public function planGroupIds(Product $p): array
+    {
+        $ids = [];
+        $single = (int) $p->getAttribute('grants_group_id');
+        if ($single > 0) {
+            $ids[] = $single;
+        }
+        $many = $p->getAttribute('plan_group_ids');
+        if (is_array($many)) {
+            foreach ($many as $gid) {
+                $ids[] = (int) $gid;
+            }
+        }
+
+        return array_values(array_filter(
+            array_unique($ids),
+            fn (int $id) => $id > 0 && ! in_array($id, self::RESERVED_GROUPS, true),
+        ));
     }
 
     public function syncUser(?User $user): void
@@ -88,11 +142,8 @@ class PlanAccessService
      */
     protected function syncGroups(User $user, $plans, array $entitledPlanIds): void
     {
-        $groupOf = fn (Product $p) => (int) $p->getAttribute('grants_group_id');
-
         $allPlanGroups = $plans
-            ->map($groupOf)
-            ->filter(fn (int $id) => $id > 0 && ! in_array($id, self::RESERVED_GROUPS, true))
+            ->flatMap(fn (Product $p) => $this->planGroupIds($p))
             ->unique()
             ->values()
             ->all();
@@ -102,8 +153,7 @@ class PlanAccessService
 
         $entitledGroups = $plans
             ->filter(fn (Product $p) => in_array((int) $p->id, $entitledPlanIds, true))
-            ->map($groupOf)
-            ->filter(fn (int $id) => $id > 0 && ! in_array($id, self::RESERVED_GROUPS, true))
+            ->flatMap(fn (Product $p) => $this->planGroupIds($p))
             ->unique()
             ->values()
             ->all();
@@ -169,6 +219,13 @@ class PlanAccessService
             return;
         }
 
+        // Allowlist de eventos: se o plano define uma lista não-vazia, só
+        // dispara os eventos listados; lista vazia/NULL dispara todos (BC).
+        $allowed = $plan->getAttribute('plan_webhook_events');
+        if (is_array($allowed) && $allowed !== [] && ! in_array($event, $allowed, true)) {
+            return;
+        }
+
         $payload = [
             'event'    => $event,
             'plan_id'  => (int) $plan->id,
@@ -177,14 +234,61 @@ class PlanAccessService
             'username' => (string) $user->username,
             'at'       => gmdate('c'),
         ];
+        // Serializa o corpo uma única vez: a assinatura HMAC tem que cobrir os
+        // bytes EXATOS enviados, então mandamos a mesma string como `body`.
+        $json = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if ($json === false) {
+            return;
+        }
+
+        $headers = [
+            'Content-Type'        => 'application/json',
+            'X-Marketplace-Event' => $event,
+        ];
+        $secret = (string) $plan->getAttribute('plan_webhook_secret');
+        if ($secret !== '') {
+            // nosemgrep: generic.secrets.security.detected-generic-secret.detected-generic-secret
+            $headers['X-Marketplace-Signature'] = 'sha256='.hash_hmac('sha256', $json, $secret);
+        }
 
         try {
             $client = new \GuzzleHttp\Client(['timeout' => 5, 'connect_timeout' => 3]);
-            $client->post($url, ['json' => $payload, 'http_errors' => false]);
+            $client->post($url, ['body' => $json, 'headers' => $headers, 'http_errors' => false]);
         } catch (\Throwable $e) {
             $this->logger->warning('[marketplace] plan webhook failed: '.$e->getMessage(), [
                 'plan_id' => $plan->id,
                 'event'   => $event,
+            ]);
+        }
+    }
+
+    /**
+     * Dispara um único evento de plano (ex.: renewed/payment_failed vindos da
+     * Stripe) para um produto específico. Best-effort: carrega o produto, e se
+     * for um plano com webhook, chama fireWebhook (que respeita a allowlist + o
+     * HMAC). Nunca lança — uma falha de webhook não pode afetar o fulfillment.
+     */
+    public function firePlanEvent(?User $user, int $productId, string $event): void
+    {
+        if ($user === null || $user->id === null || $user->isGuest() || $productId <= 0) {
+            return;
+        }
+
+        try {
+            $plan = Product::query()
+                ->whereKey($productId)
+                ->where(fn ($w) => $this->scopePlanActions($w))
+                ->first([
+                    'id', 'name', 'plan_webhook_url', 'plan_webhook_secret', 'plan_webhook_events',
+                ]);
+            if ($plan === null) {
+                return;
+            }
+            $this->fireWebhook($plan, $user, $event);
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] firePlanEvent failed: '.$e->getMessage(), [
+                'product_id' => $productId,
+                'event'      => $event,
             ]);
         }
     }
@@ -315,8 +419,7 @@ class PlanAccessService
             $oneTime = Product::query()
                 ->where('billing_cycle', 'one_time')
                 ->whereIn('id', $purchasedProductIds)
-                ->where(fn ($w) => $w->whereNotNull('grants_group_id')
-                    ->orWhere(fn ($q) => $q->whereNotNull('plan_webhook_url')->where('plan_webhook_url', '!=', '')))
+                ->where(fn ($w) => $this->scopePlanActions($w))
                 ->pluck('id')
                 ->map(fn ($v) => (int) $v)
                 ->all();

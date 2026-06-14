@@ -62,7 +62,12 @@ class ShowProductAdminController extends AbstractAdminController
             'stripe_price_id_yearly' => $product->stripe_price_id_yearly,
             'stripe_product_id' => $product->stripe_product_id,
             'grants_group_id'   => $product->getAttribute('grants_group_id') !== null ? (int) $product->getAttribute('grants_group_id') : null,
+            'plan_group_ids'    => is_array($product->getAttribute('plan_group_ids'))
+                ? array_values(array_filter(array_map('intval', $product->getAttribute('plan_group_ids')), fn (int $id) => $id > 0))
+                : [],
             'plan_webhook_url'  => $product->getAttribute('plan_webhook_url'),
+            'plan_webhook_secret' => $product->getAttribute('plan_webhook_secret'),
+            'plan_webhook_events' => is_array($product->getAttribute('plan_webhook_events')) ? array_values($product->getAttribute('plan_webhook_events')) : [],
             'plan_notify'       => (bool) $product->getAttribute('plan_notify'),
             'plan_notify_admin' => (bool) $product->getAttribute('plan_notify_admin'),
             'plan_email_subject'=> $product->getAttribute('plan_email_subject'),

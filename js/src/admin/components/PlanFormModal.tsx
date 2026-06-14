@@ -8,16 +8,20 @@ declare const m: any;
 
 type BillingCycle = 'one_time' | 'monthly' | 'yearly';
 
+const WEBHOOK_EVENTS = ['activated', 'cancelled', 'renewed', 'payment_failed', 'expiring_soon'] as const;
+type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+
 interface Attrs extends IInternalModalAttrs {
   plan: any | null;
   onSaved: () => void;
 }
 
 /**
- * Modal dedicado de plano (tier) — enxuto e independente do ProductFormModal.
- * Um plano e um produto digital que concede um grupo do Flarum e/ou dispara um
- * webhook. So expoe os campos do plano: nome, preco, ciclo, descricao,
- * beneficios, grupo concedido, webhook e ativo.
+ * Modal dedicado de plano (tier), enxuto e independente do ProductFormModal.
+ * Um plano e um produto digital que concede um ou mais grupos do Flarum e/ou
+ * dispara um webhook (assinado por HMAC, com allowlist de eventos). So expoe os
+ * campos do plano: nome, preco, ciclo, descricao, beneficios, grupos
+ * concedidos, webhook (url + segredo + eventos) e ativo.
  */
 export default class PlanFormModal extends Modal<Attrs> {
   form = {
@@ -27,8 +31,10 @@ export default class PlanFormModal extends Modal<Attrs> {
     billing_cycle: 'monthly' as BillingCycle,
     description: '',
     features: '',
-    grants_group_id: null as number | null,
+    plan_group_ids: [] as number[],
     plan_webhook_url: '',
+    plan_webhook_secret: '',
+    plan_webhook_events: [] as WebhookEvent[],
     plan_notify: false,
     plan_notify_admin: false,
     plan_email_subject: '',
@@ -42,6 +48,16 @@ export default class PlanFormModal extends Modal<Attrs> {
     super.oninit(vnode);
     const p = this.attrs.plan;
     if (p) {
+      // Grupos: prefere a lista nova (plan_group_ids); cai no legado single
+      // (grants_group_id) quando só ele estiver definido.
+      let groupIds: number[] = Array.isArray(p.plan_group_ids) ? p.plan_group_ids.map((g: any) => Number(g)).filter((g: number) => g > 0) : [];
+      if (groupIds.length === 0 && p.grants_group_id) {
+        const legacy = Number(p.grants_group_id);
+        if (legacy > 0) groupIds = [legacy];
+      }
+      const events: WebhookEvent[] = Array.isArray(p.plan_webhook_events)
+        ? (p.plan_webhook_events.filter((e: any) => WEBHOOK_EVENTS.includes(e)) as WebhookEvent[])
+        : [];
       this.form = {
         name: p.name || '',
         price: Number(p.price) || 0,
@@ -49,8 +65,10 @@ export default class PlanFormModal extends Modal<Attrs> {
         billing_cycle: (['one_time', 'monthly', 'yearly'].includes(p.billing_cycle) ? p.billing_cycle : 'monthly') as BillingCycle,
         description: p.description || '',
         features: p.features || '',
-        grants_group_id: p.grants_group_id ? Number(p.grants_group_id) : null,
+        plan_group_ids: groupIds,
         plan_webhook_url: p.plan_webhook_url || '',
+        plan_webhook_secret: p.plan_webhook_secret || '',
+        plan_webhook_events: events,
         plan_notify: !!p.plan_notify,
         plan_notify_admin: !!p.plan_notify_admin,
         plan_email_subject: p.plan_email_subject || '',
@@ -73,6 +91,31 @@ export default class PlanFormModal extends Modal<Attrs> {
 
   t(k: string) {
     return app.translator.trans('ramon-marketplace.admin.plans.' + k);
+  }
+
+  toggleGroup(id: number, on: boolean) {
+    if (on) {
+      if (!this.form.plan_group_ids.includes(id)) this.form.plan_group_ids.push(id);
+    } else {
+      this.form.plan_group_ids = this.form.plan_group_ids.filter((g) => g !== id);
+    }
+  }
+
+  toggleEvent(ev: WebhookEvent, on: boolean) {
+    if (on) {
+      if (!this.form.plan_webhook_events.includes(ev)) this.form.plan_webhook_events.push(ev);
+    } else {
+      this.form.plan_webhook_events = this.form.plan_webhook_events.filter((e) => e !== ev);
+    }
+  }
+
+  generateSecret() {
+    const bytes = new Uint8Array(24);
+    (window.crypto || (window as any).msCrypto).getRandomValues(bytes);
+    this.form.plan_webhook_secret = Array.from(bytes)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    m.redraw();
   }
 
   className() {
@@ -161,39 +204,72 @@ export default class PlanFormModal extends Modal<Attrs> {
           </div>
 
           <div className="Form-group">
-            <label>{this.t('form_group')}</label>
-            <select
-              className="FormControl"
-              value={String(this.form.grants_group_id ?? '')}
-              onchange={(e: Event) => {
-                const v = (e.target as HTMLSelectElement).value;
-                this.form.grants_group_id = v ? Number(v) : null;
-              }}
-            >
-              {[
-                <option key="__none" value="">
-                  {this.t('plan_no_group')}
-                </option>,
-                ...this.groups.map((g) => (
-                  <option key={g.id} value={String(g.id)}>
+            <label>{this.t('groups_label')}</label>
+            <div className="PlanFormModal-groups">
+              {this.groups.length === 0 ? (
+                <p className="helpText">{this.t('plan_no_group')}</p>
+              ) : (
+                this.groups.map((g) => (
+                  <label key={g.id} style={{ display: 'block' }}>
+                    <input
+                      type="checkbox"
+                      checked={this.form.plan_group_ids.includes(g.id)}
+                      onchange={(e: Event) => this.toggleGroup(g.id, (e.target as HTMLInputElement).checked)}
+                    />{' '}
                     {g.nameSingular}
-                  </option>
-                )),
-              ]}
-            </select>
+                  </label>
+                ))
+              )}
+            </div>
+            <p className="helpText">{this.t('groups_hint')}</p>
           </div>
 
-          <div className="Form-group">
-            <label>{this.t('form_webhook')}</label>
-            <input
-              className="FormControl"
-              type="url"
-              placeholder="https://exemplo.com/webhook"
-              value={this.form.plan_webhook_url}
-              oninput={(e: InputEvent) => (this.form.plan_webhook_url = (e.target as HTMLInputElement).value)}
-            />
-            <p className="helpText">{this.t('form_webhook_hint')}</p>
-          </div>
+          <fieldset className="Form-group">
+            <legend>{this.t('webhook_section')}</legend>
+            <div className="Form-group">
+              <label>{this.t('form_webhook')}</label>
+              <input
+                className="FormControl"
+                type="url"
+                placeholder="https://exemplo.com/webhook"
+                value={this.form.plan_webhook_url}
+                oninput={(e: InputEvent) => (this.form.plan_webhook_url = (e.target as HTMLInputElement).value)}
+              />
+              <p className="helpText">{this.t('form_webhook_hint')}</p>
+            </div>
+
+            <div className="Form-group">
+              <label>{this.t('webhook_secret_label')}</label>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <input
+                  className="FormControl"
+                  maxlength={120}
+                  style={{ flex: 1 }}
+                  value={this.form.plan_webhook_secret}
+                  oninput={(e: InputEvent) => (this.form.plan_webhook_secret = (e.target as HTMLInputElement).value)}
+                />
+                <Button className="Button" type="button" onclick={() => this.generateSecret()}>
+                  {this.t('webhook_secret_generate')}
+                </Button>
+              </div>
+              <p className="helpText">{this.t('webhook_secret_hint')}</p>
+            </div>
+
+            <div className="Form-group">
+              <label>{this.t('webhook_events_label')}</label>
+              {WEBHOOK_EVENTS.map((ev) => (
+                <label key={ev} style={{ display: 'block' }}>
+                  <input
+                    type="checkbox"
+                    checked={this.form.plan_webhook_events.includes(ev)}
+                    onchange={(e: Event) => this.toggleEvent(ev, (e.target as HTMLInputElement).checked)}
+                  />{' '}
+                  {this.t('webhook_event_' + ev)}
+                </label>
+              ))}
+              <p className="helpText">{this.t('webhook_events_hint')}</p>
+            </div>
+          </fieldset>
 
           <div className="Form-group">
             <label>
@@ -284,8 +360,13 @@ export default class PlanFormModal extends Modal<Attrs> {
       billing_cycle: this.form.billing_cycle,
       description: this.form.description,
       features: this.form.features,
-      grants_group_id: this.form.grants_group_id,
+      // Migramos o single legado para a lista; zera grants_group_id para nao
+      // conceder o grupo duas vezes pela mesma fonte.
+      grants_group_id: null,
+      plan_group_ids: this.form.plan_group_ids,
       plan_webhook_url: this.form.plan_webhook_url,
+      plan_webhook_secret: this.form.plan_webhook_secret,
+      plan_webhook_events: this.form.plan_webhook_events,
       plan_notify: this.form.plan_notify,
       plan_notify_admin: this.form.plan_notify_admin,
       plan_email_subject: this.form.plan_email_subject,

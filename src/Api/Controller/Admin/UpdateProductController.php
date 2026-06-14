@@ -102,12 +102,21 @@ class UpdateProductController extends AbstractAdminController
             }
         }
 
-        // Plano (tier): concede grupo E/OU webhook externo (admin-controlled).
+        // Plano (tier): concede grupo(s) E/OU webhook externo (admin-controlled).
         if (array_key_exists('grants_group_id', $body)) {
             $product->grants_group_id = CreateProductController::sanitizeGroupId($body['grants_group_id']);
         }
+        if (array_key_exists('plan_group_ids', $body)) {
+            $product->plan_group_ids = CreateProductController::sanitizeGroupIds($body['plan_group_ids']);
+        }
         if (array_key_exists('plan_webhook_url', $body)) {
             $product->plan_webhook_url = CreateProductController::sanitizeWebhookUrl($body['plan_webhook_url']);
+        }
+        if (array_key_exists('plan_webhook_secret', $body)) {
+            $product->plan_webhook_secret = CreateProductController::sanitizeWebhookSecret($body['plan_webhook_secret']);
+        }
+        if (array_key_exists('plan_webhook_events', $body)) {
+            $product->plan_webhook_events = CreateProductController::sanitizeWebhookEvents($body['plan_webhook_events']);
         }
         if (array_key_exists('plan_notify', $body)) {
             $product->plan_notify = filter_var($body['plan_notify'], FILTER_VALIDATE_BOOLEAN);
