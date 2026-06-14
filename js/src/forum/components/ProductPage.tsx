@@ -295,7 +295,7 @@ export default class ProductPage extends Page {
               <h1 className="MpProduct-title">{p.name}</h1>
               {p.seller && p.seller.username && (
                 <a
-                  href={app.route('user', { username: p.seller.username })}
+                  href={app.route('marketplace.user_seller', { username: p.seller.username })}
                   config={m.route.link}
                   className="MpProduct-seller"
                   title={this.t('product.by_seller', { name: p.seller.store_name }) as unknown as string}

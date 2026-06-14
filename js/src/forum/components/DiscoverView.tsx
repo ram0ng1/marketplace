@@ -399,7 +399,7 @@ export default class DiscoverView {
         onclick={(e: Event) => {
           e.preventDefault();
           e.stopPropagation();
-          if (seller.username) m.route.set(app.route('user', { username: seller.username }));
+          if (seller.username) m.route.set(app.route('marketplace.user_seller', { username: seller.username }));
         }}
       >
         <i className="fas fa-store" /> {seller.store_name}

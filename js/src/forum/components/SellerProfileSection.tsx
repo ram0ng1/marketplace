@@ -64,6 +64,7 @@ export default class SellerProfileSection extends Component {
   draftBody = '';
   draftProduct: number | null = null;
   sending = false;
+  brokenImages = new Set<number>();
 
   t(k: string, vars?: any) {
     return app.translator.trans('ramon-marketplace.forum.seller_profile.' + k, vars);
@@ -252,7 +253,18 @@ export default class SellerProfileSection extends Component {
       <a key={p.id} href={app.route('marketplace.product', { id: p.id })} config={m.route.link} className="MpSellerProfile-card">
         <div className="MpSellerProfile-cover">
           {featured && <span className="MpSellerProfile-coverTag">{this.t('featured')}</span>}
-          {p.image ? <img src={`/assets/marketplace/${p.image}`} alt={p.name} /> : <i className="fas fa-box" />}
+          {p.image && !this.brokenImages.has(p.id) ? (
+            <img
+              src={`/assets/marketplace/${p.image}`}
+              alt={p.name}
+              onerror={() => {
+                this.brokenImages.add(p.id);
+                m.redraw();
+              }}
+            />
+          ) : (
+            <i className="fas fa-box" />
+          )}
         </div>
         <div className="MpSellerProfile-cardBody">
           <span className="MpSellerProfile-cardName">{p.name}</span>
