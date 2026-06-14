@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $seller_id
  * @property int $author_id
+ * @property ?int $product_id
  * @property ?int $order_id
  * @property int $rating
  * @property ?string $body
@@ -23,19 +24,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?\Carbon\Carbon $updated_at
  * @property-read ?\Flarum\User\User $author
  * @property-read ?Seller $seller
+ * @property-read ?\Ramon\Marketplace\Product $product
  */
 class SellerReview extends AbstractModel
 {
     protected $table = 'marketplace_seller_reviews';
 
     protected $fillable = [
-        'seller_id', 'author_id', 'order_id', 'rating', 'body', 'seller_reply', 'approved',
+        'seller_id', 'author_id', 'product_id', 'order_id', 'rating', 'body', 'seller_reply', 'approved',
     ];
 
     /** @var array<string, string> */
     protected $casts = [
         'seller_id' => 'integer',
         'author_id' => 'integer',
+        'product_id' => 'integer',
         'order_id'  => 'integer',
         'rating'    => 'int',
         'approved'  => 'bool',
@@ -53,5 +56,11 @@ class SellerReview extends AbstractModel
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'author_id');
+    }
+
+    /** @return BelongsTo<Product, $this> */
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'product_id');
     }
 }

@@ -13,6 +13,8 @@ type Review = {
   id: number;
   rating: number;
   body: string | null;
+  product_id?: number | null;
+  product_name?: string | null;
   seller_reply: string | null;
   author: { username: string; display_name: string } | null;
   created_at: string | null;
@@ -43,6 +45,7 @@ type StoreData = {
   reviews: Review[];
   can_review: boolean;
   my_review: Review | null;
+  my_purchases?: Array<{ id: number; name: string }>;
 };
 
 /**
@@ -58,6 +61,7 @@ export default class SellerProfileSection extends Component {
   fetchedFor = 0;
   draftRating = 5;
   draftBody = '';
+  draftProduct: number | null = null;
   sending = false;
 
   t(k: string, vars?: any) {
@@ -96,8 +100,10 @@ export default class SellerProfileSection extends Component {
       await api('POST', `/marketplace/sellers/${this.data.store.id}/reviews`, {
         rating: this.draftRating,
         body: this.draftBody,
+        product_id: this.draftProduct,
       });
       app.alerts.show({ type: 'success' }, this.t('sent'));
+      this.draftProduct = null;
       this.fetchedFor = 0;
       this.ensureLoaded(Number((this.attrs as any).user?.id()));
     } catch (e: any) {
@@ -266,6 +272,30 @@ export default class SellerProfileSection extends Component {
             <i key={n} className={'fas fa-star' + (n <= this.draftRating ? ' is-on' : '')} onclick={() => (this.draftRating = n)} />
           ))}
         </div>
+        {this.data?.my_purchases?.length ? (
+          <label className="MpSellerProfile-formField">
+            <span className="MpSellerProfile-formLabel">{this.t('review_product_label')}</span>
+            <select
+              className="FormControl"
+              value={String(this.draftProduct ?? '')}
+              onchange={(e: Event) => {
+                const v = (e.target as HTMLSelectElement).value;
+                this.draftProduct = v ? Number(v) : null;
+              }}
+            >
+              {[
+                <option key="__none" value="">
+                  {this.t('review_product_none')}
+                </option>,
+                ...this.data.my_purchases.map((p) => (
+                  <option key={p.id} value={String(p.id)}>
+                    {p.name}
+                  </option>
+                )),
+              ]}
+            </select>
+          </label>
+        ) : null}
         <textarea
           className="FormControl MpSellerProfile-textarea"
           rows={3}
@@ -293,6 +323,15 @@ export default class SellerProfileSection extends Component {
             {r.created_at && <span className="MpSellerProfile-reviewDate">{humanTime(new Date(r.created_at))}</span>}
             {this.stars(r.rating)}
           </div>
+          {r.product_name && r.product_id ? (
+            <a
+              href={app.route('marketplace.product', { id: r.product_id })}
+              config={m.route.link}
+              className="MpSellerProfile-reviewProduct"
+            >
+              {this.t('review_about_product', { product: r.product_name })}
+            </a>
+          ) : null}
           {r.body && <p className="MpSellerProfile-reviewText">{r.body}</p>}
           {r.seller_reply && (
             <div className="MpSellerProfile-reply">

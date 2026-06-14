@@ -9,6 +9,7 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\SellerReview;
 use Ramon\Marketplace\Service\SellerReviewService;
@@ -52,6 +53,7 @@ class CreateSellerReviewController implements RequestHandlerInterface
         $body = (array) $request->getParsedBody();
         $rating = max(1, min(5, (int) ($body['rating'] ?? 0)));
         $text = $this->reviews->sanitize((string) ($body['body'] ?? ''));
+        $productId = $this->resolveProductId($body, $actor, $seller);
 
         // A avaliação (positiva ou negativa) nasce PENDENTE e só aparece na loja
         // após o admin aprovar (moderação). Editar uma review já aprovada a
@@ -59,6 +61,7 @@ class CreateSellerReviewController implements RequestHandlerInterface
         $review = SellerReview::query()->updateOrCreate(
             ['author_id' => (int) $actor->id, 'seller_id' => (int) $seller->id],
             [
+                'product_id' => $productId,
                 'order_id' => $this->reviews->proofOrderId($actor, $seller),
                 'rating'   => $rating,
                 'body'     => $text !== '' ? $text : null,
@@ -75,5 +78,31 @@ class CreateSellerReviewController implements RequestHandlerInterface
             'approved' => false,
             'pending'  => true,
         ]], 201);
+    }
+
+    /**
+     * Produto opcional ao qual a avaliação se refere. Só aceita se o ator de fato
+     * comprou aquele produto DESTE vendedor (item de pedido pago do próprio ator).
+     * Caso contrário devolve null — campo opcional, não é erro.
+     *
+     * @param array<string, mixed> $body
+     */
+    protected function resolveProductId(array $body, \Flarum\User\User $actor, Seller $seller): ?int
+    {
+        if (! isset($body['product_id']) || (int) $body['product_id'] <= 0) {
+            return null;
+        }
+
+        $productId = (int) $body['product_id'];
+
+        $bought = OrderItem::query()
+            ->join('marketplace_orders', 'marketplace_orders.id', '=', 'marketplace_order_items.order_id')
+            ->where('marketplace_order_items.product_id', $productId)
+            ->where('marketplace_order_items.seller_id', (int) $seller->id)
+            ->where('marketplace_orders.payment_status', 'paid')
+            ->where('marketplace_orders.user_id', (int) $actor->id)
+            ->exists();
+
+        return $bought ? $productId : null;
     }
 }
