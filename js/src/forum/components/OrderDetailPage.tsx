@@ -2,7 +2,7 @@ import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
@@ -162,7 +162,7 @@ export default class OrderDetailPage extends Page {
       return (
         <div className="MpOrderDetail">
           {MpNavHelper()}
-          <LoadingIndicator />
+          <MpSkeleton variant="detail" />
         </div>
       );
     if (!this.order) {
@@ -249,7 +249,7 @@ export default class OrderDetailPage extends Page {
                       {o.address1}
                       {o.address2 ? ', ' + o.address2 : ''}
                       <br />
-                      {o.city} {o.postcode && ' — ' + o.postcode}
+                      {o.city} {o.postcode && ' - ' + o.postcode}
                       <br />
                       {o.country}
                     </div>
@@ -272,6 +272,24 @@ export default class OrderDetailPage extends Page {
                   <strong>{formatMoney(o.shipping_cost)}</strong>
                 </div>
               )}
+              {Number(o.discount_total) > 0 && (
+                <div className="MpOrderDetail-summary-row">
+                  <span>{this.t('cart.discount') || 'Desconto'}</span>
+                  <strong>−{formatMoney(o.discount_total)}</strong>
+                </div>
+              )}
+              {(() => {
+                // Taxa de serviço = total − (subtotal + frete − desconto). Aparece
+                // quando o repasse da taxa do Stripe é cobrado do comprador, para
+                // não deixar a diferença Subtotal→Total sem explicação.
+                const fee = Number(o.total) - (Number(o.subtotal) + Number(o.shipping_cost) - Number(o.discount_total || 0));
+                return fee > 0.005 ? (
+                  <div className="MpOrderDetail-summary-row">
+                    <span>{this.t('checkout.service_fee') || 'Taxa de serviço'}</span>
+                    <strong>{formatMoney(fee)}</strong>
+                  </div>
+                ) : null;
+              })()}
               <div className="MpOrderDetail-summary-row MpOrderDetail-summary-row--total">
                 <span>{this.t('cart.total')}</span>
                 <strong>{formatMoney(o.total)}</strong>

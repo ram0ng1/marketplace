@@ -10,11 +10,13 @@ use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderActivation;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CouponService;
 use Ramon\Marketplace\Service\CurrencyFormatter;
 use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Service\MarketplaceMailer;
+use Ramon\Marketplace\Service\SellerSettlement;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Service\UserProvisioner;
 use Ramon\Marketplace\Subscription;
@@ -35,7 +37,27 @@ class EventProcessor
         protected UserProvisioner $provisioner,
         protected LicenseNotifier $notifier,
         protected CurrencyFormatter $currency,
+        protected SellerSettlement $settlement,
+        protected \Ramon\Marketplace\Service\PlanAccessService $plans,
     ) {}
+
+    /**
+     * Reconcilia os grupos de plano (tier) do comprador após uma mudança de
+     * estado (pagamento ou ciclo de assinatura). Idempotente.
+     */
+    protected function syncPlanGroupsForUserId(?int $userId): void
+    {
+        if (! $userId) {
+            return;
+        }
+        try {
+            $this->plans->syncUser(\Flarum\User\User::query()->find($userId));
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] plan group sync failed: '.$e->getMessage(), [
+                'user_id' => $userId,
+            ]);
+        }
+    }
 
     public function process(\Stripe\Event $event): void
     {
@@ -67,7 +89,32 @@ class EventProcessor
             case 'invoice.payment_failed':
                 $this->handleInvoiceFailed($event);
                 break;
+
+            case 'account.updated':
+                $this->handleAccountUpdated($event);
+                break;
+
+            case 'charge.dispute.created':
+                $this->handleDisputeCreated($event);
+                break;
         }
+    }
+
+    /**
+     * Webhook de disputa/chargeback. F1+ usa separate charges & transfers, então
+     * uma disputa não reverte o repasse ao vendedor automaticamente — alertamos
+     * o operador para decidir o clawback (refund seller-aware) manualmente.
+     */
+    protected function handleDisputeCreated(\Stripe\Event $event): void
+    {
+        $dispute = $event->data->object;
+        $this->logger->warning('[marketplace] charge dispute opened — review seller payout for clawback', [
+            'dispute_id'     => $dispute->id ?? null,
+            'charge'         => $dispute->charge ?? null,
+            'amount'         => $dispute->amount ?? null,
+            'reason'         => $dispute->reason ?? null,
+            'payment_intent' => $dispute->payment_intent ?? null,
+        ]);
     }
 
     protected function recordCouponIfAny(Order $order): void
@@ -161,6 +208,51 @@ class EventProcessor
         $provision = $this->provisioner->provisionFromOrder($order);
         $this->createPendingActivations($order);
         $this->notifyWelcome($order, $provision);
+        $this->settleSellers($order);
+        $this->syncPlanGroupsForUserId($order->user_id);
+    }
+
+    /**
+     * Cria os repasses por vendedor APÓS o commit da transação travada do
+     * fulfillment — chamadas Stripe nunca correm dentro do lock. O
+     * SellerSettlement é idempotente, então a re-entrega de webhook não
+     * duplica Transfer.
+     */
+    protected function settleSellers(Order $order): void
+    {
+        try {
+            $this->settlement->settle($order);
+        } catch (\Throwable $e) {
+            $this->logger->error('[marketplace] seller settlement failed: '.$e->getMessage(), [
+                'order_id' => $order->id,
+            ]);
+        }
+    }
+
+    /**
+     * Webhook Connect: a conta do vendedor mudou de status. Atualiza as flags
+     * charges/payouts e, se payouts liberou, reprocessa repasses retidos.
+     */
+    protected function handleAccountUpdated(\Stripe\Event $event): void
+    {
+        $account = $event->data->object;
+        $accountId = $account->id ?? null;
+        if (! is_string($accountId) || $accountId === '') {
+            return;
+        }
+
+        $seller = Seller::query()->where('stripe_account_id', $accountId)->first();
+        if (! $seller) {
+            return;
+        }
+
+        $seller->charges_enabled = (bool) ($account->charges_enabled ?? false);
+        $seller->payouts_enabled = (bool) ($account->payouts_enabled ?? false);
+        $seller->save();
+
+        if ($seller->canReceivePayouts()) {
+            $this->settlement->retryHeldForSeller($seller);
+        }
     }
 
     /**
@@ -275,7 +367,9 @@ class EventProcessor
     protected function syncSubscription(\Stripe\Event $event): void
     {
         $sub = $event->data->object;
-        $this->upsertSubscriptionFromObject($sub);
+        $local = $this->upsertSubscriptionFromObject($sub);
+        // Assinatura ativou/mudou de status -> reconcilia o grupo do plano.
+        $this->syncPlanGroupsForUserId($local?->user_id);
     }
 
     protected function handleSubscriptionDeleted(\Stripe\Event $event): void
@@ -286,6 +380,9 @@ class EventProcessor
         $local->status = 'cancelled';
         $local->ended_at = Carbon::now();
         $local->save();
+        // Assinatura cancelada -> revoga o grupo do plano (se nao houver outra
+        // posse ativa que o mantenha).
+        $this->syncPlanGroupsForUserId($local->user_id);
     }
 
     protected function handleInvoicePaid(\Stripe\Event $event): void
@@ -301,6 +398,36 @@ class EventProcessor
         }
         if ($sub) {
             $this->maybeAutoUnrevoke($sub);
+            // Renovação bem-sucedida: dispara o webhook `renewed` do plano APÓS
+            // o commit do upsert/unrevoke — nunca dentro de transação/lock
+            // (§62/§56). Best-effort: falha de webhook não afeta o fulfillment.
+            $this->firePlanLifecycleEvent($sub, 'renewed');
+        }
+    }
+
+    /**
+     * Dispara um evento de ciclo de vida do plano (renewed/payment_failed) para
+     * a assinatura, resolvendo o usuário. Best-effort e fora de qualquer
+     * transação/lock — uma falha de webhook nunca pode afetar o fulfillment.
+     */
+    protected function firePlanLifecycleEvent(Subscription $sub, string $event): void
+    {
+        try {
+            $userId = (int) $sub->user_id;
+            $productId = (int) $sub->product_id;
+            if ($userId <= 0 || $productId <= 0) {
+                return;
+            }
+            $this->plans->firePlanEvent(
+                \Flarum\User\User::query()->find($userId),
+                $productId,
+                $event,
+            );
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] plan lifecycle webhook failed: '.$e->getMessage(), [
+                'subscription_id' => $sub->id,
+                'event'           => $event,
+            ]);
         }
     }
 
@@ -339,6 +466,10 @@ class EventProcessor
         $local->status = 'past_due';
         $local->last_error = $invoice->billing_reason ?? 'payment_failed';
         $local->save();
+
+        // Falha de pagamento: dispara o webhook `payment_failed` do plano APÓS o
+        // save — nunca dentro de transação/lock (§62/§56). Best-effort.
+        $this->firePlanLifecycleEvent($local, 'payment_failed');
     }
 
     protected function upsertSubscriptionFromStripe(string $stripeSubId, ?Order $order = null): ?Subscription

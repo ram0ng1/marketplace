@@ -1,7 +1,7 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import Button from 'flarum/common/components/Button';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
@@ -55,7 +55,7 @@ export default class InviteClaimPage extends Page {
     return (
       <div className="container MpInvitePage">
         {MpNavHelper()}
-        <div className="MpInvitePage-card">{this.loading ? <LoadingIndicator /> : this.renderContent()}</div>
+        <div className="MpInvitePage-card">{this.loading ? <MpSkeleton variant="detail" /> : this.renderContent()}</div>
       </div>
     );
   }
@@ -195,7 +195,7 @@ export default class InviteClaimPage extends Page {
     if (isComp) {
       explainKey = 'accept_explain_comp';
       acceptKey = 'accept_comp';
-      fallbackExplain = 'Você foi presenteado com esta extensão. Ao aceitar, ela é liberada gratuitamente para você — sem cobrança.';
+      fallbackExplain = 'Você foi presenteado com esta extensão. Ao aceitar, ela é liberada gratuitamente para você - sem cobrança.';
       fallbackAccept = 'Aceitar presente';
     } else if (trial) {
       const days = this.invite.trial_days;
@@ -206,7 +206,7 @@ export default class InviteClaimPage extends Page {
     } else if (isFree) {
       explainKey = 'accept_explain_free';
       acceptKey = 'accept_free';
-      fallbackExplain = 'Ao aceitar, você ganha acesso à extensão imediatamente — uma licença será criada para você sem custo.';
+      fallbackExplain = 'Ao aceitar, você ganha acesso à extensão imediatamente - uma licença será criada para você sem custo.';
       fallbackAccept = 'Aceitar convite';
     } else {
       explainKey = 'accept_explain_paid';
@@ -265,7 +265,7 @@ export default class InviteClaimPage extends Page {
       if (r.data.duplicate) {
         msg =
           ((r.data.already_purchased ? this.t('claimed_already_purchased') : this.t('claimed_duplicate')) as unknown as string) ||
-          'Você já tinha acesso — abrindo a extensão.';
+          'Você já tinha acesso - abrindo a extensão.';
       } else if (mode === 'comp') {
         msg = (this.t('claimed_comp') as unknown as string) || 'Presente recebido! Acesso vitalício liberado.';
       } else if (mode === 'trial') {

@@ -491,3 +491,36 @@ rules:
       flarum-playbook: "CLAUDE.md §9.3"
     pattern-regex: |-
       (href|src|formaction)\s*[:=]\s*\{?\s*\w+\.(profileLink|url|link|href|src)\s*\(
+
+  # ---------------------------------------------------------------------------
+  # Projeto: sem travessao (em dash) em copy de UI. Reescreva com virgula,
+  # parenteses, dois-pontos ou frase curta. Comentarios de codigo podem usar;
+  # por isso a regra de TS/JS so casa dentro de aspas. Feedback do projeto.
+  # ---------------------------------------------------------------------------
+  - id: marketplace-no-em-dash-locale
+    languages: [generic]
+    severity: ERROR
+    message: >-
+      Travessao (em dash) em copy de UI no locale. Reescreva sem travessao
+      (virgula, parenteses ou dois-pontos): ele tem cara de IA e e evitado no
+      projeto.
+    metadata:
+      category: best-practice
+      confidence: HIGH
+    paths:
+      include:
+        - '**/locale/*.yml'
+    pattern-regex: |-
+      —
+
+  - id: marketplace-no-em-dash-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Travessao (em dash) em string de UI. Reescreva sem travessao (virgula,
+      parenteses ou dois-pontos). Comentarios podem usar; strings nao.
+    metadata:
+      category: best-practice
+      confidence: MEDIUM
+    pattern-regex: |-
+      '[^'\n]*—[^'\n]*'|"[^"\n]*—[^"\n]*"|`[^`\n]*—[^`\n]*`

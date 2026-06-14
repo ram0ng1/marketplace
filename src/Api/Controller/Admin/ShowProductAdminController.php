@@ -20,7 +20,7 @@ class ShowProductAdminController extends AbstractAdminController
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $id = (int) ($request->getQueryParams()['id'] ?? 0);
-        $product = Product::with('category', 'digital')
+        $product = Product::with('category', 'digital', 'linkedBook')
             ->withCount([
                 'digitalAssets as pool_total',
                 'digitalAssets as pool_available' => fn ($q) => $q->whereNull('claimed_by_order_item_id'),
@@ -51,10 +51,33 @@ class ShowProductAdminController extends AbstractAdminController
             'unique_per_buyer'  => (bool) $product->unique_per_buyer,
             'manual_activation' => (bool) $product->manual_activation,
             'package_name'      => $product->package_name,
+            'book_id'           => $product->book_id !== null ? (int) $product->book_id : null,
+            'book'              => $product->linkedBook !== null ? [
+                'authors'  => $product->linkedBook->authors,
+                'format'   => $product->linkedBook->format,
+                'language' => $product->linkedBook->language,
+            ] : null,
             'billing_cycle'     => $product->billing_cycle,
             'stripe_price_id'   => $product->stripe_price_id,
             'stripe_price_id_yearly' => $product->stripe_price_id_yearly,
             'stripe_product_id' => $product->stripe_product_id,
+            'grants_group_id'   => $product->getAttribute('grants_group_id') !== null ? (int) $product->getAttribute('grants_group_id') : null,
+            'plan_group_ids'    => is_array($product->getAttribute('plan_group_ids'))
+                ? array_values(array_filter(array_map('intval', $product->getAttribute('plan_group_ids')), fn (int $id) => $id > 0))
+                : [],
+            'plan_webhook_url'  => $product->getAttribute('plan_webhook_url'),
+            'plan_webhook_secret' => $product->getAttribute('plan_webhook_secret'),
+            'plan_webhook_events' => is_array($product->getAttribute('plan_webhook_events')) ? array_values($product->getAttribute('plan_webhook_events')) : [],
+            'plan_notify'       => (bool) $product->getAttribute('plan_notify'),
+            'plan_notify_admin' => (bool) $product->getAttribute('plan_notify_admin'),
+            'plan_email_subject'=> $product->getAttribute('plan_email_subject'),
+            'plan_email_body'   => $product->getAttribute('plan_email_body'),
+            'plan_expiry_reminder_days' => $product->getAttribute('plan_expiry_reminder_days') !== null ? (int) $product->getAttribute('plan_expiry_reminder_days') : null,
+            'plan_welcome_discussion'   => (bool) $product->getAttribute('plan_welcome_discussion'),
+            'plan_welcome_title'=> $product->getAttribute('plan_welcome_title'),
+            'plan_welcome_body' => $product->getAttribute('plan_welcome_body'),
+            'plan_welcome_tag_id'=> $product->getAttribute('plan_welcome_tag_id') !== null ? (int) $product->getAttribute('plan_welcome_tag_id') : null,
+            'plan_welcome_dm'   => $product->getAttribute('plan_welcome_dm'),
             'pool_available'    => (bool) $product->unique_per_buyer ? (int) ($product->pool_available ?? 0) : null,
             'pool_total'        => (bool) $product->unique_per_buyer ? (int) ($product->pool_total ?? 0) : null,
             'screenshots'       => is_array($product->screenshots) ? $product->screenshots : [],

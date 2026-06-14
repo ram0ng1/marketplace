@@ -33,6 +33,11 @@ class ShowProductController implements RequestHandlerInterface
             throw new RouteNotFoundException();
         }
 
+        // Multivendedor desligado: produto de vendedor não existe publicamente.
+        if ($product->seller_id !== null && ! (bool) $this->settings->get('marketplace.sellers_enabled', '0')) {
+            throw new RouteNotFoundException();
+        }
+
         $actor = RequestUtil::getActor($request);
         if (! $this->ownership->canView($actor, $product)) {
             throw new RouteNotFoundException();
@@ -50,7 +55,7 @@ class ShowProductController implements RequestHandlerInterface
         $name   = trim((string) ($q['name']   ?? ''));
         $slug   = trim((string) ($q['slug']   ?? ''));
 
-        $query = Product::with(['category', 'reviews.user', 'digital', 'linkedCourse.lessons'])
+        $query = Product::with(['category', 'reviews.user', 'digital', 'linkedCourse.lessons', 'seller.user', 'linkedBook'])
             ->where('active', true);
 
         if ($vendor !== '' && $name !== '') {
@@ -113,6 +118,17 @@ class ShowProductController implements RequestHandlerInterface
             'existing_subscription_id' => $flags['existing_subscription_id'],
             'course'                   => $this->serializeCourse($product),
             'has_readme'               => !empty($product->github_readme),
+            'seller'                   => $product->seller && $product->seller->status === \Ramon\Marketplace\Seller::STATUS_ACTIVE ? [
+                'store_name'   => $product->seller->store_name,
+                'username'     => $product->seller->user?->username,
+                'rating'       => round((float) $product->seller->rating_avg, 2),
+                'rating_count' => (int) $product->seller->rating_count,
+            ] : null,
+            'is_book'                  => $product->book_id !== null,
+            'book'                     => $product->linkedBook ? [
+                'authors' => $product->linkedBook->authors,
+                'format'  => $product->linkedBook->format,
+            ] : null,
         ];
     }
 

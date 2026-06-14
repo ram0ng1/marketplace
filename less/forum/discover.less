@@ -386,6 +386,14 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   min-height: 60px;
+
+  // Descritor genérico por tipo (produto sem descrição) — preenche o card
+  // com info útil em vez de vão, em tom discreto para não competir com o título.
+  &--muted {
+    color: var(--mp-muted);
+    font-style: italic;
+    font-size: 14px;
+  }
 }
 
 .MpShop-cardFoot {

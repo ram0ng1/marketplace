@@ -51,7 +51,11 @@ class GitHubReleaseImporter
         protected LoggerInterface $logger,
         protected SettingsRepositoryInterface $settings,
         protected GitHubTokenStore $tokenStore,
+        protected TokenCipher $cipher,
     ) {}
+
+    /** Token a usar nesta importação: o do VENDEDOR (produto de vendedor) ou o global. */
+    protected ?string $tokenOverride = null;
 
     /**
      * @return array{imported:int, skipped:int, failed:int, truncated:bool}
@@ -65,6 +69,9 @@ class GitHubReleaseImporter
 
         [$owner, $repo] = $this->splitRepo($product->github_repo);
         if (! $owner || ! $repo) return $result;
+
+        // Produto de vendedor importa com o token DELE; produto do admin usa o global.
+        $this->tokenOverride = $this->resolveSellerToken($product);
 
         $releases = $this->fetchReleases($owner, $repo);
         if ($releases === null) return $result;
@@ -188,6 +195,24 @@ class GitHubReleaseImporter
         return $markdown;
     }
 
+    /** O token efetivo da importação corrente: vendedor (se houver) ou global. */
+    protected function effectiveToken(): string
+    {
+        return $this->tokenOverride ?? $this->tokenStore->get();
+    }
+
+    /** Token GitHub cifrado do vendedor dono do produto, decifrado; null se admin/sem token. */
+    protected function resolveSellerToken(Product $product): ?string
+    {
+        $seller = $product->seller;
+        if ($seller === null) {
+            return null;
+        }
+        $token = $this->cipher->decrypt((string) $seller->getAttribute('github_token'));
+
+        return $token !== '' ? $token : null;
+    }
+
     /**
      * @return array<int, array<string, mixed>>|null
      */
@@ -249,7 +274,7 @@ class GitHubReleaseImporter
             'User-Agent' => 'marketplace',
             'Accept'     => $isAssetApi ? 'application/octet-stream' : '*/*',
         ];
-        $token = $this->tokenStore->get();
+        $token = $this->effectiveToken();
         if ($token !== '') $headers['Authorization'] = 'Bearer ' . $token;
 
         $tmp = tempnam(sys_get_temp_dir(), 'mpgh_');
@@ -288,7 +313,7 @@ class GitHubReleaseImporter
             return null;
         }
         $headers['User-Agent'] = 'marketplace';
-        $token = $this->tokenStore->get();
+        $token = $this->effectiveToken();
         if ($token !== '') $headers['Authorization'] = 'Bearer ' . $token;
 
         try {

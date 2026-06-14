@@ -14,6 +14,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Service\GitHubReleaseImporter;
 use Ramon\Marketplace\Service\GitHubTokenStore;
+use Ramon\Marketplace\Service\TokenCipher;
 use ReflectionMethod;
 
 /**
@@ -45,6 +46,7 @@ final class GitHubReleaseImporterSecurityTest extends TestCase
             $logger,
             Mockery::mock(SettingsRepositoryInterface::class),
             $tokenStore,
+            Mockery::mock(TokenCipher::class),
         );
     }
 

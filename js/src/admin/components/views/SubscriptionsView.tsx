@@ -107,7 +107,7 @@ export default class SubscriptionsView {
         app.alerts.show(
           { type: 'success' },
           this.draft.charge_next_cycle_only
-            ? this.t('manual_stripe_synced_trial') || 'Assinatura criada no Stripe em modo trial — cliente só será cobrado na próxima renovação'
+            ? this.t('manual_stripe_synced_trial') || 'Assinatura criada no Stripe em modo trial - cliente só será cobrado na próxima renovação'
             : this.t('manual_stripe_synced') || 'Assinatura criada e sincronizada no Stripe'
         );
       } else {
@@ -241,12 +241,16 @@ export default class SubscriptionsView {
                   this.draft.product_id = Number((e.target as HTMLSelectElement).value);
                 }}
               >
-                <option value={0}>{this.t('manual_pick_product') || '— escolha um produto —'}</option>
-                {this.productOpts.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.billing_cycle === 'yearly' ? 'Anual' : 'Mensal'})
-                  </option>
-                ))}
+                {[
+                  <option key="__static" value={0}>
+                    {this.t('manual_pick_product') || '- escolha um produto -'}
+                  </option>,
+                  ...this.productOpts.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.billing_cycle === 'yearly' ? 'Anual' : 'Mensal'})
+                    </option>
+                  )),
+                ]}
               </select>
               <small className="MpAdminForm-hint">
                 <i className="fas fa-info-circle" />
@@ -328,7 +332,7 @@ export default class SubscriptionsView {
             <small className="MpAdminForm-hint">
               <i className="fas fa-info-circle" />
               {this.t('manual_hint_sync_stripe') ||
-                'Cria/encontra o Customer pelo e-mail do cliente e abre uma Subscription no Stripe vinculada ao stripe_price_id do produto. Se desligar, a assinatura fica somente local — você gerencia cobranças por fora.'}
+                'Cria/encontra o Customer pelo e-mail do cliente e abre uma Subscription no Stripe vinculada ao stripe_price_id do produto. Se desligar, a assinatura fica somente local - você gerencia cobranças por fora.'}
             </small>
           </div>
 
@@ -347,7 +351,7 @@ export default class SubscriptionsView {
             <small className="MpAdminForm-hint">
               <i className="fas fa-info-circle" />
               {this.t('manual_hint_charge_next') ||
-                'Recomendado para clientes legados. Stripe cria a sub em estado "trialing" até a próxima renovação — ZERO cobrança imediata. Na data de renovação o cliente é cobrado normalmente. Se desmarcar, Stripe vai tentar cobrar agora (precisa de método de pagamento já vinculado ao Customer).'}
+                'Recomendado para clientes legados. Stripe cria a sub em estado "trialing" até a próxima renovação - ZERO cobrança imediata. Na data de renovação o cliente é cobrado normalmente. Se desmarcar, Stripe vai tentar cobrar agora (precisa de método de pagamento já vinculado ao Customer).'}
             </small>
           </div>
         </fieldset>
@@ -586,7 +590,7 @@ export default class SubscriptionsView {
                       </>
                     )}
                   </td>
-                  <td>{s.current_period_end ? new Date(s.current_period_end).toLocaleDateString() : '—'}</td>
+                  <td>{s.current_period_end ? new Date(s.current_period_end).toLocaleDateString() : '-'}</td>
                   <td>
                     {/* Resume: sub vigente com cancelamento agendado. */}
                     {['active', 'trialing', 'past_due'].includes(s.status) && s.cancel_at_period_end && (

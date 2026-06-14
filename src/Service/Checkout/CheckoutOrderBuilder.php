@@ -114,6 +114,7 @@ class CheckoutOrderBuilder
             OrderItem::create([
                 'order_id'       => $order->id,
                 'product_id'     => $p->id,
+                'seller_id'      => $p->seller_id,
                 'product_name'   => $p->name,
                 'product_type'   => $p->type,
                 'bundle_id'      => $bundle->id,
@@ -147,6 +148,7 @@ class CheckoutOrderBuilder
             OrderItem::create([
                 'order_id'       => $order->id,
                 'product_id'     => $product->id,
+                'seller_id'      => $product->seller_id,
                 'product_name'   => $product->name,
                 'product_type'   => $product->type,
                 'quantity'       => $perRowQty,

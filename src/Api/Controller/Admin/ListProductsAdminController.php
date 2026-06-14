@@ -12,7 +12,7 @@ class ListProductsAdminController extends AbstractAdminController
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $q = $request->getQueryParams();
-        $query = Product::with('category', 'digital')
+        $query = Product::with('category', 'digital', 'seller', 'linkedBook')
             ->withCount([
                 'digitalAssets as pool_total',
                 'digitalAssets as pool_available' => fn ($q) => $q->whereNull('claimed_by_order_item_id'),
@@ -36,7 +36,9 @@ class ListProductsAdminController extends AbstractAdminController
         $limit  = min(500, max(1, (int) ($q['limit']  ?? 500)));
         $offset = max(0, (int) ($q['offset'] ?? 0));
 
-        $rows = $query->orderByDesc('created_at')->offset($offset)->limit($limit)->get()->map(fn(Product $p) => [
+        /** @var \Illuminate\Support\Collection<int, Product> $products */
+        $products = $query->orderByDesc('created_at')->offset($offset)->limit($limit)->get();
+        $rows = array_map(fn (Product $p) => [
             'id'            => $p->id,
             'name'          => $p->name,
             'slug'          => $p->slug,
@@ -51,6 +53,9 @@ class ListProductsAdminController extends AbstractAdminController
             'features'      => $p->features,
             'category_id'    => $p->category_id,
             'category_name'  => $p->category?->name,
+            'seller_id'      => $p->seller_id !== null ? (int) $p->seller_id : null,
+            'seller_name'    => $p->seller?->store_name,
+            'seller_slug'    => $p->seller?->store_slug,
             'is_open_source'  => (bool) $p->is_open_source,
             'is_saas'         => (bool) $p->is_saas,
             'unique_per_buyer'=> (bool) $p->unique_per_buyer,
@@ -63,7 +68,15 @@ class ListProductsAdminController extends AbstractAdminController
             'package_name'    => $p->package_name,
             'github_repo'     => $p->github_repo,
             'course_id'       => $p->course_id,
+            'book_id'         => $p->book_id !== null ? (int) $p->book_id : null,
+            'book'            => $p->linkedBook !== null ? [
+                'authors'  => $p->linkedBook->authors,
+                'format'   => $p->linkedBook->format,
+                'language' => $p->linkedBook->language,
+            ] : null,
             'billing_cycle'   => $p->billing_cycle,
+            'grants_group_id' => $p->getAttribute('grants_group_id') !== null ? (int) $p->getAttribute('grants_group_id') : null,
+            'plan_webhook_url'=> $p->getAttribute('plan_webhook_url'),
             'stripe_price_id' => $p->stripe_price_id,
             'has_file'        => (bool) $p->digital,
             'file_path'      => $p->digital?->file_path,
@@ -72,7 +85,7 @@ class ListProductsAdminController extends AbstractAdminController
             'version'        => $p->digital?->version,
             'changelog'      => $p->digital?->changelog,
             'version_updated_at' => $p->digital?->version_updated_at?->toIso8601String(),
-        ]);
+        ], $products->all());
 
         return new JsonResponse(['data' => $rows]);
     }

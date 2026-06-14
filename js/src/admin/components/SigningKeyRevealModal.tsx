@@ -28,7 +28,7 @@ export default class SigningKeyRevealModal extends Modal<Attrs> {
   }
 
   title() {
-    return t('signing_key_reveal_title', 'Chave gerada — cole em config.php');
+    return t('signing_key_reveal_title', 'Chave gerada - cole em config.php');
   }
 
   oncreate(vnode: any) {
@@ -69,7 +69,7 @@ export default class SigningKeyRevealModal extends Modal<Attrs> {
           <div className="Alert Alert--warning">
             {t(
               'signing_key_reveal_rotation',
-              'Rotação: ao salvar uma chave diferente da atual, o par Ed25519 existente é descartado e um novo é gerado na próxima assinatura — clientes com a chave pública antiga param de validar.'
+              'Rotação: ao salvar uma chave diferente da atual, o par Ed25519 existente é descartado e um novo é gerado na próxima assinatura - clientes com a chave pública antiga param de validar.'
             )}
           </div>
         )}

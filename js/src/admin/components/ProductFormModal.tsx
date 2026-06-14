@@ -33,7 +33,8 @@ interface Attrs extends IInternalModalAttrs {
 
 type Visibility = 'public' | 'private';
 type BillingCycle = 'one_time' | 'monthly' | 'yearly';
-type ProductType = 'physical' | 'digital' | 'service' | 'course';
+/** 'book' é açúcar de UI para um produto digital ligado a um livro. */
+type ProductType = 'physical' | 'digital' | 'service' | 'course' | 'book';
 
 /** Estado do formulário do modal; espelha os campos do `products` no backend. */
 type ProductForm = {
@@ -54,6 +55,9 @@ type ProductForm = {
   changelog: string;
   package_name: string;
   course_id: number | null;
+  book_authors: string;
+  book_format: string;
+  book_language: string;
   github_repo?: string | null;
   github_permission?: string | null;
   billing_cycle: BillingCycle;
@@ -62,6 +66,8 @@ type ProductForm = {
   stripe_price_id_yearly: string;
   screenshots: string[];
   visibility: Visibility;
+  grants_group_id: number | null;
+  plan_webhook_url: string;
   image?: string | null;
   file_path?: string | null;
   original_filename?: string | null;
@@ -104,7 +110,7 @@ type PoolState = {
   assets: PoolAsset[];
 };
 
-type TabKey = 'basic' | 'media' | 'delivery' | 'pool' | 'billing' | 'versions' | 'course';
+type TabKey = 'basic' | 'media' | 'delivery' | 'pool' | 'billing' | 'versions' | 'course' | 'book';
 
 export default class ProductFormModal extends Modal<Attrs> {
   form: ProductForm = {
@@ -125,6 +131,9 @@ export default class ProductFormModal extends Modal<Attrs> {
     changelog: '',
     package_name: '',
     course_id: null,
+    book_authors: '',
+    book_format: 'ebook',
+    book_language: '',
     github_repo: '',
     github_permission: 'pull',
     billing_cycle: 'one_time',
@@ -133,8 +142,12 @@ export default class ProductFormModal extends Modal<Attrs> {
     stripe_price_id_yearly: '',
     screenshots: [],
     visibility: 'public',
+    grants_group_id: null,
+    plan_webhook_url: '',
   };
   saving = false;
+  groups: Array<{ id: number; nameSingular: string }> = [];
+  groupsLoaded = false;
   deletingFile = false;
   activationFields: ActivationField[] = [];
   activationFieldsLoaded = false;
@@ -166,10 +179,19 @@ export default class ProductFormModal extends Modal<Attrs> {
       Object.assign(this.form, this.attrs.product);
       this.downloadLimit = Number(this.attrs.product.download_limit) || 5;
       this.composerEnabled = !!this.attrs.product.package_name;
+      // Produto com book_id é, na UI, do tipo "Livro" (digital por baixo).
+      if (this.attrs.product.book_id) {
+        this.form.type = 'book';
+        const book = this.attrs.product.book as { authors?: string | null; format?: string | null; language?: string | null } | null | undefined;
+        this.form.book_authors = book?.authors || '';
+        this.form.book_format = book?.format || 'ebook';
+        this.form.book_language = book?.language || '';
+      }
     } else if (this.attrs.categories.length) {
       this.form.category_id = this.attrs.categories[0].id;
     }
     this.loadCourses();
+    this.loadGroups();
   }
 
   async loadCourses() {
@@ -179,6 +201,18 @@ export default class ProductFormModal extends Modal<Attrs> {
       m.redraw();
     } catch {
       this.courses = [];
+    }
+  }
+
+  async loadGroups() {
+    try {
+      const groups = (await app.store.find('groups')) as unknown as any[];
+      this.groups = (groups || []).filter((g: any) => Number(g.id()) !== 2).map((g: any) => ({ id: Number(g.id()), nameSingular: g.nameSingular() }));
+      this.groupsLoaded = true;
+      m.redraw();
+    } catch {
+      this.groups = [];
+      this.groupsLoaded = true;
     }
   }
 
@@ -207,7 +241,9 @@ export default class ProductFormModal extends Modal<Attrs> {
    *    versões). Digital sem package_name não usa esse fluxo.
    */
   tabVisibility() {
-    const isDigital = this.form.type === 'digital';
+    // Livro é digital por baixo: herda entrega/pool, mais a aba "Livro".
+    const isBook = this.form.type === 'book';
+    const isDigital = this.form.type === 'digital' || isBook;
     const isService = this.form.type === 'service';
     const isCourse = this.form.type === 'course';
     const isPool = isDigital && !!this.form.unique_per_buyer;
@@ -216,16 +252,19 @@ export default class ProductFormModal extends Modal<Attrs> {
       isDigital,
       isService,
       isCourse,
+      isBook,
       isPool,
       isComposer,
-      // Entrega: digital regular (não-pool) ou serviço. Pool puro e curso não usam.
+      // Entrega: digital/livro regular (não-pool) ou serviço. Pool puro e curso não usam.
       showDelivery: (isDigital && !isPool) || isService,
-      // Pool: só pra produto digital
+      // Pool: só pra produto digital/livro
       showPool: isDigital,
       // Versões: só pra pacote Composer (versionamento só faz sentido aí)
       showVersions: isComposer && !isPool,
       // Curso: aba dedicada para vincular o conteúdo do curso
       showCourse: isCourse,
+      // Livro: aba dedicada com os metadados do livro
+      showBook: isBook,
     };
   }
 
@@ -238,6 +277,7 @@ export default class ProductFormModal extends Modal<Attrs> {
         {this.activeTab === 'media' && this.renderMedia()}
         {this.activeTab === 'delivery' && v.showDelivery && this.renderDelivery()}
         {this.activeTab === 'course' && v.showCourse && this.renderCourseTab()}
+        {this.activeTab === 'book' && v.showBook && this.renderBookTab()}
         {this.activeTab === 'pool' && v.showPool && this.renderPool()}
         {this.activeTab === 'billing' && this.renderBilling()}
         {this.activeTab === 'versions' && v.showVersions && this.renderVersion()}
@@ -261,6 +301,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           show: v.showDelivery,
         },
         { k: 'course' as TabKey, icon: 'fa-graduation-cap', label: (this.t('tab_course') as unknown as string) || 'Curso', show: v.showCourse },
+        { k: 'book' as TabKey, icon: 'fa-book', label: (this.t('tab_book') as unknown as string) || 'Livro', show: v.showBook },
         { k: 'pool' as TabKey, icon: 'fa-layer-group', label: (this.t('tab_pool') as unknown as string) || 'Pool', show: v.showPool },
         { k: 'billing' as TabKey, icon: 'fa-credit-card', label: (this.t('tab_billing') as unknown as string) || 'Faturamento', show: true },
         { k: 'versions' as TabKey, icon: 'fa-code-branch', label: (this.t('tab_versions') as unknown as string) || 'Versões', show: v.showVersions },
@@ -299,6 +340,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           {this.renderTypeOption('digital', 'fa-cloud-download-alt', this.t('type_digital_title'), this.t('type_digital_hint'))}
           {this.renderTypeOption('service', 'fa-concierge-bell', this.t('type_service_title'), this.t('type_service_hint'))}
           {this.renderTypeOption('course', 'fa-graduation-cap', this.t('type_course_title'), this.t('type_course_hint'))}
+          {this.renderTypeOption('book', 'fa-book', this.t('type_book_title'), this.t('type_book_hint'))}
         </div>
 
         <div className="Form-group">
@@ -424,8 +466,8 @@ export default class ProductFormModal extends Modal<Attrs> {
             value={this.form.visibility || 'public'}
             onchange={(e: Event) => (this.form.visibility = (e.target as HTMLSelectElement).value as Visibility)}
           >
-            <option value="public">{this.t('visibility_public') || 'Pública — aparece na loja'}</option>
-            <option value="private">{this.t('visibility_private') || 'Privada — só por convite'}</option>
+            <option value="public">{this.t('visibility_public') || 'Pública - aparece na loja'}</option>
+            <option value="private">{this.t('visibility_private') || 'Privada - só por convite'}</option>
           </select>
           {this.form.visibility === 'private' && (
             <small className="helpText">
@@ -433,11 +475,48 @@ export default class ProductFormModal extends Modal<Attrs> {
             </small>
           )}
         </div>
+
+        <div className="Form-group MpPlanAdmin">
+          <label>{this.t('plan_section') || 'Plano (tier) - acesso'}</label>
+          <small className="helpText">
+            {this.t('plan_hint') ||
+              'Conceda um grupo do Flarum e/ou dispare um webhook externo enquanto o comprador tiver o plano ativo (compra única paga ou assinatura ativa). Aparece em /plans.'}
+          </small>
+          <select
+            className="FormControl"
+            value={String(this.form.grants_group_id ?? '')}
+            onchange={(e: Event) => {
+              const v = (e.target as HTMLSelectElement).value;
+              this.form.grants_group_id = v ? Number(v) : null;
+            }}
+          >
+            {[
+              <option key="__static" value="">
+                {this.t('plan_no_group') || '- Não concede grupo -'}
+              </option>,
+              ...this.groups.map((g) => (
+                <option key={g.id} value={String(g.id)}>
+                  {g.nameSingular}
+                </option>
+              )),
+            ]}
+          </select>
+          <input
+            className="FormControl"
+            type="url"
+            placeholder="https://exemplo.com/webhook (opcional)"
+            value={this.form.plan_webhook_url || ''}
+            oninput={(e: InputEvent) => (this.form.plan_webhook_url = (e.target as HTMLInputElement).value)}
+          />
+          <small className="helpText">
+            {this.t('plan_webhook_hint') || 'POST com o evento (activated ou cancelled) mais plan_id, user_id e username ao ativar/cancelar o plano.'}
+          </small>
+        </div>
       </div>
     );
   }
 
-  renderTypeOption(type: 'physical' | 'digital' | 'service' | 'course', icon: string, title: any, hint: any) {
+  renderTypeOption(type: ProductType, icon: string, title: any, hint: any) {
     return (
       <label className={`MarketplaceTypeChooser-opt ${this.form.type === type ? 'active' : ''}`}>
         <input
@@ -447,7 +526,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           checked={this.form.type === type}
           onchange={() => {
             this.form.type = type;
-            if (type === 'digital' || type === 'service' || type === 'course') {
+            if (type === 'digital' || type === 'service' || type === 'course' || type === 'book') {
               this.form.shipping_cost = 0;
               this.form.stock = 0;
             }
@@ -463,6 +542,11 @@ export default class ProductFormModal extends Modal<Attrs> {
               // Curso é entregue como curso (sem arquivo/composer/pool).
               this.form.package_name = '';
               this.form.unique_per_buyer = false;
+              this.form.is_saas = false;
+            }
+            if (type === 'book') {
+              // Livro é digital "puro": entrega o arquivo, sem composer.
+              this.form.package_name = '';
               this.form.is_saas = false;
             }
           }}
@@ -1145,12 +1229,16 @@ export default class ProductFormModal extends Modal<Attrs> {
             value={this.form.github_repo || ''}
             onchange={(e: Event) => (this.form.github_repo = (e.target as HTMLSelectElement).value)}
           >
-            <option value="">{this.t('github_repo_choose') || '— selecione —'}</option>
-            {this.githubRepos.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
+            {[
+              <option key="__static" value="">
+                {this.t('github_repo_choose') || '- selecione -'}
+              </option>,
+              ...this.githubRepos.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              )),
+            ]}
           </select>
         ) : (
           <input
@@ -1239,14 +1327,62 @@ export default class ProductFormModal extends Modal<Attrs> {
               this.form.course_id = v ? Number(v) : null;
             }}
           >
-            <option value="">{this.t('course_link_none')}</option>
-            {this.courses.map((c) => (
-              <option key={c.id} value={String(c.id)}>
-                {c.title}
-              </option>
-            ))}
+            {[
+              <option key="__static" value="">
+                {this.t('course_link_none')}
+              </option>,
+              ...this.courses.map((c) => (
+                <option key={c.id} value={String(c.id)}>
+                  {c.title}
+                </option>
+              )),
+            ]}
           </select>
           <p className="helpText">{this.t('course_link_hint')}</p>
+        </div>
+      </div>
+    );
+  }
+
+  renderBookTab() {
+    const formats = ['ebook', 'pdf', 'epub', 'audiobook'];
+    return (
+      <div className="MarketplaceProductModal-panel">
+        <h4>{this.t('type_book_title') || 'Livro'}</h4>
+        <p className="helpText">{this.t('type_book_hint') || 'Livro digital entregue como download. Aparece na loja de livros.'}</p>
+
+        <div className="Form-group">
+          <label>{this.t('field_book_authors')}</label>
+          <input
+            className="FormControl"
+            value={this.form.book_authors}
+            oninput={(e: InputEvent) => (this.form.book_authors = (e.target as HTMLInputElement).value)}
+          />
+        </div>
+
+        <div className="MarketplaceAdmin-row2">
+          <div className="Form-group">
+            <label>{this.t('field_book_format')}</label>
+            <select
+              className="FormControl"
+              value={this.form.book_format}
+              onchange={(e: Event) => (this.form.book_format = (e.target as HTMLSelectElement).value)}
+            >
+              {formats.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="Form-group">
+            <label>{this.t('field_book_language')}</label>
+            <input
+              className="FormControl"
+              value={this.form.book_language}
+              oninput={(e: InputEvent) => (this.form.book_language = (e.target as HTMLInputElement).value)}
+            />
+          </div>
         </div>
       </div>
     );
@@ -1419,7 +1555,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                   <strong>{this.t('stripe_price_yearly_will_create') || 'Price anual será criado ao salvar'}</strong>
                   <small className="helpText">
                     {this.t('stripe_price_yearly_will_create_hint') ||
-                      'Stripe Price recorrente com interval=year e o valor que você definiu acima — sem precisar abrir o dashboard.'}
+                      'Stripe Price recorrente com interval=year e o valor que você definiu acima - sem precisar abrir o dashboard.'}
                   </small>
                 </div>
               </div>
@@ -1427,7 +1563,7 @@ export default class ProductFormModal extends Modal<Attrs> {
             <details className="MarketplaceAdmin-stripeSync-advanced">
               <summary>{this.t('stripe_price_advanced')}</summary>
               <div className="Form-group" style={{ marginTop: 8 }}>
-                <label>{this.t('stripe_price_id_yearly') || 'Stripe Price ID — anual'}</label>
+                <label>{this.t('stripe_price_id_yearly') || 'Stripe Price ID - anual'}</label>
                 <input
                   className="FormControl"
                   placeholder="price_XXXXXXXXXXXXXX"
@@ -1436,7 +1572,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                 />
                 <small className="helpText">
                   {this.t('stripe_price_id_yearly_hint_manual') ||
-                    'Opcional — cole aqui um Price ID anual já existente no Stripe se quiser reaproveitar.'}
+                    'Opcional - cole aqui um Price ID anual já existente no Stripe se quiser reaproveitar.'}
                 </small>
               </div>
             </details>
@@ -1527,7 +1663,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                         )}
                       </td>
                       <td>
-                        <small>{v.released_at ? new Date(v.released_at).toLocaleDateString() : '—'}</small>
+                        <small>{v.released_at ? new Date(v.released_at).toLocaleDateString() : '-'}</small>
                       </td>
                       <td>
                         {this.editingVersion === v.version ? (
@@ -1703,7 +1839,7 @@ export default class ProductFormModal extends Modal<Attrs> {
       <div className="MarketplaceProductModal-footer" key="footer">
         <div className="meta">
           <i className="fas fa-info-circle" />
-          {this.form.type === 'digital' ? this.t('footer_digital') : this.t('footer_physical')}
+          {this.form.type === 'digital' || this.form.type === 'book' ? this.t('footer_digital') : this.t('footer_physical')}
         </div>
         <div className="actions">
           <Button className="Button" onclick={() => this.hide()}>
@@ -1773,10 +1909,20 @@ export default class ProductFormModal extends Modal<Attrs> {
     this.saving = true;
     try {
       let id = this.attrs.product?.id;
-      const payload = {
+      // Livro é digital por baixo: manda type=digital + os metadados do livro.
+      const isBook = this.form.type === 'book';
+      const payload: Record<string, unknown> = {
         ...this.form,
+        type: isBook ? 'digital' : this.form.type,
         download_limit: this.downloadLimit,
       };
+      if (isBook) {
+        payload.book = {
+          authors: this.form.book_authors.trim(),
+          format: this.form.book_format,
+          language: this.form.book_language.trim(),
+        };
+      }
       if (id) {
         await api('PATCH', `/marketplace/admin/products/${id}`, payload);
       } else {
@@ -1796,7 +1942,7 @@ export default class ProductFormModal extends Modal<Attrs> {
         if (!imgRes.ok) throw new Error('image_upload_failed');
       }
 
-      if (this.form.type === 'digital' && this.digitalFile) {
+      if ((this.form.type === 'digital' || this.form.type === 'book') && this.digitalFile) {
         const fd = new FormData();
         fd.append('file', this.digitalFile);
         fd.append('download_limit', String(this.downloadLimit));
@@ -1958,7 +2104,7 @@ export default class ProductFormModal extends Modal<Attrs> {
                       <span className="MpAdmin-pill MpAdmin-pill--available">{this.t('available') || 'Disponível'}</span>
                     )}
                   </td>
-                  <td>{a.claimed_at ? new Date(a.claimed_at).toLocaleString() : '—'}</td>
+                  <td>{a.claimed_at ? new Date(a.claimed_at).toLocaleString() : '-'}</td>
                   <td>
                     {!a.claimed && (
                       <button
@@ -1977,7 +2123,7 @@ export default class ProductFormModal extends Modal<Attrs> {
           </table>
         ) : (
           <p className="helpText" style={{ marginTop: 10 }}>
-            {this.t('pool_empty') || 'Pool vazio — envie arquivos acima.'}
+            {this.t('pool_empty') || 'Pool vazio - envie arquivos acima.'}
           </p>
         )}
       </div>

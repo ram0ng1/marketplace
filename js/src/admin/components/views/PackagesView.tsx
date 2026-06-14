@@ -217,10 +217,10 @@ export default class PackagesView {
                     </span>
                   </td>
                   <td>{formatMoney(p.price)}</td>
-                  <td>{p.version ? <code style={{ fontSize: 11 }}>{p.version}</code> : '—'}</td>
+                  <td>{p.version ? <code style={{ fontSize: 11 }}>{p.version}</code> : '-'}</td>
                   <td>
                     {p.billing_cycle === 'one_time' ? (
-                      '—'
+                      '-'
                     ) : (
                       <>
                         <strong>{p.subs.active}</strong>
@@ -232,8 +232,8 @@ export default class PackagesView {
                       </>
                     )}
                   </td>
-                  <td>{p.one_time_buyers || '—'}</td>
-                  <td>{p.one_time_revenue > 0 ? formatMoney(p.one_time_revenue) : '—'}</td>
+                  <td>{p.one_time_buyers || '-'}</td>
+                  <td>{p.one_time_revenue > 0 ? formatMoney(p.one_time_revenue) : '-'}</td>
                   <td>
                     <button
                       type="button"

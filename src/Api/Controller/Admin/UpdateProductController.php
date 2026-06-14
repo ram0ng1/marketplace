@@ -10,6 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\DigitalProduct;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\Book\BookLinker;
 use Ramon\Marketplace\Service\StripeCheckout;
 
 class UpdateProductController extends AbstractAdminController
@@ -17,6 +18,7 @@ class UpdateProductController extends AbstractAdminController
     public function __construct(
         protected StripeCheckout $stripe,
         protected LoggerInterface $logger,
+        protected BookLinker $bookLinker,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -53,6 +55,7 @@ class UpdateProductController extends AbstractAdminController
             $product->type = $body['type'];
         }
         if (array_key_exists('active', $body)) $product->active = (bool) $body['active'];
+        if (array_key_exists('is_plan', $body)) $product->is_plan = filter_var($body['is_plan'], FILTER_VALIDATE_BOOLEAN);
         if (isset($body['visibility']) && in_array($body['visibility'], ['public', 'private', 'unlisted'], true)) {
             $product->visibility = $body['visibility'];
         }
@@ -67,6 +70,17 @@ class UpdateProductController extends AbstractAdminController
         }
         if (array_key_exists('course_id', $body)) {
             $product->course_id = !empty($body['course_id']) ? (int) $body['course_id'] : null;
+        }
+        // Livro: produto digital ligado a um Book. Valida o SHAPE antes (§64).
+        if ($product->type === 'digital' && isset($body['book']) && is_array($body['book']) && $body['book'] !== []) {
+            $product->book_id = $this->bookLinker->sync(
+                $product->book_id,
+                trim((string) ($body['name'] ?? $product->name)),
+                $body['book'],
+            );
+        } elseif (array_key_exists('type', $body) && $product->type !== 'digital') {
+            // Trocou para um tipo não-digital: desfaz o vínculo com o livro.
+            $product->book_id = null;
         }
         if (array_key_exists('github_repo', $body)) {
             $product->github_repo = !empty($body['github_repo']) ? trim((string) $body['github_repo']) : null;
@@ -86,6 +100,53 @@ class UpdateProductController extends AbstractAdminController
             if ($manual !== $product->stripe_price_id) {
                 $product->stripe_price_id = $manual;
             }
+        }
+
+        // Plano (tier): concede grupo(s) E/OU webhook externo (admin-controlled).
+        if (array_key_exists('grants_group_id', $body)) {
+            $product->grants_group_id = CreateProductController::sanitizeGroupId($body['grants_group_id']);
+        }
+        if (array_key_exists('plan_group_ids', $body)) {
+            $product->plan_group_ids = CreateProductController::sanitizeGroupIds($body['plan_group_ids']);
+        }
+        if (array_key_exists('plan_webhook_url', $body)) {
+            $product->plan_webhook_url = CreateProductController::sanitizeWebhookUrl($body['plan_webhook_url']);
+        }
+        if (array_key_exists('plan_webhook_secret', $body)) {
+            $product->plan_webhook_secret = CreateProductController::sanitizeWebhookSecret($body['plan_webhook_secret']);
+        }
+        if (array_key_exists('plan_webhook_events', $body)) {
+            $product->plan_webhook_events = CreateProductController::sanitizeWebhookEvents($body['plan_webhook_events']);
+        }
+        if (array_key_exists('plan_notify', $body)) {
+            $product->plan_notify = filter_var($body['plan_notify'], FILTER_VALIDATE_BOOLEAN);
+        }
+        if (array_key_exists('plan_notify_admin', $body)) {
+            $product->plan_notify_admin = filter_var($body['plan_notify_admin'], FILTER_VALIDATE_BOOLEAN);
+        }
+        if (array_key_exists('plan_email_subject', $body)) {
+            $product->plan_email_subject = CreateProductController::sanitizePlanText($body['plan_email_subject'], 150);
+        }
+        if (array_key_exists('plan_email_body', $body)) {
+            $product->plan_email_body = CreateProductController::sanitizePlanText($body['plan_email_body'], 5000);
+        }
+        if (array_key_exists('plan_expiry_reminder_days', $body)) {
+            $product->plan_expiry_reminder_days = CreateProductController::sanitizeReminderDays($body['plan_expiry_reminder_days']);
+        }
+        if (array_key_exists('plan_welcome_discussion', $body)) {
+            $product->plan_welcome_discussion = filter_var($body['plan_welcome_discussion'], FILTER_VALIDATE_BOOLEAN);
+        }
+        if (array_key_exists('plan_welcome_title', $body)) {
+            $product->plan_welcome_title = CreateProductController::sanitizePlanText($body['plan_welcome_title'], 200);
+        }
+        if (array_key_exists('plan_welcome_body', $body)) {
+            $product->plan_welcome_body = CreateProductController::sanitizePlanText($body['plan_welcome_body'], 5000);
+        }
+        if (array_key_exists('plan_welcome_tag_id', $body)) {
+            $product->plan_welcome_tag_id = CreateProductController::sanitizeWelcomeTagId($body['plan_welcome_tag_id']);
+        }
+        if (array_key_exists('plan_welcome_dm', $body)) {
+            $product->plan_welcome_dm = CreateProductController::sanitizePlanText($body['plan_welcome_dm'], 5000);
         }
 
         $product->save();

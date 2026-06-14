@@ -110,14 +110,14 @@ export default class PackageAccessView {
                         </small>
                       )}
                     </td>
-                    <td>{s.started_at ? new Date(s.started_at).toLocaleDateString() : '—'}</td>
+                    <td>{s.started_at ? new Date(s.started_at).toLocaleDateString() : '-'}</td>
                     <td>
                       {s.ended_at ? (
                         <span style={{ color: 'var(--mp-muted)' }}>{new Date(s.ended_at).toLocaleDateString()}</span>
                       ) : s.ends_at ? (
                         new Date(s.ends_at).toLocaleDateString()
                       ) : (
-                        '—'
+                        '-'
                       )}
                     </td>
                     <td>
@@ -170,7 +170,7 @@ export default class PackageAccessView {
                     <td>
                       <code>{o.order_ref}</code>
                     </td>
-                    <td>{o.started_at ? new Date(o.started_at).toLocaleDateString() : '—'}</td>
+                    <td>{o.started_at ? new Date(o.started_at).toLocaleDateString() : '-'}</td>
                   </tr>
                 ))}
               </tbody>

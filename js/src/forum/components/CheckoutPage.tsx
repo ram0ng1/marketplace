@@ -3,7 +3,7 @@ import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import Button from 'flarum/common/components/Button';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import { api } from '../../common/utils/api';
 import { cartStore, CartState } from '../../common/utils/cartStore';
 import { formatMoney } from '../../common/utils/currency';
@@ -162,7 +162,7 @@ export default class CheckoutPage extends Page {
         </header>
 
         {state.loading ? (
-          <LoadingIndicator />
+          <MpSkeleton variant="detail" />
         ) : state.items.length === 0 ? (
           <div className="MpCheckout-empty">
             <i className="fas fa-shopping-cart" />

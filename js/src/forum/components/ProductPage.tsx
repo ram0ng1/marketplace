@@ -3,7 +3,7 @@ import { confirmAsync } from '../../common/components/confirmAsync';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
@@ -248,7 +248,7 @@ export default class ProductPage extends Page {
       return (
         <div className="MpProduct">
           {MpNavHelper()}
-          <LoadingIndicator />
+          <MpSkeleton variant="detail" />
         </div>
       );
     }
@@ -285,11 +285,29 @@ export default class ProductPage extends Page {
         {/* Hero */}
         <section className="MpProduct-hero">
           <div className="MpProduct-heroLeft">
-            <div className="MpProduct-heroIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+            <div
+              className={'MpProduct-heroIcon' + (p.is_book ? ' MpProduct-heroIcon--book' : '')}
+              style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
+            >
               {p.image ? <img src={`/assets/marketplace/${p.image}`} alt={p.name} /> : <i className={this.iconFor(p)} />}
             </div>
             <div className="MpProduct-heroMeta">
               <h1 className="MpProduct-title">{p.name}</h1>
+              {p.seller && p.seller.username && (
+                <a
+                  href={app.route('marketplace.user_seller', { username: p.seller.username })}
+                  config={m.route.link}
+                  className="MpProduct-seller"
+                  title={this.t('product.by_seller', { name: p.seller.store_name }) as unknown as string}
+                >
+                  <i className="fas fa-store" /> {p.seller.store_name}
+                  {p.seller.rating > 0 && (
+                    <span className="MpProduct-seller-rating">
+                      <i className="fas fa-star" /> {Number(p.seller.rating).toFixed(1)} ({p.seller.rating_count})
+                    </span>
+                  )}
+                </a>
+              )}
               <div className="MpProduct-heroRow">
                 {p.category && (
                   <span className="MpProduct-author">
@@ -452,7 +470,7 @@ export default class ProductPage extends Page {
               <i className="fab fa-php" />
               <div>
                 <strong>{this.t('product.composer_only') || 'Pacote Composer'}</strong>
-                <small>{this.t('product.composer_hint') || 'Entregue via composer require — sem download ZIP direto.'}</small>
+                <small>{this.t('product.composer_hint') || 'Entregue via composer require - sem download ZIP direto.'}</small>
               </div>
             </div>
             <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(`composer require ${p.package_name}`)}>
@@ -512,7 +530,7 @@ export default class ProductPage extends Page {
           : null;
         const msg = endsAt
           ? this.t('product.subscription_cancelling_until', { date: endsAt }) || `Assinatura cancelada. Acesso até ${endsAt}.`
-          : this.t('product.subscription_cancelling') || 'Assinatura cancelada — acesso até o fim do ciclo.';
+          : this.t('product.subscription_cancelling') || 'Assinatura cancelada - acesso até o fim do ciclo.';
         return (
           <div className="MpProduct-cancelling">
             <button

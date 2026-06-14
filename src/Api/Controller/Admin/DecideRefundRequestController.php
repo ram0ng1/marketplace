@@ -13,6 +13,7 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\RefundRequest;
 use Ramon\Marketplace\Service\LicenseNotifier;
+use Ramon\Marketplace\Service\SellerSettlement;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Subscription;
 
@@ -22,6 +23,7 @@ class DecideRefundRequestController extends AbstractAdminController
         protected StripeCheckout $stripe,
         protected LicenseNotifier $notifier,
         protected LoggerInterface $logger,
+        protected SellerSettlement $settlement,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -85,6 +87,13 @@ class DecideRefundRequestController extends AbstractAdminController
                     'refund-request-'.$req->id,
                 );
                 $req->stripe_refund_id = $refundId;
+
+                // Refund seller-aware: o comprador foi reembolsado pela conta
+                // plataforma, então revertemos o Transfer do vendedor (clawback)
+                // para o split bater. No-op se o item/pedido não tinha repasse.
+                if ($req->order) {
+                    $this->settlement->reverseForOrder($req->order, $req->order_item_id);
+                }
             } catch (\Throwable $e) {
                 $this->logger->error('[marketplace] stripe refund failed', [
                     'request_id' => $req->id, 'error' => $e->getMessage(),

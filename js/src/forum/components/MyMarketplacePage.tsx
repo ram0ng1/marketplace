@@ -9,9 +9,10 @@ import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 declare const m: any;
 
 type Stats = {
-  // null = ainda carregando aquela seção (mostra "—" no card até chegar,
+  // null = ainda carregando aquela seção (mostra um traço no card até chegar,
   // em vez de esperar TODAS as chamadas terminarem juntas).
   orders_count: number | null;
+  products_count: number | null;
   downloads_count: number | null;
   packages_count: number | null;
   courses_count: number | null;
@@ -33,6 +34,7 @@ type Stats = {
 export default class MyMarketplacePage extends Page {
   stats: Stats = {
     orders_count: null,
+    products_count: null,
     downloads_count: null,
     packages_count: null,
     courses_count: null,
@@ -75,6 +77,7 @@ export default class MyMarketplacePage extends Page {
       const d = r.data ?? {};
       this.stats = {
         orders_count: d.orders_count ?? 0,
+        products_count: d.products_count ?? 0,
         downloads_count: d.downloads_count ?? 0,
         packages_count: d.packages_count ?? 0,
         courses_count: d.courses_count ?? 0,
@@ -100,9 +103,9 @@ export default class MyMarketplacePage extends Page {
   }
 
   formatDate(iso: string | null | undefined): string {
-    if (!iso) return '—';
+    if (!iso) return '-';
     const d = new Date(iso);
-    if (isNaN(d.getTime())) return '—';
+    if (isNaN(d.getTime())) return '-';
     return d.toLocaleDateString('pt-BR', {
       day: '2-digit',
       month: 'short',
@@ -130,6 +133,19 @@ export default class MyMarketplacePage extends Page {
 
         <section className="MpAccount-section">
           <div className="MpAccount-grid">
+            {!!app.forum.attribute('marketplace_sellers_enabled') &&
+              !!app.session.user?.attribute('marketplaceSellerActive') &&
+              this.renderCard({
+                icon: 'fas fa-box-open',
+                color: '#0d9488',
+                title: this.t('products_title') || 'Meus produtos',
+                desc: this.t('products_desc') || 'Gerencie os produtos que você vende.',
+                value: this.stats.products_count,
+                valueLabel: this.t('products_label') || 'produtos',
+                href: app.route('marketplace.my_products'),
+                errored: false,
+              })}
+
             {this.renderCard({
               icon: 'fas fa-receipt',
               color: '#3f88f6',
@@ -262,7 +278,7 @@ export default class MyMarketplacePage extends Page {
           )}
         </div>
         <div className="MpAccount-cardStat">
-          <strong>{cfg.errored || cfg.value === null || cfg.value === undefined ? '—' : cfg.value}</strong>
+          <strong>{cfg.errored || cfg.value === null || cfg.value === undefined ? '-' : cfg.value}</strong>
           <small>{cfg.valueLabel}</small>
           {cfg.hint && <em>{cfg.hint}</em>}
         </div>

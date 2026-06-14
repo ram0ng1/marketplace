@@ -4,7 +4,6 @@ import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import Button from 'flarum/common/components/Button';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import { api } from '../../common/utils/api';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
@@ -492,7 +491,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
                 <div className="MpComposer-tokenMeta">
                   <small>
                     <i className="fas fa-clock" />{' '}
-                    {t.last_used_at ? new Date(t.last_used_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '—'}
+                    {t.last_used_at ? new Date(t.last_used_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '-'}
                   </small>
                   <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.revokeToken(t.id)}>
                     <i className="fas fa-ban" /> {this.t('revoke')}

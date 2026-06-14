@@ -1,0 +1,252 @@
+{
+  "phase": "on",
+  "pass": 49,
+  "fail": 0,
+  "results": [
+    {
+      "name": "G1 nao-admin bloqueado: /api/marketplace/admin/stats",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "G1 admin OK: /api/marketplace/admin/stats",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G1 nao-admin bloqueado: /api/marketplace/admin/orders",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "G1 admin OK: /api/marketplace/admin/orders",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G1 nao-admin bloqueado: /api/marketplace/admin/customers",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "G1 admin OK: /api/marketplace/admin/customers",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G1 nao-admin bloqueado: /api/marketplace/admin/products",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "G1 admin OK: /api/marketplace/admin/products",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G1 nao-admin bloqueado: /api/marketplace/admin/licenses",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "G1 admin OK: /api/marketplace/admin/licenses",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G1 nao-admin bloqueado: /api/marketplace/admin/subscriptions",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "G1 admin OK: /api/marketplace/admin/subscriptions",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G1 nao-admin bloqueado: /api/marketplace/admin/coupons",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "G1 admin OK: /api/marketplace/admin/coupons",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G1 nao-admin bloqueado: /api/marketplace/admin/refund-requests",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "G1 admin OK: /api/marketplace/admin/refund-requests",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G2 guest negado: /api/marketplace/my/orders",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "G2 guest negado: /api/marketplace/my/downloads",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "G2 guest negado: /api/marketplace/admin/stats",
+      "ok": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "G3 my/orders A responde 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G3 my/orders B responde 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G3 pedidos de A e B nao se sobrepoem",
+      "ok": true,
+      "detail": "overlap=[]"
+    },
+    {
+      "name": "G3 B nao acessa pedido de A",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "G3 A acessa proprio pedido",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G3 B nao baixa item de A",
+      "ok": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "G4 marketplaceStoreStatus NAO vaza p/ outro",
+      "ok": true,
+      "detail": "present=false"
+    },
+    {
+      "name": "G4 marketplaceCanSell NAO vaza p/ outro",
+      "ok": true,
+      "detail": "present=false"
+    },
+    {
+      "name": "G4 email de outro usuario NAO vaza",
+      "ok": true,
+      "detail": "present=false"
+    },
+    {
+      "name": "G4 marketplaceCanSell visivel p/ si",
+      "ok": true,
+      "detail": "present=true"
+    },
+    {
+      "name": "G5 sem \"sk_test_\" no /api",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "G5 sem \"sk_live_\" no /api",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "G5 sem \"whsec_\" no /api",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "G5 sem \"stripe_secret\" no /api",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "G5 sem \"webhook_secret\" no /api",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "G5 sem \"github_oauth_client_secret\" no /api",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "G5 sem \"marketplace_key\" no /api",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "G5 sem \"verified-private-key\" no /api",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "G6 produto inativo 9 oculto",
+      "ok": true,
+      "detail": "ids=[7,10]"
+    },
+    {
+      "name": "G6 produto inativo 11 oculto",
+      "ok": true,
+      "detail": "ids=[7,10]"
+    },
+    {
+      "name": "G6 GET produto inativo 9 -> 404",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "G7 nao-vendedor nao cria produto",
+      "ok": true,
+      "detail": "status=422"
+    },
+    {
+      "name": "G8 ON  -> nao-404: /api/marketplace/my/store",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G8 ON  -> nao-404: /api/marketplace/my/products",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G8 ON  -> nao-404: /api/marketplace/connect/status",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G8 ON  -> nao-404: /api/marketplace/sellers/by-user/6363",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G8 ON  -> nao-404: /api/marketplace/admin/sellers",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G8 ON  -> nao-404: /api/marketplace/admin/payouts",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "G8 ON: produto de vendedor 10 na loja",
+      "ok": true,
+      "detail": "has10=true"
+    },
+    {
+      "name": "G8 ON: GET produto 10 -> 200",
+      "ok": true,
+      "detail": "status=200"
+    }
+  ]
+}

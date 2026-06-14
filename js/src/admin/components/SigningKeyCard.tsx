@@ -56,7 +56,7 @@ export default class SigningKeyCard {
         <p className="helpText" style={{ marginTop: 0 }}>
           {t(
             'signing_key_hint',
-            'O par Ed25519 que assina as respostas de /license/check é guardado cifrado. A chave que protege esse cofre é derivada de `marketplace_key` em config.php — um segredo fora do banco de dados.'
+            'O par Ed25519 que assina as respostas de /license/check é guardado cifrado. A chave que protege esse cofre é derivada de `marketplace_key` em config.php - um segredo fora do banco de dados.'
           )}
         </p>
         {this.loading ? <p className="helpText">{t('signing_key_loading', 'Carregando…')}</p> : this.body()}
@@ -75,7 +75,7 @@ export default class SigningKeyCard {
         <div className="Alert Alert--error">
           {t(
             'signing_key_aead_missing',
-            'A extensão libsodium (XChaCha20-Poly1305) não está disponível neste servidor — o par de chaves não pode ser cifrado.'
+            'A extensão libsodium (XChaCha20-Poly1305) não está disponível neste servidor - o par de chaves não pode ser cifrado.'
           )}
         </div>
       );
@@ -99,7 +99,7 @@ export default class SigningKeyCard {
           <div className="Alert Alert--warning">
             {t(
               'signing_key_status_legacy',
-              'Modo legado: sem `marketplace_key`, a chave de envelope é derivada da URL pública do fórum — um valor conhecido. Gere uma chave e cole-a em config.php para fechar essa brecha.'
+              'Modo legado: sem `marketplace_key`, a chave de envelope é derivada da URL pública do fórum - um valor conhecido. Gere uma chave e cole-a em config.php para fechar essa brecha.'
             )}
           </div>
         )}
@@ -136,7 +136,7 @@ export default class SigningKeyCard {
       >
         <i className={'fas fa-' + (ok ? 'check' : 'times')} />
         {label}
-        {' — '}
+        {' - '}
         {ok ? t('signing_key_present', 'presente') : t('signing_key_absent', 'ausente')}
       </span>
     );
@@ -150,7 +150,7 @@ export default class SigningKeyCard {
         title: t('signing_key_rotate_confirm_title', 'Gerar uma chave nova?'),
         message: t(
           'signing_key_rotate_confirm',
-          'Já existe uma `marketplace_key`. Se você colar um valor diferente em config.php, o par Ed25519 atual fica ilegível e um novo é gerado — a chave pública já distribuída aos clientes deixa de validar. Só prossiga se for realmente rotacionar.'
+          'Já existe uma `marketplace_key`. Se você colar um valor diferente em config.php, o par Ed25519 atual fica ilegível e um novo é gerado - a chave pública já distribuída aos clientes deixa de validar. Só prossiga se for realmente rotacionar.'
         ),
         confirmLabel: t('signing_key_rotate', 'Gerar nova chave'),
         danger: true,

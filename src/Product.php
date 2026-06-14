@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /**
  * @property int $id
  * @property int $category_id
+ * @property ?int $seller_id
  * @property string $name
  * @property string $slug
  * @property float $price
@@ -20,18 +21,42 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property ?string $description
  * @property ?string $features
  * @property bool $active
+ * @property bool $is_plan
+ * @property bool $plan_notify
+ * @property bool $plan_notify_admin
+ * @property ?string $plan_email_subject
+ * @property ?string $plan_email_body
+ * @property ?int $plan_expiry_reminder_days
+ * @property bool $plan_welcome_discussion
+ * @property ?string $plan_welcome_title
+ * @property ?string $plan_welcome_body
+ * @property ?int $plan_welcome_tag_id
+ * @property ?string $plan_welcome_dm
+ * @property ?int $grants_group_id
+ * @property ?string $plan_webhook_url
+ * @property ?list<int> $plan_group_ids
+ * @property ?string $plan_webhook_secret
+ * @property ?list<string> $plan_webhook_events
  * @property int $views
+ * @property ?int $book_id
+ * @property-read ?Book $linkedBook
+ * @property-read ?Seller $seller
  */
 class Product extends AbstractModel
 {
     protected $table = 'marketplace_products';
 
     protected $fillable = [
-        'category_id', 'name', 'slug', 'price', 'price_yearly', 'shipping_cost', 'stock',
+        'category_id', 'seller_id', 'name', 'slug', 'price', 'price_yearly', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active', 'visibility',
         'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation',
-        'package_name', 'course_id', 'github_repo', 'github_permission',
+        'package_name', 'course_id', 'book_id', 'github_repo', 'github_permission',
         'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
+        'grants_group_id', 'plan_webhook_url', 'is_plan', 'plan_notify',
+        'plan_notify_admin', 'plan_email_subject', 'plan_email_body',
+        'plan_group_ids', 'plan_webhook_secret', 'plan_webhook_events',
+        'plan_expiry_reminder_days', 'plan_welcome_discussion', 'plan_welcome_title',
+        'plan_welcome_body', 'plan_welcome_tag_id', 'plan_welcome_dm',
     ];
 
     protected $casts = [
@@ -44,8 +69,16 @@ class Product extends AbstractModel
         'is_saas'          => 'bool',
         'unique_per_buyer'   => 'bool',
         'manual_activation'  => 'bool',
+        'is_plan'            => 'bool',
+        'plan_notify'        => 'bool',
+        'plan_notify_admin'  => 'bool',
+        'plan_expiry_reminder_days' => 'int',
+        'plan_welcome_discussion'   => 'bool',
+        'plan_welcome_tag_id'       => 'int',
         'views'            => 'int',
         'screenshots'      => 'array',
+        'plan_group_ids'     => 'array',
+        'plan_webhook_events'=> 'array',
         'github_readme_fetched_at' => 'datetime',
     ];
 
@@ -117,6 +150,22 @@ class Product extends AbstractModel
         return $this->belongsTo(Category::class, 'category_id');
     }
 
+    /**
+     * Vendedor dono do produto. NULL = produto do admin/legado.
+     *
+     * @return BelongsTo<Seller, $this>
+     */
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Seller::class, 'seller_id');
+    }
+
+    /** Produto do admin/plataforma (sem vendedor associado). */
+    public function isPlatformOwned(): bool
+    {
+        return $this->seller_id === null;
+    }
+
     public function digital(): HasOne
     {
         return $this->hasOne(DigitalProduct::class, 'product_id');
@@ -125,6 +174,12 @@ class Product extends AbstractModel
     public function linkedCourse(): BelongsTo
     {
         return $this->belongsTo(Course::class, 'course_id');
+    }
+
+    /** @return BelongsTo<Book, $this> */
+    public function linkedBook(): BelongsTo
+    {
+        return $this->belongsTo(Book::class, 'book_id');
     }
 
     public function digitalAssets(): HasMany

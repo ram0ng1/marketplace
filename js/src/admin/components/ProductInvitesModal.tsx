@@ -50,7 +50,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
 
   title() {
     const t = app.translator.trans('ramon-marketplace.admin.invites.title');
-    return (t as any) || `Convites — ${this.attrs.product.name}`;
+    return (t as any) || `Convites - ${this.attrs.product.name}`;
   }
 
   t(k: string, vars?: any) {
@@ -142,7 +142,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
               />
               <div>
                 <strong>{this.t('comp_label') || 'Presentear'}</strong>
-                <small>{this.t('comp_hint') || 'Cria pedido $0 mesmo sendo pago — cliente recebe licença vitalícia de graça.'}</small>
+                <small>{this.t('comp_hint') || 'Cria pedido $0 mesmo sendo pago - cliente recebe licença vitalícia de graça.'}</small>
               </div>
             </label>
             <div className="MarketplaceProductInvitesModal-trialField">
@@ -228,8 +228,8 @@ export default class ProductInvitesModal extends Modal<Attrs> {
           <span className={'MarketplaceBadge MarketplaceBadge--' + i.status}>{statusLabel[i.status] || i.status}</span>
         </td>
         <td>{usesLabel}</td>
-        <td>{i.expires_at ? new Date(i.expires_at).toLocaleString() : '—'}</td>
-        <td>{i.note || '—'}</td>
+        <td>{i.expires_at ? new Date(i.expires_at).toLocaleString() : '-'}</td>
+        <td>{i.note || '-'}</td>
         <td style={{ textAlign: 'right' }}>
           {i.url && (
             <Button
@@ -291,7 +291,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
               />
               <div>
                 <strong>{this.t('comp_label') || 'Presentear'}</strong>
-                <small>{this.t('comp_hint_grant') || 'Pedido $0 mesmo sendo pago — licença vitalícia.'}</small>
+                <small>{this.t('comp_hint_grant') || 'Pedido $0 mesmo sendo pago - licença vitalícia.'}</small>
               </div>
             </label>
             <div className="MarketplaceProductInvitesModal-trialField">
@@ -379,7 +379,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
       } else if (mode === 'trial') {
         msg = (this.t('grant_success_trial') as unknown as string) || `Trial liberado para ${r.data.username}.`;
       } else if (mode === 'paid') {
-        msg = (this.t('grant_success_paid') as unknown as string) || `Permissão liberada — ${r.data.username} agora pode comprar.`;
+        msg = (this.t('grant_success_paid') as unknown as string) || `Permissão liberada - ${r.data.username} agora pode comprar.`;
       } else {
         msg = (this.t('grant_success_free') as unknown as string) || `Acesso entregue a ${r.data.username}.`;
       }

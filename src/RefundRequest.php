@@ -6,6 +6,20 @@ use Flarum\Database\AbstractModel;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property int $order_id
+ * @property ?int $order_item_id
+ * @property string $reason
+ * @property string $status
+ * @property ?string $admin_response
+ * @property ?float $refund_amount
+ * @property ?string $stripe_refund_id
+ * @property bool $revoked_license
+ * @property ?int $decided_by
+ * @property ?\Carbon\Carbon $decided_at
+ */
 class RefundRequest extends AbstractModel
 {
     protected $table = 'marketplace_refund_requests';

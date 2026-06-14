@@ -1,0 +1,2182 @@
+// ==========================================================================
+// Minha Loja (área do vendedor) — F0 multivendedor
+// ==========================================================================
+
+.MpStore {
+  &-logoRow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 6px 0 4px;
+  }
+
+  &-logoPreview {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border-radius: var(--mp-radius);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--mp-surface-alt);
+    border: 1px solid var(--mp-border);
+    color: var(--mp-muted);
+    font-size: 24px;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &-logoUpload {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: var(--mp-radius-full);
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-alt);
+    color: var(--mp-text);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background var(--mp-t-fast), border-color var(--mp-t-fast), color var(--mp-t-fast);
+
+    &:hover {
+      border-color: var(--mp-accent);
+      color: var(--mp-accent);
+    }
+
+    &.is-uploading {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+  }
+
+  &-notice {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-border);
+    margin-bottom: 16px;
+
+    > i {
+      margin-top: 2px;
+      font-size: 18px;
+      color: var(--mp-muted);
+    }
+
+    strong {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--mp-text);
+    }
+
+    p {
+      margin: 0;
+      color: var(--mp-muted);
+    }
+
+    &--error {
+      border-color: rgba(239, 68, 68, 0.4);
+
+      > i {
+        color: #ef4444;
+      }
+    }
+  }
+
+  &-statusCard,
+  &-payoutCard,
+  &-form {
+    padding: 18px;
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    margin-bottom: 16px;
+  }
+
+  &-payoutActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  &-statusRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &-statusLabel {
+    font-weight: 700;
+    color: var(--mp-text);
+  }
+
+  &-hint {
+    margin: 8px 0 0;
+    color: var(--mp-muted);
+    font-size: 13px;
+  }
+
+  &-payoutCard h3,
+  &-form h3 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--mp-text);
+  }
+
+  &-field {
+    display: block;
+    margin-bottom: 14px;
+    font-weight: 600;
+    color: var(--mp-text);
+
+    .FormControl {
+      margin-top: 6px;
+    }
+  }
+
+  &-connStatus {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-weight: 600;
+
+    &.is-ok {
+      color: #166534;
+    }
+
+    &.is-pending {
+      color: #b45309;
+    }
+  }
+
+  &-productsLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+// ==========================================================================
+// Estande de livros (F2)
+// ==========================================================================
+
+.MpBooks {
+  &-filters {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+
+    .FormControl {
+      max-width: 240px;
+    }
+  }
+
+  &-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 18px;
+  }
+
+  &-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--mp-radius);
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface);
+    overflow: hidden;
+    text-decoration: none;
+    color: var(--mp-text);
+    transition: transform var(--mp-t-fast), box-shadow var(--mp-t-fast);
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      text-decoration: none;
+    }
+  }
+
+  &-cover {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--mp-surface-alt);
+    color: var(--mp-muted);
+    font-size: 32px;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &-format {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: var(--mp-radius-full);
+    text-transform: uppercase;
+  }
+
+  &-body {
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+  }
+
+  &-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  &-authors {
+    margin: 0;
+    font-size: 12px;
+    color: var(--mp-muted);
+  }
+
+  &-foot {
+    margin-top: auto;
+    padding-top: 6px;
+  }
+
+  &-price {
+    font-size: 15px;
+    color: var(--mp-accent, var(--primary-color));
+  }
+}
+
+// ==========================================================================
+// Seção "Vendedor" no perfil do usuário (F3) — vitrine + nota + avaliações.
+// Embutida no perfil (avocado/core); usa os tokens MP globais (:root).
+// ==========================================================================
+
+.MpSellerProfile {
+  margin: 0 0 22px;
+
+  // ── Identidade (editorial, centralizada) ──────────────────────────
+  &-id {
+    text-align: center;
+    padding: 6px 0 28px;
+    border-bottom: 1px solid var(--mp-border);
+  }
+
+  &-avatar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 92px;
+    height: 92px;
+    margin: 0 auto 16px;
+    border-radius: var(--mp-radius-lg);
+    background: var(--mp-surface-alt);
+    color: var(--mp-accent);
+    font-size: 36px;
+    border: 1px solid var(--mp-border);
+
+    img {
+      width: 100%;
+      height: 100%;
+      border-radius: var(--mp-radius-lg);
+      object-fit: cover;
+    }
+  }
+
+  // Selo "loja verificada": ver bloco .MpStoreVerified (self-contained) ao final.
+
+  &-name {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    overflow: visible; // o popover do selo precisa escapar do heading
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: -0.6px;
+    color: var(--mp-text);
+
+    // Selo de conta verificada (extensao verified) dentro do nome. Espelha o
+    // tratamento de perfil do verified: tamanho menor e popover abrindo PRA
+    // BAIXO (evita corte no topo), com a ponte de hover embaixo.
+    .VerifiedBadge {
+      width: 0.8em;
+      height: 0.8em;
+    }
+
+    .VerifiedPopover {
+      bottom: auto;
+      top: calc(100% + 8px);
+    }
+
+    .VerifiedPopover-arrow {
+      bottom: auto;
+      top: -6px;
+      border-right: none;
+      border-bottom: none;
+      border-top: 1px solid var(--control-bg);
+      border-left: 1px solid var(--control-bg);
+    }
+
+    .VerifiedPopover-anchor::before {
+      bottom: auto;
+      top: 100%;
+    }
+  }
+
+  &-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--mp-muted);
+  }
+
+  &-stars {
+    color: var(--mp-warning);
+
+    i {
+      opacity: 0.28;
+
+      &.is-on {
+        opacity: 1;
+      }
+    }
+  }
+
+  &-ratingNum {
+    color: var(--mp-muted);
+  }
+
+  &-statline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--mp-muted);
+
+    strong {
+      color: var(--mp-text);
+      font-weight: 800;
+    }
+  }
+
+  &-statDot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--mp-muted);
+    opacity: 0.5;
+  }
+
+  &-bio {
+    max-width: 560px;
+    margin: 16px auto 0;
+    color: var(--mp-text-soft);
+    line-height: 1.6;
+  }
+
+  // ── Seções ────────────────────────────────────────────────────────
+  &-block {
+    margin-top: 30px;
+  }
+
+  &-blockHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  &-subtitle {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    color: var(--mp-text);
+  }
+
+  &-count {
+    flex: none;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--mp-muted);
+    background: var(--mp-surface-alt);
+    border: 1px solid var(--mp-border);
+    padding: 2px 9px;
+    border-radius: var(--mp-radius-full);
+  }
+
+  // ── Grade de produtos ─────────────────────────────────────────────
+  &-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 14px;
+  }
+
+  &-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--mp-radius);
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-raised);
+    box-shadow: var(--mp-shadow-sm);
+    overflow: hidden;
+    text-decoration: none;
+    color: var(--mp-text);
+    transition: transform var(--mp-t-fast), box-shadow var(--mp-t-fast), border-color var(--mp-t-fast);
+
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--mp-shadow-hover);
+      border-color: var(--mp-accent);
+      text-decoration: none;
+    }
+  }
+
+  &-cover {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    display: grid;
+    place-items: center;
+    background: var(--mp-surface-alt);
+    color: var(--mp-muted);
+    font-size: 26px;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &-coverTag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mp-accent);
+    background: var(--mp-accent-soft);
+    border: 1px solid color-mix(in srgb, var(--mp-accent) 30%, transparent);
+    padding: 3px 8px;
+    border-radius: var(--mp-radius-full);
+  }
+
+  &-cardBody {
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+  }
+
+  &-cardName {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--mp-text);
+  }
+
+  &-cardMeta {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--mp-muted);
+  }
+
+  &-cardRate {
+    color: var(--mp-warning);
+    font-weight: 700;
+
+    i {
+      font-size: 10px;
+    }
+  }
+
+  &-dot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--mp-muted);
+    opacity: 0.6;
+  }
+
+  &-cardPrice {
+    margin-top: auto;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--mp-accent);
+  }
+
+  // ── Formulário de avaliação ───────────────────────────────────────
+  &-form {
+    padding: 16px;
+    margin-bottom: 16px;
+    border-radius: var(--mp-radius);
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-alt);
+  }
+
+  &-formTitle {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--mp-text);
+  }
+
+  &-ratePick {
+    color: var(--mp-warning);
+    font-size: 22px;
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+
+    i {
+      cursor: pointer;
+      opacity: 0.28;
+      transition: opacity var(--mp-t-fast);
+
+      &.is-on {
+        opacity: 1;
+      }
+    }
+  }
+
+  &-textarea {
+    margin-bottom: 10px;
+  }
+
+  &-formActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  &-deleteBtn {
+    color: var(--mp-danger, #d04545);
+    background: transparent;
+  }
+
+  &-formHint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--mp-muted);
+  }
+
+  // ── Avaliações ────────────────────────────────────────────────────
+  &-reviews {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &-review {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: var(--mp-radius);
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-raised);
+  }
+
+  &-reviewAvatar {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--mp-accent);
+    background: var(--mp-accent-soft);
+  }
+
+  &-reviewMain {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &-reviewTop {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    flex-wrap: wrap;
+  }
+
+  &-reviewName {
+    font-weight: 700;
+    color: var(--mp-text);
+  }
+
+  &-reviewDate {
+    font-size: 12px;
+    color: var(--mp-muted);
+  }
+
+  &-reviewTop &-stars {
+    margin-left: auto;
+    font-size: 12px;
+  }
+
+  &-reviewText {
+    margin: 0;
+    color: var(--mp-text-soft);
+    line-height: 1.55;
+  }
+
+  &-reply {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: var(--mp-radius-sm);
+    background: var(--mp-surface-alt);
+    border-left: 3px solid var(--mp-accent);
+
+    p {
+      margin: 2px 0 0;
+      color: var(--mp-text-soft);
+    }
+  }
+
+  &-replyLabel {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--mp-muted);
+  }
+
+  &-empty {
+    margin: 0;
+    color: var(--mp-muted);
+  }
+
+  &-reviewProduct {
+    display: inline-block;
+    margin: 2px 0 4px;
+    font-size: 12px;
+    color: var(--mp-accent);
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// ==========================================================================
+// Aba "Reviews" do perfil (avaliacoes escritas pelo usuario)
+// ==========================================================================
+.MpUserReviews {
+  margin: 0 0 22px;
+
+  &-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  &-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    color: var(--mp-text);
+  }
+
+  &-count {
+    flex: none;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--mp-muted);
+    background: var(--mp-surface-alt);
+    border: 1px solid var(--mp-border);
+    padding: 2px 9px;
+    border-radius: var(--mp-radius-full);
+  }
+
+  &-empty {
+    margin: 0;
+    color: var(--mp-muted);
+  }
+
+  &-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &-item {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: var(--mp-radius);
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-raised);
+  }
+
+  &-icon {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--mp-radius-sm);
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    color: var(--mp-accent);
+    background: var(--mp-accent-soft);
+
+    &--seller {
+      color: var(--mp-success);
+      background: color-mix(in srgb, var(--mp-success) 14%, transparent);
+    }
+
+    &--received {
+      color: var(--mp-warning);
+      background: var(--mp-warning-soft);
+    }
+  }
+
+  &-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--mp-muted);
+  }
+
+  &-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  &-stars {
+    color: var(--mp-warning);
+    font-size: 12px;
+
+    i {
+      opacity: 0.28;
+
+      &.is-on {
+        opacity: 1;
+      }
+    }
+  }
+
+  &-target {
+    font-weight: 700;
+    color: var(--mp-text);
+
+    a {
+      color: var(--mp-text);
+
+      &:hover {
+        color: var(--mp-accent);
+      }
+    }
+  }
+
+  &-date {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--mp-muted);
+  }
+
+  &-text {
+    margin: 0;
+    color: var(--mp-text-soft);
+    line-height: 1.55;
+  }
+
+  &-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  &-action {
+    padding: 2px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mp-muted);
+
+    &:hover {
+      color: var(--mp-accent);
+    }
+
+    &--danger:hover {
+      color: var(--mp-danger, #d04545);
+    }
+  }
+
+  &-ratePick {
+    color: var(--mp-warning);
+    font-size: 14px;
+    cursor: pointer;
+
+    i {
+      opacity: 0.28;
+      padding: 0 1px;
+
+      &.is-on {
+        opacity: 1;
+      }
+    }
+  }
+
+  &-edit {
+    margin-top: 8px;
+  }
+
+  &-textarea {
+    width: 100%;
+    resize: vertical;
+  }
+
+  &-editActions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+}
+
+// ==========================================================================
+// Meus produtos (vendedor) — F5
+// ==========================================================================
+
+.MpMyProducts {
+  &-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  &-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: var(--mp-radius);
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface);
+  }
+
+  &-rowMain {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  &-price {
+    color: var(--mp-accent, var(--primary-color));
+    font-weight: 700;
+  }
+
+  &-file {
+    font-size: 12px;
+    color: #166534;
+
+    &--missing {
+      color: #b45309;
+    }
+  }
+
+  &-rowActions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  &-form {
+    margin-bottom: 16px;
+  }
+
+  &-formActions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+}
+
+.MpStore-productsLink {
+  margin-bottom: 16px;
+}
+
+// ==========================================================================
+// Pill "Minha Loja" na página de Conta (espelha VerifiedSettings-pill do
+// verified): cor pelo status de aprovação da loja.
+// ==========================================================================
+
+.MpStoreSettings-pill {
+  cursor: pointer;
+
+  &--active {
+    background: fade(#27ae60, 12%);
+    color: #1f8d4d;
+
+    &:hover,
+    &:focus,
+    &:active {
+      background: fade(#27ae60, 18%);
+      color: #1f8d4d;
+    }
+  }
+
+  &--pending {
+    background: fade(#f0a500, 14%);
+    color: #b67800;
+
+    &:hover,
+    &:focus,
+    &:active {
+      background: fade(#f0a500, 20%);
+      color: #b67800;
+    }
+  }
+
+  &--suspended {
+    background: fade(#ef4444, 12%);
+    color: #c0392b;
+
+    &:hover,
+    &:focus,
+    &:active {
+      background: fade(#ef4444, 18%);
+      color: #c0392b;
+    }
+  }
+}
+
+// ==========================================================================
+// Modal de produto do vendedor (F5) — mesma linguagem do form do admin:
+// abas, dropzone, toggle e preview, usando os tokens --mp-*.
+// ==========================================================================
+
+.MpSellerModal {
+  &-content {
+    padding: 4px 22px 20px;
+  }
+
+  &-tabs {
+    display: flex;
+    gap: 2px;
+    border-bottom: 1px solid var(--mp-border);
+    margin-bottom: 20px;
+
+    button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--mp-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: color var(--mp-t-fast), border-color var(--mp-t-fast);
+
+      i {
+        font-size: 12px;
+      }
+
+      &:hover {
+        color: var(--mp-text);
+      }
+
+      &.active {
+        color: var(--primary-color);
+        border-bottom-color: var(--primary-color);
+      }
+    }
+  }
+
+  &-panel {
+    min-height: 220px;
+  }
+
+  &-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+
+    > label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--mp-text);
+    }
+  }
+
+  &-row2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  &-typeChooser {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  &-typeOpt {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    padding: 14px 10px;
+    border-radius: var(--mp-radius);
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface);
+    cursor: pointer;
+    transition: border-color var(--mp-t-fast), background var(--mp-t-fast);
+
+    input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    > i {
+      font-size: 20px;
+      color: var(--mp-muted);
+      transition: color var(--mp-t-fast);
+    }
+
+    &.active {
+      border-color: var(--primary-color);
+      background: color-mix(in srgb, var(--mp-accent) 8%, transparent);
+
+      > i {
+        color: var(--primary-color);
+      }
+    }
+  }
+
+  &-typeOpt-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    strong {
+      font-size: 13px;
+      color: var(--mp-text);
+    }
+
+    small {
+      font-size: 11px;
+      color: var(--mp-muted);
+      line-height: 1.3;
+    }
+  }
+
+  &-composer {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--mp-border);
+  }
+
+  &-composerFields {
+    margin-top: 12px;
+    padding-left: 12px;
+    border-left: 2px solid var(--mp-border);
+  }
+
+  &-github {
+    margin-top: 10px;
+  }
+
+  &-linkBtn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: var(--primary-color);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  &-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--mp-muted);
+    line-height: 1.45;
+
+    > i {
+      color: var(--primary-color);
+      margin-top: 2px;
+    }
+  }
+
+  &-toggle {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    margin-top: 8px;
+
+    input {
+      display: none;
+    }
+
+    &-track {
+      position: relative;
+      flex-shrink: 0;
+      width: 42px;
+      height: 24px;
+      border-radius: 12px;
+      background: var(--mp-border);
+      transition: background var(--mp-t-fast);
+
+      &::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        transition: transform var(--mp-t-fast);
+      }
+    }
+
+    input:checked + &-track {
+      background: var(--primary-color);
+
+      &::after {
+        transform: translateX(18px);
+      }
+    }
+
+    &-label {
+      display: flex;
+      flex-direction: column;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--mp-text);
+
+      small {
+        font-weight: 400;
+        font-size: 12px;
+        color: var(--mp-muted);
+      }
+    }
+  }
+
+  &-imagePreview {
+    max-width: 280px;
+    border-radius: var(--mp-radius);
+    overflow: hidden;
+    border: 1px solid var(--mp-border);
+
+    img {
+      width: 100%;
+      display: block;
+    }
+  }
+
+  &-imageEmpty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 28px;
+    font-size: 12px;
+    border-radius: var(--mp-radius);
+    border: 2px dashed var(--mp-border);
+    background: var(--mp-surface-alt, var(--mp-surface));
+    color: var(--mp-muted);
+
+    i {
+      font-size: 26px;
+    }
+  }
+
+  &-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 26px 16px;
+    text-align: center;
+    border: 2px dashed var(--mp-border);
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface-alt, var(--mp-surface));
+    color: var(--mp-muted);
+    cursor: pointer;
+    transition: border-color var(--mp-t-fast), color var(--mp-t-fast);
+
+    input[type="file"] {
+      display: none;
+    }
+
+    i {
+      font-size: 24px;
+      color: var(--primary-color);
+    }
+
+    strong {
+      font-size: 13px;
+      color: var(--mp-text);
+    }
+
+    small {
+      font-size: 11px;
+    }
+
+    &:hover,
+    &.dragover {
+      border-color: var(--primary-color);
+      color: var(--mp-text);
+    }
+  }
+
+  &-fileChip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border-radius: var(--mp-radius);
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface);
+
+    > i {
+      font-size: 20px;
+      color: var(--primary-color);
+    }
+
+    &-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+
+      strong {
+        font-size: 13px;
+        color: var(--mp-text);
+        word-break: break-all;
+      }
+
+      small {
+        font-size: 11px;
+        color: var(--mp-muted);
+      }
+    }
+
+    &-remove {
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--mp-muted);
+      cursor: pointer;
+
+      &:hover {
+        background: rgba(239, 68, 68, 0.1);
+        color: #ef4444;
+      }
+    }
+  }
+
+  &-progress {
+    position: relative;
+    height: 8px;
+    margin-top: 14px;
+    border-radius: 4px;
+    background: var(--mp-border);
+    overflow: hidden;
+
+    > span {
+      display: block;
+      height: 100%;
+      background: var(--primary-color);
+      transition: width 0.18s;
+    }
+
+    > small {
+      position: absolute;
+      right: 6px;
+      top: -18px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--mp-muted);
+    }
+  }
+
+  &-shots {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--mp-border);
+  }
+
+  &-shots-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mp-text);
+  }
+
+  &-shots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  &-shot {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--mp-radius);
+    overflow: hidden;
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  }
+
+  &-shot-remove {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    transition: background var(--mp-t-fast);
+
+    &:hover {
+      background: #ef4444;
+    }
+  }
+
+  &-shot-add {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--mp-radius);
+    border: 2px dashed var(--mp-border);
+    background: var(--mp-surface-alt, var(--mp-surface));
+    color: var(--mp-muted);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    transition: border-color var(--mp-t-fast), color var(--mp-t-fast);
+
+    i {
+      font-size: 18px;
+      color: var(--primary-color);
+    }
+
+    &:hover {
+      border-color: var(--primary-color);
+      color: var(--mp-text);
+    }
+
+    &.is-uploading {
+      pointer-events: none;
+      opacity: 0.7;
+    }
+  }
+
+  &-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--mp-border);
+  }
+}
+
+// ==========================================================================
+// Loja: filtro Tudo/Livros, atribuição do vendedor no card, cards de livro
+// ==========================================================================
+
+.MpShop-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.MpShop-cardSeller {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--mp-muted);
+  cursor: pointer;
+
+  > i {
+    color: var(--mp-accent, var(--primary-color));
+  }
+
+  &:hover {
+    color: var(--mp-accent, var(--primary-color));
+  }
+
+  &-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: #f59e0b;
+    font-weight: 700;
+  }
+}
+
+.MpShop-grid--books {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.MpBookCard {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--mp-radius);
+  border: 1px solid var(--mp-border);
+  background: var(--mp-surface);
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--mp-text);
+  transition: transform var(--mp-t-fast), box-shadow var(--mp-t-fast);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    text-decoration: none;
+  }
+
+  &-cover {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--mp-surface-alt, var(--mp-surface));
+    color: var(--mp-muted);
+    font-size: 30px;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &-format {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: var(--mp-radius-full);
+    text-transform: uppercase;
+  }
+
+  &-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px 12px;
+  }
+
+  &-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  &-author {
+    margin: 0;
+    font-size: 12px;
+    color: var(--mp-muted);
+  }
+
+  &-foot {
+    margin-top: auto;
+    padding-top: 6px;
+  }
+
+  &-price {
+    font-size: 15px;
+    color: var(--mp-accent, var(--primary-color));
+  }
+}
+
+// Atribuição do vendedor na página do produto
+.MpProduct-seller {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 2px;
+  padding: 4px 11px;
+  border-radius: var(--mp-radius-full, 999px);
+  background: color-mix(in srgb, var(--mp-accent) 10%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mp-accent, var(--primary-color));
+  text-decoration: none;
+  transition: background var(--mp-t-fast);
+
+  > i {
+    color: var(--mp-accent, var(--primary-color));
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--mp-accent) 18%, transparent);
+    color: var(--mp-accent, var(--primary-color));
+    text-decoration: none;
+  }
+
+  &-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: #f59e0b;
+    font-weight: 700;
+  }
+}
+
+// ==========================================================================
+// Planos (tiers): pagina /plans com cards de nivel
+// ==========================================================================
+
+// ── Hero premium da página de planos ─────────────────────────────────
+// ── Página de planos (layout premium do mockup) ──────────────────────
+.MpPlans {
+  max-width: 1036px;
+  margin: 0 auto;
+  padding: 28px 20px 80px;
+}
+
+.MpPlans-head {
+  text-align: center;
+  max-width: 640px;
+  margin: 0 auto 36px;
+}
+
+.MpPlans-eyebrow {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: var(--mp-accent);
+}
+
+.MpPlans-title {
+  margin: 0 0 14px;
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: -1.6px;
+  color: var(--mp-title, var(--mp-text));
+}
+
+.MpPlans-sub {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--mp-muted);
+}
+
+// toggle mensal/anual
+.MpPlans-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 26px auto 0;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--mp-surface-alt);
+  border: 1px solid var(--mp-border);
+}
+
+.MpPlans-toggleThumb {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc(50% - 5px);
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--mp-accent);
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.MpPlans-toggle.is-annual .MpPlans-toggleThumb {
+  transform: translateX(100%);
+}
+
+.MpPlans-toggleBtn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 9px 20px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--mp-muted);
+  transition: color var(--mp-t-fast, 0.2s);
+}
+
+.MpPlans-toggleBtn.is-active {
+  color: #fff;
+}
+
+.MpPlans-save {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.4px;
+  background: #9eea6c;
+  color: #173f29;
+}
+
+.MpPlans-toggleBtn.is-active .MpPlans-save {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+// grade
+.MpPlans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  align-items: stretch;
+  margin-top: 40px;
+}
+
+.MpPlans-grid--n1 {
+  grid-template-columns: 1fr;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.MpPlans-grid--n2 {
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+// estados vazio/erro
+.MpPlans-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 48px 16px;
+  color: var(--mp-muted);
+
+  i {
+    font-size: 36px;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+// rodapé
+.MpPlans-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-align: center;
+  margin: 40px auto 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--mp-muted);
+
+  i {
+    font-size: 12px;
+  }
+}
+
+// ── Card de plano ────────────────────────────────────────────────────
+.MpPlan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 26px 28px;
+  border-radius: var(--mp-radius, 16px);
+  border: 1px solid var(--mp-border);
+  background: var(--mp-surface-raised, var(--mp-surface));
+  transition: border-color var(--mp-t-fast, 0.2s), box-shadow var(--mp-t-fast, 0.2s), transform var(--mp-t-fast, 0.2s);
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--mp-accent) 45%, var(--mp-border));
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+  }
+
+  &.is-featured {
+    border-color: var(--mp-accent);
+    box-shadow: 0 22px 50px -28px color-mix(in srgb, var(--mp-accent) 55%, transparent);
+  }
+
+  &-badge {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #fff;
+    background: var(--mp-accent);
+  }
+
+  &-name {
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--mp-title, var(--mp-text));
+  }
+
+  &-tagline {
+    margin: 8px 0 0;
+    min-height: 40px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--mp-muted);
+  }
+
+  &-price {
+    display: flex;
+    align-items: flex-start;
+    gap: 2px;
+    margin: 22px 0 4px;
+    color: var(--mp-title, var(--mp-text));
+  }
+
+  &-currency {
+    margin-top: 8px;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  &-amount {
+    font-size: 52px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -2.5px;
+  }
+
+  &-period {
+    align-self: flex-end;
+    margin-bottom: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--mp-muted);
+  }
+
+  &-billnote {
+    min-height: 16px;
+    margin: 0 0 22px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--mp-muted);
+  }
+
+  &-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 46px;
+    padding: 0 18px;
+    border-radius: 999px;
+    appearance: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    text-decoration: none;
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-alt);
+    color: var(--mp-title, var(--mp-text));
+    transition: background var(--mp-t-fast, 0.2s), color var(--mp-t-fast, 0.2s), border-color var(--mp-t-fast, 0.2s);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--mp-border) 50%, var(--mp-surface-alt));
+      color: var(--mp-accent);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  &.is-featured &-cta {
+    background: var(--mp-accent);
+    color: #fff;
+    border-color: var(--mp-accent);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--mp-accent) 80%, #000);
+      color: #fff;
+    }
+  }
+
+  &-features {
+    list-style: none;
+    margin: 24px 0 0;
+    padding: 24px 0 0;
+    border-top: 1px solid var(--mp-border);
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--mp-text);
+
+      i {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        margin-top: 1px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 9px;
+        background: color-mix(in srgb, var(--mp-accent) 14%, transparent);
+        color: var(--mp-accent);
+      }
+    }
+  }
+
+  &-grants {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 16px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mp-muted);
+    background: color-mix(in srgb, var(--mp-accent) 8%, transparent);
+  }
+
+  // skeleton de carregamento
+  &--skeleton {
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .MpPlans-grid,
+  .MpPlans-grid--n1,
+  .MpPlans-grid--n2 {
+    grid-template-columns: 1fr;
+    max-width: 420px;
+    margin-inline: auto;
+  }
+}
+
+// Shimmer dos skeletons (cards de plano e variantes)
+.MpSkel {
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--mp-border) 25%,
+    color-mix(in srgb, var(--mp-border) 45%, transparent) 50%,
+    var(--mp-border) 75%
+  );
+  background-size: 200% 100%;
+  animation: mp-shimmer 1.3s ease-in-out infinite;
+  margin-bottom: 12px;
+
+  &--title { height: 20px; width: 55%; }
+  &--price { height: 30px; width: 40%; margin-bottom: 18px; }
+  &--line  { height: 14px; width: 100%; margin-bottom: 10px; }
+  &--short { width: 60%; }
+  &--cta   { height: 40px; width: 100%; margin-top: 8px; }
+}
+
+@keyframes mp-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+// Variantes do MpSkeleton (avatar/hero + layouts list/cards/detail)
+.MpSkel {
+  &--avatar { width: 44px; height: 44px; border-radius: 50%; flex: none; margin-bottom: 0; }
+  &--hero   { height: 180px; width: 100%; border-radius: var(--mp-radius, 12px); margin-bottom: 18px; }
+}
+
+.MpSkel-detail {
+  max-width: 860px;
+  margin: 16px auto;
+}
+
+.MpSkel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.MpSkel-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius, 12px);
+  background: var(--mp-surface, #fff);
+}
+
+.MpSkel-rowText { flex: 1; }
+.MpSkel-rowText .MpSkel:last-child { margin-bottom: 0; }
+
+.MpSkel-cardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.MpSkel-cardHeadText { flex: 1; }
+.MpSkel-cardHeadText .MpSkel:last-child { margin-bottom: 0; }
+
+// ───────────────────────────────────────────────────────────────────────
+// Selo "loja verificada": MESMO icone (SVG) e visual da extensao verified,
+// porem self-contained (nao depende da verified instalada) e SEMPRE na cor
+// padrao do Flarum (--primary-color). Fica INLINE, logo apos o nome da loja;
+// o popover rico abre PRA BAIXO. Regras escopadas vencem as da verified.
+// ───────────────────────────────────────────────────────────────────────
+.MpStoreVerified {
+  position: relative;
+  margin: 0; // apos o nome; o gap do .MpSellerProfile-name cuida do espacamento
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  cursor: default;
+
+  // O selo em si: SVG do verified, cor primaria do Flarum, dimensionado pelo
+  // tamanho do nome (em) para acompanhar o titulo.
+  .VerifiedBadge {
+    width: 0.72em;
+    height: 0.72em;
+    margin: 0;
+    color: var(--primary-color, #1d9bf0);
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  }
+
+  // Ponte de hover abaixo do selo: o cursor alcanca o popover sem fechar.
+  &::before {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: -8px;
+    right: -8px;
+    height: 12px;
+  }
+
+  // Box do popover — abre pra baixo, centralizado no selo.
+  .VerifiedPopover {
+    position: absolute;
+    top: calc(100% + 10px);
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    width: 300px;
+    max-width: calc(100vw - 24px);
+    background: var(--body-bg);
+    border: 1px solid var(--control-bg);
+    border-radius: 8px;
+    z-index: 9999;
+    font-size: 14px;
+    font-weight: normal;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    color: var(--text-color);
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.1),
+      0 8px 24px rgba(0, 0, 0, 0.18);
+  }
+
+  &:hover .VerifiedPopover,
+  &:focus-within .VerifiedPopover {
+    display: block;
+  }
+
+  // Seta apontando pra CIMA (popover esta abaixo do selo).
+  .VerifiedPopover-arrow {
+    position: absolute;
+    top: -5px;
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%) rotate(45deg);
+    width: 10px;
+    height: 10px;
+    background: var(--body-bg);
+    border-top: 1px solid var(--control-bg);
+    border-left: 1px solid var(--control-bg);
+  }
+
+  .VerifiedPopover-header {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+  }
+
+  .VerifiedPopover-headerIcon {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    margin-right: 12px;
+    color: var(--primary-color, #1d9bf0);
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  }
+
+  .VerifiedPopover-headerText {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-color);
+
+    strong {
+      font-weight: 600;
+      color: var(--primary-color, #1d9bf0);
+    }
+  }
+}

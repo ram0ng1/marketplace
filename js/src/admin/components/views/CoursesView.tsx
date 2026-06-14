@@ -95,7 +95,10 @@ export default class CoursesView {
 
   async createCourse() {
     const title = this.draftTitle.trim();
-    if (!title) return;
+    if (!title) {
+      app.alerts.show({ type: 'error' }, this.t('title_required'));
+      return;
+    }
     try {
       const r = await api('POST', '/marketplace/admin/courses', { title });
       this.draftTitle = '';
@@ -297,7 +300,7 @@ export default class CoursesView {
             value={this.draftTitle}
             oninput={(e: InputEvent) => (this.draftTitle = (e.target as HTMLInputElement).value)}
           />
-          <Button className="Button Button--primary" icon="fas fa-plus" onclick={() => this.createCourse()}>
+          <Button className="Button Button--primary" icon="fas fa-plus" disabled={!this.draftTitle.trim()} onclick={() => this.createCourse()}>
             {this.t('create')}
           </Button>
         </div>

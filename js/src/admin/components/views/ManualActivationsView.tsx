@@ -41,7 +41,7 @@ export default class ManualActivationsView {
   }
 
   formatAge(hours: number | null): string {
-    if (hours == null) return '—';
+    if (hours == null) return '-';
     if (hours < 1) return (this.t('manual_activations.age_now') as unknown as string) || 'agora';
     if (hours < 24) return `${hours}h`;
     const days = Math.floor(hours / 24);
@@ -167,7 +167,7 @@ export default class ManualActivationsView {
                       <strong>{r.reference}</strong>
                     </td>
                     <td>
-                      <div>{r.customer || '—'}</div>
+                      <div>{r.customer || '-'}</div>
                       {r.email && <small style={{ color: 'var(--mp-muted)' }}>{r.email}</small>}
                     </td>
                     <td>{formatMoney(r.total)}</td>

@@ -69,7 +69,7 @@ export default class CustomersView {
   }
 
   formatDateTime(iso: string | null): string {
-    if (!iso) return '—';
+    if (!iso) return '-';
     return new Date(iso).toLocaleString('pt-BR', {
       day: '2-digit',
       month: 'short',
@@ -129,7 +129,7 @@ export default class CustomersView {
                   <td>{r.email}</td>
                   <td>{r.orders_count}</td>
                   <td>{formatMoney(r.total_spent)}</td>
-                  <td>{r.last_order_at ? new Date(r.last_order_at).toLocaleDateString() : '—'}</td>
+                  <td>{r.last_order_at ? new Date(r.last_order_at).toLocaleDateString() : '-'}</td>
                   <td className="MarketplaceAdmin-rowActions">
                     {r.user_id ? (
                       <button

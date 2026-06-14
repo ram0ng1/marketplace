@@ -9,6 +9,7 @@ use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderActivation;
 use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\MarketplaceMailer;
+use Ramon\Marketplace\Service\PlanAccessService;
 use Ramon\Marketplace\Service\UserProvisioner;
 use Ramon\Marketplace\Subscription;
 
@@ -19,6 +20,7 @@ class OrderObserver
         protected LoggerInterface $logger,
         protected UserProvisioner $provisioner,
         protected MarketplaceMailer $mailer,
+        protected PlanAccessService $plans,
     ) {}
 
     public function saved(Order $order): void
@@ -113,6 +115,16 @@ class OrderObserver
             }
         } catch (\Throwable $e) {
             $this->logger->warning('[marketplace] OrderObserver: subscription create failed: '.$e->getMessage(), [
+                'order_id' => $order->id,
+            ]);
+        }
+
+        // Plano (tier): concede o grupo do Flarum quando o pedido inclui um
+        // produto que concede grupo. Reconcilia o estado completo do comprador.
+        try {
+            $this->plans->syncUser(\Flarum\User\User::query()->find($order->user_id));
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] OrderObserver: plan group sync failed: '.$e->getMessage(), [
                 'order_id' => $order->id,
             ]);
         }

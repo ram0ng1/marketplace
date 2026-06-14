@@ -7,6 +7,11 @@ import ProductsView from './views/ProductsView';
 import PoolView from './views/PoolView';
 import CategoriesView from './views/CategoriesView';
 import CoursesView from './views/CoursesView';
+import BooksView from './views/BooksView';
+import SellersView from './views/SellersView';
+import SellerReviewsView from './views/SellerReviewsView';
+import PayoutsView from './views/PayoutsView';
+import PlansView from './views/PlansView';
 import OrdersView from './views/OrdersView';
 import OrderDetailView from './views/OrderDetailView';
 import ManualActivationsView from './views/ManualActivationsView';
@@ -82,7 +87,14 @@ export default class MarketplaceAdminPage extends ExtensionPage {
   }
 
   content() {
-    const tab = (m.route.param('tab') as string) || 'dashboard';
+    let tab = (m.route.param('tab') as string) || 'dashboard';
+
+    // Kill-switch do multivendedor: acesso direto a ?tab=sellers/seller-reviews/
+    // payouts com a feature desligada cai no dashboard (o nav já some).
+    const sellersEnabled = app.data.settings?.['marketplace.sellers_enabled'] === '1';
+    if (!sellersEnabled && ['sellers', 'seller-reviews', 'payouts'].includes(tab)) {
+      tab = 'dashboard';
+    }
 
     let child;
     switch (tab) {
@@ -110,6 +122,9 @@ export default class MarketplaceAdminPage extends ExtensionPage {
       case 'subscriptions':
         child = <SubscriptionsView page={this} />;
         break;
+      case 'plans':
+        child = <PlansView page={this} />;
+        break;
       case 'customers':
         child = <CustomersView page={this} />;
         break;
@@ -121,6 +136,18 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         break;
       case 'courses':
         child = <CoursesView page={this} />;
+        break;
+      case 'books':
+        child = <BooksView page={this} />;
+        break;
+      case 'sellers':
+        child = <SellersView page={this} />;
+        break;
+      case 'seller-reviews':
+        child = <SellerReviewsView page={this} />;
+        break;
+      case 'payouts':
+        child = <PayoutsView page={this} />;
         break;
       case 'settings':
         child = <SettingsView page={this} />;

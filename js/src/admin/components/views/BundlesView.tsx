@@ -258,7 +258,7 @@ export default class BundlesView {
               return (
                 <li key={r}>
                   {label}
-                  {name ? ` — ${name}` : ''}
+                  {name ? ` - ${name}` : ''}
                 </li>
               );
             })}
@@ -377,14 +377,18 @@ export default class BundlesView {
                 this.selectedProduct = Number((e.target as HTMLSelectElement).value);
               }}
             >
-              <option value={0}>{this.t('pick_product') || '— escolha um produto para adicionar —'}</option>
-              {this.productOpts
-                .filter((p) => !this.draft.products.find((x) => x.product_id === p.id))
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} — {this.formatMoney(p.price)}
-                  </option>
-                ))}
+              {[
+                <option key="__static" value={0}>
+                  {this.t('pick_product') || '- escolha um produto para adicionar -'}
+                </option>,
+                ...this.productOpts
+                  .filter((p) => !this.draft.products.find((x) => x.product_id === p.id))
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} — {this.formatMoney(p.price)}
+                    </option>
+                  )),
+              ]}
             </select>
             <Button
               className="Button"
@@ -510,7 +514,7 @@ export default class BundlesView {
                     />
                     <i className="fas fa-cloud-upload-alt" />
                     <strong>{this.t('upload_image') || 'Selecionar imagem'}</strong>
-                    <small>{this.t('upload_hint') || 'JPG, PNG, GIF, WebP — máx 2MB'}</small>
+                    <small>{this.t('upload_hint') || 'JPG, PNG, GIF, WebP - máx 2MB'}</small>
                   </label>
                 )}
               </div>
@@ -538,8 +542,8 @@ export default class BundlesView {
                   {draftDiscount > 0
                     ? `${this.formatMoney(draftDiscount)} (${draftDiscountPct}%)`
                     : draftDiscount < 0
-                      ? this.t('preview_overprice') || 'Preço acima da soma — confira'
-                      : '—'}
+                      ? this.t('preview_overprice') || 'Preço acima da soma - confira'
+                      : '-'}
                 </strong>
               </div>
             </div>
@@ -633,7 +637,7 @@ export default class BundlesView {
                       {this.formatMoney(savings)} · {pct}%
                     </span>
                   ) : (
-                    '—'
+                    '-'
                   )}
                 </td>
                 <td>
@@ -675,7 +679,7 @@ export default class BundlesView {
         title={(this.t('empty_title') as unknown as string) || 'Nenhum pacote ainda'}
         description={
           (this.t('empty_hint') as unknown as string) ||
-          'Crie pacotes combinando 2 ou mais produtos com preço único — ótimo pra "combos" e bundles promocionais.'
+          'Crie pacotes combinando 2 ou mais produtos com preço único - ótimo pra "combos" e bundles promocionais.'
         }
         cta={{
           label: (this.t('create_first') as unknown as string) || 'Criar primeiro pacote',

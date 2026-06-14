@@ -4,6 +4,7 @@ import extractText from 'flarum/common/utils/extractText';
 import { api } from '../../common/utils/api';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 import { MpNavHelper, coursesEnabled, renderCoursesUnavailable } from './MpNavHelper';
+import MpSkeleton from './MpSkeleton';
 
 declare const m: any;
 declare const window: any;
@@ -317,7 +318,7 @@ export default class CoursePlayerPage extends Page {
       return (
         <div className="MarketplacePage MpCoursePlayer">
           <div className="container">
-            <div className="MpCoursePlayer-loading">{this.t('loading')}</div>
+            <MpSkeleton variant="detail" />
           </div>
         </div>
       );
