@@ -156,17 +156,23 @@ module.exports = {
         const unkeyed = slots.filter((s) => !s.hasKey && !s.isArray);
         const arrays  = slots.filter((s) => s.isArray);
 
-        // ── Pattern C: iterator array next to keyed sibling ───────────────────
-        // An array from .map() (isArray) + at least one keyed sibling → crash.
-        if (arrays.length > 0 && keyed.length > 0) {
+        // ── Pattern C: iterator array next to a bare sibling, inside <select> ─
+        // An array from .map() (isArray) sibling of a bare element only crashes
+        // reliably inside a <select>, where the flattened <option> children mix
+        // keyed (from the map) and unkeyed (a static `<option value="">`). Outside
+        // <select>, a map next to an unkeyed static node is common and safe, so we
+        // keep the broad check scoped to keyed bare siblings there.
+        const isSelectParent = node.openingElement.name && node.openingElement.name.name === 'select';
+        const bareSiblings = isSelectParent ? [...keyed, ...unkeyed] : keyed;
+        if (arrays.length > 0 && bareSiblings.length > 0) {
           arrays.forEach(({ node: slotNode }) => {
             context.report({
               node: slotNode,
               messageId: 'iteratorNextToKeyedSibling',
             });
           });
-          // Also report the keyed siblings so the developer sees both sides.
-          keyed.forEach(({ node: slotNode }) => {
+          // Also report the bare siblings so the developer sees both sides.
+          bareSiblings.forEach(({ node: slotNode }) => {
             context.report({
               node: slotNode,
               messageId: 'iteratorNextToKeyedSibling',

@@ -120,8 +120,17 @@ export default class PlanFormModal extends Modal<Attrs> {
     }
   }
 
-  t(k: string) {
-    return app.translator.trans('ramon-marketplace.admin.plans.' + k);
+  t(k: string, vars?: any) {
+    return app.translator.trans('ramon-marketplace.admin.plans.' + k, vars);
+  }
+
+  /**
+   * Tokens que o admin pode usar nos textos de e-mail/discussao/DM. Passados como
+   * params do ICU para que o translator renderize o nome literal ({plano},
+   * {usuario}) em vez de {undefined} — o placeholder do locale e o proprio token.
+   */
+  tokenVars() {
+    return { plano: '{plano}', usuario: '{usuario}' };
   }
 
   toggleGroup(id: number, on: boolean) {
@@ -346,7 +355,7 @@ export default class PlanFormModal extends Modal<Attrs> {
                 value={this.form.plan_email_body}
                 oninput={(e: InputEvent) => (this.form.plan_email_body = (e.target as HTMLTextAreaElement).value)}
               />
-              <p className="helpText">{this.t('email_hint')}</p>
+              <p className="helpText">{this.t('email_hint', this.tokenVars())}</p>
             </div>
           </fieldset>
 
@@ -403,7 +412,7 @@ export default class PlanFormModal extends Modal<Attrs> {
                     value={this.form.plan_welcome_body}
                     oninput={(e: InputEvent) => (this.form.plan_welcome_body = (e.target as HTMLTextAreaElement).value)}
                   />
-                  <p className="helpText">{this.t('welcome_body_hint')}</p>
+                  <p className="helpText">{this.t('welcome_body_hint', this.tokenVars())}</p>
                 </div>
                 <div className="Form-group">
                   <label>{this.t('welcome_tag_label')}</label>
@@ -416,12 +425,16 @@ export default class PlanFormModal extends Modal<Attrs> {
                         this.form.plan_welcome_tag_id = v === '' ? null : Number(v);
                       }}
                     >
-                      <option value="">{this.t('welcome_tag_none')}</option>
-                      {this.tags.map((tag) => (
-                        <option key={tag.id} value={String(tag.id)}>
-                          {tag.name}
-                        </option>
-                      ))}
+                      {[
+                        <option key="__none" value="">
+                          {this.t('welcome_tag_none')}
+                        </option>,
+                        ...this.tags.map((tag) => (
+                          <option key={tag.id} value={String(tag.id)}>
+                            {tag.name}
+                          </option>
+                        )),
+                      ]}
                     </select>
                   ) : (
                     <input
@@ -451,7 +464,7 @@ export default class PlanFormModal extends Modal<Attrs> {
                 value={this.form.plan_welcome_dm}
                 oninput={(e: InputEvent) => (this.form.plan_welcome_dm = (e.target as HTMLTextAreaElement).value)}
               />
-              <p className="helpText">{this.t('welcome_dm_hint')}</p>
+              <p className="helpText">{this.t('welcome_dm_hint', this.tokenVars())}</p>
             </div>
           </fieldset>
 
