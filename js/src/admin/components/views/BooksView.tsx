@@ -82,7 +82,10 @@ export default class BooksView {
 
   async createBook() {
     const title = this.draftTitle.trim();
-    if (!title) return;
+    if (!title) {
+      app.alerts.show({ type: 'error' }, this.t('title_required'));
+      return;
+    }
     try {
       const r = await api('POST', '/marketplace/admin/books', { title });
       this.draftTitle = '';
@@ -164,7 +167,7 @@ export default class BooksView {
             value={this.draftTitle}
             oninput={(e: InputEvent) => (this.draftTitle = (e.target as HTMLInputElement).value)}
           />
-          <Button className="Button Button--primary" icon="fas fa-plus" onclick={() => this.createBook()}>
+          <Button className="Button Button--primary" icon="fas fa-plus" disabled={!this.draftTitle.trim()} onclick={() => this.createBook()}>
             {this.t('create')}
           </Button>
         </div>
