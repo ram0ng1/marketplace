@@ -4,6 +4,7 @@ namespace Ramon\Marketplace\Service;
 
 use Flarum\Group\Group;
 use Flarum\Notification\NotificationSyncer;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Notification\PlanActivatedBlueprint;
@@ -57,7 +58,18 @@ class PlanAccessService
         protected LoggerInterface $logger,
         protected NotificationSyncer $notifications,
         protected PlanWelcomeService $welcome,
+        protected SettingsRepositoryInterface $settings,
     ) {}
+
+    /**
+     * Recurso de planos ligado no admin ("Tipos de produto disponíveis"). Quando
+     * off, nenhum plano concede direito (grupos, produtos, webhook) e a próxima
+     * reconciliação remove tudo — é o kill-switch global da vertical de planos.
+     */
+    public function plansEnabled(): bool
+    {
+        return (bool) $this->settings->get('marketplace.plans_enabled', '1');
+    }
 
     /**
      * Produtos que são planos (têm ao menos uma ação configurada).
@@ -405,12 +417,18 @@ class PlanAccessService
      * Planos (product ids) a que o usuário tem direito agora: compra única paga
      * + assinatura ativa/grace. Só planos ATIVOS (`active = true`) — desativar um
      * plano remove o direito a ele (grupos, produtos concedidos e API), e a
-     * próxima reconciliação dispara a transição `cancelled`.
+     * próxima reconciliação dispara a transição `cancelled`. Com o recurso de
+     * planos desligado no admin, devolve vazio: revoga todo direito de plano de
+     * uma vez (kill-switch global).
      *
      * @return list<int>
      */
     public function entitledPlanProductIds(int $userId): array
     {
+        if (! $this->plansEnabled()) {
+            return [];
+        }
+
         $paidOrderIds = Order::query()
             ->where('user_id', $userId)
             ->where('payment_status', 'paid')

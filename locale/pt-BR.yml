@@ -2324,6 +2324,8 @@ ramon-marketplace:
       course_enabled_hint: "Cursos em vídeo com aulas liberadas por código (anti-reembolso). Quando off, o conteúdo de curso some da loja, da página de detalhe e da conta do cliente - mas continua no banco."
       book_enabled: "Livros"
       book_enabled_hint: "Livros digitais (PDF/epub) exibidos num estande dedicado. Quando off, o estande e os produtos de livro somem da vitrine."
+      plans_enabled: "Planos"
+      plans_enabled_hint: "Planos de assinatura que concedem grupos, acesso a produtos e webhooks. Quando off, a página de planos some do fórum, a API de planos para de responder e nenhuma assinatura concede acesso - mas os planos continuam no banco."
       nav_title: "Menu do marketplace"
       nav_hint: "Ligue ou desligue cada item do menu do marketplace no fórum. Itens de recurso (Cursos, Livros, Pacotes, Minha loja, Reembolsos) só aparecem se o recurso também estiver ligado."
       nav_item_marketplace: "Marketplace (painel da conta)"

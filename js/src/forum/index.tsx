@@ -224,7 +224,9 @@ app.initializers.add('ramon-marketplace', () => {
             ? [{ href: app.route('marketplace.account'), icon: 'fas fa-th-large', label: t('dashboard') || 'Marketplace' }]
             : []),
           ...(navOn('shop') ? [{ href: app.route('marketplace.shop'), icon: 'fas fa-store', label: t('shop') }] : []),
-          ...(navOn('plans') ? [{ href: app.route('marketplace.plans'), icon: 'fas fa-layer-group', label: t('plans') || 'Planos' }] : []),
+          ...(app.forum?.attribute('marketplace_plans_enabled') && navOn('plans')
+            ? [{ href: app.route('marketplace.plans'), icon: 'fas fa-layer-group', label: t('plans') || 'Planos' }]
+            : []),
           ...(navOn('cart')
             ? [{ href: app.route('marketplace.cart'), icon: 'fas fa-shopping-cart', label: t('cart') || 'Carrinho', onclick: cartPulse().onclick }]
             : []),
