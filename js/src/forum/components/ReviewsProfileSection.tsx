@@ -1,6 +1,7 @@
 import app from 'flarum/forum/app';
 import Component from 'flarum/common/Component';
 import humanTime from 'flarum/common/helpers/humanTime';
+import type Mithril from 'mithril';
 import { api } from '../../common/utils/api';
 import MpSkeleton from './MpSkeleton';
 
@@ -8,7 +9,7 @@ declare const m: any;
 
 type UserReview = {
   id: string;
-  type: 'product' | 'seller';
+  type: 'product' | 'seller' | 'received';
   rating: number;
   body: string | null;
   target_name: string | null;
@@ -89,19 +90,28 @@ export default class ReviewsProfileSection extends Component {
   }
 
   renderReview(r: UserReview) {
-    const target =
-      r.type === 'product' && r.target_id ? (
+    const icon = r.type === 'product' ? 'fa-box' : r.type === 'received' ? 'fa-inbox' : 'fa-store';
+    let target: Mithril.Children;
+    if (r.type === 'product' && r.target_id) {
+      target = (
         <a href={app.route('marketplace.product', { id: r.target_id })} config={m.route.link}>
           {r.target_name}
         </a>
-      ) : (
-        <span>{r.target_name || '?'}</span>
       );
+    } else if (r.type === 'received') {
+      target = (
+        <span>
+          {r.target_name || '?'} <span className="MpUserReviews-tag">{this.t('received_label')}</span>
+        </span>
+      );
+    } else {
+      target = <span>{r.target_name || '?'}</span>;
+    }
 
     return (
       <div className="MpUserReviews-item" key={r.id}>
         <span className={'MpUserReviews-icon MpUserReviews-icon--' + r.type}>
-          <i className={'fas ' + (r.type === 'product' ? 'fa-box' : 'fa-store')} />
+          <i className={'fas ' + icon} />
         </span>
         <div className="MpUserReviews-body">
           <div className="MpUserReviews-top">

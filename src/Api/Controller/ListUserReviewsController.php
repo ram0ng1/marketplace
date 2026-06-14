@@ -9,6 +9,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Review;
+use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\SellerReview;
 
 /**
@@ -67,6 +68,29 @@ class ListUserReviewsController implements RequestHandlerInterface
                 'target_user'  => $seller && $seller->user_id ? (int) $seller->user_id : null,
                 'created_at'   => $r->getAttribute('created_at')?->toIso8601String(),
             ];
+        }
+
+        // Recebidas: avaliações sobre a(s) loja(s) do usuário.
+        $sellerIds = Seller::query()->where('user_id', $userId)->pluck('id')->all();
+        if ($sellerIds !== []) {
+            /** @var \Illuminate\Database\Eloquent\Collection<int, SellerReview> $received */
+            $received = SellerReview::query()
+                ->with('author')
+                ->whereIn('seller_id', $sellerIds)
+                ->where('approved', true)
+                ->orderByDesc('created_at')
+                ->limit(60)
+                ->get();
+            foreach ($received as $r) {
+                $items[] = [
+                    'id'          => 'r' . $r->id,
+                    'type'        => 'received',
+                    'rating'      => (int) $r->rating,
+                    'body'        => $r->body,
+                    'target_name' => $r->author->display_name ?? $r->author->username,
+                    'created_at'  => $r->getAttribute('created_at')?->toIso8601String(),
+                ];
+            }
         }
 
         usort($items, fn ($a, $b) => strcmp((string) $b['created_at'], (string) $a['created_at']));

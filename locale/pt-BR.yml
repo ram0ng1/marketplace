@@ -97,8 +97,9 @@ ramon-marketplace:
 
     user_reviews:
       tab: "Avaliações"
-      title: "Avaliações escritas"
-      empty: "Nenhuma avaliação escrita ainda."
+      title: "Avaliações"
+      empty: "Nenhuma avaliação ainda."
+      received_label: "avaliou esta loja"
 
     seller_profile:
       tab: "Vendedor"
@@ -108,6 +109,7 @@ ramon-marketplace:
       stat_rating: "Avaliação"
       stat_reviews: "Avaliações"
       verified_title: "Loja verificada"
+      verified_desc: "Esta loja foi <strong>verificada</strong> pela equipe."
       account_verified: "Conta verificada"
       member_since: "Membro desde {year}"
       featured: "Destaque"

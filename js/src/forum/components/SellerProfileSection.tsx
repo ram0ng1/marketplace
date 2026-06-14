@@ -141,8 +141,17 @@ export default class SellerProfileSection extends Component {
           <span className="MpSellerProfile-avatar">
             {d.store.logo ? <img src={this.logoUrl(d.store.logo)} alt={d.store.store_name} /> : <i className="fas fa-store" />}
             {d.store.verified && (
-              <span className="MpSellerProfile-storeBadge" title={this.t('verified_title') as unknown as string}>
+              <span className="MpSellerProfile-storeBadge" tabIndex={0} aria-label={this.t('verified_title') as unknown as string}>
                 <i className="fas fa-certificate" />
+                <span className="VerifiedPopover" role="tooltip">
+                  <span className="VerifiedPopover-arrow" aria-hidden="true" />
+                  <span className="VerifiedPopover-header">
+                    <span className="VerifiedPopover-headerIcon">
+                      <i className="fas fa-certificate" />
+                    </span>
+                    <span className="VerifiedPopover-headerText">{this.t('verified_desc')}</span>
+                  </span>
+                </span>
               </span>
             )}
           </span>

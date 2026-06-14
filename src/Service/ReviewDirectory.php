@@ -39,6 +39,18 @@ class ReviewDirectory
             foreach ($seller as $uid => $c) {
                 $this->counts[(int) $uid] = ($this->counts[(int) $uid] ?? 0) + (int) $c;
             }
+
+            // Recebidas: avaliações da LOJA do usuário (seller reviews sobre lojas
+            // que ele possui). A aba Reviews junta escritas + recebidas.
+            $received = SellerReview::query()
+                ->join('marketplace_sellers', 'marketplace_sellers.id', '=', 'marketplace_seller_reviews.seller_id')
+                ->where('marketplace_seller_reviews.approved', true)
+                ->groupBy('marketplace_sellers.user_id')
+                ->selectRaw('marketplace_sellers.user_id as uid, COUNT(*) as c')
+                ->pluck('c', 'uid');
+            foreach ($received as $uid => $c) {
+                $this->counts[(int) $uid] = ($this->counts[(int) $uid] ?? 0) + (int) $c;
+            }
         }
 
         return $this->counts[$userId] ?? 0;
