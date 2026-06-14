@@ -169,10 +169,10 @@ export default class SellerProfileSection extends Component {
         <header className="MpSellerProfile-id">
           <span className="MpSellerProfile-avatar">
             {d.store.logo ? <img src={this.logoUrl(d.store.logo)} alt={d.store.store_name} /> : <i className="fas fa-store" />}
-            {d.store.verified && <StoreVerifiedBadge />}
           </span>
 
           <h2 className="MpSellerProfile-name">
+            {d.store.verified && <StoreVerifiedBadge />}
             {d.store.store_name}
             <VerifiedBadge user={user} className="MpSellerProfile-acctBadge" />
           </h2>

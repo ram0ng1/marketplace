@@ -2068,30 +2068,24 @@
 // ───────────────────────────────────────────────────────────────────────
 // Selo "loja verificada": MESMO icone (SVG) e visual da extensao verified,
 // porem self-contained (nao depende da verified instalada) e SEMPRE na cor
-// padrao do Flarum (--primary-color). Fica no canto do avatar; o popover rico
-// abre PRA BAIXO. Regras escopadas em .MpStoreVerified vencem as da verified.
+// padrao do Flarum (--primary-color). Fica INLINE, a frente do nome da loja;
+// o popover rico abre PRA BAIXO. Regras escopadas vencem as da verified.
 // ───────────────────────────────────────────────────────────────────────
 .MpStoreVerified {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  margin: 0; // reseta o margin-left herdado de .VerifiedPopover-anchor
+  position: relative;
+  margin: 0 2px 0 0; // a frente do nome; reseta o margin-left de .VerifiedPopover-anchor
   display: inline-flex;
   align-items: center;
   line-height: 0;
   cursor: default;
 
-  // O selo em si: SVG do verified, cor primaria do Flarum, com leve contorno
-  // branco para destacar sobre o avatar (segue a borda recortada do selo).
+  // O selo em si: SVG do verified, cor primaria do Flarum, dimensionado pelo
+  // tamanho do nome (em) para acompanhar o titulo.
   .VerifiedBadge {
-    width: 26px;
-    height: 26px;
+    width: 0.72em;
+    height: 0.72em;
     margin: 0;
     color: var(--primary-color, #1d9bf0);
-    filter:
-      drop-shadow(0 0 1.5px var(--mp-surface-raised))
-      drop-shadow(0 0 1.5px var(--mp-surface-raised))
-      drop-shadow(0 0 1px var(--mp-surface-raised));
 
     svg {
       width: 100%;
@@ -2105,8 +2099,8 @@
     content: '';
     position: absolute;
     top: 100%;
-    left: -10px;
-    right: -10px;
+    left: -8px;
+    right: -8px;
     height: 12px;
   }
 
