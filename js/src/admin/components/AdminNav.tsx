@@ -3,49 +3,35 @@ import app from 'flarum/admin/app';
 type NavItem = [string, string, string];
 
 /**
- * Nav do painel: barra lateral (app-style) com as abas agrupadas por área e
- * rótulo de seção — Catálogo · Vendas · Vendedores · Sistema. Substitui a
- * fileira horizontal de 14 pílulas (confusa e "grossa") por uma hierarquia
- * vertical clara. As cores vêm dos tokens --mp-* (dark via dark.less). Em
- * telas estreitas o mp-admin.less transforma a lateral numa barra rolável.
+ * Nav do painel: as abas agrupadas por área (Catálogo · Vendas · Marketplace ·
+ * Pessoas/Sistema) com divisórias, para 14 itens não virarem uma fileira
+ * confusa. As cores/dark vêm dos tokens --sc-* (corrigidos no dark.less).
  */
-const GROUPS: { label: string | null; items: NavItem[] }[] = [
-  { label: null, items: [['dashboard', 'fas fa-gauge-high', 'dashboard']] },
-  {
-    label: 'catalog',
-    items: [
-      ['products', 'fas fa-box', 'products'],
-      ['packages', 'fab fa-php', 'packages'],
-      ['courses', 'fas fa-graduation-cap', 'courses'],
-      ['books', 'fas fa-book', 'books'],
-    ],
-  },
-  {
-    label: 'sales',
-    items: [
-      ['orders', 'fas fa-shopping-bag', 'orders'],
-      ['subscriptions', 'fas fa-sync-alt', 'subscriptions'],
-      ['plans', 'fas fa-layer-group', 'plans'],
-      ['coupons', 'fas fa-ticket-alt', 'coupons'],
-      ['bundles', 'fas fa-boxes', 'bundles'],
-      ['manual-activations', 'fas fa-bolt', 'manual_activations'],
-    ],
-  },
-  {
-    label: 'sellers',
-    items: [
-      ['sellers', 'fas fa-store', 'sellers'],
-      ['seller-reviews', 'fas fa-star', 'seller_reviews'],
-      ['payouts', 'fas fa-money-bill-wave', 'payouts'],
-    ],
-  },
-  {
-    label: 'system',
-    items: [
-      ['customers', 'fas fa-users', 'customers'],
-      ['settings', 'fas fa-cog', 'settings'],
-    ],
-  },
+const GROUPS: NavItem[][] = [
+  [['dashboard', 'fas fa-chart-line', 'dashboard']],
+  [
+    ['products', 'fas fa-box', 'products'],
+    ['packages', 'fab fa-php', 'packages'],
+    ['courses', 'fas fa-graduation-cap', 'courses'],
+    ['books', 'fas fa-book', 'books'],
+  ],
+  [
+    ['orders', 'fas fa-shopping-bag', 'orders'],
+    ['subscriptions', 'fas fa-sync-alt', 'subscriptions'],
+    ['plans', 'fas fa-layer-group', 'plans'],
+    ['coupons', 'fas fa-ticket-alt', 'coupons'],
+    ['bundles', 'fas fa-boxes', 'bundles'],
+    ['manual-activations', 'fas fa-bolt', 'manual_activations'],
+  ],
+  [
+    ['sellers', 'fas fa-store', 'sellers'],
+    ['seller-reviews', 'fas fa-star', 'seller_reviews'],
+    ['payouts', 'fas fa-money-bill-wave', 'payouts'],
+  ],
+  [
+    ['customers', 'fas fa-users', 'customers'],
+    ['settings', 'fas fa-cog', 'settings'],
+  ],
 ];
 
 export default function AdminNav(current: string, trailing?: any) {
@@ -68,33 +54,26 @@ export default function AdminNav(current: string, trailing?: any) {
     </a>
   );
 
-  // Kill-switch do multivendedor: sem a feature, a seção de vendedores some.
+  // Kill-switch do multivendedor: sem a feature, as abas de vendedor/repasse
+  // somem do nav (e os tabs viram dashboard em MarketplaceAdminPage).
   const sellersEnabled = app.data.settings?.['marketplace.sellers_enabled'] === '1';
   const sellerTabs = ['sellers', 'seller-reviews', 'payouts'];
-  const groups = GROUPS.map((g) => ({
-    ...g,
-    items: sellersEnabled ? g.items : g.items.filter(([tab]) => !sellerTabs.includes(tab)),
-  })).filter((g) => g.items.length > 0);
+  const groups = sellersEnabled ? GROUPS : GROUPS.map((g) => g.filter(([tab]) => !sellerTabs.includes(tab))).filter((g) => g.length > 0);
+
+  // Array PLANO com todos os vnodes keyed (links + divisórias) — Mithril exige
+  // que num fragmento ou todos tenham key ou nenhum tenha.
+  const children: any[] = [];
+  groups.forEach((group, i) => {
+    if (i > 0) {
+      children.push(<span key={'div' + i} className="MarketplaceAdminNav-divider" />);
+    }
+    group.forEach((item) => children.push(link(item)));
+  });
 
   return (
-    <aside className="MarketplaceAdmin-sidebar">
-      <div className="MarketplaceAdmin-brand">
-        <i className="fas fa-store" />
-        <span>{app.translator.trans('ramon-marketplace.admin.brand')}</span>
-      </div>
-      <nav className="MarketplaceAdminNav">
-        {groups.map((g, i) => (
-          <div className="MarketplaceAdminNav-group" key={'g' + i}>
-            {g.label ? (
-              <div className="MarketplaceAdminNav-groupLabel" key={'lbl' + i}>
-                {app.translator.trans('ramon-marketplace.admin.nav_group.' + g.label)}
-              </div>
-            ) : null}
-            {g.items.map(link)}
-          </div>
-        ))}
-      </nav>
-      {trailing && <div className="MarketplaceAdmin-sidebarFoot">{trailing}</div>}
-    </aside>
+    <nav className="MarketplaceAdminNav">
+      <div className="MarketplaceAdminNav-links">{children}</div>
+      {trailing && <div className="MarketplaceAdminNav-trailing">{trailing}</div>}
+    </nav>
   );
 }

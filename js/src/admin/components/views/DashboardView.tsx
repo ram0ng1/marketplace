@@ -37,7 +37,6 @@ export default class DashboardView {
     const href = tab === 'dashboard' ? base : base + '?tab=' + tab;
     return (
       <a
-        key={tab}
         className="MpQuick-card"
         href={href}
         onclick={(e: MouseEvent) => {
@@ -84,35 +83,37 @@ export default class DashboardView {
           <section className="MarketplaceDash-panel">
             <h3>{app.translator.trans('ramon-marketplace.admin.dashboard.top_products')}</h3>
             <ul className="MarketplaceDash-topProducts">
-              {(s.top_products || []).length === 0 && (
+              {(s.top_products || []).length === 0 ? (
                 <li>
                   <em>—</em>
                 </li>
+              ) : (
+                (s.top_products || []).map((p: any) => (
+                  <li key={p.product_id}>
+                    <span>{p.product_name}</span>
+                    <strong>
+                      {p.qty} × ({formatMoney(p.revenue)})
+                    </strong>
+                  </li>
+                ))
               )}
-              {(s.top_products || []).map((p: any) => (
-                <li key={p.product_id}>
-                  <span>{p.product_name}</span>
-                  <strong>
-                    {p.qty} × ({formatMoney(p.revenue)})
-                  </strong>
-                </li>
-              ))}
             </ul>
           </section>
           <section className="MarketplaceDash-panel">
             <h3>{app.translator.trans('ramon-marketplace.admin.dashboard.by_status')}</h3>
             <ul className="MarketplaceDash-status">
-              {Object.entries(s.by_status || {}).length === 0 && (
+              {Object.entries(s.by_status || {}).length === 0 ? (
                 <li>
                   <em>—</em>
                 </li>
+              ) : (
+                Object.entries(s.by_status || {}).map(([k, v]) => (
+                  <li key={k}>
+                    <span className={`MarketplaceBadge MarketplaceBadge--${String(k).toLowerCase()}`}>{k}</span>
+                    <strong>{String(v)}</strong>
+                  </li>
+                ))
               )}
-              {Object.entries(s.by_status || {}).map(([k, v]) => (
-                <li key={k}>
-                  <span className={`MarketplaceBadge MarketplaceBadge--${String(k).toLowerCase()}`}>{k}</span>
-                  <strong>{String(v)}</strong>
-                </li>
-              ))}
             </ul>
           </section>
         </div>

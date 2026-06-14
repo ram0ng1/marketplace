@@ -1060,14 +1060,6 @@ ramon-marketplace:
       customers: "Customers"
       settings: "Settings"
 
-    brand: "Marketplace"
-
-    nav_group:
-      catalog: "Catalog"
-      sales: "Sales"
-      sellers: "Marketplace"
-      system: "System"
-
     plans:
       title: "Plans"
       subtitle: "Subscription tiers that grant a Flarum group and/or fire a webhook."
