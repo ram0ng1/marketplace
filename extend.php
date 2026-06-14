@@ -452,32 +452,7 @@ return array_merge($gdprExtenders, [
      * campos não aparecem (visible self-only) e o get retorna sem consultar.
      */
     (new Extend\ApiResource(\Flarum\Api\Resource\UserResource::class))
-        ->fields(fn () => [
-            \Flarum\Api\Schema\Str::make('marketplaceStoreStatus')
-                ->visible(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id)
-                ->get(function ($user, $context) {
-                    if ((int) $context->getActor()->id !== (int) $user->id) {
-                        return null;
-                    }
-
-                    return Seller::query()->where('user_id', (int) $user->id)->value('status');
-                }),
-            \Flarum\Api\Schema\Boolean::make('marketplaceCanSell')
-                ->visible(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id)
-                ->get(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id
-                    && $user->hasPermission('marketplace.sell')),
-            // Público: indica se o usuário tem loja ATIVA — usado para mostrar a
-            // aba "Vendedor" no perfil. Via SellerDirectory (singleton por-request)
-            // para evitar N+1 em listagens de usuários: 1 query por request, não 1
-            // por usuário.
-            \Flarum\Api\Schema\Boolean::make('marketplaceSellerActive')
-                ->get(fn ($user) => resolve(Service\SellerDirectory::class)->isActiveSeller((int) $user->id)),
-            // Publico: quantidade de avaliacoes escritas (produto + vendedor),
-            // para a aba "Reviews" do perfil. Batched via ReviewDirectory para
-            // evitar N+1 (1-2 queries por request, nao por usuario).
-            \Flarum\Api\Schema\Integer::make('marketplaceReviewsCount')
-                ->get(fn ($user) => resolve(Service\ReviewDirectory::class)->reviewsCount((int) $user->id)),
-        ]),
+        ->fields(Api\UserResourceFields::class),
 
     (function () use ($debugMode) {
         $console = (new Extend\Console())

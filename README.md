@@ -37,6 +37,22 @@ php flarum extension:enable ramon-marketplace
 
 Depois configure loja, chaves do Stripe e webhook em Admin, na aba Marketplace. O endpoint do webhook é `/api/marketplace/stripe/webhook`.
 
+## Chave de envelope (`marketplace_key`)
+
+O marketplace cifra material sensível em repouso (par de assinatura de licença, ids de conta Stripe Connect) com uma chave de envelope derivada de `marketplace_key` — um segredo de alta entropia guardado em `config.php`, fora do banco (nunca na tabela `settings`, que ficaria exposta a SQL injection e à UI de admin).
+
+Na primeira vez que precisa cifrar e `marketplace_key` está ausente, a extensão gera um segredo aleatório de 32 bytes e o grava em `config.php` automaticamente (escrita única, serializada por `flock` + `rename` atômico; aborta sem corromper se `config.php` tiver valores não serializáveis ou for somente-leitura). Nenhuma ação do operador é necessária no caso comum.
+
+Para ambientes onde `config.php` não deve ser modificado em runtime (filesystem somente-leitura, infra como código), defina a chave à mão e desligue o auto-provisionamento:
+
+```php
+// config.php
+'marketplace_key' => '<32+ bytes aleatórios em base64>',
+'marketplace_key_autoprovision' => false,
+```
+
+Com `marketplace_key_autoprovision => false` e `marketplace_key` ausente, a extensão cai num modo legado de chave fraca (derivada da URL pública) e registra um aviso — defina `marketplace_key` para evitá-lo. Gere um valor com `php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"`.
+
 ## Documentação
 
 A referência completa vive em [docs/referencia.md](docs/referencia.md): funcionalidades em detalhe, cron e agendamento, modelo de dados, comandos console, modelo de segurança, CI e estrutura de diretórios.

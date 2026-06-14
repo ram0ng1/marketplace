@@ -189,6 +189,14 @@ class LicenseSigner
      */
     protected function provisionDedicatedSecret(): ?string
     {
+        // Opt-out: operadores que não querem que o marketplace escreva em
+        // config.php em runtime definem `marketplace_key_autoprovision => false`
+        // em config.php e gerenciam `marketplace_key` à mão. Ausente (default)
+        // mantém o auto-provisionamento sem ação do operador. Ver README.
+        if (! (bool) ($this->config['marketplace_key_autoprovision'] ?? true)) {
+            return null;
+        }
+
         $configFile = rtrim($this->paths->base, "/\\").DIRECTORY_SEPARATOR.'config.php';
         if (! is_file($configFile) || ! is_writable($configFile)) {
             return null;
