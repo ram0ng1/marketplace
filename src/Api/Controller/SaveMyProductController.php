@@ -158,6 +158,10 @@ class SaveMyProductController implements RequestHandlerInterface
                 $bookTitle,
                 $body['book'],
             );
+        } elseif (array_key_exists('type', $body) && $effectiveType !== 'digital') {
+            // Trocou de livro para um tipo não-digital: desfaz o vínculo para o
+            // produto não continuar listado no estande /livros.
+            $attrs['book_id'] = null;
         }
 
         // Slug na criação ou quando o nome muda.

@@ -78,6 +78,9 @@ class UpdateProductController extends AbstractAdminController
                 trim((string) ($body['name'] ?? $product->name)),
                 $body['book'],
             );
+        } elseif (array_key_exists('type', $body) && $product->type !== 'digital') {
+            // Trocou para um tipo não-digital: desfaz o vínculo com o livro.
+            $product->book_id = null;
         }
         if (array_key_exists('github_repo', $body)) {
             $product->github_repo = !empty($body['github_repo']) ? trim((string) $body['github_repo']) : null;
