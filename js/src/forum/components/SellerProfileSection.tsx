@@ -324,11 +324,7 @@ export default class SellerProfileSection extends Component {
             {this.stars(r.rating)}
           </div>
           {r.product_name && r.product_id ? (
-            <a
-              href={app.route('marketplace.product', { id: r.product_id })}
-              config={m.route.link}
-              className="MpSellerProfile-reviewProduct"
-            >
+            <a href={app.route('marketplace.product', { id: r.product_id })} config={m.route.link} className="MpSellerProfile-reviewProduct">
               {this.t('review_about_product', { product: r.product_name })}
             </a>
           ) : null}
