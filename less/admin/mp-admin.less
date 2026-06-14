@@ -22,7 +22,6 @@
 // modais existentes, garantindo um visual idêntico em todos.
 
 .MpAdminModal,
-.MarketplaceProductModal,
 .PlanFormModal,
 .MarketplaceProductInvitesModal,
 .SigningKeyRevealModal {
@@ -134,7 +133,6 @@
 .MpAdminModal.MpAdminModal--lg { width: 780px; }
 
 // Retrofit das raízes legadas para a mesma régua de largura.
-.MarketplaceProductModal,
 .MarketplaceProductInvitesModal {
   &.Modal-dialog,
   .Modal-dialog { max-width: calc(100vw - 32px); }
@@ -418,7 +416,6 @@
 
 // Botões do Flarum dentro dos modais admin: altura/raio/peso consistentes.
 .MpAdminModal,
-.MarketplaceProductModal,
 .PlanFormModal,
 .MarketplaceProductInvitesModal,
 .SigningKeyRevealModal {
@@ -444,9 +441,7 @@
 //    ProductInvitesModal. Visual idêntico ao .MpSellerModal do fórum.
 // --------------------------------------------------------------------------
 .MpAdminModal,
-.MarketplaceProductModal,
 .MarketplaceProductInvitesModal {
-  .MarketplaceProductModal-tabs,
   .MarketplaceProductInvitesModal-tabs,
   .MpAdminModal-tabs {
     display: flex;
@@ -491,50 +486,9 @@
   }
 }
 
-// Painéis internos do ProductFormModal: remove o padding lateral duplicado
-// (a .Modal-body já dá o respiro). Mantém só o ritmo vertical.
-.MarketplaceProductModal {
-  .Modal-body { padding: 20px; }
-
-  .MarketplaceProductModal-panel {
-    padding: 0;
-
-    > h4 {
-      margin: 0 0 4px;
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--mp-text);
-    }
-    > p.helpText {
-      margin: 0 0 16px;
-      font-size: 13px;
-      color: var(--mp-muted);
-    }
-  }
-
-  // Footer interno (com .meta + .actions) na mesma régua do footer uniforme.
-  .MarketplaceProductModal-footer {
-    margin: 20px -20px -20px;
-    padding: 14px 20px;
-    border-top: 1px solid var(--mp-border);
-    background: var(--mp-surface);
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 10px;
-
-    .meta {
-      margin-right: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--mp-muted);
-      i { color: var(--mp-accent); }
-    }
-    .actions { display: flex; gap: 8px; }
-  }
-}
+// O ProductFormModal volta a ser estilizado APENAS pelo layout.less
+// (.MarketplaceProductModal) — era o design "bom" que o admin pediu como base.
+// Os demais modais (.MpAdminModal) seguem o shell acima, alinhado a esse visual.
 
 // --------------------------------------------------------------------------
 // 7) Polish leve das listas (consistência ao redor dos modais).

@@ -217,7 +217,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   className() {
-    return 'Modal--large MpAdminModal MpAdminModal--lg MarketplaceProductModal';
+    return 'Modal--large MarketplaceProductModal';
   }
 
   title() {
@@ -270,24 +270,20 @@ export default class ProductFormModal extends Modal<Attrs> {
 
   content() {
     const v = this.tabVisibility();
-    return (
-      <div className="MpAdminModal-inner">
-        <div className="Modal-body">
-          {this.renderTabs()}
-          <div>
-            {this.activeTab === 'basic' && this.renderBasic()}
-            {this.activeTab === 'media' && this.renderMedia()}
-            {this.activeTab === 'delivery' && v.showDelivery && this.renderDelivery()}
-            {this.activeTab === 'course' && v.showCourse && this.renderCourseTab()}
-            {this.activeTab === 'book' && v.showBook && this.renderBookTab()}
-            {this.activeTab === 'pool' && v.showPool && this.renderPool()}
-            {this.activeTab === 'billing' && this.renderBilling()}
-            {this.activeTab === 'versions' && v.showVersions && this.renderVersion()}
-          </div>
-        </div>
-        {this.renderFooter()}
-      </div>
-    );
+    return [
+      this.renderTabs(),
+      <div key="panel">
+        {this.activeTab === 'basic' && this.renderBasic()}
+        {this.activeTab === 'media' && this.renderMedia()}
+        {this.activeTab === 'delivery' && v.showDelivery && this.renderDelivery()}
+        {this.activeTab === 'course' && v.showCourse && this.renderCourseTab()}
+        {this.activeTab === 'book' && v.showBook && this.renderBookTab()}
+        {this.activeTab === 'pool' && v.showPool && this.renderPool()}
+        {this.activeTab === 'billing' && this.renderBilling()}
+        {this.activeTab === 'versions' && v.showVersions && this.renderVersion()}
+      </div>,
+      this.renderFooter(),
+    ];
   }
 
   renderTabs() {
@@ -318,7 +314,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     }
 
     return (
-      <div className="MarketplaceProductModal-tabs">
+      <div className="MarketplaceProductModal-tabs" key="tabs">
         {tabs.map((tab) => (
           <button key={tab.k} type="button" className={this.activeTab === tab.k ? 'active' : ''} onclick={() => (this.activeTab = tab.k)}>
             <i className={`fas ${tab.icon}`} />
@@ -1840,7 +1836,7 @@ export default class ProductFormModal extends Modal<Attrs> {
 
   renderFooter() {
     return (
-      <div className="MarketplaceProductModal-footer">
+      <div className="MarketplaceProductModal-footer" key="footer">
         <div className="meta">
           <i className="fas fa-info-circle" />
           {this.form.type === 'digital' || this.form.type === 'book' ? this.t('footer_digital') : this.t('footer_physical')}
