@@ -172,8 +172,8 @@ export default class SellerProfileSection extends Component {
           </span>
 
           <h2 className="MpSellerProfile-name">
-            {d.store.verified && <StoreVerifiedBadge />}
             {d.store.store_name}
+            {d.store.verified && <StoreVerifiedBadge />}
             <VerifiedBadge user={user} className="MpSellerProfile-acctBadge" />
           </h2>
 

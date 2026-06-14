@@ -113,10 +113,7 @@ export default class ReviewsProfileSection extends Component {
 
   async deleteReview(r: UserReview) {
     if (!confirm(this.t('confirm_delete') as unknown as string)) return;
-    const path =
-      r.type === 'seller'
-        ? `/marketplace/seller-reviews/${r.review_id}`
-        : `/marketplace/reviews/${r.review_id}`;
+    const path = r.type === 'seller' ? `/marketplace/seller-reviews/${r.review_id}` : `/marketplace/reviews/${r.review_id}`;
     try {
       await api('DELETE', path);
       app.alerts.show({ type: 'success' }, this.t('deleted'));
@@ -149,11 +146,7 @@ export default class ReviewsProfileSection extends Component {
     return (
       <span className="MpUserReviews-ratePick">
         {[1, 2, 3, 4, 5].map((n) => (
-          <i
-            key={n}
-            className={'fas fa-star' + (n <= this.editRating ? ' is-on' : '')}
-            onclick={() => (this.editRating = n)}
-          />
+          <i key={n} className={'fas fa-star' + (n <= this.editRating ? ' is-on' : '')} onclick={() => (this.editRating = n)} />
         ))}
       </span>
     );
@@ -225,7 +218,11 @@ export default class ReviewsProfileSection extends Component {
                 <button type="button" className="Button Button--link MpUserReviews-action" onclick={() => this.startEdit(r)}>
                   {this.t('edit')}
                 </button>
-                <button type="button" className="Button Button--link MpUserReviews-action MpUserReviews-action--danger" onclick={() => this.deleteReview(r)}>
+                <button
+                  type="button"
+                  className="Button Button--link MpUserReviews-action MpUserReviews-action--danger"
+                  onclick={() => this.deleteReview(r)}
+                >
                   {this.t('delete')}
                 </button>
               </span>

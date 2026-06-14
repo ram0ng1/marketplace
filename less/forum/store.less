@@ -2068,12 +2068,12 @@
 // ───────────────────────────────────────────────────────────────────────
 // Selo "loja verificada": MESMO icone (SVG) e visual da extensao verified,
 // porem self-contained (nao depende da verified instalada) e SEMPRE na cor
-// padrao do Flarum (--primary-color). Fica INLINE, a frente do nome da loja;
+// padrao do Flarum (--primary-color). Fica INLINE, logo apos o nome da loja;
 // o popover rico abre PRA BAIXO. Regras escopadas vencem as da verified.
 // ───────────────────────────────────────────────────────────────────────
 .MpStoreVerified {
   position: relative;
-  margin: 0 2px 0 0; // a frente do nome; reseta o margin-left de .VerifiedPopover-anchor
+  margin: 0; // apos o nome; o gap do .MpSellerProfile-name cuida do espacamento
   display: inline-flex;
   align-items: center;
   line-height: 0;
