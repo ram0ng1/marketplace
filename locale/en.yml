@@ -116,6 +116,7 @@ ramon-marketplace:
       seller_review_approved: "Your review of {store} was published"
       plan_activated: "Your {plan} plan is now active"
       plan_cancelled: "Your {plan} plan has ended"
+      plan_subscribed_admin: "{subscriber} subscribed to the {plan} plan"
 
     seller_profile:
       tab: "Seller"
@@ -249,6 +250,7 @@ ramon-marketplace:
       notify_sellerReviewApproved_label: "A review of my store is published"
       notify_planActivated_label: "A plan I subscribe to becomes active"
       notify_planCancelled_label: "A plan I subscribe to ends"
+      notify_planSubscribedAdmin_label: "Someone subscribes to a plan (staff)"
 
     coupon:
       placeholder: "Coupon code"
@@ -1021,6 +1023,9 @@ ramon-marketplace:
     plan_cancelled:
       subject: "Your {plan} plan has ended"
       body: "Hi {username}, your {plan} plan has ended and its benefits are no longer available. You can subscribe again at any time."
+    plan_subscribed_admin:
+      subject: "New subscriber to the {plan} plan"
+      body: "{subscriber} just subscribed to the {plan} plan."
 
   admin:
     types:
@@ -1089,6 +1094,12 @@ ramon-marketplace:
       form_active: "Active (visible and purchasable)"
       notify_label: "Notify the subscriber (in-app + email)"
       notify_hint: "Send an in-app alert and an email when the subscriber gains or loses this plan."
+      notify_admin_label: "Notify the team when someone subscribes"
+      notify_admin_hint: "Alerts the admins (and the product's seller, if any) in-app and by email whenever a user gains this plan."
+      email_section: "Welcome email (optional)"
+      email_subject_label: "Email subject"
+      email_body_label: "Email body"
+      email_hint: "Used in place of the default activation email. Available tokens: {plano} (plan name) and {usuario} (member name). The in-app alert keeps the default short text."
       form_save: "Save plan"
       saved: "Plan saved."
       save_error: "Failed to save the plan. Check the fields and try again."

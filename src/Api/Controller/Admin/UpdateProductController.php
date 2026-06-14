@@ -112,6 +112,15 @@ class UpdateProductController extends AbstractAdminController
         if (array_key_exists('plan_notify', $body)) {
             $product->plan_notify = filter_var($body['plan_notify'], FILTER_VALIDATE_BOOLEAN);
         }
+        if (array_key_exists('plan_notify_admin', $body)) {
+            $product->plan_notify_admin = filter_var($body['plan_notify_admin'], FILTER_VALIDATE_BOOLEAN);
+        }
+        if (array_key_exists('plan_email_subject', $body)) {
+            $product->plan_email_subject = CreateProductController::sanitizePlanText($body['plan_email_subject'], 150);
+        }
+        if (array_key_exists('plan_email_body', $body)) {
+            $product->plan_email_body = CreateProductController::sanitizePlanText($body['plan_email_body'], 5000);
+        }
 
         $product->save();
 

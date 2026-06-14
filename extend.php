@@ -118,7 +118,8 @@ return array_merge($gdprExtenders, [
         ->type(Notification\SellerApprovedBlueprint::class, ['alert'])
         ->type(Notification\SellerReviewApprovedBlueprint::class, ['alert'])
         ->type(Notification\PlanActivatedBlueprint::class, ['alert', 'email'])
-        ->type(Notification\PlanCancelledBlueprint::class, ['alert', 'email']),
+        ->type(Notification\PlanCancelledBlueprint::class, ['alert', 'email'])
+        ->type(Notification\PlanSubscribedAdminBlueprint::class, ['alert', 'email']),
 
     (new Extend\Csrf())
         ->exemptRoute('marketplace.stripe.webhook')

@@ -116,6 +116,7 @@ ramon-marketplace:
       seller_review_approved: "Sua avaliação de {store} foi publicada"
       plan_activated: "Seu plano {plan} está ativo"
       plan_cancelled: "Seu plano {plan} foi encerrado"
+      plan_subscribed_admin: "{subscriber} assinou o plano {plan}"
 
     seller_profile:
       tab: "Vendedor"
@@ -249,6 +250,7 @@ ramon-marketplace:
       notify_sellerReviewApproved_label: "Uma avaliação da minha loja é publicada"
       notify_planActivated_label: "Um plano que eu assino é ativado"
       notify_planCancelled_label: "Um plano que eu assino é encerrado"
+      notify_planSubscribedAdmin_label: "Alguém assina um plano (equipe)"
 
     embed:
       types:
@@ -1021,6 +1023,9 @@ ramon-marketplace:
     plan_cancelled:
       subject: "Seu plano {plan} foi encerrado"
       body: "Olá {username}, seu plano {plan} foi encerrado e os benefícios não estão mais disponíveis. Você pode assinar novamente quando quiser."
+    plan_subscribed_admin:
+      subject: "Novo assinante do plano {plan}"
+      body: "{subscriber} acabou de assinar o plano {plan}."
 
   admin:
     types:
@@ -1089,6 +1094,12 @@ ramon-marketplace:
       form_active: "Ativo (visível e disponível para compra)"
       notify_label: "Notificar o assinante (in-app + e-mail)"
       notify_hint: "Envia um alerta in-app e um e-mail quando o assinante ganha ou perde este plano."
+      notify_admin_label: "Notificar a equipe quando alguém assina"
+      notify_admin_hint: "Avisa os admins (e o vendedor do produto, se houver) por in-app e e-mail sempre que um usuário ganha este plano."
+      email_section: "E-mail de boas-vindas (opcional)"
+      email_subject_label: "Assunto do e-mail"
+      email_body_label: "Corpo do e-mail"
+      email_hint: "Usado no lugar do e-mail padrão de ativação. Tokens disponíveis: {plano} (nome do plano) e {usuario} (nome do membro). O alerta in-app mantém o texto curto padrão."
       form_save: "Salvar plano"
       saved: "Plano salvo."
       save_error: "Falha ao salvar o plano. Verifique os campos e tente novamente."

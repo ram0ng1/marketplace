@@ -30,6 +30,9 @@ export default class PlanFormModal extends Modal<Attrs> {
     grants_group_id: null as number | null,
     plan_webhook_url: '',
     plan_notify: false,
+    plan_notify_admin: false,
+    plan_email_subject: '',
+    plan_email_body: '',
     active: true,
   };
   groups: Array<{ id: number; nameSingular: string }> = [];
@@ -49,6 +52,9 @@ export default class PlanFormModal extends Modal<Attrs> {
         grants_group_id: p.grants_group_id ? Number(p.grants_group_id) : null,
         plan_webhook_url: p.plan_webhook_url || '',
         plan_notify: !!p.plan_notify,
+        plan_notify_admin: !!p.plan_notify_admin,
+        plan_email_subject: p.plan_email_subject || '',
+        plan_email_body: p.plan_email_body || '',
         active: p.active === undefined ? true : !!p.active,
       };
     }
@@ -205,6 +211,42 @@ export default class PlanFormModal extends Modal<Attrs> {
             <label>
               <input
                 type="checkbox"
+                checked={this.form.plan_notify_admin}
+                onchange={(e: Event) => (this.form.plan_notify_admin = (e.target as HTMLInputElement).checked)}
+              />{' '}
+              {this.t('notify_admin_label')}
+            </label>
+            <p className="helpText">{this.t('notify_admin_hint')}</p>
+          </div>
+
+          <fieldset className="Form-group">
+            <legend>{this.t('email_section')}</legend>
+            <div className="Form-group">
+              <label>{this.t('email_subject_label')}</label>
+              <input
+                className="FormControl"
+                maxlength={150}
+                value={this.form.plan_email_subject}
+                oninput={(e: InputEvent) => (this.form.plan_email_subject = (e.target as HTMLInputElement).value)}
+              />
+            </div>
+            <div className="Form-group">
+              <label>{this.t('email_body_label')}</label>
+              <textarea
+                className="FormControl"
+                rows={4}
+                maxlength={5000}
+                value={this.form.plan_email_body}
+                oninput={(e: InputEvent) => (this.form.plan_email_body = (e.target as HTMLTextAreaElement).value)}
+              />
+              <p className="helpText">{this.t('email_hint')}</p>
+            </div>
+          </fieldset>
+
+          <div className="Form-group">
+            <label>
+              <input
+                type="checkbox"
                 checked={this.form.active}
                 onchange={(e: Event) => (this.form.active = (e.target as HTMLInputElement).checked)}
               />{' '}
@@ -245,6 +287,9 @@ export default class PlanFormModal extends Modal<Attrs> {
       grants_group_id: this.form.grants_group_id,
       plan_webhook_url: this.form.plan_webhook_url,
       plan_notify: this.form.plan_notify,
+      plan_notify_admin: this.form.plan_notify_admin,
+      plan_email_subject: this.form.plan_email_subject,
+      plan_email_body: this.form.plan_email_body,
       active: this.form.active,
     };
 

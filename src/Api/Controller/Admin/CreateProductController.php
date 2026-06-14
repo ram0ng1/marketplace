@@ -82,6 +82,9 @@ class CreateProductController extends AbstractAdminController
             'grants_group_id' => $grantsGroupId,
             'plan_webhook_url'=> $planWebhook,
             'plan_notify'     => filter_var($body['plan_notify'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'plan_notify_admin'  => filter_var($body['plan_notify_admin'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'plan_email_subject' => self::sanitizePlanText($body['plan_email_subject'] ?? null, 150),
+            'plan_email_body'    => self::sanitizePlanText($body['plan_email_body'] ?? null, 5000),
             'is_plan'         => filter_var($body['is_plan'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'stripe_price_id' => !empty($body['stripe_price_id']) ? trim((string) $body['stripe_price_id']) : null,
             'stripe_price_id_yearly' => !empty($body['stripe_price_id_yearly']) ? trim((string) $body['stripe_price_id_yearly']) : null,
@@ -128,5 +131,19 @@ class CreateProductController extends AbstractAdminController
             return null;
         }
         return mb_substr($url, 0, 500);
+    }
+
+    /**
+     * Texto livre do e-mail de boas-vindas (assunto/corpo): trim e limite de
+     * tamanho; vazio vira null para a view cair no texto padrão. Texto puro — a
+     * escapagem acontece na blade ({{ }}, §9.4).
+     */
+    public static function sanitizePlanText(mixed $raw, int $max): ?string
+    {
+        $text = trim((string) ($raw ?? ''));
+        if ($text === '') {
+            return null;
+        }
+        return mb_substr($text, 0, $max);
     }
 }

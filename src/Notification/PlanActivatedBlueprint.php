@@ -17,6 +17,12 @@ use Flarum\User\User;
  * O plano (Product) não serializa como subject de notificação (§46); por isso o
  * subject é o PRÓPRIO destinatário (User, serializável) e os dados de exibição
  * vão em getData() como IDs/strings (§19).
+ *
+ * E-mail de boas-vindas customizado (Fase 2): quando o admin preenche assunto
+ * e/ou corpo do plano, eles substituem o texto padrão NO E-MAIL (o alerta in-app
+ * continua o texto curto padrão). Os tokens `{plano}` e `{usuario}` são trocados
+ * por str_replace literal — NUNCA pelo translator (evita o XSS-de-tradução do
+ * §22). O texto é tratado como texto puro (escapado na view com {{ }}, §9.4).
  */
 class PlanActivatedBlueprint implements BlueprintInterface, AlertableInterface, MailableInterface
 {
@@ -26,6 +32,8 @@ class PlanActivatedBlueprint implements BlueprintInterface, AlertableInterface, 
         public User $recipient,
         public int $planId,
         public string $planName,
+        public ?string $customSubject = null,
+        public ?string $customBody = null,
     ) {}
 
     public function getSubject(): ?AbstractModel
@@ -59,9 +67,41 @@ class PlanActivatedBlueprint implements BlueprintInterface, AlertableInterface, 
 
     public function getEmailSubject(TranslatorInterface $translator): string
     {
+        $custom = trim((string) $this->customSubject);
+        if ($custom !== '') {
+            return $this->applyTokens($custom);
+        }
+
         return $translator->trans('ramon-marketplace.email.plan_activated.subject', [
             'plan' => $this->planName,
         ]);
+    }
+
+    /**
+     * Corpo de e-mail customizado já com os tokens substituídos, ou null para a
+     * view cair no texto padrão localizado. Texto puro: a view escapa.
+     */
+    public function getCustomEmailBody(): ?string
+    {
+        $custom = trim((string) $this->customBody);
+        if ($custom === '') {
+            return null;
+        }
+
+        return $this->applyTokens($custom);
+    }
+
+    /**
+     * Troca literal dos tokens admin-authored. Sem translator (§22): str_replace
+     * puro de `{plano}` e `{usuario}`.
+     */
+    protected function applyTokens(string $text): string
+    {
+        return str_replace(
+            ['{plano}', '{usuario}'],
+            [$this->planName, $this->recipient->display_name ?? $this->recipient->username ?? ''],
+            $text,
+        );
     }
 
     public static function getType(): string

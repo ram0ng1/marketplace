@@ -8,9 +8,11 @@ use Flarum\User\User;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Notification\PlanActivatedBlueprint;
 use Ramon\Marketplace\Notification\PlanCancelledBlueprint;
+use Ramon\Marketplace\Notification\PlanSubscribedAdminBlueprint;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Subscription;
 
 /**
@@ -57,7 +59,10 @@ class PlanAccessService
                         $q->whereNotNull('plan_webhook_url')->where('plan_webhook_url', '!=', '');
                     });
             })
-            ->get(['id', 'name', 'grants_group_id', 'plan_webhook_url', 'plan_notify']);
+            ->get([
+                'id', 'name', 'grants_group_id', 'plan_webhook_url', 'plan_notify',
+                'plan_notify_admin', 'plan_email_subject', 'plan_email_body', 'seller_id',
+            ]);
     }
 
     public function syncUser(?User $user): void
@@ -141,6 +146,7 @@ class PlanAccessService
             $plan = $byId->get($pid);
             $this->fireWebhook($plan, $user, 'activated');
             $this->notifyTransition($plan, $user, 'activated');
+            $this->notifyStaff($plan, $user);
         }
         foreach ($removed as $pid) {
             $plan = $byId->get($pid);
@@ -196,7 +202,13 @@ class PlanAccessService
         }
 
         $blueprint = $event === 'activated'
-            ? new PlanActivatedBlueprint($user, (int) $plan->id, (string) $plan->name)
+            ? new PlanActivatedBlueprint(
+                $user,
+                (int) $plan->id,
+                (string) $plan->name,
+                $plan->getAttribute('plan_email_subject'),
+                $plan->getAttribute('plan_email_body'),
+            )
             : new PlanCancelledBlueprint($user, (int) $plan->id, (string) $plan->name);
 
         try {
@@ -205,6 +217,62 @@ class PlanAccessService
             $this->logger->warning('[marketplace] plan notification failed: '.$e->getMessage(), [
                 'plan_id' => $plan->id,
                 'event'   => $event,
+            ]);
+        }
+    }
+
+    /**
+     * Avisa a equipe (admins + vendedor do produto, se houver) de que o usuário
+     * ganhou o plano, gated pelo toggle `plan_notify_admin`. A lista de
+     * destinatários é deduplicada por id e exclui o próprio assinante. Como em
+     * notifyTransition, uma falha aqui não pode abortar a reconciliação: log e
+     * segue.
+     */
+    protected function notifyStaff(?Product $plan, User $user): void
+    {
+        if ($plan === null || ! (bool) $plan->getAttribute('plan_notify_admin')) {
+            return;
+        }
+
+        try {
+            /** @var \Illuminate\Support\Collection<int, User> $recipients */
+            $recipients = User::query()
+                ->whereHas('groups', fn ($q) => $q->where('group_id', Group::ADMINISTRATOR_ID))
+                ->get();
+
+            $sellerId = (int) $plan->getAttribute('seller_id');
+            if ($sellerId > 0) {
+                $sellerUserId = (int) (Seller::query()->whereKey($sellerId)->value('user_id') ?? 0);
+                if ($sellerUserId > 0) {
+                    $sellerUser = User::query()->find($sellerUserId);
+                    if ($sellerUser !== null) {
+                        $recipients->push($sellerUser);
+                    }
+                }
+            }
+
+            $recipients = $recipients
+                ->filter(fn (User $u) => (int) $u->id !== (int) $user->id)
+                ->unique('id')
+                ->values();
+
+            if ($recipients->isEmpty()) {
+                return;
+            }
+
+            $subscriberName = (string) ($user->display_name ?? $user->username ?? '');
+            foreach ($recipients as $recipient) {
+                $blueprint = new PlanSubscribedAdminBlueprint(
+                    $recipient,
+                    (int) $plan->id,
+                    (string) $plan->name,
+                    $subscriberName,
+                );
+                $this->notifications->sync($blueprint, [$recipient]);
+            }
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] plan staff notification failed: '.$e->getMessage(), [
+                'plan_id' => $plan->id,
             ]);
         }
     }
