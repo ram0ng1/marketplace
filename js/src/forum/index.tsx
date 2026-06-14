@@ -23,6 +23,7 @@ import CoursePlayerPage from './components/CoursePlayerPage';
 import CoursesStorePage from './components/CoursesStorePage';
 import MyProductsPage from './components/MyProductsPage';
 import addSellerProfileSection from './sellerProfileIntegration';
+import addReviewsProfileTab from './reviewsProfileIntegration';
 import TicketPage from './components/TicketPage';
 import PackagesPage from './components/PackagesPage';
 import MySubscriptionsPage from './components/MySubscriptionsPage';
@@ -133,6 +134,10 @@ app.initializers.add('ramon-marketplace', () => {
   if (sellersEnabled) {
     addSellerProfileSection();
   }
+
+  // Aba "Reviews" no perfil (avaliacoes escritas pelo usuario). Independente do
+  // multivendedor; a aba se auto-oculta quando o usuario nao tem avaliacoes.
+  addReviewsProfileTab();
 
   // ── Helpers: construção dos items do marketplace ────────────────────
   // Filosofia: poluir ao mínimo a nav principal. "Loja" é link direto

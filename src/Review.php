@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $rating
  * @property ?string $comment
  * @property bool $approved
+ * @property-read ?Product $product
  */
 class Review extends AbstractModel
 {

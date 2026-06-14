@@ -95,6 +95,11 @@ ramon-marketplace:
       owned: "Owned"
       free: "Free"
 
+    user_reviews:
+      tab: "Reviews"
+      title: "Reviews written"
+      empty: "No reviews written yet."
+
     seller_profile:
       tab: "Seller"
       reviews_label: "ratings"

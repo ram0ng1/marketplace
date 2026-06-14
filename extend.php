@@ -188,6 +188,7 @@ return array_merge($gdprExtenders, [
         ->post('/marketplace/connect/refresh', 'marketplace.connect.refresh', C\StripeConnectRefreshController::class)
 
         ->get('/marketplace/sellers/by-user/{id:[0-9]+}', 'marketplace.sellers.byuser', C\ShowSellerStoreController::class)
+        ->get('/marketplace/users/{id:[0-9]+}/reviews', 'marketplace.users.reviews', C\ListUserReviewsController::class)
         ->post('/marketplace/sellers/{id:[0-9]+}/reviews', 'marketplace.sellers.reviews.create', C\CreateSellerReviewController::class)
         ->post('/marketplace/seller-reviews/{id:[0-9]+}/reply', 'marketplace.seller_reviews.reply', C\SellerReviewReplyController::class)
 
@@ -457,6 +458,11 @@ return array_merge($gdprExtenders, [
             // por usuário.
             \Flarum\Api\Schema\Boolean::make('marketplaceSellerActive')
                 ->get(fn ($user) => resolve(Service\SellerDirectory::class)->isActiveSeller((int) $user->id)),
+            // Publico: quantidade de avaliacoes escritas (produto + vendedor),
+            // para a aba "Reviews" do perfil. Batched via ReviewDirectory para
+            // evitar N+1 (1-2 queries por request, nao por usuario).
+            \Flarum\Api\Schema\Integer::make('marketplaceReviewsCount')
+                ->get(fn ($user) => resolve(Service\ReviewDirectory::class)->reviewsCount((int) $user->id)),
         ]),
 
     (function () use ($debugMode) {

@@ -691,6 +691,128 @@
 }
 
 // ==========================================================================
+// Aba "Reviews" do perfil (avaliacoes escritas pelo usuario)
+// ==========================================================================
+.MpUserReviews {
+  margin: 0 0 22px;
+
+  &-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  &-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    color: var(--mp-text);
+  }
+
+  &-count {
+    flex: none;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--mp-muted);
+    background: var(--mp-surface-alt);
+    border: 1px solid var(--mp-border);
+    padding: 2px 9px;
+    border-radius: var(--mp-radius-full);
+  }
+
+  &-empty {
+    margin: 0;
+    color: var(--mp-muted);
+  }
+
+  &-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &-item {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: var(--mp-radius);
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-raised);
+  }
+
+  &-icon {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--mp-radius-sm);
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    color: var(--mp-accent);
+    background: var(--mp-accent-soft);
+
+    &--seller {
+      color: var(--mp-success);
+      background: color-mix(in srgb, var(--mp-success) 14%, transparent);
+    }
+  }
+
+  &-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  &-stars {
+    color: var(--mp-warning);
+    font-size: 12px;
+
+    i {
+      opacity: 0.28;
+
+      &.is-on {
+        opacity: 1;
+      }
+    }
+  }
+
+  &-target {
+    font-weight: 700;
+    color: var(--mp-text);
+
+    a {
+      color: var(--mp-text);
+
+      &:hover {
+        color: var(--mp-accent);
+      }
+    }
+  }
+
+  &-date {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--mp-muted);
+  }
+
+  &-text {
+    margin: 0;
+    color: var(--mp-text-soft);
+    line-height: 1.55;
+  }
+}
+
+// ==========================================================================
 // Meus produtos (vendedor) — F5
 // ==========================================================================
 
