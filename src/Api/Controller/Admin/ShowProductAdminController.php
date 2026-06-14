@@ -20,7 +20,7 @@ class ShowProductAdminController extends AbstractAdminController
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $id = (int) ($request->getQueryParams()['id'] ?? 0);
-        $product = Product::with('category', 'digital')
+        $product = Product::with('category', 'digital', 'linkedBook')
             ->withCount([
                 'digitalAssets as pool_total',
                 'digitalAssets as pool_available' => fn ($q) => $q->whereNull('claimed_by_order_item_id'),
@@ -51,6 +51,12 @@ class ShowProductAdminController extends AbstractAdminController
             'unique_per_buyer'  => (bool) $product->unique_per_buyer,
             'manual_activation' => (bool) $product->manual_activation,
             'package_name'      => $product->package_name,
+            'book_id'           => $product->book_id !== null ? (int) $product->book_id : null,
+            'book'              => $product->linkedBook !== null ? [
+                'authors'  => $product->linkedBook->authors,
+                'format'   => $product->linkedBook->format,
+                'language' => $product->linkedBook->language,
+            ] : null,
             'billing_cycle'     => $product->billing_cycle,
             'stripe_price_id'   => $product->stripe_price_id,
             'stripe_price_id_yearly' => $product->stripe_price_id_yearly,

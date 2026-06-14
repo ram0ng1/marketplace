@@ -12,7 +12,7 @@ class ListProductsAdminController extends AbstractAdminController
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $q = $request->getQueryParams();
-        $query = Product::with('category', 'digital', 'seller')
+        $query = Product::with('category', 'digital', 'seller', 'linkedBook')
             ->withCount([
                 'digitalAssets as pool_total',
                 'digitalAssets as pool_available' => fn ($q) => $q->whereNull('claimed_by_order_item_id'),
@@ -68,6 +68,12 @@ class ListProductsAdminController extends AbstractAdminController
             'package_name'    => $p->package_name,
             'github_repo'     => $p->github_repo,
             'course_id'       => $p->course_id,
+            'book_id'         => $p->book_id !== null ? (int) $p->book_id : null,
+            'book'            => $p->linkedBook !== null ? [
+                'authors'  => $p->linkedBook->authors,
+                'format'   => $p->linkedBook->format,
+                'language' => $p->linkedBook->language,
+            ] : null,
             'billing_cycle'   => $p->billing_cycle,
             'grants_group_id' => $p->getAttribute('grants_group_id') !== null ? (int) $p->getAttribute('grants_group_id') : null,
             'plan_webhook_url'=> $p->getAttribute('plan_webhook_url'),

@@ -32,6 +32,7 @@ class ListMyProductsController implements RequestHandlerInterface
 
         /** @var \Illuminate\Support\Collection<int, Product> $products */
         $products = Product::query()
+            ->with('linkedBook')
             ->where('seller_id', (int) $seller->id)
             ->orderByDesc('id')
             ->get();
@@ -44,11 +45,18 @@ class ListMyProductsController implements RequestHandlerInterface
 
         $data = array_map(function (Product $p) use ($byProduct) {
             $digital = $byProduct->get($p->id);
+            $book = $p->linkedBook;
             return [
                 'id'                => (int) $p->id,
                 'name'              => $p->name,
                 'slug'              => $p->slug,
                 'type'              => $p->type,
+                'book_id'           => $p->book_id !== null ? (int) $p->book_id : null,
+                'book'              => $book !== null ? [
+                    'authors'  => $book->authors,
+                    'format'   => $book->format,
+                    'language' => $book->language,
+                ] : null,
                 'category_id'       => (int) $p->category_id,
                 'price'             => (float) $p->price,
                 'shipping_cost'     => (float) $p->shipping_cost,

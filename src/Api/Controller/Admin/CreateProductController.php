@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Category;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\Book\BookLinker;
 use Ramon\Marketplace\Service\StripeCheckout;
 
 class CreateProductController extends AbstractAdminController
@@ -16,6 +17,7 @@ class CreateProductController extends AbstractAdminController
     public function __construct(
         protected StripeCheckout $stripe,
         protected LoggerInterface $logger,
+        protected BookLinker $bookLinker,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -47,6 +49,12 @@ class CreateProductController extends AbstractAdminController
             return new JsonResponse(['error' => 'category_required'], 422);
         }
 
+        // Livro: produto digital ligado a um Book. Valida o SHAPE antes (§64).
+        $bookId = null;
+        if ($type === 'digital' && isset($body['book']) && is_array($body['book']) && $body['book'] !== []) {
+            $bookId = $this->bookLinker->sync(null, $name, $body['book']);
+        }
+
         $product = Product::create([
             'category_id'   => $categoryId,
             'name'          => $name,
@@ -68,6 +76,7 @@ class CreateProductController extends AbstractAdminController
             'manual_activation' => filter_var($body['manual_activation'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'package_name'    => !empty($body['package_name']) ? trim((string) $body['package_name']) : null,
             'course_id'       => !empty($body['course_id']) ? (int) $body['course_id'] : null,
+            'book_id'         => $bookId,
             'github_repo'     => !empty($body['github_repo']) ? trim((string) $body['github_repo']) : null,
             'billing_cycle'   => in_array($billingCycle, ['one_time', 'monthly', 'yearly'], true) ? $billingCycle : 'one_time',
             'grants_group_id' => $grantsGroupId,

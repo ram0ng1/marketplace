@@ -15,6 +15,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Category;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Seller;
+use Ramon\Marketplace\Service\Book\BookLinker;
 use Ramon\Marketplace\Service\SellerGate;
 
 /**
@@ -29,6 +30,7 @@ class SaveMyProductController implements RequestHandlerInterface
     public function __construct(
         protected SettingsRepositoryInterface $settings,
         protected SellerGate $gate,
+        protected BookLinker $bookLinker,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -143,6 +145,19 @@ class SaveMyProductController implements RequestHandlerInterface
             // Trocou para um tipo não-digital: composer/github não se aplicam.
             $attrs['package_name'] = null;
             $attrs['github_repo'] = null;
+        }
+
+        // Livro: produto digital ligado a um Book (Product.book_id). O front
+        // manda type=digital + book={autores,formato,idioma}; aqui criamos/
+        // atualizamos o Book e gravamos o vínculo. Valida o SHAPE antes (§64):
+        // ignora se não for array não-vazio.
+        if ($effectiveType === 'digital' && isset($body['book']) && is_array($body['book']) && $body['book'] !== []) {
+            $bookTitle = $name !== '' ? $name : (string) ($existing->name ?? 'Livro');
+            $attrs['book_id'] = $this->bookLinker->sync(
+                $existing->book_id ?? null,
+                $bookTitle,
+                $body['book'],
+            );
         }
 
         // Slug na criação ou quando o nome muda.

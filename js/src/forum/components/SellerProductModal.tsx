@@ -24,9 +24,12 @@ export type SellerProduct = {
   has_file: boolean;
   original_filename: string | null;
   file_size: number | null;
+  book_id?: number | null;
+  book?: { authors: string | null; format: string | null; language: string | null } | null;
 };
 
-type SellerType = 'physical' | 'digital' | 'service';
+/** Tipo na UI; 'book' é açúcar para um produto digital ligado a um livro. */
+type SellerType = 'physical' | 'digital' | 'service' | 'book';
 
 interface Attrs extends IInternalModalAttrs {
   product: SellerProduct | null;
@@ -54,6 +57,9 @@ export default class SellerProductModal extends Modal<Attrs> {
     package_name: '',
     github_repo: '',
     active: true,
+    book_authors: '',
+    book_format: 'ebook',
+    book_language: '',
   };
   categories: Array<{ id: number; name: string }> = [];
   importingGithub = false;
@@ -80,9 +86,11 @@ export default class SellerProductModal extends Modal<Attrs> {
     super.oninit(vnode);
     const p = this.attrs.product;
     if (p) {
+      // Produto com book_id é, na UI, do tipo "Livro" (digital por baixo).
+      const isBook = !!p.book_id;
       this.form = {
         name: p.name || '',
-        type: (['physical', 'digital', 'service'].includes(p.type || '') ? p.type : 'digital') as SellerType,
+        type: (isBook ? 'book' : ['physical', 'digital', 'service'].includes(p.type || '') ? p.type : 'digital') as SellerType,
         category_id: p.category_id || 0,
         price: p.price || 0,
         shipping_cost: p.shipping_cost || 0,
@@ -92,6 +100,9 @@ export default class SellerProductModal extends Modal<Attrs> {
         package_name: p.package_name || '',
         github_repo: p.github_repo || '',
         active: !!p.active,
+        book_authors: p.book?.authors || '',
+        book_format: p.book?.format || 'ebook',
+        book_language: p.book?.language || '',
       };
       this.composerOn = !!p.package_name;
       this.screenshots = Array.isArray(p.screenshots) ? p.screenshots : [];
@@ -142,8 +153,9 @@ export default class SellerProductModal extends Modal<Attrs> {
       { k: 'basic', icon: 'fa-info-circle', label: this.t('tab_basic') as unknown as string },
       { k: 'media', icon: 'fa-image', label: this.t('tab_media') as unknown as string },
     ];
-    // Entrega (arquivo digital) só existe para produto digital.
-    if (this.form.type === 'digital') {
+    // Entrega (arquivo digital) existe para produto digital e para livro
+    // (que é digital por baixo).
+    if (this.form.type === 'digital' || this.form.type === 'book') {
       tabs.push({ k: 'delivery', icon: 'fa-cloud-download-alt', label: this.t('tab_delivery') as unknown as string });
     }
     if (!tabs.find((t) => t.k === this.activeTab)) this.activeTab = 'basic';
@@ -234,6 +246,8 @@ export default class SellerProductModal extends Modal<Attrs> {
           </div>
         )}
 
+        {this.form.type === 'book' && this.renderBookFields()}
+
         <div className="MpSellerModal-field">
           <label>{this.t('field_description')}</label>
           <textarea
@@ -256,11 +270,52 @@ export default class SellerProductModal extends Modal<Attrs> {
     );
   }
 
+  renderBookFields() {
+    const formats = ['ebook', 'pdf', 'epub', 'audiobook'];
+    return (
+      <div className="MpSellerModal-book">
+        <div className="MpSellerModal-field">
+          <label>{this.t('field_book_authors')}</label>
+          <input
+            className="FormControl"
+            value={this.form.book_authors}
+            oninput={(e: InputEvent) => (this.form.book_authors = (e.target as HTMLInputElement).value)}
+          />
+        </div>
+        <div className="MpSellerModal-row2">
+          <div className="MpSellerModal-field">
+            <label>{this.t('field_book_format')}</label>
+            <select
+              className="FormControl"
+              value={this.form.book_format}
+              onchange={(e: Event) => (this.form.book_format = (e.target as HTMLSelectElement).value)}
+            >
+              {formats.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="MpSellerModal-field">
+            <label>{this.t('field_book_language')}</label>
+            <input
+              className="FormControl"
+              value={this.form.book_language}
+              oninput={(e: InputEvent) => (this.form.book_language = (e.target as HTMLInputElement).value)}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   renderTypeChooser() {
     const opts: Array<{ t: SellerType; icon: string }> = [
       { t: 'physical', icon: 'fa-box' },
       { t: 'digital', icon: 'fa-cloud-download-alt' },
       { t: 'service', icon: 'fa-concierge-bell' },
+      { t: 'book', icon: 'fa-book' },
     ];
     return (
       <div className="MpSellerModal-typeChooser">
@@ -284,11 +339,15 @@ export default class SellerProductModal extends Modal<Attrs> {
       this.form.shipping_cost = 0;
       this.form.stock = 0;
     }
+    // Composer/GitHub só fazem sentido em digital "puro"; livro não usa.
     if (t !== 'digital') {
       this.composerOn = false;
       this.form.package_name = '';
       this.form.github_repo = '';
-      if (this.activeTab === 'delivery') this.activeTab = 'basic';
+    }
+    // Entrega existe para digital e livro; nos outros tipos volta pra Básico.
+    if (t !== 'digital' && t !== 'book' && this.activeTab === 'delivery') {
+      this.activeTab = 'basic';
     }
   }
 
@@ -747,13 +806,22 @@ export default class SellerProductModal extends Modal<Attrs> {
 
     let id = this.attrs.product?.id;
     try {
+      // Livro é digital por baixo: manda type=digital + os metadados do livro.
+      const isBook = this.form.type === 'book';
       const payload: Record<string, unknown> = {
         name,
-        type: this.form.type,
+        type: isBook ? 'digital' : this.form.type,
         price: this.form.price,
         description: this.form.description,
         active: this.form.active,
       };
+      if (isBook) {
+        payload.book = {
+          authors: this.form.book_authors.trim(),
+          format: this.form.book_format,
+          language: this.form.book_language.trim(),
+        };
+      }
       if (this.form.category_id) payload.category_id = this.form.category_id;
       if (this.form.type === 'physical') {
         payload.shipping_cost = this.form.shipping_cost;

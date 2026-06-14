@@ -10,6 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\DigitalProduct;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\Book\BookLinker;
 use Ramon\Marketplace\Service\StripeCheckout;
 
 class UpdateProductController extends AbstractAdminController
@@ -17,6 +18,7 @@ class UpdateProductController extends AbstractAdminController
     public function __construct(
         protected StripeCheckout $stripe,
         protected LoggerInterface $logger,
+        protected BookLinker $bookLinker,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -68,6 +70,14 @@ class UpdateProductController extends AbstractAdminController
         }
         if (array_key_exists('course_id', $body)) {
             $product->course_id = !empty($body['course_id']) ? (int) $body['course_id'] : null;
+        }
+        // Livro: produto digital ligado a um Book. Valida o SHAPE antes (§64).
+        if ($product->type === 'digital' && isset($body['book']) && is_array($body['book']) && $body['book'] !== []) {
+            $product->book_id = $this->bookLinker->sync(
+                $product->book_id,
+                trim((string) ($body['name'] ?? $product->name)),
+                $body['book'],
+            );
         }
         if (array_key_exists('github_repo', $body)) {
             $product->github_repo = !empty($body['github_repo']) ? trim((string) $body['github_repo']) : null;
