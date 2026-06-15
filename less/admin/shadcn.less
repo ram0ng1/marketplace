@@ -5,27 +5,30 @@
 // ═══════════════════════════════════════════════════════════════════
 
 :root {
-  // Tokens Shadcn-like (neutros, HSL flexíveis)
-  --sc-radius:         14px;
-  --sc-radius-sm:      10px;
-  --sc-radius-pill:    999px;
-  --sc-ring:           rgba(63, 136, 246, 0.55);
+  // Os tokens --sc-* do admin agora são ALIAS dos --mp-* (fonte única em
+  // common/tokens.less). Mantemos os nomes --sc-* porque o CSS do admin os
+  // usa por toda parte, mas eles deixam de ser uma paleta paralela: herdam
+  // a mesma cor E o mesmo dark mode do forum. Não redefinir cores aqui.
+  --sc-radius:         var(--mp-radius);          // 14
+  --sc-radius-sm:      var(--mp-radius-sm);        // 10
+  --sc-radius-pill:    var(--mp-radius-full);      // 999
+  --sc-ring:           color-mix(in srgb, var(--mp-accent) 55%, transparent);
   --sc-ring-size:      3px;
-  --sc-bg:             #ffffff;
-  --sc-bg-muted:       #f7f7fa;
-  --sc-bg-hover:       #f1f2f7;
-  --sc-border:         #e5e7eb;
-  --sc-border-strong:  #d1d5db;
-  --sc-text:           #0f172a;
-  --sc-text-muted:     #64748b;
-  --sc-text-subtle:    #94a3b8;
-  --sc-shadow-sm:      0 1px 2px rgba(16, 24, 40, 0.05);
-  --sc-shadow:         0 8px 24px rgba(16, 24, 40, 0.08);
-  --sc-shadow-lg:      0 20px 48px rgba(16, 24, 40, 0.18);
+  --sc-bg:             var(--mp-surface-raised);
+  --sc-bg-muted:       var(--mp-surface);
+  --sc-bg-hover:       var(--mp-surface-hover);
+  --sc-border:         var(--mp-border);
+  --sc-border-strong:  var(--mp-border-strong);
+  --sc-text:           var(--mp-text);
+  --sc-text-muted:     var(--mp-muted);
+  --sc-text-subtle:    var(--mp-muted-strong);
+  --sc-shadow-sm:      var(--mp-shadow-sm);
+  --sc-shadow:         var(--mp-shadow);
+  --sc-shadow-lg:      var(--mp-shadow-hover);
   --sc-overlay:        rgba(15, 23, 42, 0.55);
-  --sc-success:        #16a34a;
-  --sc-warn:           #f59e0b;
-  --sc-danger:         #dc2626;
+  --sc-success:        var(--mp-success-strong);
+  --sc-warn:           var(--mp-warning-strong);
+  --sc-danger:         var(--mp-danger);
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -172,7 +175,7 @@ body[class*="App-page--marketplace"],
     padding: 0 14px;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
 
     i { font-size: 12px; }
 
@@ -461,8 +464,8 @@ body[class*="App-page--marketplace"],
     position: relative;
     width: 40px;
     height: 22px;
-    border-radius: 999px;
-    background: #d1d5db;
+    border-radius: var(--sc-radius-pill);
+    background: var(--sc-border-strong);
     cursor: pointer;
     transition: background 0.18s;
     margin-top: 2px;
@@ -474,8 +477,8 @@ body[class*="App-page--marketplace"],
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+      background: var(--sc-bg);
+      box-shadow: var(--sc-shadow-sm);
       transition: transform 0.18s;
     }
 
@@ -520,7 +523,7 @@ body[class*="App-page--marketplace"],
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 22px;
+  padding: 24px;
   border: 2px dashed var(--sc-border);
   border-radius: var(--sc-radius);
   background: var(--sc-bg-muted);
@@ -647,9 +650,9 @@ body[class*="App-page--marketplace"],
 .MarketplaceAdmin-activeToggle {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--sc-radius-pill);
   border: 1px solid transparent;
   font-size: 12px;
   font-weight: 700;
@@ -664,9 +667,9 @@ body[class*="App-page--marketplace"],
   }
 
   &--on {
-    background: rgba(34, 197, 94, 0.12);
-    color: #15803d;
-    .dot { background: #16a34a; box-shadow: 0 0 0 2px rgba(34,197,94,0.25); }
+    background: var(--mp-success-soft);
+    color: var(--mp-success-strong);
+    .dot { background: var(--mp-success); box-shadow: 0 0 0 2px rgba(34,197,94,0.25); }
 
     &:hover {
       background: rgba(34, 197, 94, 0.2);
@@ -675,9 +678,9 @@ body[class*="App-page--marketplace"],
   }
 
   &--off {
-    background: rgba(148, 163, 184, 0.14);
-    color: #475569;
-    .dot { background: #94a3b8; }
+    background: var(--mp-neutral-soft);
+    color: var(--mp-neutral-strong);
+    .dot { background: var(--mp-neutral-strong); }
 
     &:hover {
       background: rgba(148, 163, 184, 0.24);
@@ -719,7 +722,7 @@ body[class*="App-page--marketplace"],
 /* ── Modal do produto — respiração extra (sem mexer em overflow) ── */
 .MarketplaceProductModal {
   .MarketplaceProductModal-panel {
-    padding: 22px 28px;
+    padding: 24px 28px;
 
     + .MarketplaceProductModal-panel {
       border-top: 1px solid var(--sc-border);
@@ -735,7 +738,7 @@ body[class*="App-page--marketplace"],
   }
 
   .Modal-header {
-    padding: 22px 28px 4px;
+    padding: 24px 28px 4px;
   }
 }
 
@@ -845,7 +848,7 @@ body[class*="App-page--marketplace"],
     transition: background 0.15s, border-color 0.15s;
 
     &:hover {
-      background: rgba(239, 68, 68, 0.08);
+      background: var(--mp-danger-soft);
       border-color: var(--mp-danger, #ef4444);
     }
   }
@@ -917,7 +920,7 @@ body[class*="App-page--marketplace"],
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 12px;
+      padding: 8px 12px;
       font-size: 12px;
       color: var(--sc-text-muted);
       border: 1px solid var(--sc-border);
@@ -940,7 +943,7 @@ body[class*="App-page--marketplace"],
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 22px;
+      padding: 24px;
       border: 2px dashed var(--sc-border);
       border-radius: var(--sc-radius-sm);
       background: var(--sc-bg);
@@ -1026,13 +1029,13 @@ body[class*="App-page--marketplace"],
     font-size: 12px;
 
     &--required {
-      background: rgba(239, 68, 68, 0.12);
+      background: var(--mp-danger-soft);
       color: var(--mp-danger, #ef4444);
     }
 
     &--checkout {
-      background: rgba(34, 197, 94, 0.12);
-      color: #16a34a;
+      background: var(--mp-success-soft);
+      color: var(--mp-success-strong);
     }
   }
 
@@ -1070,17 +1073,17 @@ body[class*="App-page--marketplace"],
 
 .MpActPanel {
   margin-top: 28px;
-  padding: 22px;
+  padding: 24px;
   border-radius: var(--sc-radius);
   border: 1px solid var(--sc-border);
   background: var(--sc-bg);
   box-shadow: var(--sc-shadow-sm, 0 1px 2px rgba(0,0,0,0.04));
 
   &--pending {
-    border-left: 4px solid #f59e0b;
+    border-left: 4px solid var(--mp-warning);
   }
   &--activated {
-    border-left: 4px solid #22c55e;
+    border-left: 4px solid var(--mp-success);
     background: linear-gradient(180deg, rgba(34, 197, 94, 0.04), transparent 40%);
   }
 
@@ -1109,7 +1112,7 @@ body[class*="App-page--marketplace"],
     align-items: center;
     gap: 6px;
     padding: 4px 10px;
-    border-radius: 999px;
+    border-radius: var(--sc-radius-pill);
     font-size: 12px;
     font-weight: 600;
 
@@ -1120,14 +1123,14 @@ body[class*="App-page--marketplace"],
     }
 
     &--pending {
-      background: rgba(245, 158, 11, 0.12);
-      color: #b45309;
-      .MpActPanel-status-dot { background: #f59e0b; }
+      background: var(--mp-warning-soft);
+      color: var(--mp-warning-strong);
+      .MpActPanel-status-dot { background: var(--mp-warning); }
     }
     &--activated {
-      background: rgba(34, 197, 94, 0.12);
-      color: #166534;
-      .MpActPanel-status-dot { background: #22c55e; }
+      background: var(--mp-success-soft);
+      color: var(--mp-success-strong);
+      .MpActPanel-status-dot { background: var(--mp-success); }
     }
   }
 
@@ -1177,8 +1180,8 @@ body[class*="App-page--marketplace"],
     background: var(--sc-bg-muted);
 
     &--customer {
-      border-left: 3px solid #16a34a;
-      background: rgba(34, 197, 94, 0.04);
+      border-left: 3px solid var(--mp-success);
+      background: var(--mp-success-soft);
 
       .FormControl {
         cursor: not-allowed;
@@ -1212,9 +1215,9 @@ body[class*="App-page--marketplace"],
       gap: 4px;
       margin-left: auto;
       padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(34, 197, 94, 0.12);
-      color: #16a34a;
+      border-radius: var(--sc-radius-pill);
+      background: var(--mp-success-soft);
+      color: var(--mp-success-strong);
       font-size: 10px;
       font-weight: 600;
       text-transform: uppercase;
@@ -1266,7 +1269,7 @@ body[class*="App-page--marketplace"],
     grid-template-columns: 1fr auto;
     gap: 14px;
     align-items: center;
-    margin-top: 22px;
+    margin-top: 24px;
     padding-top: 18px;
     border-top: 1px solid var(--sc-border);
 
@@ -1364,7 +1367,7 @@ body[class*="App-page--marketplace"],
     min-width: 20px;
     height: 20px;
     padding: 0 6px;
-    border-radius: 999px;
+    border-radius: var(--sc-radius-pill);
     background: var(--mp-danger, #ef4444);
     color: #fff;
     font-size: 11px;
@@ -1386,7 +1389,7 @@ body[class*="App-page--marketplace"],
 
   &-empty {
     text-align: center;
-    padding: 60px 20px;
+    padding: 48px 24px;
     color: var(--sc-text-muted);
 
     i {
@@ -1412,27 +1415,27 @@ body[class*="App-page--marketplace"],
     align-items: center;
     gap: 6px;
     padding: 3px 10px;
-    border-radius: 999px;
+    border-radius: var(--sc-radius-pill);
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
 
     &-dot {
-      width: 7px;
-      height: 7px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
     }
 
     &--pending {
-      background: rgba(245, 158, 11, 0.12);
-      color: #b45309;
-      .MpManualAct-status-dot { background: #f59e0b; }
+      background: var(--mp-warning-soft);
+      color: var(--mp-warning-strong);
+      .MpManualAct-status-dot { background: var(--mp-warning); }
     }
     &--activated {
-      background: rgba(34, 197, 94, 0.12);
-      color: #166534;
-      .MpManualAct-status-dot { background: #22c55e; }
+      background: var(--mp-success-soft);
+      color: var(--mp-success-strong);
+      .MpManualAct-status-dot { background: var(--mp-success); }
     }
   }
 
@@ -1447,7 +1450,7 @@ body[class*="App-page--marketplace"],
     i { font-size: 11px; }
 
     &.is-warn {
-      color: #b45309;
+      color: var(--mp-warning-strong);
       font-weight: 600;
     }
     &.is-stale {
@@ -1481,8 +1484,8 @@ body[class*="App-page--marketplace"],
     font-weight: 600;
     color: var(--sc-text);
 
-    &.is-full     { color: #b45309; }
-    &.is-suspicious { color: #dc2626; font-weight: 700; }
+    &.is-full     { color: var(--mp-warning-strong); }
+    &.is-suspicious { color: var(--mp-danger-strong); font-weight: 700; }
   }
 
   i { color: var(--sc-text-muted); }
@@ -1506,16 +1509,16 @@ body[class*="App-page--marketplace"],
   color: var(--sc-text);
   transition: border-color 0.15s, background 0.15s;
 
-  i { color: #f59e0b; font-size: 12px; }
+  i { color: var(--mp-warning); font-size: 12px; }
 
   input { margin: 0; }
 
   &:hover { border-color: var(--sc-border-strong); }
 
   &:has(input:checked) {
-    border-color: #f59e0b;
-    background: rgba(245, 158, 11, 0.08);
-    color: #b45309;
+    border-color: var(--mp-warning);
+    background: var(--mp-warning-soft);
+    color: var(--mp-warning-strong);
   }
 }
 
@@ -1524,7 +1527,7 @@ body[class*="App-page--marketplace"],
   position: fixed;
   inset: 0;
   z-index: 9000;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--sc-overlay);
   display: flex;
   justify-content: flex-end;
   animation: mpFadeIn 0.15s ease;
@@ -1545,7 +1548,7 @@ body[class*="App-page--marketplace"],
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 18px 22px;
+    padding: 18px 24px;
     border-bottom: 1px solid var(--sc-border);
     background: var(--sc-bg);
     position: sticky;
@@ -1572,7 +1575,7 @@ body[class*="App-page--marketplace"],
   }
 
   &-section {
-    padding: 18px 22px;
+    padding: 18px 24px;
     border-bottom: 1px solid var(--sc-border);
 
     &:last-child { border-bottom: none; }
@@ -1658,7 +1661,7 @@ body[class*="App-page--marketplace"],
     &.is-active {
       background: var(--sc-bg);
       color: var(--primary-color);
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      box-shadow: var(--sc-shadow-sm);
     }
   }
 }
@@ -1680,7 +1683,7 @@ body[class*="App-page--marketplace"],
   gap: 2px;
 
   &-link {
-    padding: 7px 14px;
+    padding: 8px 14px;
     border-radius: var(--sc-radius-sm);
     font-size: 13.5px;
     font-weight: 500;
@@ -1715,7 +1718,7 @@ body[class*="App-page--marketplace"],
 
   > h2 {
     font-size: 20px;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--sc-text);
     line-height: 1.2;
@@ -1811,9 +1814,15 @@ body[class*="App-page--marketplace"],
     text-overflow: ellipsis;
     white-space: nowrap;
 
-    // Excessões: células multi-linha (preview, etc.) precisam unset
+    // Exceções: células multi-linha (preview), de preço empilhado e de ações
+    // (botões) não podem truncar — senão a célula de preço dual é cortada e
+    // botões de ação ficam clipados.
     &.is-wrap,
-    &[colspan] {
+    &[colspan],
+    &.MarketplaceAdmin-priceCell,
+    &:has(.MarketplaceAdmin-priceCell--dual),
+    &:has(.MarketplaceAdmin-rowActions),
+    &:has(.Button) {
       white-space: normal;
       max-width: none;
     }
@@ -1859,7 +1868,7 @@ body[class*="App-page--marketplace"],
 .MarketplaceBadge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: var(--sc-radius-pill);
   font-size: 11px;
   font-weight: 600;
@@ -1874,8 +1883,8 @@ body[class*="App-page--marketplace"],
   &--success,
   &--Delivered,
   &--delivered  {
-    background: rgba(34, 197, 94, 0.10);
-    color: #15803d;
+    background: var(--mp-success-soft);
+    color: var(--mp-success-strong);
     border-color: rgba(34, 197, 94, 0.20);
   }
   &--pending,
@@ -1885,8 +1894,8 @@ body[class*="App-page--marketplace"],
   &--past_due,
   &--trialing,
   &--warning {
-    background: rgba(245, 158, 11, 0.10);
-    color: #b45309;
+    background: var(--mp-warning-soft);
+    color: var(--mp-warning-strong);
     border-color: rgba(245, 158, 11, 0.20);
   }
   &--Cancelled,
@@ -1896,8 +1905,8 @@ body[class*="App-page--marketplace"],
   &--failed,
   &--revoked,
   &--danger {
-    background: rgba(239, 68, 68, 0.08);
-    color: #b91c1c;
+    background: var(--mp-danger-soft);
+    color: var(--mp-danger-strong);
     border-color: rgba(239, 68, 68, 0.18);
   }
   &--disabled,
@@ -1915,7 +1924,7 @@ body[class*="App-page--marketplace"],
   border: 1px solid var(--sc-border);
   border-radius: var(--sc-radius);
   box-shadow: var(--sc-shadow-sm);
-  padding: 20px 22px;
+  padding: 20px 24px;
   margin-bottom: 18px;
 
   > h3 {
@@ -2003,7 +2012,7 @@ body[class*="App-page--marketplace"],
 .MpEmpty,
 .MarketplaceAdmin-empty {
   text-align: center;
-  padding: 56px 24px;
+  padding: 48px 24px;
   border: 1px dashed var(--sc-border);
   border-radius: var(--sc-radius);
   background: var(--sc-bg);
@@ -2163,7 +2172,7 @@ body[class*="App-page--marketplace"],
   overflow: hidden;
 
   &-head {
-    padding: 18px 22px;
+    padding: 18px 24px;
     border-bottom: 1px solid var(--sc-border);
     background: var(--sc-bg);
 
@@ -2187,11 +2196,11 @@ body[class*="App-page--marketplace"],
   }
 
   &-body {
-    padding: 20px 22px;
+    padding: 20px 24px;
   }
 
   &-foot {
-    padding: 14px 22px;
+    padding: 14px 24px;
     border-top: 1px solid var(--sc-border);
     background: var(--sc-bg-muted);
     display: flex;
@@ -2233,7 +2242,7 @@ body[class*="App-page--marketplace"],
   }
 
   &--success:hover { color: var(--sc-success); border-color: rgba(34,197,94,0.3); }
-  &--danger:hover  { color: var(--sc-danger);  border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.06); }
+  &--danger:hover  { color: var(--sc-danger);  border-color: rgba(239,68,68,0.3); background: var(--mp-danger-soft); }
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -2273,8 +2282,8 @@ body[class*="App-page--marketplace"],
 
     h2 {
       margin: 0;
-      font-size: 22px;
-      font-weight: 600;
+      font-size: 20px;
+      font-weight: 700;
       letter-spacing: -0.015em;
       color: var(--sc-text);
       line-height: 1.2;
@@ -2292,7 +2301,7 @@ body[class*="App-page--marketplace"],
     code {
       font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
       font-size: 12px;
-      padding: 2px 7px;
+      padding: 2px 8px;
       background: var(--sc-bg-muted);
       border: 1px solid var(--sc-border);
       border-radius: 4px;
@@ -2306,7 +2315,7 @@ body[class*="App-page--marketplace"],
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 7px 12px;
+    padding: 8px 12px;
     background: transparent;
     border: 1px solid transparent;
     border-radius: var(--sc-radius-sm);
@@ -2320,7 +2329,7 @@ body[class*="App-page--marketplace"],
     i { font-size: 12px; }
 
     &:hover {
-      background: rgba(239, 68, 68, 0.08);
+      background: var(--mp-danger-soft);
       border-color: rgba(239, 68, 68, 0.2);
     }
   }
@@ -2451,7 +2460,7 @@ body[class*="App-page--marketplace"],
       flex-shrink: 0;
 
       &:hover {
-        background: rgba(239, 68, 68, 0.08);
+        background: var(--mp-danger-soft);
         color: var(--sc-danger);
       }
     }

@@ -36,7 +36,7 @@
     > small {
       display: block;
       margin-top: 6px;
-      font-size: 12.5px;
+      font-size: 12px;
       // Muted-strong (não muted) — legibilidade vem antes da hierarquia
       // visual. Se o texto explica algo importante, não pode ser invisível.
       color: var(--mp-muted-strong);
@@ -172,11 +172,11 @@
 
 // ── Modal: padding generoso + tipografia limpa ────────────────────────
 .MarketplaceAdmin-modal {
-  border-radius: 14px;
+  border-radius: var(--sc-radius);
   padding: 0;
   overflow: hidden;
-  background: #fff;
-  box-shadow: 0 16px 48px rgba(20, 22, 35, 0.18);
+  background: var(--sc-bg);
+  box-shadow: var(--sc-shadow-lg);
 
   > header {
     padding: @mp-admin-gap-lg @mp-admin-gap-lg @mp-admin-gap-sm;
@@ -218,7 +218,7 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 13.5px;
+  font-size: 14px;
 
   thead th {
     padding: @mp-admin-gap-sm @mp-admin-gap;
@@ -234,7 +234,7 @@
   }
 
   tbody td {
-    padding: @mp-admin-gap-sm @mp-admin-gap;
+    padding: 12px 14px;
     border-bottom: 1px solid var(--mp-border-soft, var(--mp-border));
     vertical-align: middle;
     color: var(--mp-text);
@@ -251,7 +251,7 @@
   // Botões inline na última coluna ficam compactos e sem fundo
   .Button--text {
     padding: 4px 8px;
-    font-size: 12.5px;
+    font-size: 12px;
   }
 }
 
@@ -430,7 +430,7 @@
 
   &-label {
     flex: 1;
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--mp-text);
     line-height: 1.45;
@@ -461,7 +461,7 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: @mp-admin-gap-xl @mp-admin-gap-lg;
+  padding: 48px 24px;
   gap: 10px;
   border: 1px dashed var(--mp-border);
   border-radius: 12px;
@@ -518,7 +518,7 @@
   margin: @mp-admin-gap 0;
   padding: @mp-admin-gap;
   border: 1px solid var(--mp-border-soft, var(--mp-border));
-  border-radius: 10px;
+  border-radius: var(--sc-radius-sm);
   background: var(--mp-surface-alt);
 
   &-current,
@@ -572,7 +572,7 @@
 
     summary {
       cursor: pointer;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--mp-muted);
       padding: 4px 0;
@@ -608,8 +608,8 @@
   gap: @mp-admin-gap-sm;
   padding: @mp-admin-gap-sm @mp-admin-gap;
   border: 1.5px solid var(--mp-input-border);
-  border-radius: 10px;
-  background: #fff;
+  border-radius: var(--sc-radius-sm);
+  background: var(--sc-bg);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 
@@ -623,7 +623,7 @@
 
   &.active {
     border-color: var(--primary-color);
-    background: color-mix(in srgb, var(--primary-color) 6%, #fff);
+    background: color-mix(in srgb, var(--primary-color) 6%, var(--sc-bg));
   }
 
   &-icon {
@@ -650,7 +650,7 @@
 
     strong {
       display: block;
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 600;
       color: var(--mp-title);
       line-height: 1.2;
@@ -713,7 +713,7 @@ hr,
   gap: @mp-admin-gap;
   padding: @mp-admin-gap-sm @mp-admin-gap;
   margin-bottom: @mp-admin-gap;
-  border-radius: 10px;
+  border-radius: var(--sc-radius-sm);
   background: var(--mp-surface-raised);
   border: 1px solid var(--mp-border-soft, var(--mp-border));
 
@@ -765,7 +765,7 @@ hr,
 
 .MpAdmin-poolHint {
   padding: @mp-admin-gap;
-  border-radius: 10px;
+  border-radius: var(--sc-radius-sm);
   background: color-mix(in srgb, var(--mp-info, #3f88f6) 6%, var(--mp-surface-alt));
   border: 1px solid color-mix(in srgb, var(--mp-info, #3f88f6) 18%, transparent);
   color: var(--mp-text);
@@ -782,7 +782,7 @@ hr,
   font-size: 13px;
   background: var(--mp-surface-raised);
   border: 1px solid var(--mp-border-soft, var(--mp-border));
-  border-radius: 10px;
+  border-radius: var(--sc-radius-sm);
   overflow: hidden;
 
   thead th {
@@ -946,7 +946,7 @@ hr,
 .MpAdmin-poolProgress {
   width: 100%;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--sc-radius-pill);
   background: var(--mp-surface-alt);
   overflow: hidden;
   margin-bottom: 4px;
@@ -955,7 +955,7 @@ hr,
     height: 100%;
     background: var(--mp-success, #22c55e);
     transition: width 0.3s ease;
-    border-radius: 999px;
+    border-radius: var(--sc-radius-pill);
 
     &.is-warn { background: var(--mp-warning, #f59e0b); }
     &.is-full { background: var(--mp-danger, #ef4444); }
@@ -982,7 +982,7 @@ hr,
 
 .MpAdmin-poolFilterTabs {
   display: inline-flex;
-  border-radius: 10px;
+  border-radius: var(--sc-radius-sm);
   background: var(--mp-surface-alt);
   padding: 3px;
   gap: 2px;
@@ -993,7 +993,7 @@ hr,
   background: transparent;
   padding: 6px 12px;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--mp-muted);
   cursor: pointer;
@@ -1016,7 +1016,7 @@ hr,
   min-width: 22px;
   padding: 0 6px;
   height: 18px;
-  border-radius: 999px;
+  border-radius: var(--sc-radius-pill);
   background: rgba(0, 0, 0, 0.06);
   font-size: 11px;
   font-weight: 800;

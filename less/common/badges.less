@@ -16,9 +16,9 @@
   letter-spacing: 0;
   text-transform: none;
   // Default neutro: cinza com borda (fallback pra qualquer variant
-  // não estilizada — nunca fica "invisível").
+  // não estilizada — nunca fica "invisível"). Texto via token dark-aware.
   background: var(--mp-surface);
-  color: #4a4b55;
+  color: var(--mp-muted-strong);
   border: 1px solid var(--mp-border);
   line-height: 1.4;
   white-space: nowrap;
@@ -26,94 +26,82 @@
   i { font-size: 10px; }
 }
 
-// Status do pedido / pagamento
+// Status do pedido / pagamento — cada estado usa o par (-soft + -strong)
+// do token semântico, então o dark mode é automático (sem bloco dark aqui).
 .MarketplaceBadge--pending,
-.MarketplaceBadge--processing { background: rgba(245, 158, 11, 0.14);  color: #92580a; border-color: transparent; }
+.MarketplaceBadge--processing { background: var(--mp-warning-soft); color: var(--mp-warning-strong); border-color: transparent; }
 .MarketplaceBadge--paid,
 .MarketplaceBadge--delivered,
 .MarketplaceBadge--active,
-.MarketplaceBadge--trialing   { background: rgba(34, 197, 94, 0.14);   color: #166534; border-color: transparent; }
-.MarketplaceBadge--shipped    { background: rgba(63, 136, 246, 0.14);  color: #1d4ed8; border-color: transparent; }
+.MarketplaceBadge--trialing   { background: var(--mp-success-soft); color: var(--mp-success-strong); border-color: transparent; }
+.MarketplaceBadge--shipped    { background: var(--mp-info-soft);    color: var(--mp-info-strong);    border-color: transparent; }
 .MarketplaceBadge--cancelled,
 .MarketplaceBadge--refunded,
 .MarketplaceBadge--failed,
 .MarketplaceBadge--suspended,
-.MarketplaceBadge--revoked    { background: rgba(239, 68, 68, 0.14);   color: #991b1b; border-color: transparent; }
+.MarketplaceBadge--revoked    { background: var(--mp-danger-soft);  color: var(--mp-danger-strong);  border-color: transparent; }
 .MarketplaceBadge--past_due,
 .MarketplaceBadge--unpaid,
-.MarketplaceBadge--not_paid   { background: rgba(245, 158, 11, 0.14);  color: #92580a; border-color: transparent; }
+.MarketplaceBadge--not_paid   { background: var(--mp-warning-soft); color: var(--mp-warning-strong); border-color: transparent; }
 .MarketplaceBadge--incomplete,
-.MarketplaceBadge--incomplete_expired { background: rgba(107, 114, 128, 0.14); color: #374151; border-color: transparent; }
-.MarketplaceBadge--disabled   { background: var(--mp-surface);         color: var(--mp-muted); border-color: var(--mp-border); }
+.MarketplaceBadge--incomplete_expired { background: var(--mp-neutral-soft); color: var(--mp-neutral-strong); border-color: transparent; }
+.MarketplaceBadge--disabled   { background: var(--mp-surface);     color: var(--mp-muted); border-color: var(--mp-border); }
 
 // Tipo de produto / ciclo
 .MarketplaceBadge--digital,
 .MarketplaceBadge--monthly,
 .MarketplaceBadge--yearly {
-  background: rgba(110, 65, 226, 0.12);
-  color: #5b32d1;
+  background: var(--mp-violet-soft);
+  color: var(--mp-violet-strong);
   border-color: transparent;
 }
 .MarketplaceBadge--physical,
 .MarketplaceBadge--one_time {
-  background: rgba(217, 115, 64, 0.14);
-  color: #b45a25;
+  background: var(--mp-warning-soft);
+  color: var(--mp-warning-strong);
   border-color: transparent;
 }
 .MarketplaceBadge--service {
-  background: rgba(63, 136, 246, 0.12);
-  color: #1d4ed8;
+  background: var(--mp-info-soft);
+  color: var(--mp-info-strong);
   border-color: transparent;
 }
 
-// Pool unique_per_buyer (ingressos, códigos serial) — laranja "estoque
+// Pool unique_per_buyer (ingressos, códigos serial) — âmbar "estoque
 // limitado" pra criar paralelo visual com .MpChip--pool do forum.
 .MarketplaceBadge--pool {
-  background: color-mix(in srgb, #f59e0b 14%, transparent);
-  color: #b45a09;
+  background: var(--mp-warning-soft);
+  color: var(--mp-warning-strong);
   border-color: transparent;
 
-  i { color: #d97706; }
+  i { color: var(--mp-warning); }
 }
 
 // Visibilidade privada — produto oculto, acesso por convite
 .MarketplaceBadge--private {
-  background: color-mix(in srgb, #6e41e2 14%, transparent);
-  color: #5b32d1;
+  background: var(--mp-violet-soft);
+  color: var(--mp-violet-strong);
   border-color: transparent;
 
-  i { color: #6e41e2; }
+  i { color: var(--mp-violet); }
 }
 
 // Atribuição a vendedor (multivendedor) — produto pertence à loja de um membro
 .MarketplaceBadge--seller {
-  background: color-mix(in srgb, #0ea5e9 14%, transparent);
-  color: #0369a1;
+  background: var(--mp-sky-soft);
+  color: var(--mp-sky-strong);
   border-color: transparent;
 
-  i { color: #0ea5e9; }
+  i { color: var(--mp-sky); }
 }
 
 // Status de invite (usado em ProductInvitesModal)
-.MarketplaceBadge--available { background: rgba(34, 197, 94, 0.14);  color: #166534; border-color: transparent; }
-.MarketplaceBadge--exhausted { background: rgba(245, 158, 11, 0.14); color: #92580a; border-color: transparent; }
-.MarketplaceBadge--expired   { background: rgba(107, 114, 128, 0.14); color: #374151; border-color: transparent; }
-
-[data-theme^=dark] {
-  .MarketplaceBadge--pending,
-  .MarketplaceBadge--processing { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
-  .MarketplaceBadge--paid,
-  .MarketplaceBadge--delivered  { background: rgba(34, 197, 94, 0.18);  color: #86efac; }
-  .MarketplaceBadge--shipped    { background: rgba(63, 136, 246, 0.18); color: #93c5fd; }
-  .MarketplaceBadge--cancelled,
-  .MarketplaceBadge--refunded,
-  .MarketplaceBadge--failed     { background: rgba(239, 68, 68, 0.2);   color: #fca5a5; }
-  .MarketplaceBadge--digital    { color: #b49bff; }
-  .MarketplaceBadge--physical   { color: #f5b679; }
-}
+.MarketplaceBadge--available { background: var(--mp-success-soft); color: var(--mp-success-strong); border-color: transparent; }
+.MarketplaceBadge--exhausted { background: var(--mp-warning-soft); color: var(--mp-warning-strong); border-color: transparent; }
+.MarketplaceBadge--expired   { background: var(--mp-neutral-soft); color: var(--mp-neutral-strong); border-color: transparent; }
 
 .MarketplaceStars {
-  color: #f59e0b;
+  color: var(--mp-warning);
   display: inline-flex;
   gap: 2px;
   font-size: 13px;
@@ -140,7 +128,7 @@
   white-space: nowrap;
 
   &:hover {
-    background: color-mix(in srgb, var(--mp-surface) 60%, #d0d0d8);
+    background: var(--mp-surface-hover);
     color: var(--mp-accent);
     text-decoration: none;
   }
@@ -151,9 +139,9 @@
   }
 
   &-count {
-    background: rgba(0, 0, 0, 0.08);
+    background: color-mix(in srgb, var(--mp-text) 8%, transparent);
     color: inherit;
-    padding: 1px 7px;
+    padding: 1px 8px;
     border-radius: var(--mp-radius-full);
     font-size: 10px;
     font-weight: 800;

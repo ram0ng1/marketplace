@@ -7,9 +7,9 @@
     justify-content: center;
     min-width: 22px;
     height: 22px;
-    padding: 0 7px;
+    padding: 0 8px;
     margin-left: 10px;
-    border-radius: 999px;
+    border-radius: var(--sc-radius-pill);
     background: var(--mp-warning, #f59e0b);
     color: #fff;
     font-size: 11px;
@@ -20,7 +20,7 @@
 
   &-empty {
     text-align: center;
-    padding: 60px 20px;
+    padding: 48px 24px;
     color: var(--mp-muted);
 
     i { font-size: 36px; opacity: 0.4; display: block; margin-bottom: 12px; }
@@ -106,10 +106,10 @@
   }
 
   &-typeChip {
-    padding: 2px 7px;
+    padding: 2px 8px;
     background: var(--mp-surface);
     border: 1px solid var(--mp-border);
-    border-radius: 999px;
+    border-radius: var(--sc-radius-pill);
     font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
@@ -187,13 +187,13 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--sc-shadow-lg);
 
   &-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 18px 22px;
+    padding: 18px 24px;
     border-bottom: 1px solid var(--mp-border);
 
     h3 {
@@ -217,7 +217,7 @@
   }
 
   &-body {
-    padding: 18px 22px;
+    padding: 18px 24px;
     overflow-y: auto;
     flex: 1;
   }
@@ -263,7 +263,7 @@
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-    padding: 14px 22px;
+    padding: 14px 24px;
     border-top: 1px solid var(--mp-border);
     background: var(--mp-surface);
   }
@@ -316,7 +316,7 @@
   height: 18px;
   padding: 0 6px;
   margin-left: 8px;
-  border-radius: 999px;
+  border-radius: var(--sc-radius-pill);
   background: var(--mp-warning, #f59e0b);
   color: #fff;
   font-size: 10.5px;

@@ -200,7 +200,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 7px 8px;
+      padding: 8px 8px;
       border-radius: var(--mp-radius-sm);
       color: var(--mp-muted-strong);
       cursor: pointer;
@@ -366,7 +366,7 @@
     // "Já possui" — só ícone, fundo verde, marca claramente que o
     // usuário não precisa comprar de novo. Tooltip mostra o texto.
     &--owned {
-      background: #16a34a;
+      background: var(--mp-success);
       color: #fff;
       padding: 4px 6px;
       box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35);
@@ -414,7 +414,7 @@
     background: var(--mp-text);
     color: var(--body-bg);
     border: none;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--mp-shadow);
     transition: transform var(--mp-t-fast);
 
     &:hover {
@@ -490,6 +490,7 @@
     display: inline-flex;
     align-items: baseline;
     gap: 2px;
+    font-variant-numeric: tabular-nums;
   }
 
   &-priceCycle {

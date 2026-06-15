@@ -74,7 +74,7 @@
 .MpShop-sortTrigger {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 42px;
   padding: 0 16px;
   border-radius: 8px;
@@ -96,7 +96,7 @@
   &:focus,
   &.is-open {
     border-color: var(--mp-border-strong, #c4c5d0);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--mp-shadow);
     outline: 0;
   }
 }
@@ -109,8 +109,8 @@
   min-width: 180px;
   background: var(--mp-surface-raised, #fff);
   border: 1px solid var(--mp-border, #e4e5ee);
-  border-radius: 12px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+  border-radius: var(--mp-radius);
+  box-shadow: var(--mp-shadow-hover);
   padding: 6px;
   overflow: hidden;
 }
@@ -181,7 +181,7 @@
 .MpShop-card {
   position: relative;
   border: 1px solid var(--mp-border);
-  border-radius: 21px;
+  border-radius: var(--mp-radius-lg);
   padding: 18px;
   background: var(--mp-surface-raised);
   display: flex;
@@ -263,10 +263,11 @@
   color: var(--mp-text);
   font-weight: 700;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  box-shadow: var(--mp-shadow-sm);
 
   small { font-weight: 600; color: var(--mp-muted); font-size: 11px; margin-left: 1px; }
 
@@ -277,10 +278,10 @@
     flex-direction: column;
     align-items: flex-end;
     padding: 6px 14px;
-    border-radius: 12px;
+    border-radius: var(--mp-radius);
     gap: 2px;
     line-height: 1.25;
-    font-size: 13.5px;
+    font-size: 14px;
 
     > div {
       display: inline-flex;
@@ -296,8 +297,8 @@
   height: 34px;
   padding: 0 12px;
   border-radius: 999px;
-  background: rgba(34,197,94,0.12);
-  color: #16a34a;
+  background: var(--mp-success-soft);
+  color: var(--mp-success-strong);
   font-weight: 700;
   font-size: 14px;
   display: inline-flex;
@@ -318,7 +319,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #16a34a;
+  background: var(--mp-success);
   color: #fff;
   display: inline-flex;
   align-items: center;
@@ -339,18 +340,18 @@
     top: calc(100% + 8px);
     left: 50%;
     transform: translateX(-50%) translateY(-4px);
-    background: #1f2937;
-    color: #fff;
+    background: var(--mp-tooltip-bg);
+    color: var(--mp-tooltip-fg);
     font-size: 11px;
     font-weight: 600;
-    padding: 5px 9px;
-    border-radius: 6px;
+    padding: 5px 8px;
+    border-radius: var(--mp-radius-xs);
     white-space: nowrap;
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.15s, transform 0.15s;
     z-index: 4;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    box-shadow: var(--mp-shadow);
   }
 
   &::before {
@@ -360,7 +361,7 @@
     left: 50%;
     transform: translateX(-50%) translateY(-4px);
     border: 5px solid transparent;
-    border-bottom-color: #1f2937;
+    border-bottom-color: var(--mp-tooltip-bg);
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.15s, transform 0.15s;
@@ -451,7 +452,7 @@
 // Reaproveita o container do card pra evitar "pulo" quando o loading troca.
 .MpShop-cardSkel {
   border: 1px solid var(--mp-border);
-  border-radius: 21px;
+  border-radius: var(--mp-radius-lg);
   padding: 18px;
   background: var(--mp-surface-raised);
   display: flex;
@@ -504,7 +505,7 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--mp-border);
-  border-radius: 18px;
+  border-radius: var(--mp-radius-lg);
   background: var(--mp-surface-raised);
   overflow: hidden;
   transition: transform 0.18s, box-shadow 0.18s;
@@ -541,7 +542,7 @@
   right: 12px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #16a34a;
+  background: var(--mp-success);
   color: #fff;
   font-size: 12px;
   font-weight: 800;
@@ -621,6 +622,7 @@
     font-size: 20px;
     font-weight: 900;
     color: var(--mp-title);
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -632,11 +634,11 @@
 
 // Chip "−X%" para bundles (sinaliza economia) ─────────────────────
 .MpChip--save {
-  background: color-mix(in srgb, #16a34a 14%, var(--mp-surface-raised));
-  color: #15803d;
+  background: var(--mp-success-soft);
+  color: var(--mp-success-strong);
   font-weight: 800;
 
-  i { color: #16a34a; }
+  i { color: var(--mp-success); }
 }
 
 // Chip de "preço de lista" riscado — usado em bundles para mostrar o

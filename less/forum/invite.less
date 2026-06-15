@@ -4,10 +4,10 @@
 
 // Chip "Privada" exibido no hero da página de produto
 .MpChip--private {
-  background: color-mix(in srgb, #6e41e2 14%, transparent);
-  color: #5b32d1;
+  background: var(--mp-violet-soft);
+  color: var(--mp-violet-strong);
 
-  i { color: #6e41e2; }
+  i { color: var(--mp-violet); }
 }
 
 [data-theme^=dark] .MpChip--private {
@@ -26,10 +26,10 @@
   border: 1px solid var(--mp-border, #e6e8ee);
   border-radius: var(--mp-radius-lg, 14px);
   padding: 32px 36px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--mp-shadow);
 
   @media (max-width: 600px) {
-    padding: 22px 20px;
+    padding: 24px 20px;
   }
 }
 
@@ -96,7 +96,7 @@
 
 .MpInvitePage-actions {
   border-top: 1px solid var(--mp-border, #e6e8ee);
-  padding-top: 22px;
+  padding-top: 24px;
 }
 
 .MpInvitePage-msg {
@@ -107,8 +107,8 @@
   i { margin-right: 8px; }
 
   &--info {
-    color: #166534;
-    i { color: #22c55e; }
+    color: var(--mp-success-strong);
+    i { color: var(--mp-success); }
   }
 }
 
@@ -135,5 +135,5 @@
     margin-bottom: 18px;
   }
 
-  &--error > i { color: #ef4444; }
+  &--error > i { color: var(--mp-danger); }
 }

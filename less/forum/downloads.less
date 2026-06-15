@@ -33,13 +33,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
   flex-wrap: wrap;
 }
 
 .MpDownloads-shopBtn {
   flex-shrink: 0;
-  height: 42px !important;
+  height: 40px !important;
   padding: 0 20px !important;
   white-space: nowrap;
 }
@@ -111,7 +111,7 @@
   margin-top: 14px;
   padding: 10px 14px;
   background: var(--mp-surface-2);
-  border-radius: 12px;
+  border-radius: var(--mp-radius);
 
   &-text {
     display: flex;
@@ -130,14 +130,14 @@
   margin-top: 8px;
   width: 100%;
   height: 6px;
-  background: #e5e5eb;
+  background: var(--mp-surface-2);
   border-radius: 999px;
   overflow: hidden;
 
   > span {
     display: block;
     height: 100%;
-    background: linear-gradient(90deg, #3f88f6, #8b5cf6);
+    background: var(--mp-accent);
     border-radius: 999px;
     transition: width 0.3s ease;
   }
@@ -149,14 +149,14 @@
   gap: 14px;
   padding: 18px;
   border: 1px solid var(--mp-border);
-  border-radius: 21px;
+  border-radius: var(--mp-radius-lg);
   background: var(--mp-surface-raised);
 }
 
 .MpDownloads-skelAvatar {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: var(--mp-radius);
   flex-shrink: 0;
 }
 

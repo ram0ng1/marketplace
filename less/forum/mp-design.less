@@ -82,7 +82,7 @@
     align-items: center;
     justify-content: center;
     color: #fff;
-    background: #2ecc71;
+    background: var(--mp-success);
     border-radius: inherit;
     animation: mp-add-check-in 0.9s ease forwards;
     pointer-events: none;
@@ -212,7 +212,7 @@ html.avocado-theme {
       left: 50%;
       transform: translateX(-50%);
       border: 7px solid transparent;
-      border-bottom-color: #fff;
+      border-bottom-color: var(--mp-surface-raised);
       filter: drop-shadow(0 -1px 0 var(--mp-border, #eaeaf0));
     }
 
@@ -235,7 +235,7 @@ html.avocado-theme {
       gap: 10px !important;
       width: 100%;
       height: auto !important;
-      padding: 9px 12px !important;
+      padding: 8px 12px !important;
       border-radius: 8px !important;
       background: transparent !important;
       color: var(--mp-title, #202126) !important;
@@ -351,7 +351,7 @@ html.avocado-theme {
 .MpBtn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 40px;
   padding: 0 18px;
   border-radius: 999px;
@@ -385,21 +385,21 @@ html.avocado-theme {
     &:hover { opacity: 0.88; color: #fff; }
   }
   &--ghost {
-    background: #f3f3f6;
+    background: var(--mp-surface-2);
     color: var(--mp-text-soft);
     font-weight: 800;
-    &:hover { background: #eaeaee; color: var(--primary-color); }
+    &:hover { background: var(--mp-surface-hover); color: var(--primary-color); }
   }
   &--outline {
     background: var(--mp-surface-raised);
     color: var(--mp-text-soft);
     border: 1px solid var(--mp-border);
-    &:hover { border-color: #c4c5d0; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    &:hover { border-color: var(--mp-input-border-hover); box-shadow: var(--mp-shadow-sm); }
   }
   &--success {
-    background: #16a34a;
+    background: var(--mp-success);
     color: #fff;
-    &:hover { background: #15803d; color: #fff; }
+    &:hover { background: var(--mp-success); opacity: 0.9; color: #fff; }
     &:disabled { opacity: 1; cursor: default; }
   }
   // Info: usa a cor primária do Flarum/tema — pra que botões de
@@ -430,8 +430,8 @@ html.avocado-theme {
 }
 
 @keyframes mp-cart-pop {
-  0%   { transform: scale(0.92); box-shadow: 0 0 0 0 color-mix(in srgb, #16a34a 60%, transparent); }
-  60%  { transform: scale(1.04); box-shadow: 0 0 0 12px color-mix(in srgb, #16a34a 0%, transparent); }
+  0%   { transform: scale(0.92); box-shadow: 0 0 0 0 color-mix(in srgb, var(--mp-success) 60%, transparent); }
+  60%  { transform: scale(1.04); box-shadow: 0 0 0 12px color-mix(in srgb, var(--mp-success) 0%, transparent); }
   100% { transform: scale(1);    box-shadow: 0 0 0 0 transparent; }
 }
 
@@ -446,7 +446,7 @@ html.avocado-theme {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
@@ -461,20 +461,20 @@ html.avocado-theme {
     background: color-mix(in srgb, var(--primary-color) 12%, transparent);
     color: var(--primary-color);
   }
-  // --ot (composer, serviço) usa roxo fixo pra diferenciar bem do primary
+  // --ot (composer, serviço) usa o violeta semântico pra diferenciar do primary
   &--ot {
-    background: rgba(139, 92, 246, 0.14);
-    color: #8b5cf6;
+    background: var(--mp-violet-soft);
+    color: var(--mp-violet-strong);
   }
-  &--revoked { background: rgba(232,67,147,0.12); color: var(--mp-danger); }
+  &--revoked { background: var(--mp-danger-soft); color: var(--mp-danger-strong); }
 
   // --pool: ingressos / códigos únicos / chaves serial. Visual de
-  // urgência leve (verde "estoque limitado") pra diferenciar de --sub
+  // urgência leve (âmbar "estoque limitado") pra diferenciar de --sub
   // (recorrência) e --ot (composer/serviço).
   &--pool {
-    background: color-mix(in srgb, #f59e0b 14%, transparent);
-    color: #b45a09;
-    i { color: #d97706; }
+    background: var(--mp-warning-soft);
+    color: var(--mp-warning-strong);
+    i { color: var(--mp-warning); }
   }
 }
 
@@ -487,7 +487,7 @@ html.avocado-theme {
   font-size: 12px;
   font-weight: 700;
 
-  &--disabled { background: rgba(143,143,149,0.14); color: var(--mp-muted); }
+  &--disabled { background: var(--mp-neutral-soft); color: var(--mp-muted); }
 }
 
 // ── Search bar (pill) ──────────────────────────────────────────────────
@@ -563,10 +563,13 @@ html.avocado-theme {
   gap: 12px;
   flex-wrap: wrap;
 
+  // Título de seção é subordinado ao h1 da página: pequeno e sutil,
+  // diferenciado por peso/cor — não por tamanho gigante (antes 37px/900,
+  // colado no h1 de 38px). Ver references/hierarchy.md §4.
   > h2 {
-    font-size: 37px;
-    font-weight: 900;
-    letter-spacing: -0.8px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
     color: var(--mp-text);
     margin: 0;
   }
@@ -581,7 +584,7 @@ html.avocado-theme {
 // ── Card base (thread-like) ───────────────────────────────────────────
 .MpCard() {
   border: 1px solid var(--mp-border);
-  border-radius: 21px;
+  border-radius: var(--mp-radius-lg);
   padding: 18px;
   background: var(--mp-surface-raised);
   display: flex;
@@ -653,8 +656,8 @@ html.avocado-theme {
 //   Linha 1: [ícone] [mensagem]  ← lado a lado, centrados horizontalmente
 //   Linha 2: [botão]              ← sozinho na linha, centrado abaixo
 .MpEmpty() {
-  border: 1px dashed #d8dae2;
-  border-radius: 20px;
+  border: 1px dashed var(--mp-border-strong);
+  border-radius: var(--mp-radius-lg);
   padding: 32px 24px;
   color: var(--mp-muted);
   text-align: center;
@@ -672,7 +675,7 @@ html.avocado-theme {
   > i {
     grid-area: icon;
     font-size: 22px;
-    color: #c4c5d0;
+    color: var(--mp-muted);
   }
 
   > p {
@@ -721,16 +724,12 @@ html.avocado-theme {
 // ───────────────────────────────────────────────────────────────────
 // Responsividade — breakpoints do tema Avocado
 // ───────────────────────────────────────────────────────────────────
-@media (max-width: 1099px) {
-  // Títulos de seção menores
-  .MpShop-sectionHead > h2,
-  .MpProduct-section > h2 { font-size: 33px !important; }
-}
-
 @media (max-width: 991px) {
   :root { --mp-max-width: 100%; }
+  // Título de seção encolhe levemente no mobile (corpo do passo de leitura
+  // mais curto). Mantém-se subordinado ao h1 da página.
   .MpShop-sectionHead > h2,
-  .MpProduct-section > h2 { font-size: 30px !important; }
+  .MpProduct-section > h2 { font-size: 20px; }
 }
 
 @media (max-width: 767px) {
@@ -739,8 +738,6 @@ html.avocado-theme {
   .MpShop, .MpProduct, .MpDownloads, .MpComposer {
     padding: 12px 10px 40px !important;
   }
-  .MpShop-sectionHead > h2,
-  .MpProduct-section > h2 { font-size: 26px !important; }
 }
 
 

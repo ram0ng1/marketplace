@@ -45,21 +45,29 @@ body.MarketplaceAdmin--dark {
     --mp-dark:            rgba(255, 255, 255, 0.10);
     --mp-dark-hvr:        rgba(255, 255, 255, 0.16);
 
-    // Tokens do design system shadcn (--sc-*) também precisam virar dark —
-    // sem isto a nav, os cards, as tabelas e os modais ficavam claros (texto
-    // escuro sobre fundo escuro = dark mode quebrado).
-    --sc-bg:             color-mix(in srgb, #14151a 88%, #fff);
-    --sc-bg-muted:       color-mix(in srgb, #14151a 82%, #fff);
-    --sc-bg-hover:       color-mix(in srgb, #14151a 76%, #fff);
-    --sc-border:         rgba(255, 255, 255, 0.08);
-    --sc-border-strong:  rgba(255, 255, 255, 0.16);
-    --sc-text:           #f4f4f7;
-    --sc-text-muted:     rgba(255, 255, 255, 0.58);
-    --sc-text-subtle:    rgba(255, 255, 255, 0.40);
-    --sc-shadow-sm:      0 1px 3px rgba(0, 0, 0, 0.35);
-    --sc-shadow:         0 10px 24px rgba(0, 0, 0, 0.45);
-    --sc-shadow-lg:      0 20px 48px rgba(0, 0, 0, 0.6);
+    // --sc-* agora são alias dos --mp-* (ver shadcn.less): bg/border/text/
+    // shadow já herdam os overrides dark acima — NÃO repetir aqui. Só o
+    // overlay tem valor próprio em dark.
     --sc-overlay:        rgba(0, 0, 0, 0.62);
+
+    // Novos tokens semânticos do design system unificado — flip dark
+    // (espelha o bloco [data-theme^=dark] de common/tokens.less, já que o
+    // admin usa body.MarketplaceAdmin--dark, não [data-theme^=dark]).
+    --mp-success-soft:    rgba(34, 197, 94, 0.18);
+    --mp-warning-soft:    rgba(245, 158, 11, 0.18);
+    --mp-violet-soft:     rgba(139, 92, 246, 0.22);
+    --mp-sky-soft:        rgba(14, 165, 233, 0.20);
+    --mp-neutral-soft:    rgba(148, 163, 184, 0.16);
+    --mp-danger-strong:   #fca5a5;
+    --mp-warning-strong:  #fbbf24;
+    --mp-success-strong:  #86efac;
+    --mp-info-strong:     #93c5fd;
+    --mp-violet-strong:   #b49bff;
+    --mp-sky-strong:      #7dd3fc;
+    --mp-neutral-strong:  #cbd5e1;
+    --mp-tooltip-bg:      #f1f5f9;
+    --mp-tooltip-fg:      #0f172a;
+    --mp-surface-hover:   rgba(255, 255, 255, 0.13);
   }
 
   // Background do painel inteiro
