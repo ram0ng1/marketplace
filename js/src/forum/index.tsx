@@ -155,11 +155,22 @@ app.initializers.add('ramon-marketplace', () => {
   app.notificationComponents.planSubscribedAdmin = PlanSubscribedAdminNotification;
 
   extend('flarum/forum/components/NotificationGrid', 'notificationTypes', function (items: any) {
-    items.add('sellerApproved', {
-      name: 'sellerApproved',
-      icon: 'fas fa-store',
-      label: app.translator.trans('ramon-marketplace.forum.settings.notify_sellerApproved_label'),
-    });
+    // "Alguém assina um plano (equipe)" é um aviso de bastidores que o backend
+    // (PlanAccessService::notifyStaff) só envia a admins + o vendedor dono do
+    // plano. marketplaceCanSell == hasPermission('marketplace.sell'), que é true
+    // pra todo admin (admins têm toda permissão) e pros vendedores — exatamente
+    // a "equipe". Buyer comum nunca recebe, então a preferência fica oculta.
+    const canSeeStaffPlanNotice = !!app.session.user?.attribute('marketplaceCanSell');
+
+    // "Minha loja é aprovada" só faz sentido com o multivendedor ligado
+    // (mesmo kill-switch que gateia rotas/aba de vendedor acima).
+    if (sellersEnabled) {
+      items.add('sellerApproved', {
+        name: 'sellerApproved',
+        icon: 'fas fa-store',
+        label: app.translator.trans('ramon-marketplace.forum.settings.notify_sellerApproved_label'),
+      });
+    }
     items.add('sellerReviewApproved', {
       name: 'sellerReviewApproved',
       icon: 'fas fa-star',
@@ -180,11 +191,13 @@ app.initializers.add('ramon-marketplace', () => {
       icon: 'fas fa-clock',
       label: app.translator.trans('ramon-marketplace.forum.settings.notify_planExpiring_label'),
     });
-    items.add('planSubscribedAdmin', {
-      name: 'planSubscribedAdmin',
-      icon: 'fas fa-user-plus',
-      label: app.translator.trans('ramon-marketplace.forum.settings.notify_planSubscribedAdmin_label'),
-    });
+    if (canSeeStaffPlanNotice) {
+      items.add('planSubscribedAdmin', {
+        name: 'planSubscribedAdmin',
+        icon: 'fas fa-user-plus',
+        label: app.translator.trans('ramon-marketplace.forum.settings.notify_planSubscribedAdmin_label'),
+      });
+    }
   });
 
   // ── Helpers: construção dos items do marketplace ────────────────────
