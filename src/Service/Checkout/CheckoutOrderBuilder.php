@@ -47,7 +47,7 @@ class CheckoutOrderBuilder
         return Order::query()->getConnection()->transaction(function () use (
             $items, $billing, $notes, $totals, $coupon, $discountAmount,
             $checkoutFields, $activationValuesByField, $actor
-        ) {
+        ): Order {
             $order = Order::create([
                 'user_id'        => ($actor && ! $actor->isGuest()) ? $actor->id : null,
                 'reference'      => Order::generateReference(),
