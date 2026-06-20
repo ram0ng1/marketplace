@@ -25,6 +25,7 @@ import MyProductsPage from './components/MyProductsPage';
 import addSellerProfileSection from './sellerProfileIntegration';
 import addReviewsProfileTab from './reviewsProfileIntegration';
 import SellerApprovedNotification from './components/SellerApprovedNotification';
+import SellerVerifiedNotification from './components/SellerVerifiedNotification';
 import SellerReviewApprovedNotification from './components/SellerReviewApprovedNotification';
 import PlanActivatedNotification from './components/PlanActivatedNotification';
 import PlanCancelledNotification from './components/PlanCancelledNotification';
@@ -148,6 +149,7 @@ app.initializers.add('ramon-marketplace', () => {
   // Notificacoes in-app (alert). flarum/realtime as transmite automaticamente
   // pelo NotificationSyncer, sem precisar de Extend\Realtime.
   app.notificationComponents.sellerApproved = SellerApprovedNotification;
+  app.notificationComponents.sellerVerified = SellerVerifiedNotification;
   app.notificationComponents.sellerReviewApproved = SellerReviewApprovedNotification;
   app.notificationComponents.planActivated = PlanActivatedNotification;
   app.notificationComponents.planCancelled = PlanCancelledNotification;
@@ -170,6 +172,17 @@ app.initializers.add('ramon-marketplace', () => {
         icon: 'fas fa-store',
         label: app.translator.trans('ramon-marketplace.forum.settings.notify_sellerApproved_label'),
       });
+
+      // "Minha loja é verificada" (selo): só interessa a quem pode vender, então
+      // a preferência fica oculta pra comprador comum — coerente com o backend,
+      // que só notifica donos com a permissão marketplace.sell.
+      if (app.session.user?.attribute('marketplaceCanSell')) {
+        items.add('sellerVerified', {
+          name: 'sellerVerified',
+          icon: 'fas fa-circle-check',
+          label: app.translator.trans('ramon-marketplace.forum.settings.notify_sellerVerified_label'),
+        });
+      }
     }
     items.add('sellerReviewApproved', {
       name: 'sellerReviewApproved',

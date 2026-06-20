@@ -64,9 +64,67 @@ export default class SellerProfileSection extends Component {
   draftProduct: number | null = null;
   sending = false;
   brokenImages = new Set<number>();
+  watchTimer: any = null;
+  watchPolls = 0;
+  // Handler unico (referencia estavel) p/ poder remover no onremove.
+  visHandler = () => {
+    if (typeof document === 'undefined' || document.visibilityState === 'visible') this.refreshVerified();
+  };
 
   t(k: string, vars?: any) {
     return app.translator.trans('ramon-marketplace.forum.seller_profile.' + k, vars);
+  }
+
+  oncreate(vnode: any) {
+    super.oncreate(vnode);
+    // "Tempo real" sem push (o forum nao tem Pusher): re-le o status de
+    // verificacao quando a aba volta ao foco — qualquer visitante ve o selo
+    // aparecer ao voltar pra cá, logo apos o admin verificar.
+    document.addEventListener('visibilitychange', this.visHandler);
+    window.addEventListener('focus', this.visHandler);
+    // E enquanto o PROPRIO dono olha o estande à espera da aprovacao, um poll
+    // gentil faz o selo surgir "na hora", sem reload. Só o dono paga esse
+    // custo; ele para sozinho quando verifica (refreshVerified) ou ao sair.
+    this.watchTimer = setInterval(() => this.watchTick(), 25000);
+  }
+
+  onremove(vnode: any) {
+    document.removeEventListener('visibilitychange', this.visHandler);
+    window.removeEventListener('focus', this.visHandler);
+    if (this.watchTimer) clearInterval(this.watchTimer);
+    super.onremove?.(vnode);
+  }
+
+  /** O visitante atual é o dono deste estande? (vendedor olhando o próprio perfil) */
+  isOwner(): boolean {
+    const u = (this.attrs as any).user;
+    const me = app.session.user;
+    return !!me && !!u && typeof u.id === 'function' && Number(me.id()) === Number(u.id());
+  }
+
+  watchTick() {
+    // Só o dono, aba visível, ainda não verificado e dentro do teto (~16min).
+    if (!this.data || this.data.store.verified || !this.isOwner()) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    if (this.watchPolls >= 40) return;
+    this.watchPolls++;
+    this.refreshVerified();
+  }
+
+  /** Re-lê só o selo da loja e o acende ao vivo. No-op se já verificado. */
+  refreshVerified() {
+    const u = (this.attrs as any).user;
+    if (!u || typeof u.id !== 'function' || !this.data || this.data.store.verified) return;
+    api('GET', '/marketplace/sellers/by-user/' + Number(u.id()))
+      .then((r: any) => {
+        if (r?.data?.store?.verified && this.data && !this.data.store.verified) {
+          this.data.store.verified = true;
+          m.redraw();
+        }
+      })
+      .catch(() => {
+        /* offline/404: tenta de novo no próximo foco/tick */
+      });
   }
 
   /** Carrega os dados do vendedor uma vez por usuário (o perfil carrega o user async). */
@@ -172,7 +230,7 @@ export default class SellerProfileSection extends Component {
           </span>
 
           <h2 className="MpSellerProfile-name">
-            {d.store.store_name}
+            <span className="MpSellerProfile-nameText">{d.store.store_name}</span>
             {d.store.verified && <StoreVerifiedBadge />}
           </h2>
 

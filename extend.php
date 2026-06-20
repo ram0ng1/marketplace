@@ -123,6 +123,7 @@ return array_merge($gdprExtenders, [
 
     (new Extend\Notification())
         ->type(Notification\SellerApprovedBlueprint::class, ['alert'])
+        ->type(Notification\SellerVerifiedBlueprint::class, ['alert'])
         ->type(Notification\SellerReviewApprovedBlueprint::class, ['alert'])
         ->type(Notification\PlanActivatedBlueprint::class, ['alert', 'email'])
         ->type(Notification\PlanCancelledBlueprint::class, ['alert', 'email'])

@@ -323,6 +323,22 @@
     letter-spacing: -0.6px;
     color: var(--mp-text);
 
+    // Centra opticamente o selo inline com o texto do titulo. O flex
+    // (`align-items: center`) alinha pela caixa de LINHA, que cai ~no centro das
+    // MAIUSCULAS — mas o titulo e Title Case (massa visual dominada pelas
+    // minusculas, mais baixa), entao o selo no centro das maiusculas/linha parece
+    // flutuar alto. Alvo = centro da ALTURA-X (centro visual das minusculas), pra
+    // o selo assentar "na mesma linha" do texto. Valor MEDIDO ao vivo (CDP) na
+    // fonte real do forum (system-ui 900/26px): cap-center y477, x-center y479.5;
+    // o selo (centrado na caixa, sem padding interno: viewBox 22, selo 1.6..20.4)
+    // estava em y477 -> desce ~0.14em pra bater no centro da altura-x. (text-box-trim
+    // seria exato/independente de fonte, mas o pipeline de assets do Flarum descarta
+    // a propriedade — testado: computa `none`.) Vale pros dois selos
+    // (StoreVerifiedBadge e VerifiedPopover, ambos .VerifiedPopover-anchor).
+    > .VerifiedPopover-anchor {
+      transform: translateY(0.14em);
+    }
+
     // Selo de conta verificada (extensao verified) dentro do nome. Espelha o
     // tratamento de perfil do verified: tamanho menor e popover abrindo PRA
     // BAIXO (evita corte no topo), com a ponte de hover embaixo.
@@ -349,6 +365,12 @@
       bottom: auto;
       top: 100%;
     }
+  }
+
+  // Wrapper do texto do nome (existe no DOM; aqui so deixa o texto encolher no
+  // flex sem empurrar o selo). A centralizacao do selo vem do nudge em &-name.
+  &-nameText {
+    min-width: 0;
   }
 
   &-meta {
