@@ -2,6 +2,7 @@
 
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -206,10 +207,18 @@ class ListLicensesController extends AbstractAdminController
             return;
         }
 
+        // `recent_count` dobra o detectsLeak() na mesma query agrupada: conta
+        // domínios surgidos dentro da janela suspeita por license_key, evitando
+        // um COUNT por linha (até 200 queries numa página admin). Mesma regra do
+        // guard (recent > maxDomainsPerLicense), aqui aplicada do map keyado.
+        $cutoff = Carbon::now()->subHours($this->guard->suspiciousWindowHours())->toDateTimeString();
+        $maxDomains = $this->guard->maxDomainsPerLicense();
+
         $counts = LicenseDomain::whereIn('license_key', $keys)
             ->selectRaw('license_key, '
                 . 'SUM(CASE WHEN blocked IS FALSE OR blocked IS NULL THEN 1 ELSE 0 END) AS active_count, '
-                . 'SUM(CASE WHEN blocked IS TRUE THEN 1 ELSE 0 END) AS blocked_count')
+                . 'SUM(CASE WHEN blocked IS TRUE THEN 1 ELSE 0 END) AS blocked_count, '
+                . 'SUM(CASE WHEN first_seen_at >= ? THEN 1 ELSE 0 END) AS recent_count', [$cutoff])
             ->groupBy('license_key')
             ->get()
             ->keyBy('license_key');
@@ -219,7 +228,7 @@ class ListLicensesController extends AbstractAdminController
             $countRow = $counts->get($key);
             $row['domains_count']   = $countRow ? (int) $countRow->active_count  : 0;
             $row['domains_blocked'] = $countRow ? (int) $countRow->blocked_count : 0;
-            $row['is_suspicious']   = $key !== '' && $this->guard->detectsLeak($key);
+            $row['is_suspicious']   = $countRow ? ((int) $countRow->recent_count > $maxDomains) : false;
         }
     }
 }

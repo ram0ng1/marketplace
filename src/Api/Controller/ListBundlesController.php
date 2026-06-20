@@ -29,12 +29,32 @@ class ListBundlesController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         $isAdmin = $actor && ! $actor->isGuest() && $actor->isAdmin();
 
-        $rows = Bundle::with('products')
+        $bundles = Bundle::with('products')
             ->where('active', true)
             ->orderBy('sort_order')
             ->orderByDesc('id')
-            ->get()
-            ->reject(function (Bundle $b) use ($physicalEnabled, $digitalEnabled, $poolEnabled, $composerEnabled, $actor, $isAdmin) {
+            ->get();
+
+        // Posse batched: coleta todos os IDs de produtos privados de TODOS os
+        // bundles e resolve a posse numa única query (ownedFromSet), em vez de
+        // ~4 queries por produto privado dentro do loop de rejeição. Mesma
+        // semântica do antigo owns() por produto, sem o N+1.
+        $ownedSet = [];
+        if (! $isAdmin) {
+            $privateIds = $bundles
+                ->pluck('products')
+                ->flatten(1)
+                ->where('visibility', Product::VISIBILITY_PRIVATE)
+                ->pluck('id')
+                ->unique()
+                ->all();
+            if ($privateIds) {
+                $ownedSet = array_flip($this->ownership->ownedFromSet($actor, $privateIds));
+            }
+        }
+
+        $rows = $bundles
+            ->reject(function (Bundle $b) use ($physicalEnabled, $digitalEnabled, $poolEnabled, $composerEnabled, $isAdmin, $ownedSet) {
                 foreach ($b->products as $p) {
                     if ($p->type === 'physical' && ! $physicalEnabled) return true;
                     if ($p->type === 'digital') {
@@ -45,7 +65,7 @@ class ListBundlesController implements RequestHandlerInterface
                         if (! $isPool && ! $isComposer && ! $digitalEnabled) return true;
                     }
                     if ($p->visibility === Product::VISIBILITY_PRIVATE && ! $isAdmin) {
-                        if (! $this->ownership->owns($actor, $p)) return true;
+                        if (! isset($ownedSet[$p->id])) return true;
                     }
                 }
                 return false;
