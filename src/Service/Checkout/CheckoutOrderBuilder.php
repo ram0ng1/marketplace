@@ -10,6 +10,7 @@ use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderActivation;
 use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\CurrencyFormatter;
 
 /**
@@ -131,7 +132,7 @@ class CheckoutOrderBuilder
             ]);
 
             if ($p->isPhysical()) {
-                $p->decrement('stock', $cartItem->quantity * $p->pivot->quantity);
+                $this->reserveStock($p, (int) $cartItem->quantity * (int) $p->pivot->quantity);
             }
         }
     }
@@ -165,7 +166,33 @@ class CheckoutOrderBuilder
         }
 
         if ($product->isPhysical()) {
-            $product->decrement('stock', $cartItem->quantity);
+            $this->reserveStock($product, (int) $cartItem->quantity);
+        }
+    }
+
+    /**
+     * Reserva estoque físico de forma atômica: o `UPDATE ... WHERE stock >= N`
+     * só decrementa se houver saldo, então duas compras concorrentes da última
+     * unidade não levam o estoque a negativo (oversell). Saldo insuficiente
+     * lança `CheckoutValidationException`, abortando a transação inteira do
+     * pedido — o comprador recebe 409 em vez de um pedido inválido.
+     */
+    private function reserveStock(Product $product, int $needed): void
+    {
+        if ($needed < 1) {
+            return;
+        }
+
+        $affected = Product::query()
+            ->whereKey($product->getKey())
+            ->where('stock', '>=', $needed)
+            ->decrement('stock', $needed);
+
+        if ($affected !== 1) {
+            throw new CheckoutValidationException(
+                ['error' => 'insufficient_stock', 'product' => $product->name],
+                409
+            );
         }
     }
 
