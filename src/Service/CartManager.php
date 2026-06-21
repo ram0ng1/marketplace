@@ -198,7 +198,7 @@ class CartManager
 
         $s = $this->scope($request);
 
-        return CartItem::query()->getConnection()->transaction(function () use ($s, $product, $productId, $qty, $effectiveCycle) {
+        return CartItem::query()->getConnection()->transaction(function () use ($s, $product, $productId, $qty, $effectiveCycle): CartItem {
             $q = CartItem::where('product_id', $productId);
             if ($s['user_id']) {
                 $q->where('user_id', $s['user_id']);

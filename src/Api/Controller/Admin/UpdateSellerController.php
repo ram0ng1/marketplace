@@ -8,6 +8,7 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Notification\SellerApprovedBlueprint;
+use Ramon\Marketplace\Notification\SellerVerifiedBlueprint;
 use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Support\SellerPresenter;
 
@@ -32,7 +33,8 @@ class UpdateSellerController extends AbstractAdminController
             throw new RouteNotFoundException();
         }
 
-        $oldStatus = $seller->status;
+        $oldStatus   = $seller->status;
+        $oldVerified = (bool) $seller->verified;
 
         $body = (array) $request->getParsedBody();
 
@@ -65,6 +67,19 @@ class UpdateSellerController extends AbstractAdminController
         ) {
             $this->notifications->sync(
                 new SellerApprovedBlueprint($seller, $seller->user),
+                [$seller->user]
+            );
+        }
+
+        // Selo de verificada recém-ligado: avisa o dono — mas só se ele ainda
+        // tem a permissão de vender (a notificação é exclusiva de vendedores).
+        if (! $oldVerified
+            && (bool) $seller->verified === true
+            && $seller->user !== null
+            && $seller->user->hasPermission('marketplace.sell')
+        ) {
+            $this->notifications->sync(
+                new SellerVerifiedBlueprint($seller, $seller->user),
                 [$seller->user]
             );
         }

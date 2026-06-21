@@ -63,7 +63,7 @@ export default class DiscoverProductView {
         <header className="MarketplaceDiscoverProduct-header">
           <div className="MarketplaceDiscoverProduct-headerLeft">
             <div className="ExtensionIcon" style={this.iconStyle(p)}>
-              {p.image ? <img src={`/assets/marketplace/${p.image}`} alt="" /> : <i className={this.iconFor(p)} />}
+              {p.image ? <img src={`/assets/marketplace/${p.image}`} alt="" loading="lazy" /> : <i className={this.iconFor(p)} />}
             </div>
             <div className="MarketplaceDiscoverProduct-headerMeta">
               <div className="MarketplaceDiscoverProduct-package">
@@ -238,7 +238,7 @@ export default class DiscoverProductView {
             {reviews.map((r: any) => (
               <li key={r.id} className="MarketplaceReview">
                 <div className="MarketplaceReview-avatar">
-                  {r.avatar_url ? <img src={r.avatar_url} alt="" /> : (r.user_name || '?').charAt(0).toUpperCase()}
+                  {r.avatar_url ? <img src={r.avatar_url} alt="" loading="lazy" /> : (r.user_name || '?').charAt(0).toUpperCase()}
                 </div>
                 <div className="MarketplaceReview-content">
                   <div className="MarketplaceReview-header">

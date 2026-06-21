@@ -40,7 +40,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
   flex-wrap: wrap;
 }
 
@@ -55,7 +55,7 @@
 .MpCart-grid {
   display: grid;
   grid-template-columns: 1fr 360px;
-  gap: 22px;
+  gap: 24px;
   align-items: flex-start;
 }
 
@@ -154,7 +154,7 @@
       width: 38px;
       border: 0;
       text-align: center;
-      font-weight: 800;
+      font-weight: 700;
       color: var(--mp-title);
       -moz-appearance: textfield;
       outline: 0;
@@ -170,19 +170,19 @@
     flex-shrink: 0;
     text-align: right;
     font-size: 16px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--mp-title);
     min-width: 90px;
 
     small {
       display: block;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--mp-muted);
       margin-top: -2px;
     }
 
-    &-free { color: #16a34a; font-weight: 800; }
+    &-free { color: var(--mp-success-strong); font-weight: 700; }
   }
 
   &-remove {
@@ -197,7 +197,7 @@
     flex-shrink: 0;
 
     &:hover {
-      background: rgba(232, 67, 147, 0.1);
+      background: var(--mp-danger-soft);
       color: var(--mp-danger);
     }
   }
@@ -230,14 +230,14 @@
   border: 1px solid var(--mp-border);
   border-radius: 18px;
   background: var(--mp-surface-raised);
-  padding: 22px 22px 18px;
+  padding: 24px 24px 18px;
   display: flex;
   flex-direction: column;
   gap: 4px;
 
   > h3 {
     font-size: 16px;
-    font-weight: 800;
+    font-weight: 700;
     margin: 0 0 12px;
     color: var(--mp-title);
   }
@@ -255,10 +255,18 @@
     &--total {
       border-top: 1px solid var(--mp-surface-3);
       margin-top: 6px;
-      padding-top: 14px;
-      font-size: 15px;
+      padding-top: 12px;
+      font-size: 16px;
 
-      strong { font-size: 18px; font-weight: 900; }
+      // Total a pagar: mesmo tratamento do checkout (24px/900/accent) pra que
+      // o número não mude de tamanho/cor ao avançar cart -> checkout.
+      strong { font-size: 24px; font-weight: 900; color: var(--mp-accent); }
+    }
+
+    &--free {
+      color: var(--mp-success-strong);
+
+      > strong, > i { color: var(--mp-success-strong); }
     }
   }
 }

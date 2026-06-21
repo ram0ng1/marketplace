@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?string $bio
  * @property ?string $logo
  * @property string $status
+ * @property bool $verified
  * @property ?string $stripe_account_id
  * @property bool $charges_enabled
  * @property bool $payouts_enabled

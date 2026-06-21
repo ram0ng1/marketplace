@@ -40,7 +40,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
   flex-wrap: wrap;
 }
 
@@ -62,7 +62,7 @@
 
 .MpSubs-shopBtn {
   flex-shrink: 0;
-  height: 42px !important;
+  height: 40px !important;
   padding: 0 20px !important;
   white-space: nowrap;
 }
@@ -122,7 +122,7 @@
   .MpCardIcon();
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: var(--mp-radius);
   font-size: 20px;
 }
 
@@ -180,19 +180,19 @@
   }
 
   &--paid {
-    background: rgba(34, 197, 94, 0.12);
-    color: #15803d;
-    .dot { background: #16a34a; box-shadow: 0 0 0 2px rgba(34,197,94,0.25); }
+    background: var(--mp-success-soft);
+    color: var(--mp-success-strong);
+    .dot { background: var(--mp-success); box-shadow: 0 0 0 2px rgba(34,197,94,0.25); }
   }
   &--pending {
-    background: rgba(245, 158, 11, 0.14);
-    color: #b45309;
-    .dot { background: #f59e0b; }
+    background: var(--mp-warning-soft);
+    color: var(--mp-warning-strong);
+    .dot { background: var(--mp-warning); }
   }
   &--cancelled {
-    background: rgba(148, 163, 184, 0.14);
-    color: #475569;
-    .dot { background: #94a3b8; }
+    background: var(--mp-neutral-soft);
+    color: var(--mp-neutral-strong);
+    .dot { background: var(--mp-neutral-strong); }
   }
 }
 
@@ -203,9 +203,9 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(232,67,147,0.06);
-  border: 1px dashed rgba(232,67,147,0.3);
+  border-radius: var(--mp-radius);
+  background: var(--mp-danger-soft);
+  border: 1px dashed color-mix(in srgb, var(--mp-danger) 30%, transparent);
   margin: 10px 0 14px;
   flex-wrap: wrap;
 
@@ -259,7 +259,7 @@
 
 .MpSubs-cardSkel {
   border: 1px solid var(--mp-border);
-  border-radius: 21px;
+  border-radius: var(--mp-radius-lg);
   padding: 20px;
   background: var(--mp-surface-raised);
   display: flex;
@@ -277,7 +277,7 @@
 .MpSubs-skelAvatar {
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: var(--mp-radius);
   flex-shrink: 0;
 }
 

@@ -362,7 +362,7 @@ export default class SellerProductModal extends Modal<Attrs> {
 
         {preview && (
           <div className="MpSellerModal-imagePreview">
-            <img src={preview} alt="" onerror={(e: Event) => ((e.target as HTMLImageElement).style.display = 'none')} />
+            <img src={preview} alt="" loading="lazy" onerror={(e: Event) => ((e.target as HTMLImageElement).style.display = 'none')} />
             {this.imageFile && (
               <button
                 type="button"
@@ -433,7 +433,7 @@ export default class SellerProductModal extends Modal<Attrs> {
             <div className="MpSellerModal-shots-grid">
               {this.screenshots.map((s) => (
                 <div className="MpSellerModal-shot" key={s}>
-                  <img src={`/assets/marketplace/${s}`} alt="" />
+                  <img src={`/assets/marketplace/${s}`} alt="" loading="lazy" />
                   <button
                     type="button"
                     className="MpSellerModal-shot-remove"

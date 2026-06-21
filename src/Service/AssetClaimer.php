@@ -20,6 +20,13 @@ class AssetClaimer
      * injetar `ConnectionInterface` (convenção Flarum §10). O handler é o
      * mesmo que a model usa para `find/save`, portanto a transação cobre
      * corretamente os UPDATEs raw + o re-fetch via Eloquent ao final.
+     *
+     * Reserva concorrente do pool: MySQL (8.0+, piso do Flarum 2) e Postgres
+     * usam `SELECT ... FOR UPDATE SKIP LOCKED`, que deixa cada comprador pular
+     * as linhas já travadas por outro em vez de serializar na fila — throughput
+     * muito maior na corrida pela última unidade. MariaDB (SKIP LOCKED só desde
+     * 10.6) e SQLite (sem row-lock) caem no `UPDATE ... ORDER BY id LIMIT 1`
+     * atômico, que é igualmente livre de oversell, só sem o skip.
      */
     public function claimForOrderItem(OrderItem $item): ?DigitalAsset
     {
@@ -34,7 +41,7 @@ class AssetClaimer
             return $db->transaction(function () use ($db, $item, $now, $driver) {
                 $token = bin2hex(random_bytes(32));
 
-                if ($driver === 'mysql' || $driver === 'mariadb' || $driver === 'sqlite') {
+                if ($driver === 'mariadb' || $driver === 'sqlite') {
                     $affected = $db->update(
                         'UPDATE marketplace_digital_assets
                             SET claimed_by_order_item_id = ?, claimed_at = ?, download_token = ?, updated_at = ?

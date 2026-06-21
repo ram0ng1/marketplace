@@ -61,6 +61,12 @@ class CreateCheckoutController implements RequestHandlerInterface
                 $prep->activationValuesByField,
                 $prep->actor,
             );
+        } catch (CheckoutValidationException $e) {
+            // Estoque físico esgotado entre o add-to-cart e o checkout: a
+            // transação do builder já fez rollback; só liberamos o cupom e
+            // devolvemos o erro tipado (409) em vez de um 500 genérico.
+            if ($prep->coupon) $this->coupons->releaseReservation($prep->coupon);
+            return new JsonResponse($e->payload(), $e->status());
         } catch (\Throwable $e) {
             $this->logger->error('[marketplace] checkout transaction failed: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),

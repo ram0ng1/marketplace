@@ -245,7 +245,7 @@ export default class MySubscriptionsPage extends Page {
       <div className="MpSubs-card" key={s.id}>
         <div className="MpSubs-cardHead">
           <div className="MpSubs-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
-            {s.product_image ? <img src={`/assets/marketplace/${s.product_image}`} alt="" /> : <i className={this.iconFor(s)} />}
+            {s.product_image ? <img src={`/assets/marketplace/${s.product_image}`} alt="" loading="lazy" /> : <i className={this.iconFor(s)} />}
           </div>
           <div className="MpSubs-cardMain">
             <h3 className="MpSubs-cardTitle">{s.product_name}</h3>

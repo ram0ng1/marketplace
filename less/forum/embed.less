@@ -9,12 +9,14 @@
   max-width: 460px;
 }
 
-// Cores por tipo (faixa lateral + ícone do badge)
-@mp-embed-c-composer: #6181b6;  // PHP indigo
-@mp-embed-c-pool:     #f59e0b;  // âmbar (ticket)
-@mp-embed-c-service:  #8b5cf6;  // roxo (concierge)
-@mp-embed-c-physical: #475569;  // slate (caixa)
-@mp-embed-c-digital:  #3f88f6;  // azul padrão
+// Cores por tipo (faixa lateral + ícone do badge) — apontam pros tokens
+// semânticos pra herdar dark mode. Composer fica no indigo próprio (não há
+// token equivalente e ele lê bem em ambos os modos).
+@mp-embed-c-composer: #6181b6;                // PHP indigo
+@mp-embed-c-pool:     var(--mp-warning);      // âmbar (ticket)
+@mp-embed-c-service:  var(--mp-violet);       // roxo (concierge)
+@mp-embed-c-physical: var(--mp-neutral-strong); // slate (caixa)
+@mp-embed-c-digital:  var(--mp-info);         // azul padrão
 
 .MpEmbed {
   display: flex;
@@ -151,16 +153,16 @@
     align-items: center;
     gap: 3px;
     padding: 1px 6px;
-    border-radius: 999px;
-    font-size: 9.5px;
+    border-radius: var(--mp-radius-full, 999px);
+    font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     margin-left: 2px;
 
     &--free {
-      background: rgba(34, 197, 94, 0.12);
-      color: #15803d;
+      background: var(--mp-success-soft);
+      color: var(--mp-success-strong);
     }
 
     i { font-size: 8px; }
@@ -223,7 +225,7 @@
 
   &-free {
     font-weight: 700;
-    color: #15803d;
+    color: var(--mp-success-strong);
     font-size: 13px;
   }
 
@@ -236,7 +238,7 @@
     color: var(--mp-muted, #64748b);
 
     i {
-      color: #f59e0b;
+      color: var(--mp-warning);
       font-size: 10px;
     }
   }
@@ -279,7 +281,7 @@
 
   // Header: título central, sem borda inferior; X mais discreto
   .Modal-header {
-    padding: 22px 24px 4px;
+    padding: 24px 24px 4px;
     border-bottom: 0;
     background: var(--mp-surface-raised);
 
@@ -373,15 +375,15 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
     line-height: 1.4;
-    background: rgba(63, 136, 246, 0.12);
+    background: var(--mp-info-soft);
     color: @mp-embed-c-digital;
 
     i { font-size: 10px; }
 
     &--composer { background: rgba(97, 129, 182, 0.14); color: @mp-embed-c-composer; }
-    &--pool     { background: rgba(245, 158, 11, 0.14); color: @mp-embed-c-pool; }
-    &--service  { background: rgba(139, 92, 246, 0.14); color: @mp-embed-c-service; }
-    &--physical { background: rgba(71, 85, 105, 0.14);  color: @mp-embed-c-physical; }
+    &--pool     { background: var(--mp-warning-soft); color: @mp-embed-c-pool; }
+    &--service  { background: var(--mp-violet-soft);  color: @mp-embed-c-service; }
+    &--physical { background: var(--mp-neutral-soft); color: @mp-embed-c-physical; }
   }
 
   &-cat {
@@ -396,7 +398,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 3px 9px;
+    padding: 3px 8px;
     border-radius: var(--mp-radius-full, 999px);
     font-size: 10px;
     font-weight: 800;

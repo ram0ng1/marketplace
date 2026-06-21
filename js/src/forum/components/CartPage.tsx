@@ -152,7 +152,7 @@ export default class CartPage extends Page {
       return (
         <div className="MpCart-item MpCart-item--bundle" key={it.id}>
           <div className="MpCart-item-icon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
-            {b.image ? <img src={`/assets/marketplace/${b.image}`} alt="" /> : <i className="fas fa-boxes" />}
+            {b.image ? <img src={`/assets/marketplace/${b.image}`} alt="" loading="lazy" /> : <i className="fas fa-boxes" />}
           </div>
           <div className="MpCart-item-body">
             <div className="MpCart-item-name">
@@ -210,7 +210,7 @@ export default class CartPage extends Page {
           style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
         >
           {p.image ? (
-            <img src={`/assets/marketplace/${p.image}`} alt="" />
+            <img src={`/assets/marketplace/${p.image}`} alt="" loading="lazy" />
           ) : (
             <i
               className={

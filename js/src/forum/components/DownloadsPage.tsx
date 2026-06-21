@@ -146,7 +146,7 @@ export default class DownloadsPage extends Page {
       <div className="MpDownloads-card" key={it.id}>
         <div className="MpDownloads-cardHead">
           <div className="MpDownloads-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
-            {it.product_image ? <img src={`/assets/marketplace/${it.product_image}`} alt="" /> : <i className="fas fa-file-archive" />}
+            {it.product_image ? <img src={`/assets/marketplace/${it.product_image}`} alt="" loading="lazy" /> : <i className="fas fa-file-archive" />}
           </div>
           <div className="MpDownloads-cardMain">
             <h3 className="MpDownloads-cardTitle">{it.product_name}</h3>

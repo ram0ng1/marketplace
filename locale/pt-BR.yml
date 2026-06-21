@@ -113,6 +113,7 @@ ramon-marketplace:
 
     notifications:
       seller_approved: "Sua loja {store} foi aprovada"
+      seller_verified: "Sua loja {store} agora é verificada"
       seller_review_approved: "Sua avaliação de {store} foi publicada"
       plan_activated: "Seu plano {plan} está ativo"
       plan_cancelled: "Seu plano {plan} foi encerrado"
@@ -248,6 +249,7 @@ ramon-marketplace:
       store_active: "Sua loja está ativa"
       store_suspended: "Loja suspensa"
       notify_sellerApproved_label: "Minha loja é aprovada"
+      notify_sellerVerified_label: "Minha loja é verificada"
       notify_sellerReviewApproved_label: "Uma avaliação da minha loja é publicada"
       notify_planActivated_label: "Um plano que eu assino é ativado"
       notify_planCancelled_label: "Um plano que eu assino é encerrado"
@@ -424,6 +426,7 @@ ramon-marketplace:
       bundle_added: "Pacote adicionado ao carrinho"
       bundle_add_error: "Erro ao adicionar pacote"
       more: "mais"
+      bundle_list_price: "Preço de lista"
 
     bundle:
       loading_title: "Pacote"
@@ -566,6 +569,8 @@ ramon-marketplace:
       write_review: "Deixe sua avaliação"
       billing_monthly_hint: "Cobrança automática todo mês. Você pode cancelar a qualquer momento em Minhas assinaturas."
       billing_yearly_hint: "Cobrança automática anual. Você pode cancelar a qualquer momento em Minhas assinaturas."
+      reactivate_title: "Reativar assinatura"
+      reactivate_action: "Reativar"
 
     cart:
       title: "Carrinho"
@@ -594,6 +599,8 @@ ramon-marketplace:
       cleared: "Carrinho esvaziado"
       clear_error: "Não foi possível esvaziar o carrinho"
       bundle: "Pacote"
+      confirm_clear_title: "Esvaziar carrinho"
+      confirm_clear_action: "Esvaziar"
 
     coupon:
       placeholder: "Código do cupom"
@@ -658,6 +665,7 @@ ramon-marketplace:
         missing_stripe_price: "Produto sem Stripe Price configurado. Contate o administrador."
         already_owned: "Você já possui um ou mais itens deste pedido."
         already_owned_list: "Você já possui: {items}"
+      activation_manual_close: "Fechar"
 
     success:
       title: "Pedido"
@@ -848,6 +856,10 @@ ramon-marketplace:
       new_token_title: "Copie agora - este token não será exibido de novo"
       new_token_hint: "Guarde em local seguro. Se perder, gere outro."
       dismiss: "Fechar"
+      regenerate_title: "Gerar nova licença"
+      regenerate_action: "Gerar nova"
+      revoke_title: "Revogar token"
+      revoke_action: "Revogar"
 
     subscriptions:
       title: "Minhas assinaturas"
@@ -898,6 +910,11 @@ ramon-marketplace:
       status_incomplete_expired: "Expirada"
       status_unpaid: "Não paga"
       status_paused: "Pausada"
+      reactivate_title: "Reativar assinatura"
+      reactivate_action: "Reativar"
+      regenerate_title: "Gerar nova licença"
+      regenerate_action: "Gerar nova"
+      cancel_action: "Cancelar"
 
     downloads:
       title: "Meus downloads"
@@ -914,6 +931,8 @@ ramon-marketplace:
       items: "itens"
       search_placeholder: "Buscar por nome ou pedido..."
       purchased_on: "Comprado em {date}"
+      load_error: "Falha ao carregar seus downloads."
+      retry: "Tentar novamente"
 
     course_store:
       title: "Cursos"
@@ -1246,6 +1265,9 @@ ramon-marketplace:
       empty_files_title: "Nada por aqui"
       empty_files_hint_new: "Suba arquivos no uploader acima pra começar."
       empty_files_hint_filter: "Nenhum arquivo bate com o filtro atual."
+      load_error_title: "Falha ao carregar"
+      load_error_hint: "Não foi possível buscar os produtos com pool."
+      retry: "Tentar novamente"
 
     bundles:
       title: "Pacotes (bundles)"
@@ -1325,6 +1347,10 @@ ramon-marketplace:
       save: "Salvar alterações"
       updated: "Pacote atualizado"
       delete: "Excluir"
+      confirm_delete_title: "Excluir bundle"
+      confirm_delete_action: "Excluir"
+      invalid_image: "Selecione uma imagem (jpg, png, gif, webp)"
+      remove_image: "Remover imagem"
 
     coupons:
       chip_synced: "OK"
@@ -1388,6 +1414,8 @@ ramon-marketplace:
       err_invalid_value: "Valor inválido"
       err_duplicate_code: "Já existe um cupom com esse código"
       error: "Erro"
+      confirm_delete_title: "Excluir cupom"
+      confirm_delete_action: "Excluir"
 
     licenses:
       domain_blocked: "BLOQUEADO"
@@ -1479,6 +1507,12 @@ ramon-marketplace:
       product_not_found: "Produto não encontrado"
       invalid_expires_at: "Data de expiração inválida"
       create_error: "Não foi possível criar a licença"
+      confirm_reactivate_title: "Reativar licença"
+      confirm_remove_action: "Remover"
+      confirm_remove_domain_title: "Remover domínio"
+      confirm_revoke_title: "Revogar licença"
+      confirm_unlock_title: "Desbloquear domínio"
+      confirm_unlock_action: "Desbloquear"
 
     packages:
       title: "Pacotes Composer"
@@ -1518,6 +1552,8 @@ ramon-marketplace:
       purchased_at: "Comprado em"
       cancel_eop: "Cancelar no fim do período"
       cancel_now: "Cancelar agora"
+      load_error: "Falha ao carregar pacotes."
+      retry: "Tentar novamente"
 
     files:
       title: "Arquivos e versões"
@@ -1584,6 +1620,12 @@ ramon-marketplace:
       confirm_make_current: "Tornar {version} a versão atual? O ZIP dela passa a ser o padrão."
       confirm_delete: "Remover a versão {version}? Clientes nela perdem acesso ao arquivo."
       confirm_delete_all: "Apagar TODOS os arquivos e versões? Esta ação não pode ser desfeita."
+      cancel: "Cancelar"
+      confirm_delete_title: "Excluir versão"
+      confirm_delete_action: "Excluir"
+      confirm_delete_all_title: "Excluir todos os arquivos"
+      confirm_make_current_title: "Definir versão atual"
+      set_current_action: "Definir"
 
     subscriptions:
       cancel_action: "Cancelar"
@@ -1669,6 +1711,13 @@ ramon-marketplace:
       err_product_not_subscription: "Esse produto não é uma assinatura"
       err_already_active: "Esse cliente já tem uma assinatura ativa para este produto"
       err_invalid_status: "Status inválido"
+      confirm_reactivate_title: "Reativar assinatura"
+      confirm_resurrect_title: "Recriar assinatura no Stripe"
+      confirm_resurrect_trial_title: "Período de graça?"
+      confirm_resurrect_trial_yes: "Definir graça"
+      confirm_resurrect_trial_no: "Cobrar agora"
+      confirm_resurrect_final_title: "Confirmar recriação"
+      confirm_resurrect_final_action: "Criar agora"
 
     dashboard:
       title: "Visão geral"
@@ -1937,6 +1986,16 @@ ramon-marketplace:
       activation_fields_empty: "Nenhum campo definido ainda. Adicione abaixo."
       activation_fields_saved: "Campos de ativação salvos"
       activation_fields_error: "Não foi possível salvar os campos"
+      confirm_delete_version_title: "Excluir versão"
+      confirm_make_current_title: "Definir versão atual"
+      keep_version_history_title: "Manter histórico?"
+      keep_version_history_yes: "Manter histórico"
+      keep_version_history_no: "Apagar tudo"
+      remove_file_title: "Remover arquivo"
+      remove_file_action: "Remover"
+      remove_screenshot_title: "Remover imagem"
+      remove_screenshot_action: "Remover"
+      set_current_action: "Definir"
 
     invites:
       title: "Convites"
@@ -2133,6 +2192,11 @@ ramon-marketplace:
       activation_manual_label: "Manual visual (visível ao cliente)"
       activation_field_from_customer: "Preenchido pelo cliente"
       activation_no_fields: "Nenhum campo configurado. Configure os campos na edição do produto."
+      cancel_order_title: "Cancelar pedido"
+      cancel_order_action: "Cancelar pedido"
+      load_error_title: "Falha ao carregar pedido"
+      retry: "Tentar novamente"
+      save_error: "Falha ao salvar."
 
     refund_requests:
       title: "Solicitações de reembolso"

@@ -25,6 +25,7 @@ import MyProductsPage from './components/MyProductsPage';
 import addSellerProfileSection from './sellerProfileIntegration';
 import addReviewsProfileTab from './reviewsProfileIntegration';
 import SellerApprovedNotification from './components/SellerApprovedNotification';
+import SellerVerifiedNotification from './components/SellerVerifiedNotification';
 import SellerReviewApprovedNotification from './components/SellerReviewApprovedNotification';
 import PlanActivatedNotification from './components/PlanActivatedNotification';
 import PlanCancelledNotification from './components/PlanCancelledNotification';
@@ -148,6 +149,7 @@ app.initializers.add('ramon-marketplace', () => {
   // Notificacoes in-app (alert). flarum/realtime as transmite automaticamente
   // pelo NotificationSyncer, sem precisar de Extend\Realtime.
   app.notificationComponents.sellerApproved = SellerApprovedNotification;
+  app.notificationComponents.sellerVerified = SellerVerifiedNotification;
   app.notificationComponents.sellerReviewApproved = SellerReviewApprovedNotification;
   app.notificationComponents.planActivated = PlanActivatedNotification;
   app.notificationComponents.planCancelled = PlanCancelledNotification;
@@ -155,11 +157,33 @@ app.initializers.add('ramon-marketplace', () => {
   app.notificationComponents.planSubscribedAdmin = PlanSubscribedAdminNotification;
 
   extend('flarum/forum/components/NotificationGrid', 'notificationTypes', function (items: any) {
-    items.add('sellerApproved', {
-      name: 'sellerApproved',
-      icon: 'fas fa-store',
-      label: app.translator.trans('ramon-marketplace.forum.settings.notify_sellerApproved_label'),
-    });
+    // "Alguém assina um plano (equipe)" é um aviso de bastidores que o backend
+    // (PlanAccessService::notifyStaff) só envia a admins + o vendedor dono do
+    // plano. marketplaceCanSell == hasPermission('marketplace.sell'), que é true
+    // pra todo admin (admins têm toda permissão) e pros vendedores — exatamente
+    // a "equipe". Buyer comum nunca recebe, então a preferência fica oculta.
+    const canSeeStaffPlanNotice = !!app.session.user?.attribute('marketplaceCanSell');
+
+    // "Minha loja é aprovada" só faz sentido com o multivendedor ligado
+    // (mesmo kill-switch que gateia rotas/aba de vendedor acima).
+    if (sellersEnabled) {
+      items.add('sellerApproved', {
+        name: 'sellerApproved',
+        icon: 'fas fa-store',
+        label: app.translator.trans('ramon-marketplace.forum.settings.notify_sellerApproved_label'),
+      });
+
+      // "Minha loja é verificada" (selo): só interessa a quem pode vender, então
+      // a preferência fica oculta pra comprador comum — coerente com o backend,
+      // que só notifica donos com a permissão marketplace.sell.
+      if (app.session.user?.attribute('marketplaceCanSell')) {
+        items.add('sellerVerified', {
+          name: 'sellerVerified',
+          icon: 'fas fa-circle-check',
+          label: app.translator.trans('ramon-marketplace.forum.settings.notify_sellerVerified_label'),
+        });
+      }
+    }
     items.add('sellerReviewApproved', {
       name: 'sellerReviewApproved',
       icon: 'fas fa-star',
@@ -180,11 +204,13 @@ app.initializers.add('ramon-marketplace', () => {
       icon: 'fas fa-clock',
       label: app.translator.trans('ramon-marketplace.forum.settings.notify_planExpiring_label'),
     });
-    items.add('planSubscribedAdmin', {
-      name: 'planSubscribedAdmin',
-      icon: 'fas fa-user-plus',
-      label: app.translator.trans('ramon-marketplace.forum.settings.notify_planSubscribedAdmin_label'),
-    });
+    if (canSeeStaffPlanNotice) {
+      items.add('planSubscribedAdmin', {
+        name: 'planSubscribedAdmin',
+        icon: 'fas fa-user-plus',
+        label: app.translator.trans('ramon-marketplace.forum.settings.notify_planSubscribedAdmin_label'),
+      });
+    }
   });
 
   // ── Helpers: construção dos items do marketplace ────────────────────
