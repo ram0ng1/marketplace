@@ -1905,6 +1905,7 @@ ramon-marketplace:
       saved: "Product saved"
       confirm_delete: "Permanently delete this product? It also removes the linked plan and archives everything in Stripe. Products with sales or active subscribers are only deactivated (history is kept)."
       delete: "Delete"
+      deactivate_action: "Deactivate"
       deleted: "Product deleted."
       archived_instead: "This product has sales or subscribers, so it was deactivated instead of deleted (history is kept)."
       active_yes: "Active"

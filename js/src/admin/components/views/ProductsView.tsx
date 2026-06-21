@@ -4,7 +4,7 @@ import Skeleton from '../../../common/components/Skeleton';
 import EmptyState from '../../../common/components/EmptyState';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../../common/utils/api';
-import { confirmAsync } from '../../../common/components/confirmAsync';
+import ConfirmModal from '../../../common/components/ConfirmModal';
 import { formatMoney } from '../../../common/utils/currency';
 import ProductFormModal from '../ProductFormModal';
 import ProductInvitesModal from '../ProductInvitesModal';
@@ -81,14 +81,37 @@ export default class ProductsView {
     }
   }
 
-  async removeProduct(id: number) {
-    const ok = await confirmAsync({
+  /**
+   * Lixeira do produto: abre um diálogo com as DUAS saídas no mesmo lugar —
+   * "Desativar" (some da loja, mantém tudo; só quando ainda está ativo) e
+   * "Excluir de vez" (apaga a row + plano por cascade + arquiva o Stripe).
+   */
+  removeProduct(id: number) {
+    const p = this.products.find((x) => x.id === id);
+    app.modal.show(ConfirmModal as any, {
       title: (app.translator.trans('ramon-marketplace.admin.products.confirm_delete_title') as unknown as string) || 'Excluir produto',
       message: app.translator.trans('ramon-marketplace.admin.products.confirm_delete') as unknown as string,
-      confirmLabel: (app.translator.trans('ramon-marketplace.admin.products.confirm_delete_action') as unknown as string) || 'Excluir',
       danger: true,
+      confirmLabel: (app.translator.trans('ramon-marketplace.admin.products.confirm_delete_action') as unknown as string) || 'Excluir',
+      secondaryLabel: p?.active
+        ? (app.translator.trans('ramon-marketplace.admin.products.deactivate_action') as unknown as string) || 'Desativar'
+        : undefined,
+      onSecondary: p?.active ? () => this.deactivateProduct(id) : undefined,
+      onConfirm: () => this.doHardDelete(id),
     });
-    if (!ok) return;
+  }
+
+  async deactivateProduct(id: number) {
+    try {
+      await api('PATCH', `/marketplace/admin/products/${id}`, { active: false });
+      app.alerts.show({ type: 'success' }, app.translator.trans('ramon-marketplace.admin.products.deactivated'));
+      this.load();
+    } catch {
+      app.alerts.show({ type: 'error' }, app.translator.trans('ramon-marketplace.admin.products.toggle_error'));
+    }
+  }
+
+  async doHardDelete(id: number) {
     try {
       // ?hard=1 = exclusão de verdade (apaga a row + plano vinculado por cascade
       // + arquiva o Stripe). O backend cai para apenas arquivar quando há

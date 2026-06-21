@@ -1869,6 +1869,7 @@ ramon-marketplace:
       cancel: "Cancelar"
       confirm_delete: "Excluir este produto de vez? Remove também o plano vinculado e arquiva tudo no Stripe. Produtos com vendas ou assinantes ativos são apenas desativados (o histórico é preservado)."
       delete: "Excluir"
+      deactivate_action: "Desativar"
       deleted: "Produto excluído."
       archived_instead: "Este produto tem vendas ou assinantes: foi desativado em vez de excluído (o histórico é preservado)."
       active_yes: "Ativo"

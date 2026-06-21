@@ -1,4 +1,5 @@
 import app from 'flarum/admin/app';
+import { hiddenAdminTabs } from '../hiddenTabs';
 
 type NavItem = [string, string, string];
 
@@ -54,11 +55,10 @@ export default function AdminNav(current: string, trailing?: any) {
     </a>
   );
 
-  // Kill-switch do multivendedor: sem a feature, as abas de vendedor/repasse
-  // somem do nav (e os tabs viram dashboard em MarketplaceAdminPage).
-  const sellersEnabled = app.data.settings?.['marketplace.sellers_enabled'] === '1';
-  const sellerTabs = ['sellers', 'seller-reviews', 'payouts'];
-  const groups = sellersEnabled ? GROUPS : GROUPS.map((g) => g.filter(([tab]) => !sellerTabs.includes(tab))).filter((g) => g.length > 0);
+  // Recursos desligados nas Configurações somem do nav (vendedores, cursos,
+  // livros, planos, composer). Os tabs viram dashboard em MarketplaceAdminPage.
+  const hidden = hiddenAdminTabs();
+  const groups = GROUPS.map((g) => g.filter(([tab]) => !hidden.has(tab))).filter((g) => g.length > 0);
 
   // Array PLANO com todos os vnodes keyed (links + divisórias) — Mithril exige
   // que num fragmento ou todos tenham key ou nenhum tenha.
