@@ -27,10 +27,9 @@ class ListPlansController implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        // Planos são vendidos como assinaturas (cobrança recorrente); desligar
-        // qualquer um dos dois recursos esconde a página /plans.
-        if (! (bool) $this->settings->get('marketplace.plans_enabled', '1')
-            || ! (bool) $this->settings->get('marketplace.subscriptions_enabled', '1')) {
+        // Kill-switch único do sistema de planos: desligado, a página /plans
+        // some (404 nativo do Flarum).
+        if (! (bool) $this->settings->get('marketplace.plans_enabled', '1')) {
             throw new RouteNotFoundException();
         }
 

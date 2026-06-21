@@ -81,7 +81,7 @@ export default class ProductsView {
     }
   }
 
-  async deactivate(id: number) {
+  async removeProduct(id: number) {
     const ok = await confirmAsync({
       title: (app.translator.trans('ramon-marketplace.admin.products.confirm_delete_title') as unknown as string) || 'Excluir produto',
       message: app.translator.trans('ramon-marketplace.admin.products.confirm_delete') as unknown as string,
@@ -90,7 +90,20 @@ export default class ProductsView {
     });
     if (!ok) return;
     try {
-      await api('DELETE', `/marketplace/admin/products/${id}`);
+      // ?hard=1 = exclusão de verdade (apaga a row + plano vinculado por cascade
+      // + arquiva o Stripe). O backend cai para apenas arquivar quando há
+      // vendas/assinantes (FK RESTRICT) e devolve hard_deleted=false.
+      const r = await api('DELETE', `/marketplace/admin/products/${id}?hard=1`);
+      if (r?.data?.hard_deleted === false) {
+        app.alerts.show(
+          { type: 'warning' },
+          app.translator.trans('ramon-marketplace.admin.products.archived_instead', {
+            fallback: 'Produto tem vendas ou assinantes: foi desativado em vez de excluído (histórico preservado).',
+          })
+        );
+      } else {
+        app.alerts.show({ type: 'success' }, app.translator.trans('ramon-marketplace.admin.products.deleted', { fallback: 'Produto excluído.' }));
+      }
       this.load();
     } catch (e: any) {
       const code = e?.response?.error || 'delete_failed';
@@ -422,7 +435,7 @@ export default class ProductsView {
                       className="Button Button--icon"
                       icon="fas fa-trash"
                       title={app.translator.trans('ramon-marketplace.admin.products.delete') as unknown as string}
-                      onclick={() => this.deactivate(p.id)}
+                      onclick={() => this.removeProduct(p.id)}
                     />
                   </td>
                 </tr>

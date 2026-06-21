@@ -50,6 +50,44 @@ class StripeCheckout
             && $this->settings->get('marketplace.stripe_secret_key');
     }
 
+    /**
+     * Arquiva no Stripe o Product espelhado e desativa os Prices (mensal/anual).
+     * O Stripe não DELETA Product com Price/assinatura — arquivar (`active=false`)
+     * é o equivalente. Chamado só no hard-delete do produto, que já é bloqueado
+     * quando há compra/assinatura, então não há assinatura ativa pra cancelar.
+     * Best-effort: falha de rede é logada, não impede a remoção local.
+     */
+    public function archiveProduct(Product $product): void
+    {
+        if (! $this->isEnabled() || ! $product->stripe_product_id) {
+            return;
+        }
+        $this->configure();
+
+        foreach ([$product->stripe_price_id, $product->stripe_price_id_yearly] as $priceId) {
+            if (! $priceId) {
+                continue;
+            }
+            try {
+                StripePrice::update($priceId, ['active' => false]);
+            } catch (\Throwable $e) {
+                $this->logger->warning('[marketplace] falha ao desativar Stripe Price no delete: '.$e->getMessage(), [
+                    'product_id' => $product->id,
+                    'price_id'   => $priceId,
+                ]);
+            }
+        }
+
+        try {
+            StripeProduct::update($product->stripe_product_id, ['active' => false]);
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] falha ao arquivar Stripe Product no delete: '.$e->getMessage(), [
+                'product_id'        => $product->id,
+                'stripe_product_id' => $product->stripe_product_id,
+            ]);
+        }
+    }
+
     protected function configure(): void
     {
         Stripe::setApiKey($this->settings->get('marketplace.stripe_secret_key'));

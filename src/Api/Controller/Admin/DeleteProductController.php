@@ -9,6 +9,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Subscription;
 
 /**
@@ -29,6 +30,7 @@ class DeleteProductController extends AbstractAdminController
 {
     public function __construct(
         protected ConnectionInterface $db,
+        protected StripeCheckout $stripe,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -59,6 +61,11 @@ class DeleteProductController extends AbstractAdminController
                 ],
             ]);
         }
+
+        // Hard-delete real (sem compra/assinatura): arquiva o espelho no Stripe
+        // (Product + Prices) antes de remover a row. Best-effort — falha de rede
+        // é logada lá dentro, não bloqueia a remoção local.
+        $this->stripe->archiveProduct($product);
 
         // Filhas com cascade somem sozinhas; delete em transação por segurança.
         $this->db->transaction(function () use ($product) {
