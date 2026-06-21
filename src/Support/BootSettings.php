@@ -25,7 +25,6 @@ class BootSettings
             'refunds_enabled'      => $settings ? (bool)   $settings->get('marketplace.refund_requests_enabled', '1') : true,
             'composer_enabled'     => $settings ? (bool)   $settings->get('marketplace.composer_enabled', '1') : true,
             'plans_enabled'        => $settings ? (bool)   $settings->get('marketplace.plans_enabled', '1') : true,
-            'subscriptions_enabled' => $settings ? (bool)  $settings->get('marketplace.subscriptions_enabled', '1') : true,
             'debug'                => $config   ? (bool)   ($config['debug'] ?? false) : false,
         ];
     }
@@ -54,13 +53,12 @@ class BootSettings
     }
 
     /**
-     * Página /plans só existe quando planos E assinaturas estão ligados — um
-     * plano é vendido como assinatura (cobrança recorrente). Desligar qualquer
-     * um dos dois faz a rota nem ser registrada (404 nativo do Flarum).
+     * Kill-switch único do sistema de planos. Desligado, a rota /plans nem é
+     * registrada (404 nativo do Flarum) e nenhuma assinatura concede acesso.
      */
     public function plansEnabled(): bool
     {
-        return $this->cache['plans_enabled'] && $this->cache['subscriptions_enabled'];
+        return $this->cache['plans_enabled'];
     }
 
     public function debugMode(): bool

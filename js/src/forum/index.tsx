@@ -250,7 +250,7 @@ app.initializers.add('ramon-marketplace', () => {
             ? [{ href: app.route('marketplace.account'), icon: 'fas fa-th-large', label: t('dashboard') || 'Marketplace' }]
             : []),
           ...(navOn('shop') ? [{ href: app.route('marketplace.shop'), icon: 'fas fa-store', label: t('shop') }] : []),
-          ...(app.forum?.attribute('marketplace_plans_enabled') && app.forum?.attribute('marketplace_subscriptions_enabled') && navOn('plans')
+          ...(app.forum?.attribute('marketplace_plans_enabled') && navOn('plans')
             ? [{ href: app.route('marketplace.plans'), icon: 'fas fa-layer-group', label: t('plans') || 'Planos' }]
             : []),
           ...(navOn('cart')

@@ -7,8 +7,11 @@ interface Attrs extends IInternalModalAttrs {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** Ação intermediária opcional (ex.: "Desativar" ao lado de "Excluir"). */
+  secondaryLabel?: string;
   danger?: boolean;
   onConfirm: () => void;
+  onSecondary?: () => void;
 }
 
 /**
@@ -49,6 +52,17 @@ export default class ConfirmModal extends Modal<Attrs> {
           <Button className="Button" onclick={() => this.hide()}>
             {cancelLabel}
           </Button>
+          {this.attrs.secondaryLabel && (
+            <Button
+              className="Button"
+              onclick={() => {
+                this.attrs.onSecondary?.();
+                this.hide();
+              }}
+            >
+              {this.attrs.secondaryLabel}
+            </Button>
+          )}
           <Button
             className={'Button ' + (danger ? 'Button--danger' : 'Button--primary')}
             data-confirm-action="confirm"

@@ -1697,14 +1697,17 @@ body[class*="App-page--marketplace"],
       color: var(--sc-text);
     }
 
-    // Active: fundo SUAVE da cor primária, sem sombra/glow.
+    // Active: o tema atual (mp-admin.less) pinta o tab ativo com fundo
+    // `--mp-accent` (vermelho) + texto/ícone `--mp-accent-contrast` (branco).
+    // Alinhamos aqui pra o ícone não herdar `--primary-color` (~igual ao fundo,
+    // ficava invisível). Não usar `--primary-color` no ícone do tab ativo.
     &.active,
     &.active:hover {
-      background: rgba(63, 136, 246, 0.10);
-      color: var(--primary-color);
+      background: var(--mp-accent);
+      color: var(--mp-accent-contrast);
       box-shadow: none;
       font-weight: 600;
-      i { opacity: 1; color: var(--primary-color); }
+      i { opacity: 1; color: var(--mp-accent-contrast); }
     }
   }
 }

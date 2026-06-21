@@ -778,6 +778,14 @@
         background: var(--mp-accent);
         color: var(--mp-accent-contrast);
         box-shadow: none;
+
+        // Um estilo de nav mais antigo pinta o ícone do tab ativo com
+        // `--primary-color`, que aqui é ~igual ao `--mp-accent` do fundo — então
+        // o ícone sumia (mesma cor do fundo). Reaplica o contraste no ícone, não
+        // só no texto. (Esta regra carrega depois, então vence.)
+        i {
+          color: var(--mp-accent-contrast);
+        }
       }
     }
 

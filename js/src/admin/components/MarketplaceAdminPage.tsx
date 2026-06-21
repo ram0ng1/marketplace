@@ -2,6 +2,7 @@ import app from 'flarum/admin/app';
 import ExtensionPage from 'flarum/admin/components/ExtensionPage';
 
 import AdminNav from './AdminNav';
+import { hiddenAdminTabs } from '../hiddenTabs';
 import DashboardView from './views/DashboardView';
 import ProductsView from './views/ProductsView';
 import PoolView from './views/PoolView';
@@ -89,10 +90,10 @@ export default class MarketplaceAdminPage extends ExtensionPage {
   content() {
     let tab = (m.route.param('tab') as string) || 'dashboard';
 
-    // Kill-switch do multivendedor: acesso direto a ?tab=sellers/seller-reviews/
-    // payouts com a feature desligada cai no dashboard (o nav já some).
-    const sellersEnabled = app.data.settings?.['marketplace.sellers_enabled'] === '1';
-    if (!sellersEnabled && ['sellers', 'seller-reviews', 'payouts'].includes(tab)) {
+    // Recurso desligado nas Configurações: acesso direto via ?tab cai no
+    // dashboard (o nav já esconde a aba). Mesma ideia do kill-switch de
+    // vendedores, agora geral (cursos, livros, planos, composer).
+    if (hiddenAdminTabs().has(tab)) {
       tab = 'dashboard';
     }
 
