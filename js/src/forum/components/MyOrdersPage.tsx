@@ -238,7 +238,7 @@ export default class MyOrdersPage extends Page {
     return (
       <a href={href} config={m.route.link} className="MpOrders-item" key={it.id}>
         <div className="MpOrders-itemIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
-          {it.product_image ? <img src={`/assets/marketplace/${it.product_image}`} alt="" /> : <i className={this.iconFor(it)} />}
+          {it.product_image ? <img src={`/assets/marketplace/${it.product_image}`} alt="" loading="lazy" /> : <i className={this.iconFor(it)} />}
         </div>
         <div className="MpOrders-itemBody">
           <div className="MpOrders-itemName">{it.product_name}</div>

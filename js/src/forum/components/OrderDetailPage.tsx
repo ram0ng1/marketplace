@@ -357,7 +357,7 @@ export default class OrderDetailPage extends Page {
         <a href={href} config={m.route.link} className="MpOrderDetail-item-head">
           <div className="MpOrderDetail-item-icon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
             {it.product_image ? (
-              <img src={`/assets/marketplace/${it.product_image}`} alt="" />
+              <img src={`/assets/marketplace/${it.product_image}`} alt="" loading="lazy" />
             ) : (
               <i
                 className={

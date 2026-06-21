@@ -142,7 +142,7 @@ export default class CartDropdown extends Dropdown {
                 <li key={it.id}>
                   <div className="thumb">
                     {it.product?.image ? (
-                      <img src={`/assets/marketplace/${it.product.image}`} alt="" />
+                      <img src={`/assets/marketplace/${it.product.image}`} alt="" loading="lazy" />
                     ) : (
                       <i className={`fas ${it.product?.type === 'digital' ? 'fa-cloud-download-alt' : 'fa-box'}`} />
                     )}

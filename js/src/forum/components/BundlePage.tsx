@@ -236,7 +236,7 @@ export default class BundlePage extends Page {
       <a href={productUrl(p as any)} config={m.route.link} className="MpShop-card MpBundle-productCard" key={p.id}>
         <div className="MpShop-cardHead">
           <div className="MpShop-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
-            {p.image ? <img src={`/assets/marketplace/${p.image}`} alt="" /> : <i className={this.iconFor(p)} />}
+            {p.image ? <img src={`/assets/marketplace/${p.image}`} alt="" loading="lazy" /> : <i className={this.iconFor(p)} />}
           </div>
           <div className="MpShop-cardMain">
             <h3 className="MpShop-cardTitle">{p.name}</h3>

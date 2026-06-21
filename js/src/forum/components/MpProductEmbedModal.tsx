@@ -76,7 +76,7 @@ export default class MpProductEmbedModal extends Modal<Attrs> {
     return (
       <div className="Modal-body MpEmbedModal-body">
         <div className="MpEmbedModal-hero">
-          <div className="MpEmbedModal-thumb">{meta.image_url ? <img src={meta.image_url} alt="" /> : <i className={t.icon} />}</div>
+          <div className="MpEmbedModal-thumb">{meta.image_url ? <img src={meta.image_url} alt="" loading="lazy" /> : <i className={t.icon} />}</div>
 
           <div className="MpEmbedModal-heroInfo">
             <div className="MpEmbedModal-meta">

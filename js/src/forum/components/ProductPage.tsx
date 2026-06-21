@@ -1147,7 +1147,9 @@ export default class ProductPage extends Page {
           <ul className="MpProduct-reviews">
             {this.reviews.map((r) => (
               <li key={r.id} className="MpProduct-review">
-                <div className="MpProduct-reviewAvatar">{r.avatar_url ? <img src={r.avatar_url} alt="" /> : r.user_name.charAt(0).toUpperCase()}</div>
+                <div className="MpProduct-reviewAvatar">
+                  {r.avatar_url ? <img src={r.avatar_url} alt="" loading="lazy" /> : r.user_name.charAt(0).toUpperCase()}
+                </div>
                 <div className="MpProduct-reviewBody">
                   <div className="MpProduct-reviewHead">
                     <strong>{r.user_name}</strong>

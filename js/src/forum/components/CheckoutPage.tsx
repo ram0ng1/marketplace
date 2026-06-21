@@ -391,7 +391,11 @@ export default class CheckoutPage extends Page {
     return (
       <li key={it.id} className="MpCheckout-summary-item">
         <div className="MpCheckout-summary-item-img">
-          {p?.image ? <img src={`/assets/marketplace/${p.image}`} alt="" /> : <i className={isService ? 'fas fa-concierge-bell' : 'fas fa-cube'} />}
+          {p?.image ? (
+            <img src={`/assets/marketplace/${p.image}`} alt="" loading="lazy" />
+          ) : (
+            <i className={isService ? 'fas fa-concierge-bell' : 'fas fa-cube'} />
+          )}
         </div>
         <div className="MpCheckout-summary-item-body">
           <div className="MpCheckout-summary-item-name">{p?.name}</div>

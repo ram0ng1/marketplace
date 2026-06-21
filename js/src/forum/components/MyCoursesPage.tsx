@@ -129,7 +129,7 @@ export default class MyCoursesPage extends Page {
     return (
       <a className="MpCourses-card" key={course.id} href={href} config={m.route.link}>
         <div className="MpCourses-cardThumb">
-          {course.image ? <img src={course.image} alt={course.title} /> : <i className="fas fa-graduation-cap" />}
+          {course.image ? <img src={course.image} alt={course.title} loading="lazy" /> : <i className="fas fa-graduation-cap" />}
         </div>
         <div className="MpCourses-cardBody">
           <h3>{course.title}</h3>
