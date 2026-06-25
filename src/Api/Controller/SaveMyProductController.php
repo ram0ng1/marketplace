@@ -7,6 +7,7 @@ use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\Exception\NotAuthenticatedException;
 use Flarum\User\Exception\PermissionDeniedException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Str;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -194,7 +195,23 @@ class SaveMyProductController implements RequestHandlerInterface
         ];
         $attrs['active'] = $attrs['active'] ?? true;
 
-        $product = Product::query()->create($attrs);
+        // `slug` tem índice UNIQUE (migração create). O check em §slug acima é
+        // read-then-write: sob criação concorrente com o mesmo nome, duas
+        // requisições podem ver o slug livre e ambas inserir, e a perdedora
+        // tomaria 500. Captura a violação de unicidade e re-tenta com um sufixo
+        // aleatório fresco (mesmo caminho do check otimista).
+        $slugBase = (string) ($attrs['slug'] ?? Str::slug($name) ?: 'produto');
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                $product = Product::query()->create($attrs);
+                break;
+            } catch (QueryException $e) {
+                if ($attempt > 3 || ! str_contains(strtolower($e->getMessage()), 'slug')) {
+                    throw $e;
+                }
+                $attrs['slug'] = $slugBase.'-'.substr(bin2hex(random_bytes(3)), 0, 6);
+            }
+        }
 
         return new JsonResponse(['data' => ['id' => (int) $product->id]], 201);
     }
