@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Foundation\Config;
+use Flarum\Http\RequestUtil;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Laminas\Diactoros\Response\RedirectResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -47,7 +48,16 @@ class SellerGithubCallbackController implements RequestHandlerInterface
             return new RedirectResponse($back.'?github=error');
         }
 
-        $seller = Seller::query()->where('user_id', $userId)->first();
+        // O state liga o fluxo ao vendedor que iniciou; cruzamos com o ator da
+        // sessão (callback é navegação top-level, então o cookie chega) para não
+        // gravar o token OAuth numa loja a partir de um code redirecionado para
+        // outra sessão. Espelha o StripeConnectCallbackController.
+        $actor = RequestUtil::getActor($request);
+        if ($actor->isGuest() || (int) $actor->id !== $userId) {
+            return new RedirectResponse($back.'?github=error');
+        }
+
+        $seller = Seller::forUser($actor);
         if ($seller === null) {
             return new RedirectResponse($back.'?github=error');
         }

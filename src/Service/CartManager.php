@@ -223,7 +223,7 @@ class CartManager
                     'user_id'        => $s['user_id'],
                     'session_key'    => $s['session_key'],
                     'product_id'     => $productId,
-                    'quantity'       => $qty,
+                    'quantity'       => min($product->isPhysical() ? $product->stock : 999, $qty),
                     'selected_cycle' => $effectiveCycle,
                 ]);
             }
@@ -236,15 +236,20 @@ class CartManager
         $item = $this->findOwnedItem($request, $itemId);
         $qty  = max(1, $qty);
 
-        if ($item->product) {
-            if ($item->product->isPhysical()) {
-                $qty = min($qty, max(1, (int) $item->product->stock));
-            } elseif ($item->product->isUniquePerBuyer()) {
-                $available = $item->product->availableAssetsCount();
-                if ($qty > $available) {
-                    throw new \RuntimeException('out_of_stock');
-                }
+        $product = $item->product;
+        if ($product && $product->isPhysical()) {
+            $qty = min($qty, max(1, (int) $product->stock));
+        } elseif ($product && $product->isUniquePerBuyer()) {
+            $available = $product->availableAssetsCount();
+            if ($qty > $available) {
+                throw new \RuntimeException('out_of_stock');
             }
+        } else {
+            // Digital/service/subscription (e itens de bundle sem product): sem
+            // estoque para limitar, então um teto fixo (igual ao branch de merge
+            // do add) evita pedido lixo e overflow no unit_amount * quantity do
+            // Stripe.
+            $qty = min($qty, 999);
         }
 
         $item->quantity = $qty;
