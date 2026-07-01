@@ -14,6 +14,7 @@ use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\ClientIp;
 use Ramon\Marketplace\Service\CurrencyFormatter;
+use Ramon\Marketplace\Service\EnvelopeSecret;
 use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Service\LicenseObfuscator;
 use Ramon\Marketplace\Service\LicenseSigner;
@@ -57,6 +58,7 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
         $this->container->singleton(ZipWatermarker::class);
         $this->container->singleton(LicenseNotifier::class);
         $this->container->singleton(LicenseObfuscator::class);
+        $this->container->singleton(EnvelopeSecret::class);
         $this->container->singleton(LicenseSigner::class);
         $this->container->singleton(AssetClaimer::class);
         $this->container->singleton(TicketLinkSigner::class);

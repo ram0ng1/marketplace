@@ -14,18 +14,19 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Seller;
 
 /**
- * Upload do logo (ícone) da própria loja do vendedor. Aceita PNG, JPEG e SVG,
- * até 3 MB. Validação espelha a de imagem de produto: allowlist de extensão,
- * MIME real via finfo (raster) e, para SVG, sanitização do conteúdo (remove
- * script/handlers/foreignObject) — o SVG é renderizado via <img>, mas
- * higienizamos mesmo assim contra acesso direto à URL. Nome gerado no servidor,
- * disco público. NUNCA aceita URL remota (só upload validado).
+ * Upload do logo (ícone) da própria loja do vendedor. Aceita apenas rasters
+ * (PNG, JPEG, WEBP), até 3 MB. SVG NÃO é aceito: como o arquivo é gravado no
+ * disco público e servido estaticamente como image/svg+xml (sem nosniff/CSP),
+ * um SVG hostil resultaria em XSS stored same-origin — por isso raster apenas.
+ * Validação espelha a de imagem de produto: allowlist de extensão e MIME real
+ * via finfo (raster) para TODO upload. Nome gerado no servidor, disco público.
+ * NUNCA aceita URL remota (só upload validado).
  */
 class UploadMyStoreLogoController implements RequestHandlerInterface
 {
     protected const MAX_BYTES = 3 * 1024 * 1024;
 
-    protected const ALLOWED_EXTS = ['jpg', 'jpeg', 'png', 'webp', 'svg'];
+    protected const ALLOWED_EXTS = ['jpg', 'jpeg', 'png', 'webp'];
 
     protected const RASTER_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -64,21 +65,13 @@ class UploadMyStoreLogoController implements RequestHandlerInterface
         $stream = $file->getStream();
         $stream->rewind();
 
-        if ($ext === 'svg') {
-            $svg = $this->sanitizeSvg($stream->getContents());
-            if ($svg === null) {
-                return new JsonResponse(['error' => 'invalid_svg'], 422);
-            }
-            $contents = $svg;
-        } else {
-            $head = $stream->read(8192);
-            $stream->rewind();
-            $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($head) ?: '';
-            if (! in_array($mime, self::RASTER_MIMES, true)) {
-                return new JsonResponse(['error' => 'invalid_mime', 'detected' => $mime], 422);
-            }
-            $contents = $stream->getContents();
+        $head = $stream->read(8192);
+        $stream->rewind();
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($head) ?: '';
+        if (! in_array($mime, self::RASTER_MIMES, true)) {
+            return new JsonResponse(['error' => 'invalid_mime', 'detected' => $mime], 422);
         }
+        $contents = $stream->getContents();
 
         $filename = 'store_'.$seller->id.'_'.bin2hex(random_bytes(4)).'.'.$ext;
         $disk = $this->filesystem->disk('marketplace-public');
@@ -88,26 +81,5 @@ class UploadMyStoreLogoController implements RequestHandlerInterface
         $seller->save();
 
         return new JsonResponse(['data' => ['logo' => $filename, 'url' => '/assets/marketplace/'.$filename]]);
-    }
-
-    /**
-     * Higieniza um SVG de fonte não confiável: precisa conter <svg>; remove
-     * DOCTYPE/entidades (XXE/billion-laughs), <script>, <foreignObject>,
-     * handlers on*= e hrefs javascript:. Retorna null se não parecer SVG.
-     */
-    protected function sanitizeSvg(string $svg): ?string
-    {
-        if ($svg === '' || stripos($svg, '<svg') === false) {
-            return null;
-        }
-        $svg = preg_replace('/<!DOCTYPE.*?>/is', '', $svg) ?? $svg;
-        $svg = preg_replace('/<\?xml.*?\?>/is', '', $svg) ?? $svg;
-        $svg = preg_replace('#<script\b[^>]*>.*?</script>#is', '', $svg) ?? $svg;
-        $svg = preg_replace('#<foreignObject\b[^>]*>.*?</foreignObject>#is', '', $svg) ?? $svg;
-        $svg = preg_replace('/\son[a-z]+\s*=\s*"[^"]*"/i', '', $svg) ?? $svg;
-        $svg = preg_replace("/\son[a-z]+\s*=\s*'[^']*'/i", '', $svg) ?? $svg;
-        $svg = preg_replace('/(?:xlink:href|href)\s*=\s*"\s*javascript:[^"]*"/i', '', $svg) ?? $svg;
-
-        return $svg;
     }
 }

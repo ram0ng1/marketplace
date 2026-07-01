@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api\Controller;
 
+use Flarum\Foundation\Config;
+use Flarum\Foundation\Paths;
 use Flarum\Http\Exception\RouteNotFoundException;
 use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
@@ -15,10 +17,12 @@ use Laminas\Diactoros\ServerRequest;
 use Mockery;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Ramon\Marketplace\Api\Controller\DownloadLessonVideoController;
 use Ramon\Marketplace\Course;
 use Ramon\Marketplace\CourseLesson;
 use Ramon\Marketplace\Service\CourseAccess;
+use Ramon\Marketplace\Service\EnvelopeSecret;
 use Ramon\Marketplace\Service\TicketLinkSigner;
 use Ramon\Marketplace\Service\VideoCipher;
 use Tests\Support\Database;
@@ -77,7 +81,17 @@ final class DownloadLessonVideoControllerTest extends TestCase
         $settings = Mockery::mock(SettingsRepositoryInterface::class);
         $settings->shouldReceive('get')->with('marketplace.ticket_signing_secret')->andReturn($this->secret);
         $settings->shouldReceive('get')->with('marketplace.ticket_link_ttl', '360')->andReturn('360');
-        $this->signer = new TicketLinkSigner($settings);
+        $settings->shouldReceive('set')->withAnyArgs()->andReturnNull();
+        $envelope = new EnvelopeSecret(new Config([
+            'url' => 'https://example.test',
+            'marketplace_key' => bin2hex(random_bytes(16)),
+        ]), new NullLogger(), new Paths([
+            'base' => sys_get_temp_dir(),
+            'public' => sys_get_temp_dir(),
+            'storage' => sys_get_temp_dir(),
+            'vendor' => sys_get_temp_dir(),
+        ]));
+        $this->signer = new TicketLinkSigner($settings, $envelope);
     }
 
     protected function tearDown(): void

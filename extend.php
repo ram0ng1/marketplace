@@ -471,7 +471,8 @@ return array_merge($gdprExtenders, [
             ->command(Console\PurgeTelemetryCommand::class)
             ->command(Console\PurgeStripeEventsCommand::class)
             ->command(Console\SyncGithubReleasesCommand::class)
-            ->command(Console\EncryptCourseVideosCommand::class);
+            ->command(Console\EncryptCourseVideosCommand::class)
+            ->command(Console\ReleaseStaleCouponReservationsCommand::class);
 
         if ($debugMode) {
             $console = $console
@@ -501,5 +502,8 @@ return array_merge($gdprExtenders, [
         })
         ->schedule(Console\SyncGithubReleasesCommand::class, function ($event) {
             $event->dailyAt('05:00')->withoutOverlapping();
+        })
+        ->schedule(Console\ReleaseStaleCouponReservationsCommand::class, function ($event) {
+            $event->hourly()->withoutOverlapping();
         }),
 ]);
