@@ -3,17 +3,30 @@
 namespace Ramon\Marketplace\Tests\Unit\Service;
 
 use Flarum\Foundation\Config;
+use Flarum\Foundation\Paths;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use Ramon\Marketplace\Service\EnvelopeSecret;
 use Ramon\Marketplace\Service\VideoCipher;
 
 class VideoCipherTest extends TestCase
 {
+    private function envelope(Config $config): EnvelopeSecret
+    {
+        return new EnvelopeSecret($config, new NullLogger(), new Paths([
+            'base' => sys_get_temp_dir(),
+            'public' => sys_get_temp_dir(),
+            'storage' => sys_get_temp_dir(),
+            'vendor' => sys_get_temp_dir(),
+        ]));
+    }
+
     private function cipher(): VideoCipher
     {
-        return new VideoCipher(new Config([
+        return new VideoCipher($this->envelope(new Config([
             'url' => 'https://example.test',
             'marketplace_key' => bin2hex(random_bytes(16)),
-        ]));
+        ])));
     }
 
     private function tmp(): string
@@ -106,10 +119,10 @@ class VideoCipherTest extends TestCase
         fclose($fh);
         $meta = $cipher->readHeader($dest);
 
-        $other = new VideoCipher(new Config([
+        $other = new VideoCipher($this->envelope(new Config([
             'url' => 'https://example.test',
             'marketplace_key' => bin2hex(random_bytes(16)),
-        ]));
+        ])));
         $this->assertSame('', $other->decryptRange($dest, $meta, 0, 1000));
 
         @unlink($src);

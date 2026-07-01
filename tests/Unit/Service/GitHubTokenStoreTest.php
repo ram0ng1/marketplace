@@ -3,9 +3,11 @@
 namespace Tests\Unit\Service;
 
 use Flarum\Foundation\Config;
+use Flarum\Foundation\Paths;
 use Flarum\Settings\SettingsRepositoryInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Ramon\Marketplace\Service\EnvelopeSecret;
 use Ramon\Marketplace\Service\GitHubTokenStore;
 
 final class GitHubTokenStoreTest extends TestCase
@@ -24,10 +26,18 @@ final class GitHubTokenStoreTest extends TestCase
 
     private function store(SettingsRepositoryInterface $settings): GitHubTokenStore
     {
-        return new GitHubTokenStore($settings, new Config([
+        $config = new Config([
             'url' => 'https://example.test',
             'marketplace_key' => bin2hex(random_bytes(16)),
-        ]), new NullLogger());
+        ]);
+        $envelope = new EnvelopeSecret($config, new NullLogger(), new Paths([
+            'base' => sys_get_temp_dir(),
+            'public' => sys_get_temp_dir(),
+            'storage' => sys_get_temp_dir(),
+            'vendor' => sys_get_temp_dir(),
+        ]));
+
+        return new GitHubTokenStore($settings, $envelope, new NullLogger());
     }
 
     public function test_set_encrypts_at_rest_and_get_roundtrips(): void

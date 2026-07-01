@@ -2,23 +2,26 @@
 
 namespace Ramon\Marketplace\Service;
 
-use Flarum\Foundation\Config;
 use Psr\Log\LoggerInterface;
 
 /**
  * Cifra/decifra tokens de terceiros (ex.: access token do GitHub do vendedor)
  * EM REPOUSO (CWE-312, playbook §49), com XChaCha20-Poly1305 e chave derivada
- * de `marketplace_key` (mesma lógica do GitHubTokenStore, porém genérica para
- * persistir em qualquer coluna). Valores em texto plano legados continuam
- * legíveis. Sem libsodium AEAD, degrada para texto plano com aviso — o token é
- * revogável, então preferimos não quebrar o fluxo OAuth em hosts sem a primitiva.
+ * de `marketplace_key` via {@see EnvelopeSecret} (genérica para persistir em
+ * qualquer coluna). Valores em texto plano legados continuam legíveis; blobs
+ * cifrados pela chave legada fraca também, via candidata de decifração. Sem
+ * libsodium AEAD, degrada para texto plano com aviso — o token é revogável,
+ * então preferimos não quebrar o fluxo OAuth em hosts sem a primitiva.
  */
 class TokenCipher
 {
     protected const PREFIX = 'enc:';
 
+    /** Domínio HKDF/legado da chave desta cifra. */
+    protected const KEY_INFO = 'mp.token.key';
+
     public function __construct(
-        protected Config $config,
+        protected EnvelopeSecret $envelope,
         protected LoggerInterface $logger,
     ) {}
 
@@ -62,13 +65,18 @@ class TokenCipher
         }
         $nonce = substr($blob, 0, $nlen);
         $ct = substr($blob, $nlen);
-        try {
-            $plain = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($ct, '', $nonce, $this->key());
-        } catch (\Throwable) {
-            return '';
+        foreach ($this->keyCandidates() as $key) {
+            try {
+                $plain = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($ct, '', $nonce, $key);
+            } catch (\Throwable) {
+                continue;
+            }
+            if ($plain !== false) {
+                return $plain;
+            }
         }
 
-        return $plain === false ? '' : $plain;
+        return '';
     }
 
     protected function aeadAvailable(): bool
@@ -79,13 +87,23 @@ class TokenCipher
 
     protected function key(): string
     {
-        $secret = $this->config[LicenseSigner::CONFIG_KEY] ?? null;
-        if (is_string($secret) && $secret !== '') {
-            return hash_hkdf('sha256', $secret, 32, 'mp.token.key');
-        }
-        $url = (string) ($this->config['url'] ?? '');
-        $path = (string) ($this->config['paths']['base'] ?? '');
+        return $this->envelope->deriveKey(self::KEY_INFO);
+    }
 
-        return hash('sha256', 'mp.token.key|'.$url.'|'.$path, true);
+    /**
+     * Chaves candidatas para decifração: a chave atual primeiro, depois a
+     * derivação legada fraca — de modo que blobs cifrados antes do
+     * provisionamento de `marketplace_key` continuem legíveis.
+     *
+     * @return list<string>
+     */
+    protected function keyCandidates(): array
+    {
+        $keys   = [$this->key()];
+        $legacy = $this->envelope->legacyKey(self::KEY_INFO);
+        if (! in_array($legacy, $keys, true)) {
+            $keys[] = $legacy;
+        }
+        return $keys;
     }
 }

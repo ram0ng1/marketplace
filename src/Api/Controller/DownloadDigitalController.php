@@ -9,6 +9,7 @@ use Flarum\Foundation\Paths;
 use Flarum\Http\RequestUtil;
 use Flarum\User\Exception\PermissionDeniedException;
 use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
+use Illuminate\Database\Query\Expression;
 use Laminas\Diactoros\Response;
 use Laminas\Diactoros\Response\JsonResponse;
 use Laminas\Diactoros\Stream;
@@ -67,8 +68,22 @@ class DownloadDigitalController implements RequestHandlerInterface
             ], 403);
         }
         $isUnique = (bool) $item->product?->isUniquePerBuyer();
-        if (! $isUnique && ! $item->canDownload()) {
-            return new JsonResponse(['error' => 'download_limit_reached'], 429);
+
+        // Anti-corrida: substitui o "checa-depois-incrementa" por um UPDATE
+        // condicional atômico ANTES de servir o arquivo. Sem isso, requisições
+        // concorrentes passavam todas na checagem (download_count < download_limit)
+        // antes de qualquer incremento e estouravam o limite. Só reservamos um
+        // slot quando há limite finito (download_limit > 0); ilimitado (0)
+        // permanece ilimitado. Zero linhas afetadas = limite já atingido —
+        // mesma resposta 429 que o código já usava.
+        if (! $isUnique && $item->download_limit > 0) {
+            $claimed = OrderItem::query()
+                ->where('id', $item->id)
+                ->whereColumn('download_count', '<', 'download_limit')
+                ->update(['download_count' => new Expression('download_count + 1')]);
+            if ($claimed === 0) {
+                return new JsonResponse(['error' => 'download_limit_reached'], 429);
+            }
         }
         $asset = null;
         $filePath = null;
@@ -108,7 +123,14 @@ class DownloadDigitalController implements RequestHandlerInterface
         $fh = $disk->readStream($relative);
         if (! is_resource($fh)) return new JsonResponse(['error' => 'file_unreadable'], 500);
 
-        $item->increment('download_count');
+        // O caminho com limite finito já incrementou o contador de forma
+        // atômica acima; aqui contabilizamos apenas os casos restantes
+        // (ingressos únicos e itens sem limite) para manter o histórico.
+        // Se o stream falhar depois, aceitamos uma pequena sobrecontagem —
+        // não desfazemos aqui para não reintroduzir a corrida.
+        if ($isUnique || $item->download_limit === 0) {
+            $item->increment('download_count');
+        }
         DownloadLog::create([
             'order_item_id' => $item->id,
             'user_id'       => $actor->id,

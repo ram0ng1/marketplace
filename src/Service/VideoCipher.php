@@ -2,7 +2,6 @@
 
 namespace Ramon\Marketplace\Service;
 
-use Flarum\Foundation\Config;
 use RuntimeException;
 
 /**
@@ -12,22 +11,43 @@ use RuntimeException;
  * direto ao storage (backup, FTP, outra extensão) não rende um mp4
  * reproduzível; só o streaming autorizado e assinado decifra em trânsito.
  *
- * Layout do arquivo:
- *   header(24) = magic("MPV1") | chunkSize(uint32 BE) | plainSize(uint64 BE) | salt(8)
- *   por chunk c: tag(16) | ciphertext(min(chunkSize, plainSize - c*chunkSize))
- * Nonce do chunk c = salt(8) | pack('N', c) — 12 bytes, único por chunk.
+ * Dois layouts de arquivo coexistem; o magic no header discrimina a versão:
+ *
+ *   v1 ("MPV1", header 24 bytes) — legado:
+ *     header = magic(4) | chunkSize(uint32 BE) | plainSize(uint64 BE) | salt(8)
+ *     chave = chave-mestra global; nonce c = salt(8) | pack('N', c); sem AAD.
+ *
+ *   v2 ("MPV2", header 32 bytes) — formato novo:
+ *     header = magic(4) | chunkSize(uint32 BE) | plainSize(uint64 BE) | fileSalt(16)
+ *     Subchave por arquivo = HKDF(chave-mestra, fileSalt) — elimina o reuso da
+ *     mesma chave global entre todos os vídeos. Nonce c = fileSalt[0..8) |
+ *     pack('N', c). O primeiro chunk (c=0) liga o header à AAD do GCM (com o
+ *     campo plainSize canonicalizado a 0, pois ele só é gravado após o stream),
+ *     autenticando magic/chunkSize/fileSalt contra adulteração.
+ *
+ * Arquivos v1 já cifrados continuam sendo decifrados pelo caminho legado; toda
+ * nova cifragem grava v2. A chave-mestra vem de `marketplace_key` (config.php)
+ * via {@see EnvelopeSecret}, com candidata legada para migração transparente.
  *
  * Registrado como singleton em {@see \Ramon\Marketplace\MarketplaceServiceProvider}.
  */
 class VideoCipher
 {
     public const MAGIC = 'MPV1';
+    public const MAGIC_V2 = 'MPV2';
     public const HEADER_LEN = 24;
+    public const HEADER_LEN_V2 = 32;
     public const TAG_LEN = 16;
     public const CHUNK = 1048576;
 
+    /** Domínio HKDF/legado da chave-mestra desta cifra. */
+    protected const KEY_INFO = 'mp.video.key';
+
+    /** Domínio HKDF da subchave por arquivo (v2). */
+    protected const FILE_KEY_INFO = 'mp.video.file';
+
     public function __construct(
-        protected Config $config,
+        protected EnvelopeSecret $envelope,
     ) {}
 
     public function available(): bool
@@ -38,25 +58,27 @@ class VideoCipher
 
     /**
      * Lê o plaintext de $source (resource aberto) e grava o arquivo cifrado
-     * em $destAbsolute. Devolve o tamanho do plaintext em bytes.
+     * em $destAbsolute no formato v2. Devolve o tamanho do plaintext em bytes.
      */
     public function encryptStreamToFile($source, string $destAbsolute): int
     {
         if (! $this->available()) {
             throw new RuntimeException('VideoCipher: aes-256-gcm indisponível.');
         }
-        $key = $this->key();
-        $salt = random_bytes(8);
+        $fileSalt = random_bytes(16);
+        $key = hash_hkdf('sha256', $this->masterKey(), 32, self::FILE_KEY_INFO, $fileSalt);
+        $nonceBase = substr($fileSalt, 0, 8);
+        $aadHeader = self::MAGIC_V2 . pack('N', self::CHUNK) . pack('J', 0) . $fileSalt;
 
         $out = @fopen($destAbsolute, 'wb');
         if ($out === false) {
             throw new RuntimeException('VideoCipher: destino não gravável.');
         }
 
-        fwrite($out, self::MAGIC);
+        fwrite($out, self::MAGIC_V2);
         fwrite($out, pack('N', self::CHUNK));
         fwrite($out, pack('J', 0));
-        fwrite($out, $salt);
+        fwrite($out, $fileSalt);
 
         $index = 0;
         $plainSize = 0;
@@ -69,9 +91,10 @@ class VideoCipher
             }
             if ($buf === '') break;
 
-            $nonce = $salt . pack('N', $index);
+            $nonce = $nonceBase . pack('N', $index);
+            $aad = $index === 0 ? $aadHeader : '';
             $tag = '';
-            $ct = openssl_encrypt($buf, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag, '', self::TAG_LEN);
+            $ct = openssl_encrypt($buf, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag, $aad, self::TAG_LEN);
             if ($ct === false) {
                 fclose($out);
                 @unlink($destAbsolute);
@@ -91,41 +114,62 @@ class VideoCipher
     }
 
     /**
-     * Parseia o header. Devolve `[chunkSize, plainSize, salt]` ou `null`
-     * quando o arquivo não é um container cifrado (legado/plaintext).
+     * Parseia o header (v1 ou v2). Devolve o meta opaco consumido por
+     * {@see decryptRange()} ou `null` quando o arquivo não é um container
+     * cifrado (legado/plaintext).
      *
-     * @return array{0:int,1:int,2:string}|null
+     * @return array{0:int,1:int,2:string,3:int,4:int,5:string,6:string}|null
+     *         [chunkSize, plainSize, nonceBase, version, headerLen, aadHeader, fileSalt]
      */
     public function readHeader(string $absolute): ?array
     {
         $fh = @fopen($absolute, 'rb');
         if ($fh === false) return null;
-        $header = fread($fh, self::HEADER_LEN);
+        $header = fread($fh, self::HEADER_LEN_V2);
         fclose($fh);
 
-        if ($header === false || strlen($header) < self::HEADER_LEN || strncmp($header, self::MAGIC, 4) !== 0) {
+        if ($header === false || strlen($header) < self::HEADER_LEN) {
             return null;
         }
-        $chunkSize = (int) unpack('N', substr($header, 4, 4))[1];
-        $plainSize = (int) unpack('J', substr($header, 8, 8))[1];
-        $salt = substr($header, 16, 8);
-        if ($chunkSize <= 0) return null;
+        $magic = substr($header, 0, 4);
 
-        return [$chunkSize, $plainSize, $salt];
+        if ($magic === self::MAGIC_V2) {
+            if (strlen($header) < self::HEADER_LEN_V2) return null;
+            $chunkSize = (int) unpack('N', substr($header, 4, 4))[1];
+            $plainSize = (int) unpack('J', substr($header, 8, 8))[1];
+            $fileSalt  = substr($header, 16, 16);
+            if ($chunkSize <= 0) return null;
+            $nonceBase = substr($fileSalt, 0, 8);
+            // AAD canônica: header com o campo plainSize (offset 8, 8 bytes)
+            // zerado — o plainSize real é gravado só ao fim do stream, então
+            // não pode entrar na AAD do chunk 0 cifrado antes dele.
+            $aadHeader = substr($header, 0, 8) . pack('J', 0) . $fileSalt;
+            return [$chunkSize, $plainSize, $nonceBase, 2, self::HEADER_LEN_V2, $aadHeader, $fileSalt];
+        }
+
+        if ($magic === self::MAGIC) {
+            $chunkSize = (int) unpack('N', substr($header, 4, 4))[1];
+            $plainSize = (int) unpack('J', substr($header, 8, 8))[1];
+            $salt = substr($header, 16, 8);
+            if ($chunkSize <= 0) return null;
+            return [$chunkSize, $plainSize, $salt, 1, self::HEADER_LEN, '', ''];
+        }
+
+        return null;
     }
 
     /**
      * Decifra a faixa de plaintext começando em $start por até $length bytes.
      * Pode devolver menos perto do fim. Devolve string vazia em falha.
      *
-     * @param array{0:int,1:int,2:string} $meta
+     * @param array{0:int,1:int,2:string,3:int,4:int,5:string,6:string} $meta
      */
     public function decryptRange(string $absolute, array $meta, int $start, int $length): string
     {
-        [$chunkSize, $plainSize, $salt] = $meta;
+        [$chunkSize, $plainSize, $nonceBase, $version, $headerLen, $aadHeader, $fileSalt] = $meta;
         if ($length <= 0 || $start < 0 || $start >= $plainSize) return '';
 
-        $key = $this->key();
+        $candidates = $this->chunkKeyCandidates((int) $version, (string) $fileSalt);
         $end = min($start + $length - 1, $plainSize - 1);
         $firstChunk = intdiv($start, $chunkSize);
         $lastChunk = intdiv($end, $chunkSize);
@@ -134,18 +178,33 @@ class VideoCipher
         $fh = @fopen($absolute, 'rb');
         if ($fh === false) return '';
 
+        $chosen = null;
         $plain = '';
         for ($c = $firstChunk; $c <= $lastChunk; $c++) {
             $chunkPlainLen = min($chunkSize, $plainSize - $c * $chunkSize);
             if ($chunkPlainLen <= 0) break;
 
-            fseek($fh, self::HEADER_LEN + $c * $storedChunk, SEEK_SET);
+            fseek($fh, $headerLen + $c * $storedChunk, SEEK_SET);
             $tag = fread($fh, self::TAG_LEN);
             $ct = fread($fh, $chunkPlainLen);
             if ($tag === false || $ct === false || strlen($tag) < self::TAG_LEN) break;
 
-            $nonce = $salt . pack('N', $c);
-            $dec = openssl_decrypt($ct, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag);
+            $nonce = $nonceBase . pack('N', $c);
+            $aad = ($version >= 2 && $c === 0) ? $aadHeader : '';
+
+            $dec = false;
+            if ($chosen !== null) {
+                $dec = openssl_decrypt($ct, 'aes-256-gcm', $chosen, OPENSSL_RAW_DATA, $nonce, $tag, $aad);
+            } else {
+                foreach ($candidates as $key) {
+                    $try = openssl_decrypt($ct, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag, $aad);
+                    if ($try !== false) {
+                        $dec = $try;
+                        $chosen = $key;
+                        break;
+                    }
+                }
+            }
             if ($dec === false) break;
             $plain .= $dec;
         }
@@ -155,22 +214,47 @@ class VideoCipher
     }
 
     /**
-     * Chave AES de 32 bytes derivada de `marketplace_key` (config.php) por
-     * HKDF, com fallback legado para `url`/`paths.base`. Mesmo segredo de
-     * instância usado pelo {@see LicenseSigner}, domínio separado por info.
+     * Chave-mestra AES de 32 bytes derivada de `marketplace_key` por
+     * {@see EnvelopeSecret::deriveKey()} (HKDF forte ou legado com aviso).
      */
-    protected function key(): string
+    protected function masterKey(): string
     {
-        $secret = $this->config[LicenseSigner::CONFIG_KEY] ?? null;
-        if (is_string($secret) && $secret !== '') {
-            return hash_hkdf('sha256', $secret, 32, 'mp.video.key');
-        }
+        return $this->envelope->deriveKey(self::KEY_INFO);
+    }
 
-        $url = (string) ($this->config['url'] ?? '');
-        $path = (string) ($this->config['paths']['base'] ?? '');
-        if ($url === '' && $path === '') {
-            throw new RuntimeException('VideoCipher: defina `marketplace_key` em config.php ou garanta url/paths.base.');
+    /**
+     * Candidatas de chave-mestra para decifração: a chave atual primeiro,
+     * depois a derivação legada fraca — para migrar vídeos cifrados antes do
+     * provisionamento de `marketplace_key`.
+     *
+     * @return list<string>
+     */
+    protected function masterKeyCandidates(): array
+    {
+        $keys   = [$this->masterKey()];
+        $legacy = $this->envelope->legacyKey(self::KEY_INFO);
+        if (! in_array($legacy, $keys, true)) {
+            $keys[] = $legacy;
         }
-        return hash('sha256', 'mp.video.key|' . $url . '|' . $path, true);
+        return $keys;
+    }
+
+    /**
+     * Candidatas de chave por chunk. Em v1 são as próprias chaves-mestras;
+     * em v2, a subchave por arquivo HKDF(chave-mestra, fileSalt) de cada
+     * candidata.
+     *
+     * @return list<string>
+     */
+    protected function chunkKeyCandidates(int $version, string $fileSalt): array
+    {
+        $masters = $this->masterKeyCandidates();
+        if ($version < 2) {
+            return $masters;
+        }
+        return array_map(
+            fn (string $master): string => hash_hkdf('sha256', $master, 32, self::FILE_KEY_INFO, $fileSalt),
+            $masters
+        );
     }
 }

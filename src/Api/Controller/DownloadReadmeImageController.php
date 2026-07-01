@@ -81,7 +81,25 @@ class DownloadReadmeImageController implements RequestHandlerInterface
                 // redireciona badge/asset para codeload/objects). Não há
                 // injeção de URL arbitrária aqui — só URLs assinadas pelo
                 // nosso render do README chegam até este ponto.
-                'allow_redirects' => ['max' => 3, 'protocols' => ['https'], 'strict' => true, 'referer' => false],
+                //
+                // on_redirect revalida o HOST de cada destino contra a mesma
+                // allowlist (GITHUB_HOSTS/PUBLIC_HOSTS). A checagem inicial não
+                // basta: um host permitido poderia redirecionar para um host
+                // arbitrário e vazar o token/fazer SSRF. Se o destino sair da
+                // allowlist, lançamos para abortar (capturado pelo catch abaixo).
+                'allow_redirects' => [
+                    'max'         => 3,
+                    'protocols'   => ['https'],
+                    'strict'      => true,
+                    'referer'     => false,
+                    'on_redirect' => static function ($request, $response, $uri): void {
+                        $redirectHost = strtolower((string) $uri->getHost());
+                        if (! in_array($redirectHost, self::GITHUB_HOSTS, true)
+                            && ! in_array($redirectHost, self::PUBLIC_HOSTS, true)) {
+                            throw new \RuntimeException('redirect host not allowed: ' . $redirectHost);
+                        }
+                    },
+                ],
             ]);
         } catch (\Throwable) {
             throw new RouteNotFoundException();

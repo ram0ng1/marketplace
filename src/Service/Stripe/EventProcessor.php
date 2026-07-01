@@ -153,6 +153,25 @@ class EventProcessor
                 return null;
             }
 
+            // Só cumprimos o pedido quando o pagamento realmente liquidou.
+            // Métodos síncronos (cartão) chegam com payment_status='paid' já no
+            // `checkout.session.completed`; métodos assíncronos (boleto/PIX/
+            // transferência) chegam como 'unpaid' no envio do formulário — nesse
+            // caso NÃO entregamos nem repassamos ao vendedor: ignoramos o evento
+            // (sem gravar last_webhook_event_id) e deixamos o handler
+            // `async_payment_succeeded` conceder o acesso quando os fundos
+            // liquidarem, roteando por este mesmo código de fulfillment.
+            $paymentStatus = (string) ($session->payment_status ?? '');
+            if (! in_array($paymentStatus, ['paid', 'no_payment_required'], true)) {
+                $this->logger->info('[marketplace] checkout session not settled — deferring fulfillment', [
+                    'order_id'       => $order->id,
+                    'reference'      => $order->reference,
+                    'payment_status' => $paymentStatus,
+                    'event_id'       => $event->id,
+                ]);
+                return null;
+            }
+
             if ((float) $order->total > 0.0) {
                 $reportedCents = (int) ($session->amount_total ?? 0);
                 $expectedCents = $this->currency->toStripeAmount((float) $order->total);

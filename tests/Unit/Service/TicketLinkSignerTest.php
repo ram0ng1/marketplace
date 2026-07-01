@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Service;
 
+use Flarum\Foundation\Config;
+use Flarum\Foundation\Paths;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Mockery;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use Ramon\Marketplace\Service\EnvelopeSecret;
 use Ramon\Marketplace\Service\TicketLinkSigner;
 
 /**
@@ -26,8 +30,20 @@ final class TicketLinkSignerTest extends TestCase
         $settings = Mockery::mock(SettingsRepositoryInterface::class);
         $settings->shouldReceive('get')->with('marketplace.ticket_signing_secret')->andReturn($this->secret);
         $settings->shouldReceive('get')->with('marketplace.ticket_link_ttl', '360')->andReturn('360');
+        $settings->shouldReceive('set')->withAnyArgs()->andReturnNull();
 
-        return new TicketLinkSigner($settings);
+        $config = new Config([
+            'url' => 'https://example.test',
+            'marketplace_key' => bin2hex(random_bytes(16)),
+        ]);
+        $envelope = new EnvelopeSecret($config, new NullLogger(), new Paths([
+            'base' => sys_get_temp_dir(),
+            'public' => sys_get_temp_dir(),
+            'storage' => sys_get_temp_dir(),
+            'vendor' => sys_get_temp_dir(),
+        ]));
+
+        return new TicketLinkSigner($settings, $envelope);
     }
 
     protected function tearDown(): void

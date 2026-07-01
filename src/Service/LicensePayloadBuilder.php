@@ -9,9 +9,12 @@ use Ramon\Marketplace\Product;
 
 class LicensePayloadBuilder
 {
+    protected const SECRET_KEY = 'marketplace.payload_master_secret';
+
     public function __construct(
         protected LicenseSigner $signer,
         protected SettingsRepositoryInterface $settings,
+        protected EnvelopeSecret $envelope,
     ) {}
 
     /**
@@ -134,13 +137,37 @@ class LicensePayloadBuilder
         return $data;
     }
 
+    /**
+     * Segredo mestre HMAC dos payloads, cifrado EM REPOUSO na tabela settings
+     * (CWE-312, playbook §49). Valores plaintext legados são migrados para
+     * `enc:` PRESERVANDO o mesmo segredo — os HMACs `data.secret` já emitidos
+     * continuam válidos. Sem AEAD, mantém plaintext.
+     */
     protected function masterPayloadSecret(): string
     {
-        $key = 'marketplace.payload_master_secret';
-        $val = (string) $this->settings->get($key, '');
-        if ($val !== '' && strlen($val) >= 32) return $val;
-        $val = bin2hex(random_bytes(32));
-        $this->settings->set($key, $val);
-        return $val;
+        $stored = (string) $this->settings->get(self::SECRET_KEY, '');
+
+        if ($stored !== '') {
+            if (str_starts_with($stored, EnvelopeSecret::ENC_PREFIX)) {
+                $opened = $this->envelope->openSettingsSecret($stored);
+                if ($opened !== null && strlen($opened) >= 32) {
+                    return $opened;
+                }
+            } elseif (strlen($stored) >= 32) {
+                $this->persistSecret($stored);
+                return $stored;
+            }
+        }
+
+        $secret = bin2hex(random_bytes(32));
+        $this->persistSecret($secret);
+        return $secret;
+    }
+
+    /** Grava o segredo selado (`enc:`), ou em texto plano se a AEAD faltar. */
+    private function persistSecret(string $secret): void
+    {
+        $sealed = $this->envelope->sealSettingsSecret($secret);
+        $this->settings->set(self::SECRET_KEY, $sealed ?? $secret);
     }
 }
