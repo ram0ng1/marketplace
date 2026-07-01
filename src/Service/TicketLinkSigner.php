@@ -6,16 +6,45 @@ use Flarum\Settings\SettingsRepositoryInterface;
 
 class TicketLinkSigner
 {
-    public function __construct(protected SettingsRepositoryInterface $settings) {}
+    protected const SECRET_KEY = 'marketplace.ticket_signing_secret';
 
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+        protected EnvelopeSecret $envelope,
+    ) {}
+
+    /**
+     * Segredo HMAC dos links de ticket, cifrado EM REPOUSO na tabela settings
+     * (CWE-312, playbook §49). Valores plaintext legados são migrados para
+     * `enc:` PRESERVANDO o mesmo segredo — assinaturas e caches HMAC já
+     * emitidos continuam válidos. Sem AEAD, mantém plaintext.
+     */
     protected function secret(): string
     {
-        $key = (string) $this->settings->get('marketplace.ticket_signing_secret');
-        if ($key === '' || strlen($key) < 32) {
-            $key = bin2hex(random_bytes(32));
-            $this->settings->set('marketplace.ticket_signing_secret', $key);
+        $stored = (string) $this->settings->get(self::SECRET_KEY);
+
+        if ($stored !== '') {
+            if (str_starts_with($stored, EnvelopeSecret::ENC_PREFIX)) {
+                $opened = $this->envelope->openSettingsSecret($stored);
+                if ($opened !== null && strlen($opened) >= 32) {
+                    return $opened;
+                }
+            } elseif (strlen($stored) >= 32) {
+                $this->persistSecret($stored);
+                return $stored;
+            }
         }
-        return $key;
+
+        $secret = bin2hex(random_bytes(32));
+        $this->persistSecret($secret);
+        return $secret;
+    }
+
+    /** Grava o segredo selado (`enc:`), ou em texto plano se a AEAD faltar. */
+    private function persistSecret(string $secret): void
+    {
+        $sealed = $this->envelope->sealSettingsSecret($secret);
+        $this->settings->set(self::SECRET_KEY, $sealed ?? $secret);
     }
 
     public function ttlSeconds(): int

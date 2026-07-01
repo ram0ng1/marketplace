@@ -24,6 +24,9 @@ class ZipExtractor
 {
     use ZipFsHelper;
 
+    /** Teto total (bytes descompactados) do arquivo — compartilhado entre a validação pré-extração e a verificação pós-extração. */
+    protected const TOTAL_LIMIT = 300 * 1024 * 1024;
+
     public function __construct(
         protected Paths $paths,
     ) {}
@@ -51,11 +54,24 @@ class ZipExtractor
             new RecursiveDirectoryIterator($tmpReal, FilesystemIterator::SKIP_DOTS),
             RecursiveIteratorIterator::SELF_FIRST
         );
+
+        // Defesa em profundidade contra zip-bomb: validateEntries() confia nos
+        // tamanhos DECLARADOS no diretório do ZIP, que um arquivo hostil pode
+        // sub-declarar. Aqui somamos os bytes REAIS já inflados em disco e, se
+        // estourarem o teto total, apagamos a árvore e abortamos.
+        $actualBytes = 0;
         foreach ($iter as $f) {
             $real = realpath($f->getPathname());
             if ($real === false || ! str_starts_with($real . DIRECTORY_SEPARATOR, $tmpReal . DIRECTORY_SEPARATOR)) {
                 $this->rrmdir($tmpDir);
                 throw new \RuntimeException('Refused: extracted file escaped tmpDir');
+            }
+            if ($f->isFile()) {
+                $actualBytes += (int) $f->getSize();
+                if ($actualBytes > self::TOTAL_LIMIT) {
+                    $this->rrmdir($tmpDir);
+                    throw new \RuntimeException('Refused: archive total size exceeds limit');
+                }
             }
         }
 
@@ -74,7 +90,7 @@ class ZipExtractor
     public function validateEntries(ZipArchive $zip): bool
     {
         $entryLimit   = 50  * 1024 * 1024;
-        $totalLimit   = 300 * 1024 * 1024;
+        $totalLimit   = self::TOTAL_LIMIT;
         $totalBytes   = 0;
         $hasBackslash = false;
 

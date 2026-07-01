@@ -78,6 +78,8 @@ class DecideRefundRequestController extends AbstractAdminController
         }
         $req->refund_amount = $amount;
 
+        $refundSucceeded = false;
+
         if (! empty($body['trigger_stripe']) && $req->order?->stripe_payment_intent) {
             try {
                 $refundId = $this->stripe->refundPaymentIntent(
@@ -87,6 +89,7 @@ class DecideRefundRequestController extends AbstractAdminController
                     'refund-request-'.$req->id,
                 );
                 $req->stripe_refund_id = $refundId;
+                $refundSucceeded = (bool) $refundId;
 
                 // Refund seller-aware: o comprador foi reembolsado pela conta
                 // plataforma, então revertemos o Transfer do vendedor (clawback)
@@ -111,7 +114,15 @@ class DecideRefundRequestController extends AbstractAdminController
             $req->order->save();
         }
 
-        if (! empty($body['revoke_license'])) {
+        // Revogação acoplada ao movimento de dinheiro: assim que o reembolso é
+        // efetivado na Stripe, revogamos por padrão o acesso dos itens
+        // reembolsados. Um reembolso parcial/por item deixa o pedido como 'paid'
+        // e não marca 'Refunded', então sem isto o comprador manteria o
+        // download/licença do item já reembolsado (revokeRelatedLicenses revoga
+        // exatamente o(s) item(ns) do reembolso — só o orderItem se for por item,
+        // ou todos se for o pedido inteiro). O flag `revoke_license` continua
+        // permitindo forçar a revogação manualmente.
+        if ($refundSucceeded || ! empty($body['revoke_license'])) {
             $this->revokeRelatedLicenses($req);
             $req->revoked_license = true;
         }

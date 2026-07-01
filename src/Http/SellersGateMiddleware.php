@@ -19,15 +19,31 @@ use Psr\Http\Server\RequestHandlerInterface;
  */
 class SellersGateMiddleware implements MiddlewareInterface
 {
+    /**
+     * Prefixos da API que compõem a superfície do vendedor. A intenção aqui é
+     * FAIL-CLOSED: cada padrão cobre o namespace INTEIRO daquela área (e não
+     * uma rota específica), de modo que rotas de vendedor criadas no futuro
+     * dentro desses namespaces já nasçam bloqueadas quando o multivendedor
+     * estiver desligado. Ao adicionar uma NOVA rota de vendedor fora destes
+     * namespaces, ela DEVE ser coberta aqui (ou barrada no controller via
+     * SellerGate) — nunca confie em ela "não bater" em nenhum padrão.
+     *
+     * Cuidado: só a gestão de vendedor/loja é barrada. Rotas de comprador
+     * (vitrine, carrinho, checkout, /my/orders, /my/downloads etc.) NÃO entram
+     * aqui e continuam funcionando com o multivendedor desligado.
+     */
     private const SELLER_PATTERNS = [
+        // Gestão da loja e dos produtos do próprio vendedor (+ subrotas futuras).
         '#/marketplace/my/store(/|$)#',
         '#/marketplace/my/products(/|$)#',
-        '#/marketplace/seller-github/#',
-        '#/marketplace/connect/#',
-        '#/marketplace/sellers/#',
-        '#/marketplace/seller-reviews/#',
-        '#/marketplace/admin/sellers(/|$)#',
-        '#/marketplace/admin/seller-reviews(/|$)#',
+        // Conector Stripe Connect do vendedor (authorize/callback/status/... + futuras).
+        '#/marketplace/connect(/|$)#',
+        // Todo o namespace seller*: seller-github, sellers/..., seller-reviews/...
+        // e qualquer rota "seller-*" futura.
+        '#/marketplace/seller#',
+        // Gestão admin de vendedores: admin/sellers, admin/seller-reviews (+ futuras admin/seller-*).
+        '#/marketplace/admin/seller#',
+        // Gestão admin de repasses.
         '#/marketplace/admin/payouts(/|$)#',
     ];
 
