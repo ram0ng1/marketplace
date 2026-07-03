@@ -9,12 +9,12 @@ use Ramon\Marketplace\MarketplacePayout;
 
 /**
  * Ledger de repasses para o admin: lista marketplace_payouts com a loja e o
- * pedido, filtrável por status (held | paid | failed | reversed).
+ * pedido, filtrável por status (held | paid | failed | reversed | cancelled).
  */
 class ListPayoutsController extends AbstractAdminController
 {
     protected const MAX_LIMIT = 100;
-    private const STATUSES = ['held', 'paid', 'failed', 'reversed'];
+    private const STATUSES = ['held', 'paid', 'failed', 'reversed', 'cancelled'];
 
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
@@ -46,6 +46,7 @@ class ListPayoutsController extends AbstractAdminController
             'application_fee_amount' => (float) $p->application_fee_amount,
             'currency'               => $p->currency,
             'status'                 => $p->status,
+            'release_at'             => $p->release_at?->toIso8601String(),
             'stripe_transfer_id'     => $p->stripe_transfer_id,
             'created_at'             => $p->created_at?->toIso8601String(),
         ])->all();

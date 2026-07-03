@@ -10,6 +10,7 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\RefundRequest;
 use Ramon\Marketplace\Service\LicenseNotifier;
@@ -112,6 +113,16 @@ class DecideRefundRequestController extends AbstractAdminController
             $req->order->payment_status = 'refunded';
             $req->order->status = 'Refunded';
             $req->order->save();
+        }
+
+        // Repasses ainda retidos em escrow deste pedido/item são cancelados: o
+        // vendedor não recebe pelo que foi reembolsado e não há Transfer a
+        // reverter, porque o dinheiro nunca saiu da conta plataforma. Roda mesmo
+        // sem trigger_stripe (reembolso manual/externo) para não deixar um held
+        // pendente que o job de liberação efetivaria depois.
+        $order = $req->order_id ? Order::query()->find((int) $req->order_id) : null;
+        if ($order !== null) {
+            $this->settlement->cancelHeldForOrder($order, $req->order_item_id);
         }
 
         // Revogação acoplada ao movimento de dinheiro: assim que o reembolso é

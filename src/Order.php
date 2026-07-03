@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string $status
  * @property ?string $stripe_session_id
  * @property ?string $stripe_payment_intent
+ * @property ?\Carbon\Carbon $paid_at
  */
 class Order extends AbstractModel
 {

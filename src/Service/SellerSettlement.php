@@ -2,12 +2,14 @@
 
 namespace Ramon\Marketplace\Service;
 
+use Carbon\Carbon;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\MarketplacePayout;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderItem;
+use Ramon\Marketplace\RefundRequest;
 use Ramon\Marketplace\Seller;
 
 /**
@@ -17,6 +19,11 @@ use Ramon\Marketplace\Seller;
  * — fora da transação travada do webhook, idempotente por (pedido, vendedor)
  * via UNIQUE em marketplace_payouts + idempotency-key do Stripe. Vendedor sem
  * payouts liberados fica `held` e é reprocessado no account.updated.
+ *
+ * Com o escrow ligado, o Transfer não sai na hora: o payout fica `held` com
+ * release_at = paid_at + janela de reembolso, e o ReleaseHeldPayoutsCommand o
+ * libera quando a janela vence. Reembolso na janela cancela o held (sem
+ * clawback), evitando saldo negativo em conta Connect no Brasil.
  */
 class SellerSettlement
 {
@@ -101,13 +108,41 @@ class SellerSettlement
         $payout->application_fee_amount = $feeTotal;
         $payout->currency = (string) $order->currency;
 
-        if (! $seller->canReceivePayouts()) {
+        // Escrow: enquanto release_at está no futuro, o repasse fica retido — o
+        // dinheiro só sai da conta plataforma depois da janela de reembolso, para
+        // que um reembolso na janela nunca precise reverter um Transfer já feito.
+        $releaseAt = $sellerTotal > 0 ? $this->escrowReleaseAt($order) : null;
+        $payout->release_at = $releaseAt;
+
+        if (($releaseAt !== null && $releaseAt->isFuture()) || ! $seller->canReceivePayouts()) {
             $payout->status = MarketplacePayout::STATUS_HELD;
             $payout->save();
             return;
         }
 
         $this->transfer($order, $seller, $items, $payout, $sellerTotal);
+    }
+
+    /**
+     * Instante de liberação do repasse quando o escrow está ligado: paid_at do
+     * pedido (ou agora, na falta dele) + a janela de reembolso. Devolve null
+     * quando o escrow está desligado ou a janela é zero — repasse imediato,
+     * comportamento legado.
+     */
+    protected function escrowReleaseAt(Order $order): ?Carbon
+    {
+        if (! (bool) $this->settings->get('marketplace.payout_escrow_enabled', '1')) {
+            return null;
+        }
+
+        $days = (int) $this->settings->get('marketplace.refund_request_window_days', '14');
+        if ($days <= 0) {
+            return null;
+        }
+
+        $paidAt = $order->paid_at instanceof Carbon ? $order->paid_at : Carbon::now();
+
+        return $paidAt->copy()->addDays($days);
     }
 
     /**
@@ -172,7 +207,9 @@ class SellerSettlement
 
     /**
      * Reprocessa repasses retidos quando a conta do vendedor libera payouts
-     * (disparado pelo webhook account.updated).
+     * (disparado pelo webhook account.updated). Repasses ainda em escrow
+     * (release_at no futuro) ou com reembolso em aberto ficam retidos — quem os
+     * libera é o ReleaseHeldPayoutsCommand quando a janela vence.
      */
     public function retryHeldForSeller(Seller $seller): void
     {
@@ -180,15 +217,23 @@ class SellerSettlement
             return;
         }
 
+        $now = Carbon::now();
+
         /** @var Collection<int, MarketplacePayout> $pending */
         $pending = MarketplacePayout::query()
             ->where('seller_id', (int) $seller->id)
             ->whereIn('status', [MarketplacePayout::STATUS_HELD, MarketplacePayout::STATUS_FAILED])
+            ->where(function ($q) use ($now) {
+                $q->whereNull('release_at')->orWhere('release_at', '<=', $now);
+            })
             ->get();
 
         foreach ($pending as $payout) {
             $order = Order::query()->find($payout->order_id);
             if ($order === null || ! $order->isPaid()) {
+                continue;
+            }
+            if ($this->hasBlockingRefund($order, (int) $seller->id)) {
                 continue;
             }
 
@@ -200,6 +245,99 @@ class SellerSettlement
 
             $this->transfer($order, $seller, $itemsCol->all(), $payout, (float) $payout->amount);
         }
+    }
+
+    /**
+     * Libera um repasse retido cujo escrow venceu: só cria o Transfer se o pedido
+     * segue pago (sem reembolso total), não há pedido de reembolso em aberto
+     * tocando o vendedor e a conta já recebe payouts. Idempotente — um payout já
+     * `paid` sai no early-return, e o transfer usa idempotency-key do Stripe.
+     */
+    public function releaseHeldPayout(MarketplacePayout $payout): void
+    {
+        if ($payout->status !== MarketplacePayout::STATUS_HELD) {
+            return;
+        }
+        if ($payout->release_at !== null && $payout->release_at->isFuture()) {
+            return;
+        }
+
+        $order = Order::query()->find($payout->order_id);
+        if ($order === null || ! $order->isPaid()) {
+            return;
+        }
+        if ($this->hasBlockingRefund($order, (int) $payout->seller_id)) {
+            return;
+        }
+
+        $seller = Seller::query()->find($payout->seller_id);
+        if ($seller === null || ! $seller->canReceivePayouts()) {
+            return;
+        }
+
+        /** @var Collection<int, OrderItem> $itemsCol */
+        $itemsCol = OrderItem::query()
+            ->where('order_id', (int) $order->id)
+            ->where('seller_id', (int) $seller->id)
+            ->get();
+
+        $this->transfer($order, $seller, $itemsCol->all(), $payout, (float) $payout->amount);
+    }
+
+    /**
+     * Cancela repasses ainda retidos (held) de um pedido reembolsado: o dinheiro
+     * nunca saiu da conta plataforma, então não há Transfer a reverter — só
+     * marcamos como `cancelled` para que a liberação agendada e o retry manual
+     * não o efetivem depois. Escopo por vendedor do item quando é reembolso por
+     * item; senão, todos os retidos do pedido.
+     */
+    public function cancelHeldForOrder(Order $order, ?int $orderItemId = null): void
+    {
+        $query = MarketplacePayout::query()
+            ->where('order_id', (int) $order->id)
+            ->where('status', MarketplacePayout::STATUS_HELD);
+
+        if ($orderItemId !== null) {
+            $sellerId = OrderItem::query()->whereKey($orderItemId)->value('seller_id');
+            if ($sellerId === null) {
+                return;
+            }
+            $query->where('seller_id', (int) $sellerId);
+        }
+
+        /** @var Collection<int, MarketplacePayout> $payouts */
+        $payouts = $query->get();
+        foreach ($payouts as $payout) {
+            $payout->status = MarketplacePayout::STATUS_CANCELLED;
+            $payout->save();
+        }
+    }
+
+    /**
+     * Há um pedido de reembolso ainda pendente ou já aprovado tocando este
+     * vendedor — nesse caso o repasse não deve ser liberado. Reembolso por item
+     * só bloqueia o vendedor daquele item; reembolso do pedido inteiro bloqueia
+     * todos.
+     */
+    protected function hasBlockingRefund(Order $order, int $sellerId): bool
+    {
+        /** @var Collection<int, RefundRequest> $requests */
+        $requests = RefundRequest::query()
+            ->where('order_id', (int) $order->id)
+            ->whereIn('status', [RefundRequest::STATUS_PENDING, RefundRequest::STATUS_APPROVED])
+            ->get();
+
+        foreach ($requests as $req) {
+            if ($req->order_item_id === null) {
+                return true;
+            }
+            $itemSellerId = OrderItem::query()->whereKey((int) $req->order_item_id)->value('seller_id');
+            if ($itemSellerId !== null && (int) $itemSellerId === $sellerId) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

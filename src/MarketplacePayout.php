@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property float $application_fee_amount
  * @property string $currency
  * @property string $status
+ * @property ?\Carbon\Carbon $release_at
  * @property ?string $stripe_transfer_id
  * @property ?string $stripe_payout_id
  * @property ?string $error
@@ -29,14 +30,15 @@ class MarketplacePayout extends AbstractModel
 {
     protected $table = 'marketplace_payouts';
 
-    public const STATUS_HELD     = 'held';
-    public const STATUS_PAID     = 'paid';
-    public const STATUS_FAILED   = 'failed';
-    public const STATUS_REVERSED = 'reversed';
+    public const STATUS_HELD      = 'held';
+    public const STATUS_PAID      = 'paid';
+    public const STATUS_FAILED    = 'failed';
+    public const STATUS_REVERSED  = 'reversed';
+    public const STATUS_CANCELLED = 'cancelled';
 
     protected $fillable = [
         'order_id', 'seller_id', 'amount', 'application_fee_amount',
-        'currency', 'status', 'stripe_transfer_id', 'stripe_payout_id', 'error',
+        'currency', 'status', 'release_at', 'stripe_transfer_id', 'stripe_payout_id', 'error',
     ];
 
     /** @var array<string, string> */
@@ -45,6 +47,7 @@ class MarketplacePayout extends AbstractModel
         'seller_id'              => 'integer',
         'amount'                 => 'decimal:2',
         'application_fee_amount' => 'decimal:2',
+        'release_at'             => 'datetime',
         'created_at'             => 'datetime',
         'updated_at'             => 'datetime',
     ];
