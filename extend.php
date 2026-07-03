@@ -104,6 +104,8 @@ return array_merge($gdprExtenders, [
         ->route('/my/store', 'marketplace.store')
         ->route('/my/products', 'marketplace.my_products')
         ->route('/my/coupons', 'marketplace.my_coupons')
+        ->route('/my/messages', 'marketplace.messages')
+        ->route('/my/messages/{id:[0-9]+}', 'marketplace.conversation')
         ->route('/courses', 'marketplace.courses_store')
         ->route('/my/courses', 'marketplace.my_courses')
         ->route('/my/courses/{id:[0-9]+}', 'marketplace.course')
@@ -135,7 +137,8 @@ return array_merge($gdprExtenders, [
         ->type(Notification\PlanSubscribedAdminBlueprint::class, ['alert', 'email'])
         ->type(Notification\ProductVersionBlueprint::class, ['alert', 'email'])
         ->type(Notification\PriceDropBlueprint::class, ['alert', 'email'])
-        ->type(Notification\AbandonedCartBlueprint::class, ['alert', 'email']),
+        ->type(Notification\AbandonedCartBlueprint::class, ['alert', 'email'])
+        ->type(Notification\NewMessageBlueprint::class, ['alert', 'email']),
 
     (new Extend\Csrf())
         ->exemptRoute('marketplace.stripe.webhook')
@@ -200,6 +203,10 @@ return array_merge($gdprExtenders, [
         ->post('/marketplace/my/coupons', 'marketplace.my.coupons.create', C\SaveMyCouponController::class)
         ->patch('/marketplace/my/coupons/{id:[0-9]+}', 'marketplace.my.coupons.update', C\SaveMyCouponController::class)
         ->delete('/marketplace/my/coupons/{id:[0-9]+}', 'marketplace.my.coupons.delete', C\DeleteMyCouponController::class)
+
+        ->get('/marketplace/my/conversations', 'marketplace.my.conversations.index', C\ListMyConversationsController::class)
+        ->get('/marketplace/my/conversations/{id:[0-9]+}', 'marketplace.my.conversations.show', C\ShowConversationController::class)
+        ->post('/marketplace/my/conversations', 'marketplace.my.conversations.send', C\SendMessageController::class)
 
         ->get('/marketplace/my/store', 'marketplace.my.store.show', C\ShowMyStoreController::class)
         ->post('/marketplace/my/store', 'marketplace.my.store.create', C\SaveMyStoreController::class)

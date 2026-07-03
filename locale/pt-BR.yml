@@ -12,6 +12,7 @@ ramon-marketplace:
       my_orders: "Pedidos"
       my_downloads: "Downloads"
       my_wishlist: "Lista de desejos"
+      messages: "Mensagens"
       courses_store: "Cursos"
       books_store: "Livros"
       my_courses: "Meus cursos"
@@ -136,6 +137,7 @@ ramon-marketplace:
       product_version: "{product} lançou a versão {version}"
       price_drop: "{product} baixou para {price}"
       abandoned_cart: "Você deixou {count} item(ns) no carrinho"
+      new_message: "{sender} enviou uma mensagem"
 
     wishlist:
       title: "Minha lista de desejos"
@@ -181,6 +183,16 @@ ramon-marketplace:
         too_many_coupons: "Você atingiu o limite de cupons da sua loja."
         save_failed: "Não foi possível salvar o cupom."
 
+    messages:
+      title: "Mensagens"
+      empty: "Você ainda não tem conversas."
+      new_to_store: "Enviar mensagem para a loja"
+      placeholder: "Escreva sua mensagem..."
+      send: "Enviar"
+      send_failed: "Não foi possível enviar sua mensagem."
+      not_found: "Conversa não encontrada."
+      back: "Voltar para mensagens"
+
     report:
       button: "Denunciar"
       title: "Denunciar produto"
@@ -209,6 +221,7 @@ ramon-marketplace:
 
     seller_profile:
       tab: "Vendedor"
+      contact_store: "Falar com a loja"
       reviews_label: "avaliações"
       stat_products: "Produtos"
       stat_sales: "Vendas"
@@ -345,6 +358,7 @@ ramon-marketplace:
       notify_productVersion_label: "Um item comprado ganhou nova versão"
       notify_priceDrop_label: "Um item da lista de desejos baixou de preço"
       notify_abandonedCart_label: "Deixo itens no meu carrinho"
+      notify_marketplaceMessage_label: "Recebo uma mensagem de suporte"
 
     embed:
       types:

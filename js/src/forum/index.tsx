@@ -23,6 +23,9 @@ import CoursePlayerPage from './components/CoursePlayerPage';
 import CoursesStorePage from './components/CoursesStorePage';
 import MyProductsPage from './components/MyProductsPage';
 import MyCouponsPage from './components/MyCouponsPage';
+import MyMessagesPage from './components/MyMessagesPage';
+import ConversationPage from './components/ConversationPage';
+import MarketplaceMessageNotification from './components/MarketplaceMessageNotification';
 import addSellerProfileSection from './sellerProfileIntegration';
 import addReviewsProfileTab from './reviewsProfileIntegration';
 import SellerApprovedNotification from './components/SellerApprovedNotification';
@@ -136,6 +139,8 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.wishlist'] = { path: '/my/wishlist', component: MyWishlistPage };
   app.routes['marketplace.collections'] = { path: '/collections', component: CollectionsPage };
   app.routes['marketplace.collection'] = { path: '/collection/:slug', component: CollectionPage };
+  app.routes['marketplace.messages'] = { path: '/my/messages', component: MyMessagesPage };
+  app.routes['marketplace.conversation'] = { path: '/my/messages/:id', component: ConversationPage };
   app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
   if (sellersEnabled) {
     app.routes['marketplace.store'] = { path: '/my/store', component: MyStorePage };
@@ -169,6 +174,7 @@ app.initializers.add('ramon-marketplace', () => {
   app.notificationComponents.productVersion = ProductVersionNotification;
   app.notificationComponents.priceDrop = PriceDropNotification;
   app.notificationComponents.abandonedCart = AbandonedCartNotification;
+  app.notificationComponents.marketplaceMessage = MarketplaceMessageNotification;
 
   extend('flarum/forum/components/NotificationGrid', 'notificationTypes', function (items: any) {
     // "Alguém assina um plano (equipe)" é um aviso de bastidores que o backend
@@ -240,6 +246,11 @@ app.initializers.add('ramon-marketplace', () => {
       icon: 'fas fa-cart-arrow-down',
       label: app.translator.trans('ramon-marketplace.forum.settings.notify_abandonedCart_label'),
     });
+    items.add('marketplaceMessage', {
+      name: 'marketplaceMessage',
+      icon: 'fas fa-comments',
+      label: app.translator.trans('ramon-marketplace.forum.settings.notify_marketplaceMessage_label'),
+    });
   });
 
   // ── Helpers: construção dos items do marketplace ────────────────────
@@ -289,6 +300,7 @@ app.initializers.add('ramon-marketplace', () => {
           ...(navOn('orders') ? [{ href: app.route('marketplace.orders'), icon: 'fas fa-receipt', label: t('my_orders') }] : []),
           ...(navOn('downloads') ? [{ href: app.route('marketplace.downloads'), icon: 'fas fa-download', label: t('my_downloads') }] : []),
           { href: app.route('marketplace.wishlist'), icon: 'fas fa-heart', label: t('my_wishlist') },
+          ...(navOn('messages') ? [{ href: app.route('marketplace.messages'), icon: 'fas fa-comments', label: t('messages') }] : []),
           ...(app.forum?.attribute('marketplace_course_enabled') && navOn('courses_store')
             ? [{ href: app.route('marketplace.courses_store'), icon: 'fas fa-graduation-cap', label: t('courses_store') || 'Cursos' }]
             : []),

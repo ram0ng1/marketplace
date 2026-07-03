@@ -12,6 +12,7 @@ ramon-marketplace:
       my_orders: "Orders"
       my_downloads: "Downloads"
       my_wishlist: "Wishlist"
+      messages: "Messages"
       courses_store: "Courses"
       books_store: "Books"
       my_courses: "My courses"
@@ -136,6 +137,7 @@ ramon-marketplace:
       product_version: "{product} released version {version}"
       price_drop: "{product} dropped to {price}"
       abandoned_cart: "You left {count} item(s) in your cart"
+      new_message: "{sender} sent you a message"
 
     wishlist:
       title: "My wishlist"
@@ -181,6 +183,16 @@ ramon-marketplace:
         too_many_coupons: "You have reached the coupon limit for your store."
         save_failed: "We couldn't save the coupon."
 
+    messages:
+      title: "Messages"
+      empty: "You have no conversations yet."
+      new_to_store: "Message the store"
+      placeholder: "Write your message..."
+      send: "Send"
+      send_failed: "We couldn't send your message."
+      not_found: "Conversation not found."
+      back: "Back to messages"
+
     report:
       button: "Report"
       title: "Report product"
@@ -209,6 +221,7 @@ ramon-marketplace:
 
     seller_profile:
       tab: "Seller"
+      contact_store: "Message the store"
       reviews_label: "ratings"
       stat_products: "Products"
       stat_sales: "Sales"
@@ -345,6 +358,7 @@ ramon-marketplace:
       notify_productVersion_label: "A purchased item gets a new version"
       notify_priceDrop_label: "A wishlisted item drops in price"
       notify_abandonedCart_label: "I leave items in my cart"
+      notify_marketplaceMessage_label: "I receive a support message"
 
     coupon:
       placeholder: "Coupon code"
