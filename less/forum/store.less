@@ -166,6 +166,59 @@
     align-items: center;
     gap: 8px;
   }
+
+  &-analytics {
+    padding: 18px;
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-border);
+    box-shadow: var(--mp-shadow-sm);
+    margin-bottom: 16px;
+
+    h3 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--mp-text);
+    }
+
+    h4 {
+      margin: 18px 0 8px;
+      font-size: 13px;
+      color: var(--mp-muted);
+    }
+  }
+
+  &-analyticsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+  }
+
+  &-analyticsCard {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface-alt);
+    border: 1px solid var(--mp-border);
+  }
+
+  &-analyticsValue {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--mp-text);
+  }
+
+  &-analyticsLabel {
+    font-size: 12px;
+    color: var(--mp-muted);
+  }
+
+  &-analyticsExport {
+    margin-top: 14px;
+  }
 }
 
 // ==========================================================================
