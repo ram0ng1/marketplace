@@ -1963,6 +1963,7 @@ ramon-marketplace:
       search: "Search..."
       free: "Free"
       new: "New product"
+      batch_stock_btn: "Batch stock"
       edit: "Edit product"
       name: "Name"
       category: "Category"
@@ -2264,6 +2265,13 @@ ramon-marketplace:
       reason_misleading: "Misleading or scam"
       reason_malware: "Malware or unsafe"
       reason_other: "Other"
+
+    batch_stock:
+      title: "Batch stock"
+      empty: "No physical products to manage."
+      save: "Save all stock"
+      saved: "Stock updated for {n} product(s)."
+      save_error: "Could not save the stock."
 
     customers:
       title: "Customers"

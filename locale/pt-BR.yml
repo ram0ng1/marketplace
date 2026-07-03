@@ -1833,6 +1833,7 @@ ramon-marketplace:
       search: "Buscar..."
       free: "Grátis"
       new: "Novo produto"
+      batch_stock_btn: "Estoque em lote"
       edit: "Editar produto"
       manage_files: "Arquivos e versões"
       manage_pool: "Gerenciar pool"
@@ -2353,6 +2354,13 @@ ramon-marketplace:
       reason_misleading: "Enganoso ou golpe"
       reason_malware: "Malware ou inseguro"
       reason_other: "Outro"
+
+    batch_stock:
+      title: "Estoque em lote"
+      empty: "Nenhum produto físico para gerenciar."
+      save: "Salvar todo o estoque"
+      saved: "Estoque atualizado em {n} produto(s)."
+      save_error: "Não foi possível salvar o estoque."
 
     customers:
       title: "Clientes"

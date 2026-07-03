@@ -348,6 +348,8 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/admin/refund-requests', 'marketplace.admin.refund_requests.index', A\ListRefundRequestsController::class)
         ->patch('/marketplace/admin/refund-requests/{id:[0-9]+}', 'marketplace.admin.refund_requests.decide', A\DecideRefundRequestController::class)
 
+        ->patch('/marketplace/admin/products/batch-stock', 'marketplace.admin.products.batch_stock', A\BatchUpdateStockController::class)
+
         ->get('/marketplace/admin/product-reports', 'marketplace.admin.product_reports.index', A\ListProductReportsController::class)
         ->patch('/marketplace/admin/product-reports/{id:[0-9]+}', 'marketplace.admin.product_reports.decide', A\ResolveProductReportController::class)
 

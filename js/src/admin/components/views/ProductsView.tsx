@@ -8,6 +8,7 @@ import ConfirmModal from '../../../common/components/ConfirmModal';
 import { formatMoney } from '../../../common/utils/currency';
 import ProductFormModal from '../ProductFormModal';
 import ProductInvitesModal from '../ProductInvitesModal';
+import BatchStockModal from '../BatchStockModal';
 import ProductFilesView from './ProductFilesView';
 import PoolView from './PoolView';
 import CategoriesView from './CategoriesView';
@@ -311,6 +312,13 @@ export default class ProductsView {
                 }
               }}
             />
+            <Button
+              className="Button"
+              icon="fas fa-boxes-stacked"
+              onclick={() => app.modal.show(BatchStockModal as any, { onSaved: () => this.load() })}
+            >
+              {app.translator.trans('ramon-marketplace.admin.products.batch_stock_btn')}
+            </Button>
             <Button className="Button Button--primary" icon="fas fa-plus" onclick={() => this.openForm(null)}>
               {app.translator.trans('ramon-marketplace.admin.products.new')}
             </Button>
