@@ -123,7 +123,12 @@ class CreateCheckoutController implements RequestHandlerInterface
         $stripeCouponId = null;
         if ($prep->coupon) {
             try {
-                $stripeCouponId = $this->coupons->ensureStripeCoupon($prep->coupon);
+                // Cupom do vendedor: converte o desconto escopado (server-side)
+                // num amount_off fixo, para não aplicar percentual na sessão
+                // inteira. Cupom da plataforma segue o cupom Stripe persistente.
+                $stripeCouponId = $prep->coupon->isSellerScoped()
+                    ? $this->coupons->ensureFixedAmountCoupon($prep->discountAmount)
+                    : $this->coupons->ensureStripeCoupon($prep->coupon);
             } catch (\Throwable $e) {
                 $this->logger->warning('[marketplace] coupon stripe sync failed: ' . $e->getMessage());
                 return new JsonResponse(['error' => 'coupon_stripe_sync'], 500);

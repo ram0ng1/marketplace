@@ -59,23 +59,38 @@ class ValidateCouponController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'invalid_or_inapplicable'], 422);
         }
 
+        // Cupom do vendedor incide só nos itens daquele vendedor; cupom da
+        // plataforma, no carrinho inteiro. A base do desconto segue essa regra,
+        // mas o total exibido é sempre sobre o carrinho cheio.
+        $sellerScope = $coupon->isSellerScoped() ? (int) $coupon->seller_id : null;
         $cartItems = $this->cart->items($request);
-        $subtotal = 0.0;
+        $fullSubtotal = 0.0;
+        $scopedSubtotal = 0.0;
         foreach ($cartItems as $it) {
-            if ($it->product) {
-                $subtotal += (float) $it->product->price * (int) $it->quantity;
+            if (! $it->product) {
+                continue;
+            }
+            $line = (float) $it->product->price * (int) $it->quantity;
+            $fullSubtotal += $line;
+            if ($sellerScope === null || (int) $it->product->seller_id === $sellerScope) {
+                $scopedSubtotal += $line;
             }
         }
 
-        $discount = $coupon->calculateDiscount($subtotal);
+        if ($sellerScope !== null && $scopedSubtotal <= 0) {
+            return new JsonResponse(['error' => 'invalid_or_inapplicable'], 422);
+        }
+
+        $discount = $coupon->calculateDiscount($scopedSubtotal);
 
         return new JsonResponse(['data' => [
             'code'              => $coupon->code,
             'discount_type'     => $coupon->discount_type,
             'discount_value'    => (float) $coupon->discount_value,
             'discount_amount'   => $discount,
-            'new_total'         => max(0, round($subtotal - $discount, 2)),
+            'new_total'         => max(0, round($fullSubtotal - $discount, 2)),
             'new_users_only'    => $coupon->new_users_only,
+            'seller_scoped'     => $sellerScope !== null,
         ]]);
     }
 }

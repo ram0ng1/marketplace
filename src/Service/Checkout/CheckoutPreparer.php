@@ -8,6 +8,7 @@ use Illuminate\Support\Collection;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\ActivationField;
+use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\CouponService;
 
@@ -141,9 +142,38 @@ class CheckoutPreparer
             throw CheckoutValidationException::badRequest('coupon_expired_or_exhausted');
         }
 
-        $rawTotals = $this->cart->totals($request);
-        $discount  = $coupon->calculateDiscount((float) $rawTotals['subtotal']);
+        $base = $this->couponBase($request, $coupon);
+
+        if ($coupon->isSellerScoped() && $base <= 0) {
+            $this->coupons->releaseReservation($coupon);
+            throw CheckoutValidationException::badRequest('coupon_not_applicable');
+        }
+
+        $discount = $coupon->calculateDiscount($base);
         return [$coupon, $discount];
+    }
+
+    /**
+     * Base de cálculo do desconto. Cupom da plataforma incide no subtotal
+     * inteiro do carrinho (comportamento legado); cupom do vendedor incide só
+     * na soma dos itens daquele vendedor — bundles (multi-vendedor por
+     * natureza) ficam de fora do escopo do vendedor.
+     */
+    protected function couponBase(ServerRequestInterface $request, Coupon $coupon): float
+    {
+        if (! $coupon->isSellerScoped()) {
+            $rawTotals = $this->cart->totals($request);
+            return (float) $rawTotals['subtotal'];
+        }
+
+        $base = 0.0;
+        foreach ($this->cart->items($request) as $it) {
+            if ($it->product && (int) $it->product->seller_id === (int) $coupon->seller_id) {
+                $unit = (float) $it->product->priceForLicense($it->selected_cycle, $it->license_type);
+                $base = round($base + $unit * (int) $it->quantity, 2);
+            }
+        }
+        return $base;
     }
 
     protected function guardSubscription(Collection $items, $actor): void

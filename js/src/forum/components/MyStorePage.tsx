@@ -214,9 +214,14 @@ export default class MyStorePage extends Page {
 
         <SellerAnalytics />
 
-        <LinkButton className="Button MpStore-productsLink" href={app.route('marketplace.my_products')} icon="fas fa-box">
-          {this.t('manage_products')}
-        </LinkButton>
+        <div className="MpStore-sellerLinks">
+          <LinkButton className="Button MpStore-productsLink" href={app.route('marketplace.my_products')} icon="fas fa-box">
+            {this.t('manage_products')}
+          </LinkButton>
+          <LinkButton className="Button" href={app.route('marketplace.my_coupons')} icon="fas fa-tags">
+            {app.translator.trans('ramon-marketplace.forum.seller_coupons.manage')}
+          </LinkButton>
+        </div>
 
         {this.renderForm(false)}
       </>

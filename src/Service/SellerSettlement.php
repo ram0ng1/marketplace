@@ -84,10 +84,37 @@ class SellerSettlement
     {
         $rate = $this->rateFor($seller, $globalRate);
 
+        // Desconto que ESTE vendedor absorve: só quando o cupom do pedido é do
+        // próprio vendedor (snapshot coupon_seller_id). Cupom da plataforma tem
+        // coupon_seller_id null → nenhum vendedor absorve (a plataforma paga via
+        // comissão, comportamento legado). Alocamos o desconto proporcional ao
+        // peso de cada item para o snapshot per-item somar certo nos reembolsos.
+        $grossTotal = 0.0;
+        foreach ($items as $item) {
+            $grossTotal = round($grossTotal + (float) $item->price * (int) $item->quantity, 2);
+        }
+        $sellerDiscount = ((int) $order->coupon_seller_id === (int) $seller->id)
+            ? min((float) $order->discount_total, $grossTotal)
+            : 0.0;
+
         $sellerTotal = 0.0;
         $feeTotal = 0.0;
-        foreach ($items as $item) {
-            $itemTotal = round((float) $item->price * (int) $item->quantity, 2);
+        $allocated = 0.0;
+        $items = array_values($items);
+        $last = count($items) - 1;
+        foreach ($items as $idx => $item) {
+            $itemGross = round((float) $item->price * (int) $item->quantity, 2);
+
+            if ($sellerDiscount > 0 && $grossTotal > 0) {
+                $itemDiscount = $idx === $last
+                    ? round($sellerDiscount - $allocated, 2)
+                    : round($sellerDiscount * $itemGross / $grossTotal, 2);
+                $allocated = round($allocated + $itemDiscount, 2);
+            } else {
+                $itemDiscount = 0.0;
+            }
+
+            $itemTotal = max(0.0, round($itemGross - $itemDiscount, 2));
             $fee = round($itemTotal * $rate / 100, 2);
             $net = round($itemTotal - $fee, 2);
             $item->application_fee_amount = (string) $fee;

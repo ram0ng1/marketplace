@@ -103,6 +103,7 @@ return array_merge($gdprExtenders, [
         ->route('/my/downloads', 'marketplace.downloads')
         ->route('/my/store', 'marketplace.store')
         ->route('/my/products', 'marketplace.my_products')
+        ->route('/my/coupons', 'marketplace.my_coupons')
         ->route('/courses', 'marketplace.courses_store')
         ->route('/my/courses', 'marketplace.my_courses')
         ->route('/my/courses/{id:[0-9]+}', 'marketplace.course')
@@ -194,6 +195,11 @@ return array_merge($gdprExtenders, [
         ->post('/marketplace/my/wishlist', 'marketplace.my.wishlist.add', C\AddWishlistController::class)
         ->delete('/marketplace/my/wishlist/{id:[0-9]+}', 'marketplace.my.wishlist.remove', C\RemoveWishlistController::class)
         ->get('/marketplace/my/sales-export', 'marketplace.my.sales_export', C\SellerSalesExportController::class)
+
+        ->get('/marketplace/my/coupons', 'marketplace.my.coupons.index', C\ListMyCouponsController::class)
+        ->post('/marketplace/my/coupons', 'marketplace.my.coupons.create', C\SaveMyCouponController::class)
+        ->patch('/marketplace/my/coupons/{id:[0-9]+}', 'marketplace.my.coupons.update', C\SaveMyCouponController::class)
+        ->delete('/marketplace/my/coupons/{id:[0-9]+}', 'marketplace.my.coupons.delete', C\DeleteMyCouponController::class)
 
         ->get('/marketplace/my/store', 'marketplace.my.store.show', C\ShowMyStoreController::class)
         ->post('/marketplace/my/store', 'marketplace.my.store.create', C\SaveMyStoreController::class)

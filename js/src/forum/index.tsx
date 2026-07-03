@@ -22,6 +22,7 @@ import MyCoursesPage from './components/MyCoursesPage';
 import CoursePlayerPage from './components/CoursePlayerPage';
 import CoursesStorePage from './components/CoursesStorePage';
 import MyProductsPage from './components/MyProductsPage';
+import MyCouponsPage from './components/MyCouponsPage';
 import addSellerProfileSection from './sellerProfileIntegration';
 import addReviewsProfileTab from './reviewsProfileIntegration';
 import SellerApprovedNotification from './components/SellerApprovedNotification';
@@ -139,6 +140,7 @@ app.initializers.add('ramon-marketplace', () => {
   if (sellersEnabled) {
     app.routes['marketplace.store'] = { path: '/my/store', component: MyStorePage };
     app.routes['marketplace.my_products'] = { path: '/my/products', component: MyProductsPage };
+    app.routes['marketplace.my_coupons'] = { path: '/my/coupons', component: MyCouponsPage };
   }
   app.routes['marketplace.refund_requests'] = { path: '/my/refund-requests', component: MyRefundRequestsPage };
   app.routes['marketplace.bundle'] = { path: '/bundle/:slug', component: BundlePage };

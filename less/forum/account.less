@@ -272,3 +272,101 @@
     color: var(--primary-color);
   }
 }
+
+.MpStore-sellerLinks {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+
+.MpCoupons-new { margin-bottom: 16px; }
+
+.MpCoupons-form {
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-lg);
+  background: var(--mp-surface-raised);
+  padding: 18px 20px;
+  margin-bottom: 20px;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mp-muted);
+  }
+}
+
+.MpCoupons-formRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.MpCoupons-check {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+}
+
+.MpCoupons-hint {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--mp-muted);
+}
+
+.MpCoupons-formActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.MpCoupons-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.MpCoupons-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface-raised);
+
+  &.is-inactive { opacity: 0.6; }
+}
+
+.MpCoupons-rowMain {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.MpCoupons-code {
+  font-weight: 800;
+  color: var(--mp-title);
+  background: var(--mp-surface-2);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.MpCoupons-value { font-weight: 700; color: var(--primary-color); }
+
+.MpCoupons-badge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--mp-muted);
+}
+
+.MpCoupons-rowMeta { font-size: 13px; color: var(--mp-muted); }
+
+.MpCoupons-rowActions { display: flex; gap: 6px; }
