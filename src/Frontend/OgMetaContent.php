@@ -83,6 +83,59 @@ class OgMetaContent
         if ($img !== '') {
             $document->head[] = '<meta name="twitter:image" content="' . $this->esc($img) . '">';
         }
+
+        $this->injectJsonLd($document, $product, $url, $img, $title, $desc);
+    }
+
+    /**
+     * Structured data schema.org (Product + Offer + AggregateRating) para rich
+     * snippets no Google. O bloco é JSON com os flags JSON_HEX_* (§37): impede
+     * quebra de `</script>` por qualquer campo (nome/descrição do produto).
+     */
+    protected function injectJsonLd(Document $document, Product $product, string $url, string $img, string $title, string $desc): void
+    {
+        $currency = (string) ($this->settings->get('marketplace.currency') ?: 'BRL');
+
+        $availability = ($product->type === 'physical' && (int) $product->stock <= 0)
+            ? 'https://schema.org/OutOfStock'
+            : 'https://schema.org/InStock';
+
+        $ld = [
+            '@context'    => 'https://schema.org',
+            '@type'       => 'Product',
+            'name'        => $title,
+            'description' => $desc,
+            'url'         => $url,
+        ];
+        if ($img !== '') {
+            $ld['image'] = $img;
+        }
+        $ld['offers'] = [
+            '@type'         => 'Offer',
+            'price'         => number_format((float) $product->price, 2, '.', ''),
+            'priceCurrency' => $currency,
+            'availability'  => $availability,
+            'url'           => $url,
+        ];
+
+        $reviewCount = $product->reviews()->where('approved', true)->count();
+        if ($reviewCount > 0) {
+            $ld['aggregateRating'] = [
+                '@type'       => 'AggregateRating',
+                'ratingValue' => (string) round($product->averageRating(), 1),
+                'reviewCount' => $reviewCount,
+            ];
+        }
+
+        // Num bloco <script>, o breakout só vem de `</script>`/`<!--`: JSON_HEX_TAG
+        // (escapa `<`/`>`) + JSON_HEX_AMP bastam e mantêm o JSON-LD legível. Aspas
+        // não precisam virar " aqui (não é atributo HTML).
+        $json = json_encode(
+            $ld,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP
+        );
+
+        $document->head[] = '<script type="application/ld+json">' . $json . '</script>';
     }
 
     protected function excerpt(string $text, int $max): string
