@@ -35,6 +35,8 @@ import ProductVersionNotification from './components/ProductVersionNotification'
 import PriceDropNotification from './components/PriceDropNotification';
 import AbandonedCartNotification from './components/AbandonedCartNotification';
 import MyWishlistPage from './components/MyWishlistPage';
+import CollectionsPage from './components/CollectionsPage';
+import CollectionPage from './components/CollectionPage';
 import TicketPage from './components/TicketPage';
 import PackagesPage from './components/PackagesPage';
 import MySubscriptionsPage from './components/MySubscriptionsPage';
@@ -131,6 +133,8 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
   app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
   app.routes['marketplace.wishlist'] = { path: '/my/wishlist', component: MyWishlistPage };
+  app.routes['marketplace.collections'] = { path: '/collections', component: CollectionsPage };
+  app.routes['marketplace.collection'] = { path: '/collection/:slug', component: CollectionPage };
   app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
   if (sellersEnabled) {
     app.routes['marketplace.store'] = { path: '/my/store', component: MyStorePage };
@@ -273,6 +277,7 @@ app.initializers.add('ramon-marketplace', () => {
             ? [{ href: app.route('marketplace.account'), icon: 'fas fa-th-large', label: t('dashboard') || 'Marketplace' }]
             : []),
           ...(navOn('shop') ? [{ href: app.route('marketplace.shop'), icon: 'fas fa-store', label: t('shop') }] : []),
+          { href: app.route('marketplace.collections'), icon: 'fas fa-layer-group', label: t('collections') },
           ...(app.forum?.attribute('marketplace_plans_enabled') && navOn('plans')
             ? [{ href: app.route('marketplace.plans'), icon: 'fas fa-layer-group', label: t('plans') || 'Planos' }]
             : []),

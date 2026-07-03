@@ -109,6 +109,8 @@ return array_merge($gdprExtenders, [
         ->route('/my/ticket/{id:[0-9]+}', 'marketplace.ticket')
         ->route('/my/subscriptions', 'marketplace.subscriptions')
         ->route('/my/wishlist', 'marketplace.wishlist')
+        ->route('/collections', 'marketplace.collections')
+        ->route('/collection/{slug}', 'marketplace.collection')
         ->route('/my/marketplace', 'marketplace.account')
         ->route('/bundle/{slug}', 'marketplace.bundle')
         ->content(Frontend\OgMetaContent::class),
@@ -153,6 +155,8 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/products/{vendor:[a-z][a-z0-9_.-]*}/{name:[a-z][a-z0-9_.-]*}', 'marketplace.products.show_by_package', C\ShowProductController::class)
         ->get('/marketplace/categories', 'marketplace.categories.index', C\ListCategoriesController::class)
         ->get('/marketplace/tags', 'marketplace.tags.index', C\ListTagsController::class)
+        ->get('/marketplace/collections', 'marketplace.collections.index', C\ListCollectionsController::class)
+        ->get('/marketplace/collections/{slug}', 'marketplace.collections.show', C\ShowCollectionController::class)
         ->get('/marketplace/plans', 'marketplace.plans.index', C\ListPlansController::class)
 
         ->get('/marketplace/cart', 'marketplace.cart.show', C\ShowCartController::class)
@@ -349,6 +353,11 @@ return array_merge($gdprExtenders, [
         ->patch('/marketplace/admin/refund-requests/{id:[0-9]+}', 'marketplace.admin.refund_requests.decide', A\DecideRefundRequestController::class)
 
         ->patch('/marketplace/admin/products/batch-stock', 'marketplace.admin.products.batch_stock', A\BatchUpdateStockController::class)
+
+        ->get('/marketplace/admin/collections', 'marketplace.admin.collections.index', A\ListCollectionsAdminController::class)
+        ->post('/marketplace/admin/collections', 'marketplace.admin.collections.create', A\SaveCollectionController::class)
+        ->patch('/marketplace/admin/collections/{id:[0-9]+}', 'marketplace.admin.collections.update', A\SaveCollectionController::class)
+        ->delete('/marketplace/admin/collections/{id:[0-9]+}', 'marketplace.admin.collections.delete', A\DeleteCollectionController::class)
 
         ->get('/marketplace/admin/product-reports', 'marketplace.admin.product_reports.index', A\ListProductReportsController::class)
         ->patch('/marketplace/admin/product-reports/{id:[0-9]+}', 'marketplace.admin.product_reports.decide', A\ResolveProductReportController::class)

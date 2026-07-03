@@ -4,6 +4,7 @@ ramon-marketplace:
     nav:
       marketplace: "Marketplace"
       shop: "Loja"
+      collections: "Coleções"
       plans: "Planos"
       cart: "Carrinho"
       dashboard: "Marketplace"
@@ -164,6 +165,16 @@ ramon-marketplace:
       reason_misleading: "Enganoso ou golpe"
       reason_malware: "Malware ou inseguro"
       reason_other: "Outro"
+
+    collections:
+      title: "Coleções"
+      empty: "Nenhuma coleção ainda."
+      count: "{n} produto(s)"
+      not_found: "Coleção não encontrada."
+      no_products: "Esta coleção ainda não tem produtos."
+      back_to_shop: "Voltar à loja"
+      free_price: "Grátis"
+      view: "Ver"
 
     seller_profile:
       tab: "Vendedor"
@@ -1133,6 +1144,7 @@ ramon-marketplace:
       subscriptions: "Assinaturas"
       plans: "Planos"
       coupons: "Cupons"
+      collections: "Coleções"
       bundles: "Pacotes"
       courses: "Cursos"
       books: "Livros"
@@ -2361,6 +2373,27 @@ ramon-marketplace:
       save: "Salvar todo o estoque"
       saved: "Estoque atualizado em {n} produto(s)."
       save_error: "Não foi possível salvar o estoque."
+
+    collections:
+      title: "Coleções"
+      new: "Nova coleção"
+      empty: "Nenhuma coleção ainda."
+      load_error: "Não foi possível carregar as coleções."
+      save_error: "Não foi possível salvar a coleção."
+      saved: "Coleção salva."
+      name_required: "Dê um nome à coleção."
+      name: "Nome"
+      description: "Descrição"
+      product_ids: "IDs dos produtos"
+      product_ids_hint: "IDs de produto separados por vírgula, na ordem de exibição. Veja os IDs na aba Produtos."
+      active: "Ativa (visível na loja)"
+      inactive: "inativa"
+      save: "Salvar"
+      cancel: "Cancelar"
+      edit: "Editar"
+      delete: "Excluir"
+      delete_confirm: "Excluir a coleção \"{name}\"?"
+      count: "{n} produto(s)"
 
     customers:
       title: "Clientes"

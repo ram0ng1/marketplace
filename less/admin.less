@@ -71,3 +71,28 @@
   &-noteInput { margin-bottom: 8px; }
   &-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 }
+
+.MpCollections {
+  padding: 8px 0;
+
+  &-form {
+    border: 1px solid var(--sc-border, #ddd);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    background: var(--sc-surface-2, #f7f7f9);
+  }
+  &-formActions { display: flex; gap: 8px; }
+  &-list { display: flex; flex-direction: column; gap: 8px; }
+  &-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--sc-border, #ddd);
+    border-radius: 8px;
+  }
+  &-inactive { color: #b23; font-weight: 600; }
+  &-actions { display: flex; gap: 8px; }
+}

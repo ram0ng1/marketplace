@@ -21,6 +21,7 @@ const GROUPS: NavItem[][] = [
     ['subscriptions', 'fas fa-sync-alt', 'subscriptions'],
     ['plans', 'fas fa-layer-group', 'plans'],
     ['coupons', 'fas fa-ticket-alt', 'coupons'],
+    ['collections', 'fas fa-layer-group', 'collections'],
     ['bundles', 'fas fa-boxes', 'bundles'],
     ['manual-activations', 'fas fa-bolt', 'manual_activations'],
   ],

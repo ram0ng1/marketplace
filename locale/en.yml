@@ -4,6 +4,7 @@ ramon-marketplace:
     nav:
       marketplace: "Marketplace"
       shop: "Shop"
+      collections: "Collections"
       plans: "Plans"
       cart: "Cart"
       dashboard: "Marketplace"
@@ -164,6 +165,16 @@ ramon-marketplace:
       reason_misleading: "Misleading or scam"
       reason_malware: "Malware or unsafe"
       reason_other: "Other"
+
+    collections:
+      title: "Collections"
+      empty: "No collections yet."
+      count: "{n} product(s)"
+      not_found: "Collection not found."
+      no_products: "This collection has no products yet."
+      back_to_shop: "Back to the shop"
+      free_price: "Free"
+      view: "View"
 
     seller_profile:
       tab: "Seller"
@@ -1133,6 +1144,7 @@ ramon-marketplace:
       subscriptions: "Subscriptions"
       plans: "Plans"
       coupons: "Coupons"
+      collections: "Collections"
       bundles: "Bundles"
       courses: "Courses"
       books: "Books"
@@ -2272,6 +2284,27 @@ ramon-marketplace:
       save: "Save all stock"
       saved: "Stock updated for {n} product(s)."
       save_error: "Could not save the stock."
+
+    collections:
+      title: "Collections"
+      new: "New collection"
+      empty: "No collections yet."
+      load_error: "Could not load collections."
+      save_error: "Could not save the collection."
+      saved: "Collection saved."
+      name_required: "Give the collection a name."
+      name: "Name"
+      description: "Description"
+      product_ids: "Product IDs"
+      product_ids_hint: "Comma-separated product IDs, in display order. Find IDs in the Products tab."
+      active: "Active (visible in the shop)"
+      inactive: "inactive"
+      save: "Save"
+      cancel: "Cancel"
+      edit: "Edit"
+      delete: "Delete"
+      delete_confirm: "Delete the collection \"{name}\"?"
+      count: "{n} product(s)"
 
     customers:
       title: "Customers"
