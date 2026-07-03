@@ -49,6 +49,7 @@ type ProductForm = {
   active: boolean;
   is_open_source: boolean;
   featured: boolean;
+  tags: string;
   is_saas: boolean;
   unique_per_buyer: boolean;
   manual_activation: boolean;
@@ -126,6 +127,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     active: true,
     is_open_source: false,
     featured: false,
+    tags: '',
     is_saas: false,
     unique_per_buyer: false,
     manual_activation: false,
@@ -179,6 +181,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     super.oninit(vnode);
     if (this.attrs.product) {
       Object.assign(this.form, this.attrs.product);
+      this.form.tags = ((this.attrs.product as any).tags_text as string) ?? '';
       this.downloadLimit = Number(this.attrs.product.download_limit) || 5;
       this.composerEnabled = !!this.attrs.product.package_name;
       // Produto com book_id é, na UI, do tipo "Livro" (digital por baixo).
@@ -474,6 +477,18 @@ export default class ProductFormModal extends Modal<Attrs> {
               <small>{this.t('featured_hint')}</small>
             </span>
           </label>
+        </div>
+
+        <div className="Form-group">
+          <label>{this.t('tags')}</label>
+          <input
+            className="FormControl"
+            type="text"
+            value={this.form.tags}
+            placeholder={this.t('tags_placeholder') as unknown as string}
+            oninput={(e: Event) => (this.form.tags = (e.target as HTMLInputElement).value)}
+          />
+          <small className="helpText">{this.t('tags_hint')}</small>
         </div>
 
         <div className="Form-group">

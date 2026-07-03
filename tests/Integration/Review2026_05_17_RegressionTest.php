@@ -361,24 +361,24 @@ final class Review2026_05_17_RegressionTest extends TestCase
      */
     private function extractMapItemBlock(string $source): string
     {
-        $start = strpos($source, 'array_map(');
-        if ($start === false) {
-            $start = strpos($source, '->map(');
-        }
-        if ($start === false) {
-            // ProductCardPresenter::present() devolve o literal via `return [`.
-            $start = strpos($source, 'function present(');
-        }
-        $this->assertNotFalse($start, 'Fonte deve serializar o item via array_map()/->map()/present()');
-
-        $openBracket = strpos($source, '=> [', $start);
-        if ($openBracket === false) {
-            $returnPos = strpos($source, 'return [', $start);
-            $this->assertNotFalse($returnPos, 'A serialização deve mapear para um array literal');
+        // ProductCardPresenter::present() devolve o literal do item via `return [`.
+        // Prioriza esse anchor (o presenter tem outros `->map(`/`=> [` internos que
+        // enganariam a busca por map). Fallback para array_map()/->map() + `=> [`.
+        $presentPos = strpos($source, 'function present(');
+        if ($presentPos !== false) {
+            $returnPos = strpos($source, 'return [', $presentPos);
+            $this->assertNotFalse($returnPos, 'present() deve devolver um array literal');
             // Alinha o `[` a `$openBracket + 3` (mesma convenção do `=> [`).
             $openBracket = $returnPos + 4;
+        } else {
+            $start = strpos($source, 'array_map(');
+            if ($start === false) {
+                $start = strpos($source, '->map(');
+            }
+            $this->assertNotFalse($start, 'Fonte deve serializar o item via array_map()/->map()');
+            $openBracket = strpos($source, '=> [', $start);
+            $this->assertNotFalse($openBracket, 'A serialização deve mapear para um array literal');
         }
-        $this->assertNotFalse($openBracket, 'A serialização deve mapear para um array literal');
 
         $depth = 1;
         $cursor = $openBracket + 4;

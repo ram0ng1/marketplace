@@ -13,6 +13,7 @@ use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\Book\BookLinker;
 use Ramon\Marketplace\Service\PriceDropNotifier;
 use Ramon\Marketplace\Service\StripeCheckout;
+use Ramon\Marketplace\Service\TagSyncer;
 
 class UpdateProductController extends AbstractAdminController
 {
@@ -21,6 +22,7 @@ class UpdateProductController extends AbstractAdminController
         protected LoggerInterface $logger,
         protected BookLinker $bookLinker,
         protected PriceDropNotifier $priceDrops,
+        protected TagSyncer $tagSyncer,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -162,6 +164,9 @@ class UpdateProductController extends AbstractAdminController
 
         if (array_key_exists('price', $body)) {
             $this->priceDrops->notifyIfDropped((int) $product->id, $oldPrice, (float) $product->price);
+        }
+        if (array_key_exists('tags', $body)) {
+            $this->tagSyncer->syncFromString($product, (string) $body['tags']);
         }
 
         if ($product->isSubscription()) {

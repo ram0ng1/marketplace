@@ -27,7 +27,7 @@ class ProductListingQueryBuilder
      */
     public function build(?User $actor, array $params): Builder
     {
-        $query = Product::with('category', 'seller.user', 'linkedBook')
+        $query = Product::with('category', 'seller.user', 'linkedBook', 'tags')
             ->withCount(['reviews as reviews_count' => fn ($r) => $r->where('approved', true)])
             ->withAvg(['reviews as rating_avg' => fn ($r) => $r->where('approved', true)], 'rating')
             ->withCount(['digitalAssets as pool_available' => fn ($d) => $d->whereNull('claimed_by_order_item_id')])
@@ -130,6 +130,11 @@ class ProductListingQueryBuilder
         // Destaque (staff picks): curadoria do admin.
         if (isset($params['featured']) && (string) $params['featured'] === '1') {
             $query->where('featured', true);
+        }
+        // Filtro facetado por tag (slug). whereHas mantém o Builder Eloquent.
+        if (!empty($params['tag'])) {
+            $slug = (string) $params['tag'];
+            $query->whereHas('tags', fn ($t) => $t->where('marketplace_tags.slug', $slug));
         }
     }
 

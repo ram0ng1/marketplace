@@ -71,6 +71,8 @@ export default class DiscoverView {
   searchTimer: any = null;
   sort: 'newest' | 'trending' | 'price_asc' | 'price_desc' | 'name' = 'newest';
   selectedCategory: number | null = null;
+  tags: Array<{ name: string; slug: string; count: number }> = [];
+  selectedTag: string | null = null;
   hasMore = false;
   loadingMore = false;
   perPage = 24;
@@ -80,6 +82,7 @@ export default class DiscoverView {
 
   oninit() {
     this.loadCategories();
+    this.loadTags();
     this.loadBundles();
     this.fetch(true);
     this.cartUnsub = cartStore.subscribe(() => m.redraw());
@@ -130,6 +133,39 @@ export default class DiscoverView {
     }
   }
 
+  async loadTags() {
+    try {
+      const r = await api('GET', '/marketplace/tags');
+      this.tags = r.data ?? [];
+      m.redraw();
+    } catch {
+      /* silent */
+    }
+  }
+
+  toggleTag(slug: string) {
+    this.selectedTag = this.selectedTag === slug ? null : slug;
+    this.fetch(true);
+  }
+
+  renderTagFacet() {
+    if (!this.tags.length) return null;
+    return (
+      <div className="MpShop-tags">
+        {this.tags.map((t) => (
+          <button
+            type="button"
+            key={t.slug}
+            className={'MpTagChip' + (this.selectedTag === t.slug ? ' is-active' : '')}
+            onclick={() => this.toggleTag(t.slug)}
+          >
+            {t.name} <span className="MpTagChip-count">{t.count}</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
+
   async fetch(reset = false) {
     if (reset) {
       this.offset = 0;
@@ -143,6 +179,7 @@ export default class DiscoverView {
     const params = new URLSearchParams();
     if (this.search) params.set('search', this.search);
     if (this.selectedCategory) params.set('category', String(this.selectedCategory));
+    if (this.selectedTag) params.set('tag', this.selectedTag);
     // NÃO força type=digital — o backend já esconde physical se a setting estiver off,
     // então deixamos `digital` + `service` aparecerem juntos no Discover.
     params.set('sort', this.sort);
@@ -267,6 +304,8 @@ export default class DiscoverView {
             <i className="fas fa-shopping-cart" /> {this.t('cart')} ({totalInCart})
           </a>
         </div>
+
+        {this.renderTagFacet()}
 
         {this.loading ? (
           this.renderSkeleton()

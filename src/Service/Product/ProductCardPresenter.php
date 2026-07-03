@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Service\Product;
 
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Tag;
 
 /**
  * Serializa um Product no shape de "card" consumido pela loja (DiscoverView),
@@ -16,6 +17,10 @@ class ProductCardPresenter
      */
     public static function present(Product $p, bool $owned = false): array
     {
+        $tags = $p->relationLoaded('tags')
+            ? $p->tags->map(fn (Tag $t) => ['name' => $t->name, 'slug' => $t->slug])->values()->all()
+            : [];
+
         return [
             'id'            => $p->id,
             'name'          => $p->name,
@@ -37,6 +42,7 @@ class ProductCardPresenter
             'reviews_count'  => (int) ($p->reviews_count ?? 0),
             'is_open_source' => (bool) $p->is_open_source,
             'featured'       => (bool) $p->featured,
+            'tags'           => $tags,
             'billing_cycle'  => $p->billing_cycle ?? 'one_time',
             'price_yearly'   => $p->hasDualBilling() ? (float) $p->price_yearly : null,
             'already_owned'  => $owned,

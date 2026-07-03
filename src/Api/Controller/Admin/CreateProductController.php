@@ -11,6 +11,7 @@ use Ramon\Marketplace\Category;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\Book\BookLinker;
 use Ramon\Marketplace\Service\StripeCheckout;
+use Ramon\Marketplace\Service\TagSyncer;
 
 class CreateProductController extends AbstractAdminController
 {
@@ -18,6 +19,7 @@ class CreateProductController extends AbstractAdminController
         protected StripeCheckout $stripe,
         protected LoggerInterface $logger,
         protected BookLinker $bookLinker,
+        protected TagSyncer $tagSyncer,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -111,6 +113,10 @@ class CreateProductController extends AbstractAdminController
             } catch (\Throwable $e) {
                 $this->logger->warning('[marketplace] syncStripePrice (create) failed: '.$e->getMessage());
             }
+        }
+
+        if (array_key_exists('tags', $body)) {
+            $this->tagSyncer->syncFromString($product, (string) $body['tags']);
         }
 
         return new JsonResponse(['data' => [

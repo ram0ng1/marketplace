@@ -44,6 +44,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property bool $featured
  * @property-read ?Book $linkedBook
  * @property-read ?Seller $seller
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, Tag> $tags
  */
 class Product extends AbstractModel
 {
@@ -155,6 +156,14 @@ class Product extends AbstractModel
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<Tag, $this>
+     */
+    public function tags(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'marketplace_product_tag', 'product_id', 'tag_id');
     }
 
     /**

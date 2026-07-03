@@ -42,7 +42,7 @@ class ListMyWishlistController implements RequestHandlerInterface
         }
 
         $products = Product::query()
-            ->with(['category', 'seller.user', 'linkedBook'])
+            ->with(['category', 'seller.user', 'linkedBook', 'tags'])
             ->findMany($productIds)
             ->keyBy('id');
 
