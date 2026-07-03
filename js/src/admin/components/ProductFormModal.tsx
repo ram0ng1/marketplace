@@ -1233,6 +1233,16 @@ export default class ProductFormModal extends Modal<Attrs> {
               <option key="__static" value="">
                 {this.t('github_repo_choose') || '- selecione -'}
               </option>,
+              // Repo já vinculado ausente da lista carregada (paginação, token
+              // expirado, rename): injeta como opção para o select exibir a
+              // seleção salva em vez de cair no placeholder.
+              ...(this.form.github_repo && !this.githubRepos.includes(this.form.github_repo)
+                ? [
+                    <option key="__saved" value={this.form.github_repo}>
+                      {this.form.github_repo}
+                    </option>,
+                  ]
+                : []),
               ...this.githubRepos.map((r) => (
                 <option key={r} value={r}>
                   {r}

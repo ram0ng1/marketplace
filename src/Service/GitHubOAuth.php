@@ -128,6 +128,88 @@ class GitHubOAuth
         $this->settings->set('marketplace.github_connected_login', '');
     }
 
+    /**
+     * Cria (ou atualiza, se já existe um hook com a mesma URL) o webhook de
+     * `release` no repositório, usando o token OAuth. Reaproveita um hook
+     * conhecido ($existingId) e, na falta, procura por URL para não duplicar.
+     *
+     * @return array{id:int, action:string}|null null em falha (sem permissão etc.)
+     */
+    public function ensureRepoWebhook(string $token, string $owner, string $repo, string $url, string $secret, ?int $existingId = null): ?array
+    {
+        $config = ['url' => $url, 'content_type' => 'json', 'secret' => $secret, 'insecure_ssl' => '0'];
+        $update = ['active' => true, 'events' => ['release'], 'config' => $config];
+
+        if ($existingId !== null) {
+            [$status] = $this->api('PATCH', "/repos/{$owner}/{$repo}/hooks/{$existingId}", $token, $update);
+            if ($status >= 200 && $status < 300) {
+                return ['id' => $existingId, 'action' => 'updated'];
+            }
+        }
+
+        [$status, $hooks] = $this->api('GET', "/repos/{$owner}/{$repo}/hooks", $token);
+        if ($status >= 200 && $status < 300 && is_array($hooks)) {
+            foreach ($hooks as $hook) {
+                if (! is_array($hook)) {
+                    continue;
+                }
+                $hookConfig = is_array($hook['config'] ?? null) ? $hook['config'] : [];
+                if (($hookConfig['url'] ?? null) === $url && isset($hook['id'])) {
+                    $id = (int) $hook['id'];
+                    $this->api('PATCH', "/repos/{$owner}/{$repo}/hooks/{$id}", $token, $update);
+                    return ['id' => $id, 'action' => 'updated'];
+                }
+            }
+        }
+
+        [$status, $created] = $this->api('POST', "/repos/{$owner}/{$repo}/hooks", $token, [
+            'name' => 'web', 'active' => true, 'events' => ['release'], 'config' => $config,
+        ]);
+        if ($status >= 200 && $status < 300 && is_array($created) && isset($created['id'])) {
+            return ['id' => (int) $created['id'], 'action' => 'created'];
+        }
+
+        $this->logger->warning('[marketplace] github webhook install falhou', ['repo' => "{$owner}/{$repo}", 'status' => $status]);
+        return null;
+    }
+
+    /** Remove o webhook do repositório. True em sucesso (ou se já não existe). */
+    public function deleteRepoWebhook(string $token, string $owner, string $repo, int $id): bool
+    {
+        [$status] = $this->api('DELETE', "/repos/{$owner}/{$repo}/hooks/{$id}", $token);
+        return ($status >= 200 && $status < 300) || $status === 404;
+    }
+
+    /**
+     * Chamada à API do GitHub com corpo JSON opcional.
+     *
+     * @param  array<string, mixed>|null $body
+     * @return array{0:int, 1:mixed} [status, corpo decodificado]
+     */
+    protected function api(string $method, string $path, string $token, ?array $body = null): array
+    {
+        try {
+            $options = [
+                'headers' => [
+                    'Accept'        => 'application/vnd.github+json',
+                    'User-Agent'    => 'marketplace',
+                    'Authorization' => 'Bearer ' . $token,
+                ],
+                'http_errors' => false,
+                'timeout'     => 30,
+            ];
+            if ($body !== null) {
+                $options['json'] = $body;
+            }
+            $response = $this->http->request($method, self::API . $path, $options);
+
+            return [$response->getStatusCode(), json_decode((string) $response->getBody(), true)];
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] github api ' . $method . ' falhou: ' . $e->getMessage());
+            return [0, null];
+        }
+    }
+
     protected function get(string $path, string $token): ?string
     {
         try {

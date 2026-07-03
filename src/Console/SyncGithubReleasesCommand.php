@@ -10,7 +10,9 @@ use Symfony\Component\Console\Input\InputOption;
 
 /**
  * Sincroniza releases + README do GitHub para os produtos Composer que
- * têm github_repo. Roda no agendador (diário) e também sob demanda.
+ * têm github_repo. Roda no agendador (de hora em hora) e também sob demanda —
+ * assim uma release nova aparece como versão sem precisar do import manual no
+ * admin. A importação é idempotente por (product_id, github_release_id).
  */
 class SyncGithubReleasesCommand extends AbstractCommand
 {

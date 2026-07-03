@@ -52,6 +52,11 @@ export default class ProductFilesView {
   githubConnected = false;
   githubRepos: string[] = [];
   githubRepo = '';
+  webhookSecret = '';
+  webhookUrl = '';
+  webhookInstalled = false;
+  installingWebhook = false;
+  rotatingWebhook = false;
   githubLoaded = false;
   savingRepo = false;
   syncing = false;
@@ -74,6 +79,7 @@ export default class ProductFilesView {
     try {
       const st = await api('GET', '/marketplace/admin/github/status');
       this.githubConnected = !!st?.data?.connected;
+      this.loadProductWebhook();
       if (this.githubConnected) {
         const r = await api('GET', '/marketplace/admin/github/repos');
         this.githubRepos = (r.data ?? []).map((x: any) => x.full_name).filter(Boolean);
@@ -84,6 +90,64 @@ export default class ProductFilesView {
     m.redraw();
   }
 
+  async loadProductWebhook() {
+    try {
+      const w = await api('GET', `/marketplace/admin/products/${this.attrs.productId}/webhook`);
+      this.webhookSecret = w?.data?.secret || '';
+      this.webhookUrl = w?.data?.payload_url || '';
+      this.webhookInstalled = !!w?.data?.installed;
+    } catch {
+      this.webhookSecret = '';
+    }
+    m.redraw();
+  }
+
+  async installProductWebhook(silent = false) {
+    if (this.installingWebhook) return;
+    this.installingWebhook = true;
+    m.redraw();
+    try {
+      const r = await api('POST', `/marketplace/admin/products/${this.attrs.productId}/webhook/install`);
+      this.webhookInstalled = !!r?.data?.installed;
+      if (r?.data?.installed) {
+        app.alerts.show({ type: 'success' }, this.t('webhook_install_ok') || 'Webhook instalado no repositório.');
+      } else if (!silent) {
+        const err = r?.data?.error;
+        const key = err === 'not_connected' ? 'webhook_install_not_connected' : 'webhook_install_failed';
+        app.alerts.show({ type: 'error' }, this.t(key) || 'Não foi possível instalar o webhook automaticamente. Configure manualmente abaixo.');
+      }
+    } catch {
+      if (!silent) app.alerts.show({ type: 'error' }, this.t('webhook_install_failed') || 'Não foi possível instalar o webhook.');
+    } finally {
+      this.installingWebhook = false;
+      m.redraw();
+    }
+  }
+
+  async rotateProductWebhook() {
+    if (this.rotatingWebhook) return;
+    const ok = await confirmAsync({
+      title: (this.t('webhook_rotate') as unknown as string) || 'Rotacionar secret',
+      message:
+        (this.t('webhook_rotate_confirm') as unknown as string) ||
+        'Gerar um novo secret para este repositório? O webhook já configurado no GitHub precisará ser atualizado com o novo secret.',
+      danger: true,
+    });
+    if (!ok) return;
+    this.rotatingWebhook = true;
+    m.redraw();
+    try {
+      const r = await api('POST', `/marketplace/admin/products/${this.attrs.productId}/webhook/rotate`);
+      this.webhookSecret = r?.data?.secret || this.webhookSecret;
+      app.alerts.show({ type: 'success' }, this.t('webhook_rotated') || 'Secret rotacionado.');
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('webhook_rotate_failed') || 'Não foi possível rotacionar.');
+    } finally {
+      this.rotatingWebhook = false;
+      m.redraw();
+    }
+  }
+
   async saveRepo(repo: string) {
     this.githubRepo = repo;
     this.savingRepo = true;
@@ -92,12 +156,29 @@ export default class ProductFilesView {
       await api('PATCH', `/marketplace/admin/products/${this.attrs.productId}`, { github_repo: repo || null });
       if (this.product) this.product.github_repo = repo || null;
       app.alerts.show({ type: 'success' }, this.t('github_repo_saved'));
+      // Vinculou um repo → tenta instalar o webhook automaticamente (best-effort;
+      // se falhar por falta de conexão/permissão, o modo manual fica disponível).
+      if (repo) await this.installProductWebhook(true);
+      this.loadProductWebhook();
     } catch {
       app.alerts.show({ type: 'error' }, this.t('error'));
     } finally {
       this.savingRepo = false;
       m.redraw();
     }
+  }
+
+  async unlinkRepo() {
+    if (this.savingRepo) return;
+    const ok = await confirmAsync({
+      title: (this.t('github_unlink') as unknown as string) || 'Desvincular',
+      message:
+        (this.t('github_unlink_confirm') as unknown as string) ||
+        'Desvincular o repositório? As versões já importadas continuam disponíveis; você pode vincular outro repositório depois.',
+      danger: true,
+    });
+    if (!ok) return;
+    await this.saveRepo('');
   }
 
   async syncReleases(force = false) {
@@ -451,6 +532,31 @@ export default class ProductFilesView {
               <i className="fas fa-exclamation-triangle" />
               <span>{this.t('github_not_connected') || 'Conecte sua conta GitHub em Configurações → GitHub para escolher um repositório.'}</span>
             </div>
+          ) : this.hasGithubRepo() ? (
+            <div className="Form-group">
+              <label>{this.t('github_repo_field') || 'Repositório vinculado'}</label>
+              <p className="helpText">
+                <i className="fab fa-github" /> {this.t('github_linked_to') || 'Vinculado a'} <code>{this.githubRepo}</code>
+              </p>
+              <div className="MarketplaceAdmin-uploadRow">
+                <Button className="Button Button--primary" icon="fas fa-sync-alt" loading={this.syncing} onclick={() => this.syncReleases(false)}>
+                  {this.t('github_sync') || 'Sincronizar releases'}
+                </Button>
+                <Button
+                  className="Button"
+                  icon="fas fa-rotate"
+                  disabled={this.syncing}
+                  onclick={() => this.syncReleases(true)}
+                  title={this.t('github_force_help') as unknown as string}
+                >
+                  {this.t('github_force') || 'Forçar reimportação'}
+                </Button>
+                <Button className="Button" icon="fas fa-link-slash" loading={this.savingRepo} onclick={() => this.unlinkRepo()}>
+                  {this.t('github_unlink') || 'Desvincular'}
+                </Button>
+              </div>
+              {this.webhookSecret ? this.renderWebhookHint() : null}
+            </div>
           ) : (
             <div className="Form-group">
               <label>{this.t('github_repo_field') || 'Repositório vinculado'}</label>
@@ -472,34 +578,63 @@ export default class ProductFilesView {
                     )),
                   ]}
                 </select>
-                <Button
-                  className="Button Button--primary"
-                  icon="fas fa-sync-alt"
-                  loading={this.syncing}
-                  disabled={!this.hasGithubRepo()}
-                  onclick={() => this.syncReleases(false)}
-                >
-                  {this.t('github_sync') || 'Sincronizar releases'}
-                </Button>
-                <Button
-                  className="Button"
-                  icon="fas fa-rotate"
-                  disabled={this.syncing || !this.hasGithubRepo()}
-                  onclick={() => this.syncReleases(true)}
-                  title={this.t('github_force_help') as unknown as string}
-                >
-                  {this.t('github_force') || 'Forçar reimportação'}
-                </Button>
               </div>
-              {this.hasGithubRepo() && (
-                <p className="helpText">
-                  <i className="fab fa-github" /> {this.t('github_linked_to') || 'Vinculado a'} <code>{this.githubRepo}</code>
-                </p>
-              )}
             </div>
           )}
         </div>
       </section>
+    );
+  }
+
+  renderWebhookHint() {
+    if (this.webhookInstalled) {
+      return (
+        <div className="MpFiles-webhookHint helpText">
+          <p>
+            <i className="fas fa-circle-check" />{' '}
+            {this.t('webhook_installed') || 'Webhook instalado automaticamente neste repositório — releases importam na hora.'}{' '}
+            <button type="button" className="MpAdminBtn MpAdminBtn--text" disabled={this.rotatingWebhook} onclick={() => this.rotateProductWebhook()}>
+              <i className="fas fa-rotate" /> {this.t('webhook_rotate') || 'Rotacionar secret'}
+            </button>{' '}
+            <button
+              type="button"
+              className="MpAdminBtn MpAdminBtn--text"
+              disabled={this.installingWebhook}
+              onclick={() => this.installProductWebhook()}
+            >
+              <i className="fas fa-plug" /> {this.t('webhook_reinstall') || 'Reinstalar'}
+            </button>
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="MpFiles-webhookHint helpText">
+        <p>
+          {this.t('webhook_hint') ||
+            'Instale o webhook neste repositório para importar a release no instante em que for publicada, sem esperar o sync.'}
+        </p>
+        <Button className="Button Button--primary" icon="fas fa-plug" loading={this.installingWebhook} onclick={() => this.installProductWebhook()}>
+          {this.t('webhook_install') || 'Instalar webhook automaticamente'}
+        </Button>
+        <details className="MpFiles-webhookManual">
+          <summary>{this.t('webhook_manual') || 'Ou configurar manualmente'}</summary>
+          <p>
+            {app.translator.trans('ramon-marketplace.admin.settings.github_webhook_url_label')}: <code>{this.webhookUrl}</code>
+          </p>
+          <p>
+            {app.translator.trans('ramon-marketplace.admin.settings.github_webhook_secret_label')}: <code>{this.webhookSecret}</code>{' '}
+            <button type="button" className="MpAdminBtn MpAdminBtn--text" disabled={this.rotatingWebhook} onclick={() => this.rotateProductWebhook()}>
+              <i className="fas fa-rotate" /> {this.t('webhook_rotate') || 'Rotacionar'}
+            </button>
+          </p>
+          <p>
+            {this.t('webhook_setup') ||
+              'No GitHub do repositório: Settings → Webhooks → Add webhook. Content type: application/json, evento "Releases".'}
+          </p>
+        </details>
+      </div>
     );
   }
 
