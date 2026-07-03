@@ -18,6 +18,13 @@ class CartItem extends AbstractModel
 {
     protected $table = 'marketplace_cart_items';
 
+    /**
+     * Rastreia created_at/updated_at: o updated_at reflete a última atividade do
+     * carrinho e é o sinal do lembrete de carrinho abandonado. O AbstractModel
+     * do Flarum tem timestamps=false por default.
+     */
+    public $timestamps = true;
+
     protected $fillable = ['user_id', 'session_key', 'product_id', 'bundle_id', 'quantity', 'selected_cycle', 'reminded_at'];
 
     protected $casts = ['quantity' => 'int', 'reminded_at' => 'datetime'];

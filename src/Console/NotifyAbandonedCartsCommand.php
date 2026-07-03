@@ -90,7 +90,10 @@ class NotifyAbandonedCartsCommand extends AbstractCommand
                 ]);
             }
 
-            CartItem::query()->where('user_id', $userId)->update(['reminded_at' => $now]);
+            // Grava reminded_at SEM bumpar updated_at (toBase evita o timestamp
+            // do Eloquent) — senão a última atividade pareceria posterior ao
+            // lembrete e a dedup abaixo re-notificaria em loop.
+            CartItem::query()->where('user_id', $userId)->toBase()->update(['reminded_at' => $now->toDateTimeString()]);
             $sent++;
         }
 

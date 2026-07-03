@@ -19,6 +19,8 @@ class Wishlist extends AbstractModel
 {
     protected $table = 'marketplace_wishlists';
 
+    public $timestamps = true;
+
     protected $fillable = ['user_id', 'product_id', 'alert_price', 'alerted_at'];
 
     /** @var array<string, string> */
