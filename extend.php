@@ -248,6 +248,7 @@ return array_merge($gdprExtenders, [
         ->post('/marketplace/licenses/{scope}/{id:[0-9]+}/regenerate', 'marketplace.licenses.regenerate', C\RegenerateLicenseController::class)
 
         ->post('/marketplace/my/orders/{id:[0-9]+}/refund-request', 'marketplace.my.refund_requests.create', C\CreateRefundRequestController::class)
+        ->post('/marketplace/products/{id:[0-9]+}/report', 'marketplace.products.report', C\CreateProductReportController::class)
         ->get('/marketplace/my/refund-requests', 'marketplace.my.refund_requests.index', C\ListMyRefundRequestsController::class)
 
         ->get('/marketplace/invites/{token}',         'marketplace.invites.show',  C\ShowProductInviteController::class)
@@ -345,6 +346,9 @@ return array_merge($gdprExtenders, [
 
         ->get('/marketplace/admin/refund-requests', 'marketplace.admin.refund_requests.index', A\ListRefundRequestsController::class)
         ->patch('/marketplace/admin/refund-requests/{id:[0-9]+}', 'marketplace.admin.refund_requests.decide', A\DecideRefundRequestController::class)
+
+        ->get('/marketplace/admin/product-reports', 'marketplace.admin.product_reports.index', A\ListProductReportsController::class)
+        ->patch('/marketplace/admin/product-reports/{id:[0-9]+}', 'marketplace.admin.product_reports.decide', A\ResolveProductReportController::class)
 
         ->get('/marketplace/admin/customers', 'marketplace.admin.customers.index', A\ListCustomersController::class)
         ->get('/marketplace/admin/customers/{id:[0-9]+}/notifications', 'marketplace.admin.customers.notifications', A\ListUserNotificationsController::class)
@@ -446,6 +450,7 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.notify_version_window_hours', '48')
         ->default('marketplace.abandoned_cart_enabled',      '0')
         ->default('marketplace.abandoned_cart_hours',        '24')
+        ->default('marketplace.reports_enabled',             '1')
         ->default('marketplace.github_oauth_client_id',     '')
         ->default('marketplace.github_oauth_client_secret', '')
         ->default('marketplace.github_connected_login',     '')

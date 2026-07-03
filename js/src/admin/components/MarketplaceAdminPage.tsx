@@ -20,6 +20,7 @@ import SubscriptionsView from './views/SubscriptionsView';
 import PackagesView from './views/PackagesView';
 import LicensesView from './views/LicensesView';
 import CustomersView from './views/CustomersView';
+import ProductReportsView from './views/ProductReportsView';
 import CouponsView from './views/CouponsView';
 import BundlesView from './views/BundlesView';
 import SettingsView from './views/SettingsView';
@@ -128,6 +129,9 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         break;
       case 'customers':
         child = <CustomersView page={this} />;
+        break;
+      case 'product-reports':
+        child = <ProductReportsView page={this} />;
         break;
       case 'coupons':
         child = <CouponsView page={this} />;

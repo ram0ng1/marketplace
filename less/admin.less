@@ -15,3 +15,59 @@
 // Design system autoritativo de modais/forms — por ÚLTIMO para vencer as
 // camadas antigas por ordem de origem (uniformiza o "chrome" dos modais).
 @import "admin/mp-admin.less";
+
+.MpReports {
+  padding: 16px;
+
+  &-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+
+    select { width: auto; }
+  }
+
+  &-empty { color: var(--sc-muted, #888); padding: 24px 0; }
+
+  &-list { display: flex; flex-direction: column; gap: 12px; }
+}
+
+.MpReportCard {
+  border: 1px solid var(--sc-border, #ddd);
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: var(--sc-surface, #fff);
+
+  &-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &-status {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--sc-surface-2, #eee);
+
+    &.is-pending { background: #fdecc8; color: #7a5b00; }
+    &.is-reviewing { background: #cfe3ff; color: #1a4b8a; }
+    &.is-resolved { background: #d6f5d6; color: #1f7a1f; }
+    &.is-dismissed { background: #eee; color: #666; }
+  }
+
+  &-inactive { font-size: 11px; color: #b23; font-weight: 600; }
+  &-reason { margin-left: auto; font-size: 12px; color: var(--sc-muted, #888); }
+  &-meta { font-size: 12px; color: var(--sc-muted, #888); margin-top: 4px; }
+  &-details { margin: 8px 0 0; white-space: pre-wrap; }
+  &-note { margin: 6px 0 0; font-size: 13px; }
+
+  &-actions { margin-top: 10px; }
+  &-noteInput { margin-bottom: 8px; }
+  &-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+}

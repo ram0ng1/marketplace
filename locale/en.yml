@@ -149,6 +149,22 @@ ramon-marketplace:
       load_error: "We couldn't load your wishlist."
       retry: "Try again"
 
+    report:
+      button: "Report"
+      title: "Report product"
+      reason_label: "Reason"
+      details_label: "Details (optional)"
+      details_placeholder: "Describe the issue..."
+      submit: "Send report"
+      sent: "Report sent. Thank you."
+      error_already_reported: "You already have an open report for this product."
+      error_generic: "Could not send the report."
+      reason_ip_dmca: "Copyright / DMCA"
+      reason_prohibited: "Prohibited content"
+      reason_misleading: "Misleading or scam"
+      reason_malware: "Malware or unsafe"
+      reason_other: "Other"
+
     seller_profile:
       tab: "Seller"
       reviews_label: "ratings"
@@ -1119,6 +1135,7 @@ ramon-marketplace:
       seller_reviews: "Reviews"
       payouts: "Payouts"
       customers: "Customers"
+      product_reports: "Reports"
       settings: "Settings"
 
     plans:
@@ -2206,6 +2223,31 @@ ramon-marketplace:
       order_total: "Order total"
       product: "Product"
       license_revoked: "License revoked"
+
+    reports:
+      title: "Product reports"
+      load_error: "Could not load reports."
+      saved: "Report updated."
+      save_error: "Could not update the report."
+      empty: "No reports here."
+      product_inactive: "product disabled"
+      by: "by {user}"
+      note_label: "Moderator note"
+      note_placeholder: "Optional note (visible in the queue)"
+      mark_reviewing: "Mark reviewing"
+      dismiss: "Dismiss"
+      resolve_keep: "Resolve (keep)"
+      resolve_remove: "Resolve + remove product"
+      status_pending: "Pending"
+      status_reviewing: "Reviewing"
+      status_resolved: "Resolved"
+      status_dismissed: "Dismissed"
+      status_all: "All"
+      reason_ip_dmca: "Copyright / DMCA"
+      reason_prohibited: "Prohibited content"
+      reason_misleading: "Misleading or scam"
+      reason_malware: "Malware or unsafe"
+      reason_other: "Other"
 
     customers:
       title: "Customers"

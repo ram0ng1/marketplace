@@ -31,6 +31,7 @@ const GROUPS: NavItem[][] = [
   ],
   [
     ['customers', 'fas fa-users', 'customers'],
+    ['product-reports', 'fas fa-flag', 'product_reports'],
     ['settings', 'fas fa-cog', 'settings'],
   ],
 ];

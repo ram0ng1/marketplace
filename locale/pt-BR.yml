@@ -149,6 +149,22 @@ ramon-marketplace:
       load_error: "Não foi possível carregar sua lista de desejos."
       retry: "Tentar novamente"
 
+    report:
+      button: "Denunciar"
+      title: "Denunciar produto"
+      reason_label: "Motivo"
+      details_label: "Detalhes (opcional)"
+      details_placeholder: "Descreva o problema..."
+      submit: "Enviar denúncia"
+      sent: "Denúncia enviada. Obrigado."
+      error_already_reported: "Você já tem uma denúncia aberta para este produto."
+      error_generic: "Não foi possível enviar a denúncia."
+      reason_ip_dmca: "Direitos autorais / DMCA"
+      reason_prohibited: "Conteúdo proibido"
+      reason_misleading: "Enganoso ou golpe"
+      reason_malware: "Malware ou inseguro"
+      reason_other: "Outro"
+
     seller_profile:
       tab: "Vendedor"
       reviews_label: "avaliações"
@@ -1119,6 +1135,7 @@ ramon-marketplace:
       seller_reviews: "Avaliações"
       payouts: "Repasses"
       customers: "Clientes"
+      product_reports: "Denúncias"
       settings: "Configurações"
 
     plans:
@@ -2295,6 +2312,31 @@ ramon-marketplace:
       order_total: "Total do pedido"
       product: "Produto"
       license_revoked: "Licença revogada"
+
+    reports:
+      title: "Denúncias de produto"
+      load_error: "Não foi possível carregar as denúncias."
+      saved: "Denúncia atualizada."
+      save_error: "Não foi possível atualizar a denúncia."
+      empty: "Nenhuma denúncia aqui."
+      product_inactive: "produto desativado"
+      by: "por {user}"
+      note_label: "Nota do moderador"
+      note_placeholder: "Nota opcional (visível na fila)"
+      mark_reviewing: "Marcar em análise"
+      dismiss: "Descartar"
+      resolve_keep: "Resolver (manter)"
+      resolve_remove: "Resolver + remover produto"
+      status_pending: "Pendente"
+      status_reviewing: "Em análise"
+      status_resolved: "Resolvida"
+      status_dismissed: "Descartada"
+      status_all: "Todas"
+      reason_ip_dmca: "Direitos autorais / DMCA"
+      reason_prohibited: "Conteúdo proibido"
+      reason_misleading: "Enganoso ou golpe"
+      reason_malware: "Malware ou inseguro"
+      reason_other: "Outro"
 
     customers:
       title: "Clientes"

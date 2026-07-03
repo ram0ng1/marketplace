@@ -10,6 +10,8 @@ import { formatMoney } from '../../common/utils/currency';
 import { cartStore } from '../../common/utils/cartStore';
 import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
 import WishlistButton from './WishlistButton';
+import ReportProductModal from './ReportProductModal';
+import LogInModal from 'flarum/forum/components/LogInModal';
 
 declare const m: any;
 
@@ -87,6 +89,14 @@ export default class ProductPage extends Page {
       this.reactivating = false;
       m.redraw();
     }
+  }
+
+  reportProduct(productId: number) {
+    if (!app.session.user) {
+      app.modal.show(LogInModal);
+      return;
+    }
+    app.modal.show(ReportProductModal, { productId });
   }
 
   async addToCart(productId: number) {
@@ -462,6 +472,14 @@ export default class ProductPage extends Page {
               })()}
             {this.renderBuyButton(p, isRecurring, outOfStock)}
             <WishlistButton productId={p.id} className="MpProduct-wishlistBtn" />
+            <button
+              type="button"
+              className="MpBtn MpBtn--ghost MpBtn--small MpProduct-reportBtn"
+              title={(this.t('report.button') as unknown as string) || 'Denunciar'}
+              onclick={() => this.reportProduct(p.id)}
+            >
+              <i className="fas fa-flag" /> {this.t('report.button')}
+            </button>
           </div>
         </section>
 
