@@ -31,6 +31,7 @@ import PlanActivatedNotification from './components/PlanActivatedNotification';
 import PlanCancelledNotification from './components/PlanCancelledNotification';
 import PlanExpiringNotification from './components/PlanExpiringNotification';
 import PlanSubscribedAdminNotification from './components/PlanSubscribedAdminNotification';
+import ProductVersionNotification from './components/ProductVersionNotification';
 import TicketPage from './components/TicketPage';
 import PackagesPage from './components/PackagesPage';
 import MySubscriptionsPage from './components/MySubscriptionsPage';
@@ -155,6 +156,7 @@ app.initializers.add('ramon-marketplace', () => {
   app.notificationComponents.planCancelled = PlanCancelledNotification;
   app.notificationComponents.planExpiring = PlanExpiringNotification;
   app.notificationComponents.planSubscribedAdmin = PlanSubscribedAdminNotification;
+  app.notificationComponents.productVersion = ProductVersionNotification;
 
   extend('flarum/forum/components/NotificationGrid', 'notificationTypes', function (items: any) {
     // "Alguém assina um plano (equipe)" é um aviso de bastidores que o backend
@@ -211,6 +213,11 @@ app.initializers.add('ramon-marketplace', () => {
         label: app.translator.trans('ramon-marketplace.forum.settings.notify_planSubscribedAdmin_label'),
       });
     }
+    items.add('productVersion', {
+      name: 'productVersion',
+      icon: 'fas fa-arrow-up-right-dots',
+      label: app.translator.trans('ramon-marketplace.forum.settings.notify_productVersion_label'),
+    });
   });
 
   // ── Helpers: construção dos items do marketplace ────────────────────
