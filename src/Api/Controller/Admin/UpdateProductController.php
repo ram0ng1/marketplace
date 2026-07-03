@@ -11,6 +11,7 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\DigitalProduct;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\Book\BookLinker;
+use Ramon\Marketplace\Service\PriceDropNotifier;
 use Ramon\Marketplace\Service\StripeCheckout;
 
 class UpdateProductController extends AbstractAdminController
@@ -19,6 +20,7 @@ class UpdateProductController extends AbstractAdminController
         protected StripeCheckout $stripe,
         protected LoggerInterface $logger,
         protected BookLinker $bookLinker,
+        protected PriceDropNotifier $priceDrops,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -156,6 +158,10 @@ class UpdateProductController extends AbstractAdminController
         }
 
         $product->save();
+
+        if (array_key_exists('price', $body)) {
+            $this->priceDrops->notifyIfDropped((int) $product->id, $oldPrice, (float) $product->price);
+        }
 
         if ($product->isSubscription()) {
             $priceChanged   = (float) $product->price !== $oldPrice;

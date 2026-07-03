@@ -32,6 +32,8 @@ import PlanCancelledNotification from './components/PlanCancelledNotification';
 import PlanExpiringNotification from './components/PlanExpiringNotification';
 import PlanSubscribedAdminNotification from './components/PlanSubscribedAdminNotification';
 import ProductVersionNotification from './components/ProductVersionNotification';
+import PriceDropNotification from './components/PriceDropNotification';
+import MyWishlistPage from './components/MyWishlistPage';
 import TicketPage from './components/TicketPage';
 import PackagesPage from './components/PackagesPage';
 import MySubscriptionsPage from './components/MySubscriptionsPage';
@@ -127,6 +129,7 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.ticket'] = { path: '/my/ticket/:id', component: TicketPage };
   app.routes['marketplace.packages'] = { path: '/my/packages', component: PackagesPage };
   app.routes['marketplace.subscriptions'] = { path: '/my/subscriptions', component: MySubscriptionsPage };
+  app.routes['marketplace.wishlist'] = { path: '/my/wishlist', component: MyWishlistPage };
   app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
   if (sellersEnabled) {
     app.routes['marketplace.store'] = { path: '/my/store', component: MyStorePage };
@@ -157,6 +160,7 @@ app.initializers.add('ramon-marketplace', () => {
   app.notificationComponents.planExpiring = PlanExpiringNotification;
   app.notificationComponents.planSubscribedAdmin = PlanSubscribedAdminNotification;
   app.notificationComponents.productVersion = ProductVersionNotification;
+  app.notificationComponents.priceDrop = PriceDropNotification;
 
   extend('flarum/forum/components/NotificationGrid', 'notificationTypes', function (items: any) {
     // "Alguém assina um plano (equipe)" é um aviso de bastidores que o backend
@@ -218,6 +222,11 @@ app.initializers.add('ramon-marketplace', () => {
       icon: 'fas fa-arrow-up-right-dots',
       label: app.translator.trans('ramon-marketplace.forum.settings.notify_productVersion_label'),
     });
+    items.add('priceDrop', {
+      name: 'priceDrop',
+      icon: 'fas fa-tags',
+      label: app.translator.trans('ramon-marketplace.forum.settings.notify_priceDrop_label'),
+    });
   });
 
   // ── Helpers: construção dos items do marketplace ────────────────────
@@ -265,6 +274,7 @@ app.initializers.add('ramon-marketplace', () => {
             : []),
           ...(navOn('orders') ? [{ href: app.route('marketplace.orders'), icon: 'fas fa-receipt', label: t('my_orders') }] : []),
           ...(navOn('downloads') ? [{ href: app.route('marketplace.downloads'), icon: 'fas fa-download', label: t('my_downloads') }] : []),
+          { href: app.route('marketplace.wishlist'), icon: 'fas fa-heart', label: t('my_wishlist') },
           ...(app.forum?.attribute('marketplace_course_enabled') && navOn('courses_store')
             ? [{ href: app.route('marketplace.courses_store'), icon: 'fas fa-graduation-cap', label: t('courses_store') || 'Cursos' }]
             : []),

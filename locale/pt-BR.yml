@@ -10,6 +10,7 @@ ramon-marketplace:
       my_marketplace: "Minha Marketplace"
       my_orders: "Pedidos"
       my_downloads: "Downloads"
+      my_wishlist: "Lista de desejos"
       courses_store: "Cursos"
       books_store: "Livros"
       my_courses: "Meus cursos"
@@ -132,6 +133,20 @@ ramon-marketplace:
       plan_expiring: "Seu plano {plan} expira em {days} dia(s)"
       plan_subscribed_admin: "{subscriber} assinou o plano {plan}"
       product_version: "{product} lançou a versão {version}"
+      price_drop: "{product} baixou para {price}"
+
+    wishlist:
+      title: "Minha lista de desejos"
+      add: "Adicionar à lista de desejos"
+      remove: "Remover da lista de desejos"
+      added: "Adicionado à sua lista de desejos"
+      removed: "Removido da sua lista de desejos"
+      empty: "Sua lista de desejos está vazia."
+      browse: "Explorar a loja"
+      view: "Ver"
+      free_price: "Grátis"
+      load_error: "Não foi possível carregar sua lista de desejos."
+      retry: "Tentar novamente"
 
     seller_profile:
       tab: "Vendedor"
@@ -269,6 +284,7 @@ ramon-marketplace:
       notify_planExpiring_label: "Um plano que eu assino está prestes a expirar"
       notify_planSubscribedAdmin_label: "Alguém assina um plano (equipe)"
       notify_productVersion_label: "Um item comprado ganhou nova versão"
+      notify_priceDrop_label: "Um item da lista de desejos baixou de preço"
 
     embed:
       types:
@@ -367,6 +383,7 @@ ramon-marketplace:
       refunds_hint_pending: "em análise"
       go_shop: "Ir à loja"
       go_courses: "Cursos"
+      go_wishlist: "Lista de desejos"
       go_cart: "Carrinho"
       partial_load_error: "Algumas seções do seu painel não carregaram. Tente recarregar a página."
       section_load_failed: "Falha ao carregar"
@@ -1058,6 +1075,9 @@ ramon-marketplace:
     product_version:
       subject: "Nova versão de {product}: {version}"
       body: "Olá {username}, {product} acaba de lançar a versão {version}. Baixe a atualização em Meus downloads."
+    price_drop:
+      subject: "Baixou o preço de {product}"
+      body: "Olá {username}, {product} da sua lista de desejos baixou de {old_price} para {new_price}. Aproveite enquanto dura."
     plan_cancelled:
       subject: "Seu plano {plan} foi encerrado"
       body: "Olá {username}, seu plano {plan} foi encerrado e os benefícios não estão mais disponíveis. Você pode assinar novamente quando quiser."

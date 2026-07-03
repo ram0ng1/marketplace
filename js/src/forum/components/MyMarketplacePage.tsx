@@ -236,6 +236,9 @@ export default class MyMarketplacePage extends Page {
                 <i className="fas fa-graduation-cap" /> {this.t('go_courses') || 'Cursos'}
               </a>
             )}
+            <a href={app.route('marketplace.wishlist')} config={m.route.link} className="MpBtn MpBtn--outline">
+              <i className="fas fa-heart" /> {this.t('go_wishlist') || 'Lista de desejos'}
+            </a>
             <a href={app.route('marketplace.cart')} config={m.route.link} className="MpBtn MpBtn--outline">
               <i className="fas fa-shopping-cart" /> {this.t('go_cart') || 'Carrinho'}
             </a>

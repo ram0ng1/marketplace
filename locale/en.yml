@@ -10,6 +10,7 @@ ramon-marketplace:
       my_marketplace: "Marketplace"
       my_orders: "Orders"
       my_downloads: "Downloads"
+      my_wishlist: "Wishlist"
       courses_store: "Courses"
       books_store: "Books"
       my_courses: "My courses"
@@ -132,6 +133,20 @@ ramon-marketplace:
       plan_expiring: "Your {plan} plan expires in {days} day(s)"
       plan_subscribed_admin: "{subscriber} subscribed to the {plan} plan"
       product_version: "{product} released version {version}"
+      price_drop: "{product} dropped to {price}"
+
+    wishlist:
+      title: "My wishlist"
+      add: "Add to wishlist"
+      remove: "Remove from wishlist"
+      added: "Added to your wishlist"
+      removed: "Removed from your wishlist"
+      empty: "Your wishlist is empty."
+      browse: "Browse the store"
+      view: "View"
+      free_price: "Free"
+      load_error: "We couldn't load your wishlist."
+      retry: "Try again"
 
     seller_profile:
       tab: "Seller"
@@ -269,6 +284,7 @@ ramon-marketplace:
       notify_planExpiring_label: "A plan I subscribe to is about to expire"
       notify_planSubscribedAdmin_label: "Someone subscribes to a plan (staff)"
       notify_productVersion_label: "A purchased item gets a new version"
+      notify_priceDrop_label: "A wishlisted item drops in price"
 
     coupon:
       placeholder: "Coupon code"
@@ -380,6 +396,7 @@ ramon-marketplace:
       refunds_hint_pending: "under review"
       go_shop: "Go to shop"
       go_courses: "Courses"
+      go_wishlist: "Wishlist"
       go_cart: "Cart"
       partial_load_error: "Some sections of your dashboard failed to load. Try reloading the page."
       section_load_failed: "Failed to load"
@@ -1058,6 +1075,9 @@ ramon-marketplace:
     product_version:
       subject: "New version of {product}: {version}"
       body: "Hi {username}, {product} just released version {version}. Download the update from My downloads."
+    price_drop:
+      subject: "{product} dropped in price"
+      body: "Hi {username}, {product} on your wishlist dropped from {old_price} to {new_price}. Grab it while it lasts."
     plan_cancelled:
       subject: "Your {plan} plan has ended"
       body: "Hi {username}, your {plan} plan has ended and its benefits are no longer available. You can subscribe again at any time."

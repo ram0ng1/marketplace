@@ -108,6 +108,7 @@ return array_merge($gdprExtenders, [
         ->route('/my/courses/{id:[0-9]+}', 'marketplace.course')
         ->route('/my/ticket/{id:[0-9]+}', 'marketplace.ticket')
         ->route('/my/subscriptions', 'marketplace.subscriptions')
+        ->route('/my/wishlist', 'marketplace.wishlist')
         ->route('/my/marketplace', 'marketplace.account')
         ->route('/bundle/{slug}', 'marketplace.bundle')
         ->content(Frontend\OgMetaContent::class),
@@ -129,7 +130,8 @@ return array_merge($gdprExtenders, [
         ->type(Notification\PlanCancelledBlueprint::class, ['alert', 'email'])
         ->type(Notification\PlanExpiringBlueprint::class, ['alert', 'email'])
         ->type(Notification\PlanSubscribedAdminBlueprint::class, ['alert', 'email'])
-        ->type(Notification\ProductVersionBlueprint::class, ['alert', 'email']),
+        ->type(Notification\ProductVersionBlueprint::class, ['alert', 'email'])
+        ->type(Notification\PriceDropBlueprint::class, ['alert', 'email']),
 
     (new Extend\Csrf())
         ->exemptRoute('marketplace.stripe.webhook')
@@ -181,6 +183,10 @@ return array_merge($gdprExtenders, [
 
         ->get('/marketplace/my/stats', 'marketplace.my.stats', C\ListMyStatsController::class)
         ->get('/marketplace/my/seller-stats', 'marketplace.my.seller_stats', C\SellerStatsController::class)
+
+        ->get('/marketplace/my/wishlist', 'marketplace.my.wishlist', C\ListMyWishlistController::class)
+        ->post('/marketplace/my/wishlist', 'marketplace.my.wishlist.add', C\AddWishlistController::class)
+        ->delete('/marketplace/my/wishlist/{id:[0-9]+}', 'marketplace.my.wishlist.remove', C\RemoveWishlistController::class)
         ->get('/marketplace/my/sales-export', 'marketplace.my.sales_export', C\SellerSalesExportController::class)
 
         ->get('/marketplace/my/store', 'marketplace.my.store.show', C\ShowMyStoreController::class)

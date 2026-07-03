@@ -9,6 +9,7 @@ import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import { cartStore } from '../../common/utils/cartStore';
 import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
+import WishlistButton from './WishlistButton';
 
 declare const m: any;
 
@@ -460,6 +461,7 @@ export default class ProductPage extends Page {
                 );
               })()}
             {this.renderBuyButton(p, isRecurring, outOfStock)}
+            <WishlistButton productId={p.id} className="MpProduct-wishlistBtn" />
           </div>
         </section>
 
