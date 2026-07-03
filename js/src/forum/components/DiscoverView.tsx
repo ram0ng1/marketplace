@@ -22,6 +22,7 @@ type Product = {
   rating: number;
   reviews_count?: number;
   is_open_source?: boolean;
+  featured?: boolean;
   billing_cycle?: 'one_time' | 'monthly' | 'yearly';
   price_yearly?: number | null;
   already_owned?: boolean;
@@ -68,7 +69,7 @@ export default class DiscoverView {
   loading = true;
   search = '';
   searchTimer: any = null;
-  sort: 'newest' | 'price_asc' | 'price_desc' | 'name' = 'newest';
+  sort: 'newest' | 'trending' | 'price_asc' | 'price_desc' | 'name' = 'newest';
   selectedCategory: number | null = null;
   hasMore = false;
   loadingMore = false;
@@ -301,6 +302,7 @@ export default class DiscoverView {
     // depende do translator do app + dos fallbacks específicos da loja.
     const sortOptions = [
       { key: 'newest', label: (this.t('sort_newest') as unknown as string) || 'Mais recentes' },
+      { key: 'trending', label: (this.t('sort_trending') as unknown as string) || 'Em alta' },
       { key: 'price_asc', label: (this.t('sort_price_asc') as unknown as string) || 'Menor preço' },
       { key: 'price_desc', label: (this.t('sort_price_desc') as unknown as string) || 'Maior preço' },
       { key: 'name', label: (this.t('sort_name') as unknown as string) || 'Nome' },
@@ -416,6 +418,10 @@ export default class DiscoverView {
     // Ordem FIXA: billing (mensal/anual) → service → composer → oss → rating.
     // Garante que a mesma coluna do card sempre mostra a mesma info entre produtos.
     const chips: Array<{ icon: string; label: string; cls?: string }> = [];
+
+    if (p.featured) {
+      chips.push({ icon: 'fas fa-star', label: (this.t('staff_pick') as unknown as string) || 'Staff pick', cls: 'MpChip--featured' });
+    }
 
     // Se o produto oferece os dois ciclos (price_yearly preenchido), mostra
     // "Mensal × Anual" pra deixar claro que o cliente escolhe — em vez do

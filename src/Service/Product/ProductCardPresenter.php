@@ -36,6 +36,7 @@ class ProductCardPresenter
             'rating'         => round((float) ($p->rating_avg ?? 0), 2),
             'reviews_count'  => (int) ($p->reviews_count ?? 0),
             'is_open_source' => (bool) $p->is_open_source,
+            'featured'       => (bool) $p->featured,
             'billing_cycle'  => $p->billing_cycle ?? 'one_time',
             'price_yearly'   => $p->hasDualBilling() ? (float) $p->price_yearly : null,
             'already_owned'  => $owned,

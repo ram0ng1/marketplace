@@ -57,6 +57,7 @@ class ListProductsAdminController extends AbstractAdminController
             'seller_name'    => $p->seller?->store_name,
             'seller_slug'    => $p->seller?->store_slug,
             'is_open_source'  => (bool) $p->is_open_source,
+            'featured'        => (bool) $p->featured,
             'is_saas'         => (bool) $p->is_saas,
             'unique_per_buyer'=> (bool) $p->unique_per_buyer,
             'manual_activation' => (bool) $p->manual_activation,

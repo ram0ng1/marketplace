@@ -47,6 +47,7 @@ class ShowProductAdminController extends AbstractAdminController
             'category_id'       => $product->category_id,
             'category_name'     => $product->category?->name,
             'is_open_source'    => (bool) $product->is_open_source,
+            'featured'          => (bool) $product->featured,
             'is_saas'           => (bool) $product->is_saas,
             'unique_per_buyer'  => (bool) $product->unique_per_buyer,
             'manual_activation' => (bool) $product->manual_activation,

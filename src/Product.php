@@ -41,6 +41,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property ?int $plan_grants_bundle_id
  * @property int $views
  * @property ?int $book_id
+ * @property bool $featured
  * @property-read ?Book $linkedBook
  * @property-read ?Seller $seller
  */
@@ -51,7 +52,7 @@ class Product extends AbstractModel
     protected $fillable = [
         'category_id', 'seller_id', 'name', 'slug', 'price', 'price_yearly', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active', 'visibility',
-        'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation',
+        'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation', 'featured',
         'package_name', 'course_id', 'book_id', 'github_repo', 'github_permission',
         'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
         'grants_group_id', 'plan_webhook_url', 'is_plan', 'plan_notify',
@@ -68,6 +69,7 @@ class Product extends AbstractModel
         'shipping_cost'    => 'decimal:2',
         'stock'            => 'int',
         'active'           => 'bool',
+        'featured'         => 'bool',
         'is_open_source'   => 'bool',
         'is_saas'          => 'bool',
         'unique_per_buyer'   => 'bool',

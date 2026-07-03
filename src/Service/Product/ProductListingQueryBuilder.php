@@ -2,9 +2,11 @@
 
 namespace Ramon\Marketplace\Service\Product;
 
+use Carbon\Carbon;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Builder;
+use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
 
 /**
@@ -125,10 +127,32 @@ class ProductListingQueryBuilder
                 $query->where(fn($q2) => $q2->whereNull('unique_per_buyer')->orWhere('unique_per_buyer', false));
             }
         }
+        // Destaque (staff picks): curadoria do admin.
+        if (isset($params['featured']) && (string) $params['featured'] === '1') {
+            $query->where('featured', true);
+        }
     }
 
     protected function applySort(Builder $query, string $sort): void
     {
+        // "Em alta": ordena pelo número de vendas pagas nos últimos 30 dias
+        // (subquery correlacionada por produto). Empate cai no mais recente.
+        if ($sort === 'trending') {
+            $cutoff = Carbon::now()->subDays(30)->toDateTimeString();
+            $query
+                ->orderByDesc(
+                    OrderItem::query()
+                        ->selectRaw('count(*)')
+                        ->join('marketplace_orders as mo', 'mo.id', '=', 'marketplace_order_items.order_id')
+                        ->whereColumn('marketplace_order_items.product_id', 'marketplace_products.id')
+                        ->where('mo.payment_status', 'paid')
+                        ->where('marketplace_order_items.created_at', '>=', $cutoff)
+                )
+                ->orderBy('created_at', 'desc');
+
+            return;
+        }
+
         match ($sort) {
             'price_asc'  => $query->orderBy('price', 'asc'),
             'price_desc' => $query->orderBy('price', 'desc'),
