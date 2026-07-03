@@ -153,8 +153,9 @@ class CheckoutOrderBuilder
                 'product_name'   => $product->name,
                 'product_type'   => $product->type,
                 'quantity'       => $perRowQty,
-                'price'          => $product->priceFor($cartItem->selected_cycle),
+                'price'          => $product->priceForLicense($cartItem->selected_cycle, $cartItem->license_type),
                 'selected_cycle' => $cartItem->selected_cycle,
+                'license_type'   => $cartItem->license_type,
                 'download_count' => 0,
                 'download_limit' => $product->isDigital()
                     ? (int) ($product->digital?->download_limit ?? 5)

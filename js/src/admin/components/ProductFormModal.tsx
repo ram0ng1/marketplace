@@ -65,6 +65,7 @@ type ProductForm = {
   billing_cycle: BillingCycle;
   stripe_price_id: string;
   price_yearly: number | null;
+  extended_price: number | null;
   stripe_price_id_yearly: string;
   screenshots: string[];
   visibility: Visibility;
@@ -143,6 +144,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     billing_cycle: 'one_time',
     stripe_price_id: '',
     price_yearly: null,
+    extended_price: null,
     stripe_price_id_yearly: '',
     screenshots: [],
     visibility: 'public',
@@ -383,6 +385,21 @@ export default class ProductFormModal extends Modal<Attrs> {
               value={this.form.price}
               oninput={(e: InputEvent) => (this.form.price = Number((e.target as HTMLInputElement).value))}
             />
+          </div>
+          <div className="Form-group">
+            <label>{this.t('extended_price')}</label>
+            <input
+              className="FormControl"
+              type="number"
+              step="0.01"
+              min="0"
+              value={this.form.extended_price ?? ''}
+              oninput={(e: InputEvent) => {
+                const v = (e.target as HTMLInputElement).value;
+                this.form.extended_price = v === '' ? null : Number(v);
+              }}
+            />
+            <small className="helpText">{this.t('extended_price_hint')}</small>
           </div>
         </div>
 

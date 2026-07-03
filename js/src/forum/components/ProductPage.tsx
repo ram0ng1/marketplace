@@ -53,6 +53,7 @@ export default class ProductPage extends Page {
   // Ciclo escolhido pelo cliente (mensal × anual). Inicializado em load()
   // baseado no billing_cycle do produto. Só usado quando has_dual_billing.
   selectedCycle: 'monthly' | 'yearly' = 'monthly';
+  selectedLicense: 'regular' | 'extended' = 'regular';
 
   oninit(vnode: any) {
     super.oninit(vnode);
@@ -105,7 +106,8 @@ export default class ProductPage extends Page {
       // Só passa cycle se o produto suporta dual-billing — caso contrário
       // o backend usa billing_cycle do produto como default.
       const cycle = this.product?.has_dual_billing ? this.selectedCycle : undefined;
-      await cartStore.add(productId, this.qty, cycle);
+      const licenseType = this.product?.has_extended_license && this.selectedLicense === 'extended' ? 'extended' : undefined;
+      await cartStore.add(productId, this.qty, cycle, licenseType);
       // Cart-icon bump no header — sinaliza "o item chegou aqui".
       // O feedback no botão em si é tratado pelo justAddedToCart abaixo.
       cartAddFeedback.success(null);
@@ -140,8 +142,11 @@ export default class ProductPage extends Page {
     return p.billing_cycle || 'one_time';
   }
 
-  /** Preço a exibir conforme o ciclo efetivo. */
+  /** Preço a exibir conforme o ciclo efetivo + tier de licença. */
   activePriceFor(p: any): number {
+    if (p.has_extended_license && this.selectedLicense === 'extended') {
+      return Number(p.extended_price || p.price);
+    }
     if (p.has_dual_billing && this.selectedCycle === 'yearly') {
       return Number(p.price_yearly || p.price);
     }
@@ -389,6 +394,43 @@ export default class ProductPage extends Page {
                 </>
               )}
             </div>
+
+            {/* Seletor Regular × Estendida — só quando o admin definiu um
+                preço de licença estendida (extended_price). */}
+            {p.has_extended_license && (
+              <div
+                className="MpProduct-cycleSwitch MpProduct-licenseSwitch"
+                role="radiogroup"
+                aria-label={(this.t('shop.choose_license') as unknown as string) || 'Escolha a licença'}
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={this.selectedLicense === 'regular'}
+                  className={this.selectedLicense === 'regular' ? 'is-active' : ''}
+                  onclick={() => {
+                    this.selectedLicense = 'regular';
+                    m.redraw();
+                  }}
+                >
+                  {this.t('shop.license_regular') || 'Regular'}
+                  <small>{formatMoney(p.price)}</small>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={this.selectedLicense === 'extended'}
+                  className={this.selectedLicense === 'extended' ? 'is-active' : ''}
+                  onclick={() => {
+                    this.selectedLicense = 'extended';
+                    m.redraw();
+                  }}
+                >
+                  {this.t('shop.license_extended') || 'Estendida'}
+                  <small>{formatMoney(p.extended_price)}</small>
+                </button>
+              </div>
+            )}
 
             {/* Seletor mensal × anual — só aparece quando o produto tem
                 ambos preços configurados (admin marcou "ciclo dual"). */}

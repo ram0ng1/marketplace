@@ -43,6 +43,11 @@ class UpdateProductController extends AbstractAdminController
                 ? null
                 : (float) $body['price_yearly'];
         }
+        if (array_key_exists('extended_price', $body)) {
+            $product->extended_price = ($body['extended_price'] === '' || $body['extended_price'] === null)
+                ? null
+                : max(0.0, (float) $body['extended_price']);
+        }
         if (array_key_exists('stripe_price_id_yearly', $body)) {
             $product->stripe_price_id_yearly = !empty($body['stripe_price_id_yearly'])
                 ? trim((string) $body['stripe_price_id_yearly'])

@@ -43,6 +43,7 @@ class ListProductsAdminController extends AbstractAdminController
             'name'          => $p->name,
             'slug'          => $p->slug,
             'price'         => (float) $p->price,
+            'extended_price' => $p->extended_price !== null ? (float) $p->extended_price : null,
             'shipping_cost' => (float) $p->shipping_cost,
             'stock'         => $p->stock,
             'type'          => $p->type,

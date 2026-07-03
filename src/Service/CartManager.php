@@ -150,7 +150,7 @@ class CartManager
         return $item;
     }
 
-    public function add(ServerRequestInterface $request, int $productId, int $qty = 1, ?string $cycle = null): CartItem
+    public function add(ServerRequestInterface $request, int $productId, int $qty = 1, ?string $cycle = null, ?string $licenseType = null): CartItem
     {
         $product = Product::findOrFail($productId);
         if (!$product->active) {
@@ -196,9 +196,13 @@ class CartManager
             ? $cycle
             : null;
 
+        $effectiveLicense = ($product->hasExtendedLicense() && $licenseType === 'extended')
+            ? 'extended'
+            : null;
+
         $s = $this->scope($request);
 
-        return CartItem::query()->getConnection()->transaction(function () use ($s, $product, $productId, $qty, $effectiveCycle): CartItem {
+        return CartItem::query()->getConnection()->transaction(function () use ($s, $product, $productId, $qty, $effectiveCycle, $effectiveLicense): CartItem {
             $q = CartItem::where('product_id', $productId);
             if ($s['user_id']) {
                 $q->where('user_id', $s['user_id']);
@@ -209,6 +213,11 @@ class CartManager
                 $q->whereNull('selected_cycle');
             } else {
                 $q->where('selected_cycle', $effectiveCycle);
+            }
+            if ($effectiveLicense === null) {
+                $q->whereNull('license_type');
+            } else {
+                $q->where('license_type', $effectiveLicense);
             }
             $item = $q->lockForUpdate()->first();
 
@@ -225,6 +234,7 @@ class CartManager
                     'product_id'     => $productId,
                     'quantity'       => $qty,
                     'selected_cycle' => $effectiveCycle,
+                    'license_type'   => $effectiveLicense,
                 ]);
             }
             return $item;
@@ -393,7 +403,7 @@ class CartManager
             if (!$it->product) {
                 continue;
             }
-            $subtotal += (float) $it->product->priceFor($it->selected_cycle) * $it->quantity;
+            $subtotal += (float) $it->product->priceForLicense($it->selected_cycle, $it->license_type) * $it->quantity;
             if ($it->product->isPhysical()) {
                 $hasPhysical = true;
                 $shipping += (float) $it->product->shipping_cost * $it->quantity;

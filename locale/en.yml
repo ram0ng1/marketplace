@@ -523,6 +523,9 @@ ramon-marketplace:
     shop:
       title: "Shop"
       subtitle: "Physical and digital products"
+      choose_license: "Choose the license"
+      license_regular: "Regular"
+      license_extended: "Extended"
       search_placeholder: "Search products..."
       pool_left: "{count} left"
       pool_sold_out: "Sold out"
@@ -1749,6 +1752,8 @@ ramon-marketplace:
       tags: "Tags"
       tags_placeholder: "e.g. responsive, dark mode, compatible with Flarum 2"
       tags_hint: "Comma-separated labels. They become filters in the shop."
+      extended_price: "Extended license price"
+      extended_price_hint: "Optional. When set, the product offers a Regular and an Extended license tier."
       is_saas: "Is SaaS?"
       is_saas_hint: "The license hits your API repeatedly. Reduces validator cache TTL to 1h (vs 6h default) - revocations propagate faster - and /license/check responds with saas:true so the package can react."
       course_link_label: "Linked course"

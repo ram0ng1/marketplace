@@ -68,6 +68,9 @@ class CreateProductController extends AbstractAdminController
             'price_yearly'  => isset($body['price_yearly']) && $body['price_yearly'] !== '' && $body['price_yearly'] !== null
                 ? (float) $body['price_yearly']
                 : null,
+            'extended_price' => isset($body['extended_price']) && $body['extended_price'] !== ''
+                ? max(0.0, (float) $body['extended_price'])
+                : null,
             'shipping_cost' => (float) ($body['shipping_cost'] ?? 0),
             'stock'         => (int) ($body['stock'] ?? 0),
             'type'          => in_array($type, ['physical', 'digital', 'service', 'course'], true) ? $type : 'physical',

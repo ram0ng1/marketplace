@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $session_key
  * @property int $product_id
  * @property int $quantity
+ * @property ?string $license_type
  * @property \Carbon\Carbon|null $reminded_at
  */
 class CartItem extends AbstractModel
@@ -25,7 +26,7 @@ class CartItem extends AbstractModel
      */
     public $timestamps = true;
 
-    protected $fillable = ['user_id', 'session_key', 'product_id', 'bundle_id', 'quantity', 'selected_cycle', 'reminded_at'];
+    protected $fillable = ['user_id', 'session_key', 'product_id', 'bundle_id', 'quantity', 'selected_cycle', 'license_type', 'reminded_at'];
 
     protected $casts = ['quantity' => 'int', 'reminded_at' => 'datetime'];
 

@@ -510,6 +510,9 @@ ramon-marketplace:
     shop:
       title: "Loja"
       subtitle: "Produtos físicos e digitais, entregues na hora."
+      choose_license: "Escolha a licença"
+      license_regular: "Regular"
+      license_extended: "Estendida"
       search_placeholder: "Buscar produtos..."
       pool_left: "{count} restantes"
       pool_sold_out: "Esgotado"
@@ -1850,6 +1853,8 @@ ramon-marketplace:
       tags: "Tags"
       tags_placeholder: "ex: responsivo, dark mode, compatível com Flarum 2"
       tags_hint: "Rótulos separados por vírgula. Viram filtros na loja."
+      extended_price: "Preço da licença estendida"
+      extended_price_hint: "Opcional. Quando preenchido, o produto oferece os tiers Regular e Estendida."
       is_saas: "É SaaS?"
       is_saas_hint: "A licença bate na sua API repetidamente. Reduz o cache de validação para 1h (vs 6h normal) - revogações se propagam mais rápido - e o /license/check responde com saas:true para o pacote reagir."
       course_link_label: "Curso vinculado"

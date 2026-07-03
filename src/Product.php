@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string $name
  * @property string $slug
  * @property float $price
+ * @property ?float $extended_price
  * @property float $shipping_cost
  * @property int $stock
  * @property string $type
@@ -51,7 +52,7 @@ class Product extends AbstractModel
     protected $table = 'marketplace_products';
 
     protected $fillable = [
-        'category_id', 'seller_id', 'name', 'slug', 'price', 'price_yearly', 'shipping_cost', 'stock',
+        'category_id', 'seller_id', 'name', 'slug', 'price', 'price_yearly', 'extended_price', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active', 'visibility',
         'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation', 'featured',
         'package_name', 'course_id', 'book_id', 'github_repo', 'github_permission',
@@ -67,6 +68,7 @@ class Product extends AbstractModel
     protected $casts = [
         'price'            => 'decimal:2',
         'price_yearly'     => 'decimal:2',
+        'extended_price'   => 'decimal:2',
         'shipping_cost'    => 'decimal:2',
         'stock'            => 'int',
         'active'           => 'bool',
@@ -118,6 +120,30 @@ class Product extends AbstractModel
             return (float) $this->price_yearly;
         }
         return (float) $this->price;
+    }
+
+    /**
+     * Produto oferece licença Estendida (extended_price configurado). Só faz
+     * sentido em produto de compra única (não-assinatura).
+     */
+    public function hasExtendedLicense(): bool
+    {
+        return ! $this->isSubscription()
+            && $this->extended_price !== null
+            && (float) $this->extended_price > 0;
+    }
+
+    /**
+     * Preço efetivo por licença: Estendida quando escolhida e disponível; senão
+     * cai no preço por ciclo. Fonte ÚNICA do preço cobrado (cart, order item,
+     * Stripe leem daqui via OrderItem->price).
+     */
+    public function priceForLicense(?string $cycle, ?string $licenseType): float
+    {
+        if ($licenseType === 'extended' && $this->hasExtendedLicense()) {
+            return (float) $this->extended_price;
+        }
+        return $this->priceFor($cycle);
     }
 
     public function stripePriceIdFor(?string $cycle): ?string
