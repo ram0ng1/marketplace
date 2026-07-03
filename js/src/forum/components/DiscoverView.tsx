@@ -23,6 +23,8 @@ type Product = {
   reviews_count?: number;
   is_open_source?: boolean;
   featured?: boolean;
+  on_sale?: boolean;
+  sale_price?: number | null;
   billing_cycle?: 'one_time' | 'monthly' | 'yearly';
   price_yearly?: number | null;
   already_owned?: boolean;
@@ -368,7 +370,8 @@ export default class DiscoverView {
     // Pool unique_per_buyer também é re-comprável por design (cada compra
     // entrega um arquivo novo do pool), então NUNCA mostramos badge owned.
     const owned = !!p.already_owned && p.type !== 'physical' && !p.unique_per_buyer;
-    const priceLabel = isFree ? this.t('free') || 'Grátis' : formatMoney(p.price);
+    const onSale = !!p.on_sale && p.sale_price != null;
+    const priceLabel = isFree ? this.t('free') || 'Grátis' : formatMoney(onSale ? (p.sale_price as number) : p.price);
 
     return (
       <a href={productUrl(p)} config={m.route.link} className="MpShop-card" key={p.id}>
@@ -393,7 +396,8 @@ export default class DiscoverView {
               </div>
             </div>
           ) : (
-            <div className="MpShop-priceBtn">
+            <div className={'MpShop-priceBtn' + (onSale ? ' MpShop-priceBtn--sale' : '')}>
+              {onSale && <s className="MpShop-priceWas">{formatMoney(p.price)}</s>}
               {priceLabel}
               {isRecurring && !isFree && (
                 <small>/{p.billing_cycle === 'yearly' ? this.t('per_year_short') || 'ano' : this.t('per_month_short') || 'mês'}</small>

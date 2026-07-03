@@ -100,6 +100,8 @@ class ShowProductController implements RequestHandlerInterface
             'has_dual_billing' => $product->hasDualBilling(),
             'extended_price'   => $product->hasExtendedLicense() ? (float) $product->extended_price : null,
             'has_extended_license' => $product->hasExtendedLicense(),
+            'on_sale'          => $product->isOnSale(),
+            'sale_price'       => $product->isOnSale() ? (float) $product->sale_price : null,
             'visibility'     => $product->visibility,
             'unique_per_buyer' => (bool) $product->unique_per_buyer,
             'pool_available'   => $product->isUniquePerBuyer() ? $product->availableAssetsCount() : null,

@@ -15,6 +15,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string $slug
  * @property float $price
  * @property ?float $extended_price
+ * @property ?float $sale_price
+ * @property ?\Carbon\Carbon $sale_starts_at
+ * @property ?\Carbon\Carbon $sale_ends_at
  * @property float $shipping_cost
  * @property int $stock
  * @property string $type
@@ -52,7 +55,8 @@ class Product extends AbstractModel
     protected $table = 'marketplace_products';
 
     protected $fillable = [
-        'category_id', 'seller_id', 'name', 'slug', 'price', 'price_yearly', 'extended_price', 'shipping_cost', 'stock',
+        'category_id', 'seller_id', 'name', 'slug', 'price', 'price_yearly', 'extended_price',
+        'sale_price', 'sale_starts_at', 'sale_ends_at', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active', 'visibility',
         'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation', 'featured',
         'package_name', 'course_id', 'book_id', 'github_repo', 'github_permission',
@@ -69,6 +73,9 @@ class Product extends AbstractModel
         'price'            => 'decimal:2',
         'price_yearly'     => 'decimal:2',
         'extended_price'   => 'decimal:2',
+        'sale_price'       => 'decimal:2',
+        'sale_starts_at'   => 'datetime',
+        'sale_ends_at'     => 'datetime',
         'shipping_cost'    => 'decimal:2',
         'stock'            => 'int',
         'active'           => 'bool',
@@ -119,7 +126,33 @@ class Product extends AbstractModel
         if ($this->hasDualBilling() && $cycle === 'yearly') {
             return (float) $this->price_yearly;
         }
+        if ($this->isOnSale()) {
+            return (float) $this->sale_price;
+        }
         return (float) $this->price;
+    }
+
+    /**
+     * Promoção ativa: preço promocional menor que o normal, dentro da janela
+     * configurada (start/end opcionais). Só em produto de compra única.
+     */
+    public function isOnSale(): bool
+    {
+        if ($this->isSubscription() || $this->sale_price === null) {
+            return false;
+        }
+        $sale = (float) $this->sale_price;
+        if ($sale <= 0 || $sale >= (float) $this->price) {
+            return false;
+        }
+        $now = \Carbon\Carbon::now();
+        if ($this->sale_starts_at !== null && $now->lt($this->sale_starts_at)) {
+            return false;
+        }
+        if ($this->sale_ends_at !== null && $now->gt($this->sale_ends_at)) {
+            return false;
+        }
+        return true;
     }
 
     /**

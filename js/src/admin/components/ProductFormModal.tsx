@@ -66,6 +66,9 @@ type ProductForm = {
   stripe_price_id: string;
   price_yearly: number | null;
   extended_price: number | null;
+  sale_price: number | null;
+  sale_starts_at: string | null;
+  sale_ends_at: string | null;
   stripe_price_id_yearly: string;
   screenshots: string[];
   visibility: Visibility;
@@ -145,6 +148,9 @@ export default class ProductFormModal extends Modal<Attrs> {
     stripe_price_id: '',
     price_yearly: null,
     extended_price: null,
+    sale_price: null,
+    sale_starts_at: null,
+    sale_ends_at: null,
     stripe_price_id_yearly: '',
     screenshots: [],
     visibility: 'public',
@@ -400,6 +406,41 @@ export default class ProductFormModal extends Modal<Attrs> {
               }}
             />
             <small className="helpText">{this.t('extended_price_hint')}</small>
+          </div>
+          <div className="Form-group">
+            <label>{this.t('sale_price')}</label>
+            <input
+              className="FormControl"
+              type="number"
+              step="0.01"
+              min="0"
+              value={this.form.sale_price ?? ''}
+              oninput={(e: InputEvent) => {
+                const v = (e.target as HTMLInputElement).value;
+                this.form.sale_price = v === '' ? null : Number(v);
+              }}
+            />
+            <small className="helpText">{this.t('sale_price_hint')}</small>
+          </div>
+          <div className="Form-group MpForm-inline2">
+            <div>
+              <label>{this.t('sale_starts_at')}</label>
+              <input
+                className="FormControl"
+                type="datetime-local"
+                value={this.form.sale_starts_at ?? ''}
+                oninput={(e: InputEvent) => (this.form.sale_starts_at = (e.target as HTMLInputElement).value || null)}
+              />
+            </div>
+            <div>
+              <label>{this.t('sale_ends_at')}</label>
+              <input
+                className="FormControl"
+                type="datetime-local"
+                value={this.form.sale_ends_at ?? ''}
+                oninput={(e: InputEvent) => (this.form.sale_ends_at = (e.target as HTMLInputElement).value || null)}
+              />
+            </div>
           </div>
         </div>
 

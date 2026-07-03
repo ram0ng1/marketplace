@@ -150,7 +150,18 @@ export default class ProductPage extends Page {
     if (p.has_dual_billing && this.selectedCycle === 'yearly') {
       return Number(p.price_yearly || p.price);
     }
+    if (p.on_sale && p.sale_price != null) {
+      return Number(p.sale_price);
+    }
     return Number(p.price);
+  }
+
+  /** Preço "de" (riscado) quando há promoção ativa no tier regular. */
+  strikePriceFor(p: any): number | null {
+    if (p.on_sale && p.sale_price != null && this.selectedLicense !== 'extended' && !(p.has_dual_billing && this.selectedCycle === 'yearly')) {
+      return Number(p.price);
+    }
+    return null;
   }
 
   async load() {
@@ -385,6 +396,7 @@ export default class ProductPage extends Page {
               ) : (
                 <>
                   <div className="MpProduct-priceAmount">
+                    {this.strikePriceFor(p) != null && <s className="MpProduct-priceWas">{formatMoney(this.strikePriceFor(p) as number)}</s>}
                     {formatMoney(this.activePriceFor(p))}
                     {isRecurring && (
                       <small>/{this.effectiveCycle(p) === 'yearly' ? this.t('shop.per_year_short') : this.t('shop.per_month_short')}</small>

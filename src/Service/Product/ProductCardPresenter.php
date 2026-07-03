@@ -42,6 +42,8 @@ class ProductCardPresenter
             'reviews_count'  => (int) ($p->reviews_count ?? 0),
             'is_open_source' => (bool) $p->is_open_source,
             'featured'       => (bool) $p->featured,
+            'on_sale'        => $p->isOnSale(),
+            'sale_price'     => $p->isOnSale() ? (float) $p->sale_price : null,
             'tags'           => $tags,
             'billing_cycle'  => $p->billing_cycle ?? 'one_time',
             'price_yearly'   => $p->hasDualBilling() ? (float) $p->price_yearly : null,
