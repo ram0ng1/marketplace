@@ -41,6 +41,18 @@ ramon-marketplace:
       empty: "Nenhum plano disponível ainda."
       secure_note: "Cancele quando quiser. Pagamento seguro via Stripe."
 
+    analytics:
+      title: "Analytics de vendas"
+      loading: "Carregando analytics…"
+      gross: "Faturamento bruto"
+      net: "Líquido (repasse)"
+      commission: "Comissão"
+      orders: "Pedidos"
+      units: "Itens vendidos"
+      customers: "Clientes"
+      top_products: "Produtos mais vendidos"
+      units_n: "{n} vendidos"
+      export_csv: "Exportar CSV"
     store:
       title: "Minhas vendas"
       manage_products: "Gerenciar produtos"
@@ -119,6 +131,7 @@ ramon-marketplace:
       plan_cancelled: "Seu plano {plan} foi encerrado"
       plan_expiring: "Seu plano {plan} expira em {days} dia(s)"
       plan_subscribed_admin: "{subscriber} assinou o plano {plan}"
+      product_version: "{product} lançou a versão {version}"
 
     seller_profile:
       tab: "Vendedor"
@@ -255,6 +268,7 @@ ramon-marketplace:
       notify_planCancelled_label: "Um plano que eu assino é encerrado"
       notify_planExpiring_label: "Um plano que eu assino está prestes a expirar"
       notify_planSubscribedAdmin_label: "Alguém assina um plano (equipe)"
+      notify_productVersion_label: "Um item comprado ganhou nova versão"
 
     embed:
       types:
@@ -1041,6 +1055,9 @@ ramon-marketplace:
     plan_activated:
       subject: "Seu plano {plan} está ativo"
       body: "Olá {username}, seu plano {plan} está ativo. Aproveite todos os benefícios."
+    product_version:
+      subject: "Nova versão de {product}: {version}"
+      body: "Olá {username}, {product} acaba de lançar a versão {version}. Baixe a atualização em Meus downloads."
     plan_cancelled:
       subject: "Seu plano {plan} foi encerrado"
       body: "Olá {username}, seu plano {plan} foi encerrado e os benefícios não estão mais disponíveis. Você pode assinar novamente quando quiser."
@@ -1573,6 +1590,8 @@ ramon-marketplace:
       github_force: "Forçar reimportação"
       github_force_help: "Rebaixa e reprocessa todas as releases, mesmo as já importadas. Use para corrigir uma versão travada/incompleta."
       github_force_confirm: "Reimportar TODAS as releases do zero? Isso rebaixa cada release e pode demorar."
+      github_unlink: "Desvincular"
+      github_unlink_confirm: "Desvincular o repositório? As versões já importadas continuam disponíveis; você pode vincular outro repositório depois."
       github_no_repo: "Selecione um repositório primeiro."
       github_not_composer: "Defina antes o nome do pacote Composer."
       upload_new_version: "Enviar nova versão"
@@ -2347,6 +2366,8 @@ ramon-marketplace:
       status_paid: "Pago"
       status_failed: "Falhou"
       status_reversed: "Revertido"
+      status_cancelled: "Cancelado"
+      releases_on: "Libera em {date}"
 
     settings:
       store_card_hint: "Identidade, endereço e os tipos de produto que sua loja vende."
@@ -2414,8 +2435,17 @@ ramon-marketplace:
       nav_disable_warning: "Atenção: este é um item central do marketplace. Desativá-lo remove o acesso por ele no fórum. Continuar?"
       github_title: "GitHub (Composer)"
       github_hint: "Conecte produtos Composer a um repositório GitHub para puxar releases e o README automaticamente."
-      github_sync_enabled: "Sincronização diária de releases"
-      github_sync_enabled_hint: "Roda todo dia e importa novas releases dos produtos com repositório configurado."
+      github_sync_enabled: "Sincronização automática de releases"
+      github_sync_enabled_hint: "Importa novas releases dos produtos com repositório configurado. Roda de hora em hora como reforço; com o webhook abaixo, a importação é imediata ao publicar a release."
+      github_webhook_title: "Webhook (tempo real)"
+      github_webhook_hint: "Adicione um webhook no repositório para importar a release no instante em que ela é publicada, sem esperar o sync."
+      github_webhook_url_label: "Payload URL"
+      github_webhook_secret_label: "Secret"
+      github_webhook_setup_hint: "No GitHub: Settings → Webhooks → Add webhook. Content type: application/json, event \"Releases\". Cole a URL e o secret acima."
+      github_webhook_rotate: "Rotacionar"
+      github_webhook_rotate_confirm: "Gerar um novo secret? Os webhooks já configurados nos repositórios precisarão ser atualizados com o novo secret."
+      github_webhook_rotated: "Secret rotacionado. Atualize-o no webhook de cada repositório configurado."
+      github_webhook_rotate_failed: "Não foi possível rotacionar o secret."
       github_token: "Token de acesso do GitHub"
       github_token_hint: "Alternativa ao OAuth: cole um token pessoal (somente leitura). A conexão OAuth preenche este campo automaticamente."
       github_oauth_title: "Conexão OAuth"
@@ -2494,6 +2524,8 @@ ramon-marketplace:
       refund_requests_enabled: "Ativar painel de solicitações de reembolso"
       refund_request_window_days: "Janela para solicitar (dias após pagamento)"
       refund_request_window_days_hint: "Após esse prazo a partir do paid_at, o botão \"Solicitar reembolso\" desaparece para o cliente."
+      payout_escrow_enabled: "Reter repasse ao vendedor até fechar a janela de reembolso"
+      payout_escrow_enabled_hint: "Com escrow ligado, o Transfer ao vendedor só sai após paid_at + a janela acima. Reembolso na janela cancela o repasse retido, sem estorno de Transfer (evita saldo negativo na conta Connect)."
 
       # Proteção de licenças (Camadas 1 e 5)
       license_protection: "Proteção de licenças"

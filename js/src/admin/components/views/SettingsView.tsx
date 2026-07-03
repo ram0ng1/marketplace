@@ -93,7 +93,7 @@ export default class SettingsView {
   attrs!: Attrs;
   resyncing = false;
   initialShopPath = '';
-  githubStatus: { configured: boolean; connected: boolean; login: string | null } | null = null;
+  githubStatus: { configured: boolean; connected: boolean; login: string | null; webhook_secret?: string } | null = null;
   githubStatusLoaded = false;
   githubConnecting = false;
 
@@ -109,6 +109,21 @@ export default class SettingsView {
       this.githubStatus = r.data;
     } catch {
       this.githubStatus = null;
+    }
+    m.redraw();
+  }
+
+  async rotateWebhookSecret() {
+    const msg =
+      (this.t('github_webhook_rotate_confirm') as unknown as string) ||
+      'Gerar um novo secret? Os webhooks já configurados nos repositórios precisarão ser atualizados com o novo secret.';
+    if (!confirm(msg)) return;
+    try {
+      const r = await api('POST', '/marketplace/admin/github/webhook-secret');
+      if (this.githubStatus && r?.data?.webhook_secret) this.githubStatus.webhook_secret = r.data.webhook_secret;
+      app.alerts.show({ type: 'success' }, this.t('github_webhook_rotated') || 'Secret rotacionado.');
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('github_webhook_rotate_failed') || 'Não foi possível rotacionar.');
     }
     m.redraw();
   }
@@ -634,6 +649,14 @@ export default class SettingsView {
               this.t('refund_request_window_days_hint') ||
               'Após esse prazo a partir do paid_at, o botão "Solicitar reembolso" desaparece para o cliente.',
           })}
+          {this.toggle({
+            key: 'marketplace.payout_escrow_enabled',
+            defaultOn: true,
+            label: this.t('payout_escrow_enabled') || 'Reter repasse ao vendedor até fechar a janela de reembolso',
+            hint:
+              this.t('payout_escrow_enabled_hint') ||
+              'Com escrow ligado, o Transfer ao vendedor só sai após paid_at + a janela acima. Reembolso na janela cancela o repasse retido, sem estorno de Transfer (evita saldo negativo na conta Connect).',
+          })}
         </>
       ),
     });
@@ -649,10 +672,31 @@ export default class SettingsView {
         )}
         {this.toggle({
           key: 'marketplace.github_release_sync_enabled',
-          label: this.t('github_sync_enabled') || 'Sincronização diária de releases',
-          hint: this.t('github_sync_enabled_hint') || 'Roda todo dia e importa novas releases dos produtos com repositório configurado.',
+          label: this.t('github_sync_enabled') || 'Sincronização automática de releases',
+          hint:
+            this.t('github_sync_enabled_hint') ||
+            'Importa novas releases dos produtos com repositório configurado. Roda de hora em hora como reforço; com o webhook abaixo, a importação é imediata ao publicar a release.',
           defaultOn: true,
         })}
+
+        {this.subhead(
+          this.t('github_webhook_title') || 'Webhook (tempo real)',
+          this.t('github_webhook_hint') ||
+            'Adicione um webhook no repositório para importar a release no instante em que ela é publicada, sem esperar o sync.'
+        )}
+        <p className="MpForm-hint">
+          {this.t('github_webhook_url_label') || 'Payload URL'}: <code>{app.forum.attribute('apiUrl')}/marketplace/github/webhook</code>
+        </p>
+        <p className="MpForm-hint">
+          {this.t('github_webhook_secret_label') || 'Secret'}: <code>{this.githubStatus?.webhook_secret || '…'}</code>{' '}
+          <button type="button" className="MpAdminBtn MpAdminBtn--text" onclick={() => this.rotateWebhookSecret()}>
+            <i className="fas fa-rotate" /> {this.t('github_webhook_rotate') || 'Rotacionar'}
+          </button>
+        </p>
+        <p className="MpForm-hint">
+          {this.t('github_webhook_setup_hint') ||
+            'No GitHub: Settings → Webhooks → Add webhook. Content type: application/json, event "Releases". Cole a URL e o secret acima.'}
+        </p>
 
         {this.subhead(this.t('github_oauth_title') || 'Conexão OAuth')}
         <p className="MpForm-hint">

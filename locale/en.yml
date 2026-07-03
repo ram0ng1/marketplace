@@ -41,6 +41,18 @@ ramon-marketplace:
       empty: "No plans available yet."
       secure_note: "Cancel anytime. Secure payment via Stripe."
 
+    analytics:
+      title: "Sales analytics"
+      loading: "Loading analytics…"
+      gross: "Gross revenue"
+      net: "Net (payout)"
+      commission: "Commission"
+      orders: "Orders"
+      units: "Items sold"
+      customers: "Customers"
+      top_products: "Top products"
+      units_n: "{n} sold"
+      export_csv: "Export CSV"
     store:
       title: "My sales"
       manage_products: "Manage products"
@@ -119,6 +131,7 @@ ramon-marketplace:
       plan_cancelled: "Your {plan} plan has ended"
       plan_expiring: "Your {plan} plan expires in {days} day(s)"
       plan_subscribed_admin: "{subscriber} subscribed to the {plan} plan"
+      product_version: "{product} released version {version}"
 
     seller_profile:
       tab: "Seller"
@@ -255,6 +268,7 @@ ramon-marketplace:
       notify_planCancelled_label: "A plan I subscribe to ends"
       notify_planExpiring_label: "A plan I subscribe to is about to expire"
       notify_planSubscribedAdmin_label: "Someone subscribes to a plan (staff)"
+      notify_productVersion_label: "A purchased item gets a new version"
 
     coupon:
       placeholder: "Coupon code"
@@ -1041,6 +1055,9 @@ ramon-marketplace:
     plan_activated:
       subject: "Your {plan} plan is active"
       body: "Hi {username}, your {plan} plan is now active. Enjoy all of its benefits."
+    product_version:
+      subject: "New version of {product}: {version}"
+      body: "Hi {username}, {product} just released version {version}. Download the update from My downloads."
     plan_cancelled:
       subject: "Your {plan} plan has ended"
       body: "Hi {username}, your {plan} plan has ended and its benefits are no longer available. You can subscribe again at any time."
@@ -2204,6 +2221,8 @@ ramon-marketplace:
       github_force: "Force re-import"
       github_force_help: "Re-downloads and reprocesses every release, even ones already imported. Use to fix a stuck/incomplete version."
       github_force_confirm: "Re-import ALL releases from scratch? This re-downloads every release and may take a while."
+      github_unlink: "Unlink"
+      github_unlink_confirm: "Unlink the repository? Already imported versions stay available; you can link another repository afterwards."
       github_no_repo: "Select a repository first."
       github_not_composer: "Set a Composer package name first."
       upload_new_version: "Upload new version"
@@ -2345,6 +2364,8 @@ ramon-marketplace:
       status_paid: "Paid"
       status_failed: "Failed"
       status_reversed: "Reversed"
+      status_cancelled: "Cancelled"
+      releases_on: "Releases {date}"
 
     settings:
       store_card_hint: "Identity, address and the product types your store sells."
@@ -2404,8 +2425,17 @@ ramon-marketplace:
       nav_disable_warning: "Heads up: this is a core marketplace item. Disabling it removes that entry from the forum. Continue?"
       github_title: "GitHub (Composer)"
       github_hint: "Connect Composer products to a GitHub repository to pull releases and the README automatically."
-      github_sync_enabled: "Daily release sync"
-      github_sync_enabled_hint: "Runs every day and imports new releases for products with a configured repository."
+      github_sync_enabled: "Automatic release sync"
+      github_sync_enabled_hint: "Imports new releases for products with a configured repository. Runs hourly as a backstop; with the webhook below, the import is immediate when the release is published."
+      github_webhook_title: "Webhook (real time)"
+      github_webhook_hint: "Add a webhook on the repository to import the release the moment it is published, without waiting for the sync."
+      github_webhook_url_label: "Payload URL"
+      github_webhook_secret_label: "Secret"
+      github_webhook_setup_hint: "On GitHub: Settings → Webhooks → Add webhook. Content type: application/json, event \"Releases\". Paste the URL and secret above."
+      github_webhook_rotate: "Rotate"
+      github_webhook_rotate_confirm: "Generate a new secret? Webhooks already configured on the repositories will need to be updated with the new secret."
+      github_webhook_rotated: "Secret rotated. Update it on every configured repository webhook."
+      github_webhook_rotate_failed: "Could not rotate the secret."
       github_token: "GitHub access token"
       github_token_hint: "Alternative to OAuth: paste a personal token (read-only). The OAuth connection fills this field automatically."
       github_oauth_title: "OAuth connection"
@@ -2468,6 +2498,8 @@ ramon-marketplace:
       refund_requests_enabled: "Enable refund requests panel"
       refund_request_window_days: "Window to request (days after payment)"
       refund_request_window_days_hint: "After this period from paid_at, the \"Request refund\" button disappears for the customer."
+      payout_escrow_enabled: "Hold seller payout until the refund window closes"
+      payout_escrow_enabled_hint: "With escrow on, the seller Transfer only goes out after paid_at + the window above. A refund within the window cancels the held payout, with no Transfer reversal (avoids a negative Connect balance)."
       embed_hint: "When someone pastes a product URL from the shop into a post, it becomes a visual card with image, price and description (same as Discord does with YouTube)."
 
       # License protection (Layers 1 & 5)

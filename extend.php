@@ -128,10 +128,12 @@ return array_merge($gdprExtenders, [
         ->type(Notification\PlanActivatedBlueprint::class, ['alert', 'email'])
         ->type(Notification\PlanCancelledBlueprint::class, ['alert', 'email'])
         ->type(Notification\PlanExpiringBlueprint::class, ['alert', 'email'])
-        ->type(Notification\PlanSubscribedAdminBlueprint::class, ['alert', 'email']),
+        ->type(Notification\PlanSubscribedAdminBlueprint::class, ['alert', 'email'])
+        ->type(Notification\ProductVersionBlueprint::class, ['alert', 'email']),
 
     (new Extend\Csrf())
         ->exemptRoute('marketplace.stripe.webhook')
+        ->exemptRoute('marketplace.github.webhook')
         ->exemptRoute('marketplace.composer.packages')
         ->exemptRoute('marketplace.composer.download')
         ->exemptRoute('marketplace.license.check'),
@@ -167,6 +169,7 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/bundles/{slug}', 'marketplace.bundles.show', C\ShowBundleController::class)
 
         ->post('/marketplace/stripe/webhook', 'marketplace.stripe.webhook', C\StripeWebhookController::class)
+        ->post('/marketplace/github/webhook', 'marketplace.github.webhook', C\GithubWebhookController::class)
 
         ->get('/marketplace/my/orders', 'marketplace.my.orders', C\ListMyOrdersController::class)
         ->get('/marketplace/my/orders/{id:[0-9]+}', 'marketplace.my.order', C\ShowOrderController::class)
@@ -177,6 +180,8 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/asset', 'marketplace.asset.download', C\DownloadAssetController::class)
 
         ->get('/marketplace/my/stats', 'marketplace.my.stats', C\ListMyStatsController::class)
+        ->get('/marketplace/my/seller-stats', 'marketplace.my.seller_stats', C\SellerStatsController::class)
+        ->get('/marketplace/my/sales-export', 'marketplace.my.sales_export', C\SellerSalesExportController::class)
 
         ->get('/marketplace/my/store', 'marketplace.my.store.show', C\ShowMyStoreController::class)
         ->post('/marketplace/my/store', 'marketplace.my.store.create', C\SaveMyStoreController::class)
@@ -269,8 +274,12 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/admin/github/status', 'marketplace.admin.github.status', A\GithubStatusController::class)
         ->get('/marketplace/admin/github/repos', 'marketplace.admin.github.repos', A\GithubReposController::class)
         ->post('/marketplace/admin/github/disconnect', 'marketplace.admin.github.disconnect', A\GithubDisconnectController::class)
+        ->post('/marketplace/admin/github/webhook-secret', 'marketplace.admin.github.webhook_secret', A\RotateGithubWebhookSecretController::class)
         ->get('/marketplace/github/callback', 'marketplace.github.callback', C\GithubCallbackController::class)
         ->post('/marketplace/admin/products/{id:[0-9]+}/github/import', 'marketplace.admin.products.github.import', A\ImportGithubReleasesController::class)
+        ->get('/marketplace/admin/products/{id:[0-9]+}/webhook', 'marketplace.admin.products.webhook.show', A\ShowProductWebhookController::class)
+        ->post('/marketplace/admin/products/{id:[0-9]+}/webhook/rotate', 'marketplace.admin.products.webhook.rotate', A\RotateProductWebhookController::class)
+        ->post('/marketplace/admin/products/{id:[0-9]+}/webhook/install', 'marketplace.admin.products.webhook.install', A\InstallProductWebhookController::class)
         ->get('/marketplace/admin/products/{id:[0-9]+}/versions', 'marketplace.admin.versions.index', A\ListVersionsController::class)
         ->patch('/marketplace/admin/products/{product:[0-9]+}/versions/{version}', 'marketplace.admin.versions.update', A\UpdateVersionController::class)
         ->delete('/marketplace/admin/products/{product:[0-9]+}/versions/{version}', 'marketplace.admin.versions.delete', A\DeleteVersionController::class)
@@ -368,6 +377,9 @@ return array_merge($gdprExtenders, [
 
         ->post('/marketplace/admin/activation-image',                'marketplace.admin.activation-image.upload',  A\UploadActivationImageController::class),
 
+    (new Extend\Routes('forum'))
+        ->get('/marketplace-sitemap.xml', 'marketplace.sitemap', C\SitemapController::class),
+
     (new Extend\Settings())
         ->default('marketplace.store_name',                'Marketplace')
         ->default('marketplace.currency',                  'BRL')
@@ -398,6 +410,7 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.allow_self_regenerate',        '1')
         ->default('marketplace.refund_requests_enabled',      '1')
         ->default('marketplace.refund_request_window_days',   '14')
+        ->default('marketplace.payout_escrow_enabled',        '1')
         ->default('marketplace.email_renewal_days_before',    '3')
         ->default('marketplace.allow_reviews',             '1')
         ->default('marketplace.require_purchase_to_review','1')
@@ -421,6 +434,9 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.timezone',                  'America/Sao_Paulo')
         ->default('marketplace.github_token',              '')
         ->default('marketplace.github_release_sync_enabled', '1')
+        ->default('marketplace.github_webhook_secret',       '')
+        ->default('marketplace.notify_version_updates',      '1')
+        ->default('marketplace.notify_version_window_hours', '48')
         ->default('marketplace.github_oauth_client_id',     '')
         ->default('marketplace.github_oauth_client_secret', '')
         ->default('marketplace.github_connected_login',     '')
@@ -472,7 +488,8 @@ return array_merge($gdprExtenders, [
             ->command(Console\PurgeStripeEventsCommand::class)
             ->command(Console\SyncGithubReleasesCommand::class)
             ->command(Console\EncryptCourseVideosCommand::class)
-            ->command(Console\ReleaseStaleCouponReservationsCommand::class);
+            ->command(Console\ReleaseStaleCouponReservationsCommand::class)
+            ->command(Console\ReleaseHeldPayoutsCommand::class);
 
         if ($debugMode) {
             $console = $console
@@ -501,9 +518,12 @@ return array_merge($gdprExtenders, [
             $event->dailyAt('03:00')->withoutOverlapping();
         })
         ->schedule(Console\SyncGithubReleasesCommand::class, function ($event) {
-            $event->dailyAt('05:00')->withoutOverlapping();
+            $event->hourly()->withoutOverlapping();
         })
         ->schedule(Console\ReleaseStaleCouponReservationsCommand::class, function ($event) {
+            $event->hourly()->withoutOverlapping();
+        })
+        ->schedule(Console\ReleaseHeldPayoutsCommand::class, function ($event) {
             $event->hourly()->withoutOverlapping();
         }),
 ]);
