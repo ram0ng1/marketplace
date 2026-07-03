@@ -134,6 +134,7 @@ ramon-marketplace:
       plan_subscribed_admin: "{subscriber} subscribed to the {plan} plan"
       product_version: "{product} released version {version}"
       price_drop: "{product} dropped to {price}"
+      abandoned_cart: "You left {count} item(s) in your cart"
 
     wishlist:
       title: "My wishlist"
@@ -285,6 +286,7 @@ ramon-marketplace:
       notify_planSubscribedAdmin_label: "Someone subscribes to a plan (staff)"
       notify_productVersion_label: "A purchased item gets a new version"
       notify_priceDrop_label: "A wishlisted item drops in price"
+      notify_abandonedCart_label: "I leave items in my cart"
 
     coupon:
       placeholder: "Coupon code"
@@ -1078,6 +1080,9 @@ ramon-marketplace:
     price_drop:
       subject: "{product} dropped in price"
       body: "Hi {username}, {product} on your wishlist dropped from {old_price} to {new_price}. Grab it while it lasts."
+    abandoned_cart:
+      subject: "You left items in your cart"
+      body: "Hi {username}, you still have {count} item(s) waiting in your cart. Come back and complete your order whenever you like."
     plan_cancelled:
       subject: "Your {plan} plan has ended"
       body: "Hi {username}, your {plan} plan has ended and its benefits are no longer available. You can subscribe again at any time."
@@ -2588,6 +2593,9 @@ ramon-marketplace:
       email_expired_hint: "Notifies the customer when the subscription is cancelled or expires."
       email_welcome_enabled: "Welcome email"
       email_welcome_hint: "Sends a welcome email after the first paid order."
+      abandoned_cart_enabled: "Abandoned cart reminder"
+      abandoned_cart_hint: "Reminds the buyer (in-app + email) when they leave items in the cart for a while."
+      abandoned_cart_hours: "Hours before a cart counts as abandoned"
       accounts: "User accounts"
       auto_create_user: "Auto-create account on purchase"
       auto_create_user_hint: "If the buyer does not have a forum account, one is created automatically using the checkout email. A link to set their password is included in the welcome email."

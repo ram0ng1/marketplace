@@ -33,6 +33,7 @@ import PlanExpiringNotification from './components/PlanExpiringNotification';
 import PlanSubscribedAdminNotification from './components/PlanSubscribedAdminNotification';
 import ProductVersionNotification from './components/ProductVersionNotification';
 import PriceDropNotification from './components/PriceDropNotification';
+import AbandonedCartNotification from './components/AbandonedCartNotification';
 import MyWishlistPage from './components/MyWishlistPage';
 import TicketPage from './components/TicketPage';
 import PackagesPage from './components/PackagesPage';
@@ -161,6 +162,7 @@ app.initializers.add('ramon-marketplace', () => {
   app.notificationComponents.planSubscribedAdmin = PlanSubscribedAdminNotification;
   app.notificationComponents.productVersion = ProductVersionNotification;
   app.notificationComponents.priceDrop = PriceDropNotification;
+  app.notificationComponents.abandonedCart = AbandonedCartNotification;
 
   extend('flarum/forum/components/NotificationGrid', 'notificationTypes', function (items: any) {
     // "Alguém assina um plano (equipe)" é um aviso de bastidores que o backend
@@ -226,6 +228,11 @@ app.initializers.add('ramon-marketplace', () => {
       name: 'priceDrop',
       icon: 'fas fa-tags',
       label: app.translator.trans('ramon-marketplace.forum.settings.notify_priceDrop_label'),
+    });
+    items.add('abandonedCart', {
+      name: 'abandonedCart',
+      icon: 'fas fa-cart-arrow-down',
+      label: app.translator.trans('ramon-marketplace.forum.settings.notify_abandonedCart_label'),
     });
   });
 

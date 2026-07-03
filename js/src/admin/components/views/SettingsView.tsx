@@ -749,6 +749,12 @@ export default class SettingsView {
             label: this.t('email_welcome_enabled') || 'E-mail de boas-vindas',
             hint: this.t('email_welcome_hint') || 'Manda e-mail de boas-vindas após o primeiro pedido pago.',
           })}
+          {this.toggle({
+            key: 'marketplace.abandoned_cart_enabled',
+            label: this.t('abandoned_cart_enabled') || 'Lembrete de carrinho abandonado',
+            hint: this.t('abandoned_cart_hint') || 'Avisa o comprador (in-app + e-mail) quando ele deixa itens no carrinho por um tempo.',
+          })}
+          {this.textField('marketplace.abandoned_cart_hours', this.t('abandoned_cart_hours') || 'Horas até considerar abandonado', 'number')}
         </>
       ),
     });

@@ -12,14 +12,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $session_key
  * @property int $product_id
  * @property int $quantity
+ * @property \Carbon\Carbon|null $reminded_at
  */
 class CartItem extends AbstractModel
 {
     protected $table = 'marketplace_cart_items';
 
-    protected $fillable = ['user_id', 'session_key', 'product_id', 'bundle_id', 'quantity', 'selected_cycle'];
+    protected $fillable = ['user_id', 'session_key', 'product_id', 'bundle_id', 'quantity', 'selected_cycle', 'reminded_at'];
 
-    protected $casts = ['quantity' => 'int'];
+    protected $casts = ['quantity' => 'int', 'reminded_at' => 'datetime'];
 
     public function user(): BelongsTo
     {

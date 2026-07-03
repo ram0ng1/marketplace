@@ -134,6 +134,7 @@ ramon-marketplace:
       plan_subscribed_admin: "{subscriber} assinou o plano {plan}"
       product_version: "{product} lançou a versão {version}"
       price_drop: "{product} baixou para {price}"
+      abandoned_cart: "Você deixou {count} item(ns) no carrinho"
 
     wishlist:
       title: "Minha lista de desejos"
@@ -285,6 +286,7 @@ ramon-marketplace:
       notify_planSubscribedAdmin_label: "Alguém assina um plano (equipe)"
       notify_productVersion_label: "Um item comprado ganhou nova versão"
       notify_priceDrop_label: "Um item da lista de desejos baixou de preço"
+      notify_abandonedCart_label: "Deixo itens no meu carrinho"
 
     embed:
       types:
@@ -1078,6 +1080,9 @@ ramon-marketplace:
     price_drop:
       subject: "Baixou o preço de {product}"
       body: "Olá {username}, {product} da sua lista de desejos baixou de {old_price} para {new_price}. Aproveite enquanto dura."
+    abandoned_cart:
+      subject: "Você deixou itens no carrinho"
+      body: "Olá {username}, você ainda tem {count} item(ns) esperando no carrinho. Volte e conclua seu pedido quando quiser."
     plan_cancelled:
       subject: "Seu plano {plan} foi encerrado"
       body: "Olá {username}, seu plano {plan} foi encerrado e os benefícios não estão mais disponíveis. Você pode assinar novamente quando quiser."
@@ -2541,6 +2546,9 @@ ramon-marketplace:
       email_expired_hint: "Avisa o cliente quando a assinatura é cancelada ou expira."
       email_welcome_enabled: "E-mail de boas-vindas"
       email_welcome_hint: "Manda e-mail de boas-vindas após o primeiro pedido pago."
+      abandoned_cart_enabled: "Lembrete de carrinho abandonado"
+      abandoned_cart_hint: "Avisa o comprador (in-app + e-mail) quando ele deixa itens no carrinho por um tempo."
+      abandoned_cart_hours: "Horas até considerar o carrinho abandonado"
       accounts: "Contas de usuário"
       auto_create_user: "Criar conta automaticamente ao comprar"
       auto_create_user_hint: "Se o comprador não tiver conta no fórum, cria uma automaticamente com o e-mail do checkout. O link para definir a senha é incluído no e-mail de boas-vindas."

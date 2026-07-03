@@ -131,7 +131,8 @@ return array_merge($gdprExtenders, [
         ->type(Notification\PlanExpiringBlueprint::class, ['alert', 'email'])
         ->type(Notification\PlanSubscribedAdminBlueprint::class, ['alert', 'email'])
         ->type(Notification\ProductVersionBlueprint::class, ['alert', 'email'])
-        ->type(Notification\PriceDropBlueprint::class, ['alert', 'email']),
+        ->type(Notification\PriceDropBlueprint::class, ['alert', 'email'])
+        ->type(Notification\AbandonedCartBlueprint::class, ['alert', 'email']),
 
     (new Extend\Csrf())
         ->exemptRoute('marketplace.stripe.webhook')
@@ -443,6 +444,8 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.github_webhook_secret',       '')
         ->default('marketplace.notify_version_updates',      '1')
         ->default('marketplace.notify_version_window_hours', '48')
+        ->default('marketplace.abandoned_cart_enabled',      '0')
+        ->default('marketplace.abandoned_cart_hours',        '24')
         ->default('marketplace.github_oauth_client_id',     '')
         ->default('marketplace.github_oauth_client_secret', '')
         ->default('marketplace.github_connected_login',     '')
@@ -495,7 +498,8 @@ return array_merge($gdprExtenders, [
             ->command(Console\SyncGithubReleasesCommand::class)
             ->command(Console\EncryptCourseVideosCommand::class)
             ->command(Console\ReleaseStaleCouponReservationsCommand::class)
-            ->command(Console\ReleaseHeldPayoutsCommand::class);
+            ->command(Console\ReleaseHeldPayoutsCommand::class)
+            ->command(Console\NotifyAbandonedCartsCommand::class);
 
         if ($debugMode) {
             $console = $console
@@ -519,6 +523,9 @@ return array_merge($gdprExtenders, [
         })
         ->schedule(Console\PlanExpiryReminderCommand::class, function ($event) {
             $event->dailyAt('09:30')->withoutOverlapping();
+        })
+        ->schedule(Console\NotifyAbandonedCartsCommand::class, function ($event) {
+            $event->hourly()->withoutOverlapping();
         })
         ->schedule(Console\CleanupZipsCommand::class, function ($event) {
             $event->dailyAt('03:00')->withoutOverlapping();
