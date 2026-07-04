@@ -390,6 +390,12 @@
     // (StoreVerifiedBadge e VerifiedPopover, ambos .VerifiedPopover-anchor).
     > .VerifiedPopover-anchor {
       transform: translateY(0.14em);
+      // O transform acima cria um stacking context no anchor, prendendo o
+      // z-index do popover dentro dele; sem elevar o anchor, o rating/meta
+      // (mais adiante no DOM) pintam por cima do popover. O anchor e flex-item
+      // do nome, entao z-index vale e eleva todo o contexto acima dos irmaos.
+      position: relative;
+      z-index: 20;
     }
 
     // Selo de conta verificada (extensao verified) dentro do nome. Espelha o
