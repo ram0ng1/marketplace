@@ -58,6 +58,25 @@ class WishlistStore {
     }
   }
 
+  /**
+   * Remove SEMPRE (DELETE), independente do que o store conhece. Usado pela
+   * página da wishlist, que lista itens direto da API sem popular o store —
+   * onde um toggle poderia acabar re-adicionando. Reverte o set em erro.
+   */
+  async remove(id: number): Promise<void> {
+    const pid = Number(id);
+    const had = this.ids?.has(pid) ?? false;
+    this.ids?.delete(pid);
+    m.redraw();
+    try {
+      await api('DELETE', '/marketplace/my/wishlist/' + pid);
+    } catch (e) {
+      if (had) this.ids?.add(pid);
+      m.redraw();
+      throw e;
+    }
+  }
+
   reset(): void {
     this.ids = null;
   }

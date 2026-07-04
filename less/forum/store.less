@@ -390,6 +390,12 @@
     // (StoreVerifiedBadge e VerifiedPopover, ambos .VerifiedPopover-anchor).
     > .VerifiedPopover-anchor {
       transform: translateY(0.14em);
+      // O transform acima cria um stacking context no anchor, prendendo o
+      // z-index do popover dentro dele; sem elevar o anchor, o rating/meta
+      // (mais adiante no DOM) pintam por cima do popover. O anchor e flex-item
+      // do nome, entao z-index vale e eleva todo o contexto acima dos irmaos.
+      position: relative;
+      z-index: 20;
     }
 
     // Selo de conta verificada (extensao verified) dentro do nome. Espelha o
@@ -2231,8 +2237,11 @@
     display: none;
     width: 300px;
     max-width: calc(100vw - 24px);
-    background: var(--body-bg);
-    border: 1px solid var(--control-bg);
+    // Fundo opaco proprio (mesmo tratamento do popover de conta): branco no
+    // claro, superficie escura no dark. Nao depende de --body-bg, que em alguns
+    // temas (Avocado) pode ser transparente e deixava o popover vazado.
+    background: var(--mp-surface-raised, #fff);
+    border: 1px solid var(--mp-border, var(--control-bg));
     border-radius: 8px;
     z-index: 9999;
     font-size: 14px;
@@ -2260,9 +2269,9 @@
     transform: translateX(-50%) rotate(45deg);
     width: 10px;
     height: 10px;
-    background: var(--body-bg);
-    border-top: 1px solid var(--control-bg);
-    border-left: 1px solid var(--control-bg);
+    background: var(--mp-surface-raised, #fff);
+    border-top: 1px solid var(--mp-border, var(--control-bg));
+    border-left: 1px solid var(--mp-border, var(--control-bg));
   }
 
   .VerifiedPopover-header {
