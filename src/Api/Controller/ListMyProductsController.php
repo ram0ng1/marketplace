@@ -11,13 +11,19 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\DigitalProduct;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Seller;
+use Ramon\Marketplace\Service\Product\BumpService;
 
 /**
  * Lista os produtos do PRÓPRIO vendedor (área "Meus produtos"). Inclui o estado
- * do arquivo digital para o vendedor saber o que falta enviar.
+ * do arquivo digital para o vendedor saber o que falta enviar, e o estado do
+ * bump (quando pode subir de novo) por produto.
  */
 class ListMyProductsController implements RequestHandlerInterface
 {
+    public function __construct(
+        protected BumpService $bump,
+    ) {}
+
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $actor = RequestUtil::getActor($request);
@@ -43,14 +49,19 @@ class ListMyProductsController implements RequestHandlerInterface
             ->get();
         $byProduct = $digitals->keyBy('product_id');
 
-        $data = array_map(function (Product $p) use ($byProduct) {
+        $data = array_map(function (Product $p) use ($byProduct, $actor) {
             $digital = $byProduct->get($p->id);
             $book = $p->linkedBook;
+            $nextBump = $this->bump->nextAllowedAt($p, $actor);
             return [
                 'id'                => (int) $p->id,
                 'name'              => $p->name,
                 'slug'              => $p->slug,
                 'type'              => $p->type,
+                'discussion_id'     => $p->discussion_id !== null ? (int) $p->discussion_id : null,
+                'bumped_at'         => $p->bumped_at?->toIso8601String(),
+                'next_bump_at'      => $nextBump?->toIso8601String(),
+                'can_bump'          => $this->bump->enabled() && $nextBump === null,
                 'book_id'           => $p->book_id !== null ? (int) $p->book_id : null,
                 'book'              => $book !== null ? [
                     'authors'  => $book->authors,
@@ -75,7 +86,13 @@ class ListMyProductsController implements RequestHandlerInterface
 
         return new JsonResponse([
             'data' => $data,
-            'meta' => ['has_store' => true, 'store_active' => $seller->isActive()],
+            'meta' => [
+                'has_store'              => true,
+                'store_active'           => $seller->isActive(),
+                'bump_enabled'           => $this->bump->enabled(),
+                'bump_cooldown_hours'    => $this->bump->cooldownHours($actor),
+                'bump_is_premium'        => $this->bump->isPremium($actor),
+            ],
         ]);
     }
 }

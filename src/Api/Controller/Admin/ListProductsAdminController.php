@@ -12,7 +12,7 @@ class ListProductsAdminController extends AbstractAdminController
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $q = $request->getQueryParams();
-        $query = Product::with('category', 'digital', 'seller', 'linkedBook')
+        $query = Product::with('category', 'digital', 'seller', 'linkedBook', 'tags')
             ->withCount([
                 'digitalAssets as pool_total',
                 'digitalAssets as pool_available' => fn ($q) => $q->whereNull('claimed_by_order_item_id'),
@@ -43,6 +43,10 @@ class ListProductsAdminController extends AbstractAdminController
             'name'          => $p->name,
             'slug'          => $p->slug,
             'price'         => (float) $p->price,
+            'extended_price' => $p->extended_price !== null ? (float) $p->extended_price : null,
+            'sale_price'    => $p->sale_price !== null ? (float) $p->sale_price : null,
+            'sale_starts_at' => $p->sale_starts_at?->format('Y-m-d\TH:i'),
+            'sale_ends_at'  => $p->sale_ends_at?->format('Y-m-d\TH:i'),
             'shipping_cost' => (float) $p->shipping_cost,
             'stock'         => $p->stock,
             'type'          => $p->type,
@@ -57,6 +61,8 @@ class ListProductsAdminController extends AbstractAdminController
             'seller_name'    => $p->seller?->store_name,
             'seller_slug'    => $p->seller?->store_slug,
             'is_open_source'  => (bool) $p->is_open_source,
+            'featured'        => (bool) $p->featured,
+            'tags_text'       => $p->tags->pluck('name')->implode(', '),
             'is_saas'         => (bool) $p->is_saas,
             'unique_per_buyer'=> (bool) $p->unique_per_buyer,
             'manual_activation' => (bool) $p->manual_activation,

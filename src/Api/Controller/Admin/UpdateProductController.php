@@ -11,7 +11,9 @@ use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\DigitalProduct;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\Book\BookLinker;
+use Ramon\Marketplace\Service\PriceDropNotifier;
 use Ramon\Marketplace\Service\StripeCheckout;
+use Ramon\Marketplace\Service\TagSyncer;
 
 class UpdateProductController extends AbstractAdminController
 {
@@ -19,6 +21,8 @@ class UpdateProductController extends AbstractAdminController
         protected StripeCheckout $stripe,
         protected LoggerInterface $logger,
         protected BookLinker $bookLinker,
+        protected PriceDropNotifier $priceDrops,
+        protected TagSyncer $tagSyncer,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -38,6 +42,21 @@ class UpdateProductController extends AbstractAdminController
             $product->price_yearly = ($body['price_yearly'] === '' || $body['price_yearly'] === null)
                 ? null
                 : (float) $body['price_yearly'];
+        }
+        if (array_key_exists('extended_price', $body)) {
+            $product->extended_price = ($body['extended_price'] === '' || $body['extended_price'] === null)
+                ? null
+                : max(0.0, (float) $body['extended_price']);
+        }
+        if (array_key_exists('sale_price', $body)) {
+            $product->sale_price = ($body['sale_price'] === '' || $body['sale_price'] === null)
+                ? null
+                : max(0.0, (float) $body['sale_price']);
+        }
+        foreach (['sale_starts_at', 'sale_ends_at'] as $saleDate) {
+            if (array_key_exists($saleDate, $body)) {
+                $product->$saleDate = !empty($body[$saleDate]) ? $body[$saleDate] : null;
+            }
         }
         if (array_key_exists('stripe_price_id_yearly', $body)) {
             $product->stripe_price_id_yearly = !empty($body['stripe_price_id_yearly'])
@@ -60,6 +79,7 @@ class UpdateProductController extends AbstractAdminController
             $product->visibility = $body['visibility'];
         }
         if (array_key_exists('is_open_source', $body)) $product->is_open_source = (bool) $body['is_open_source'];
+        if (array_key_exists('featured', $body)) $product->featured = (bool) $body['featured'];
         if (array_key_exists('is_saas', $body)) $product->is_saas = (bool) $body['is_saas'];
         if (array_key_exists('unique_per_buyer', $body)) $product->unique_per_buyer = (bool) $body['unique_per_buyer'];
         if (array_key_exists('manual_activation', $body)) {
@@ -70,6 +90,14 @@ class UpdateProductController extends AbstractAdminController
         }
         if (array_key_exists('course_id', $body)) {
             $product->course_id = !empty($body['course_id']) ? (int) $body['course_id'] : null;
+        }
+        // Vínculo com discussão do fórum: ao subir o produto, a discussão flutua.
+        // Aceita só o id de uma discussão existente; vazio desfaz o vínculo (§64).
+        if (array_key_exists('discussion_id', $body)) {
+            $discId = (int) $body['discussion_id'];
+            $product->discussion_id = ($discId > 0 && \Flarum\Discussion\Discussion::query()->whereKey($discId)->exists())
+                ? $discId
+                : null;
         }
         // Livro: produto digital ligado a um Book. Valida o SHAPE antes (§64).
         if ($product->type === 'digital' && isset($body['book']) && is_array($body['book']) && $body['book'] !== []) {
@@ -118,6 +146,9 @@ class UpdateProductController extends AbstractAdminController
         if (array_key_exists('plan_webhook_events', $body)) {
             $product->plan_webhook_events = CreateProductController::sanitizeWebhookEvents($body['plan_webhook_events']);
         }
+        if (array_key_exists('plan_premium_bump', $body)) {
+            $product->plan_premium_bump = filter_var($body['plan_premium_bump'], FILTER_VALIDATE_BOOLEAN);
+        }
         if (array_key_exists('plan_notify', $body)) {
             $product->plan_notify = filter_var($body['plan_notify'], FILTER_VALIDATE_BOOLEAN);
         }
@@ -156,6 +187,13 @@ class UpdateProductController extends AbstractAdminController
         }
 
         $product->save();
+
+        if (array_key_exists('price', $body)) {
+            $this->priceDrops->notifyIfDropped((int) $product->id, $oldPrice, (float) $product->price);
+        }
+        if (array_key_exists('tags', $body)) {
+            $this->tagSyncer->syncFromString($product, (string) $body['tags']);
+        }
 
         if ($product->isSubscription()) {
             $priceChanged   = (float) $product->price !== $oldPrice;

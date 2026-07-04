@@ -81,6 +81,34 @@ class CouponService
         return $created->id;
     }
 
+    /**
+     * Cupom Stripe efêmero de VALOR FIXO igual ao desconto já calculado
+     * server-side. Usado por cupom do vendedor: como o desconto incide só nos
+     * itens daquele vendedor, não podemos aplicar um percent_off na sessão
+     * inteira (afetaria os demais vendedores). Convertemos o desconto escopado
+     * num amount_off fixo, que o Stripe subtrai do total da sessão uma vez.
+     * Devolve null quando o Stripe não está configurado (fluxo offline/gratuito).
+     */
+    public function ensureFixedAmountCoupon(float $amount): ?string
+    {
+        if ($amount <= 0) {
+            return null;
+        }
+        if (! $this->stripeConfigured()) {
+            return null;
+        }
+
+        $created = StripeCoupon::create([
+            'amount_off'      => $this->currency->toStripeAmount($amount),
+            'currency'        => strtolower($this->currency->code()),
+            'duration'        => 'once',
+            'max_redemptions' => 1,
+            'metadata'        => ['marketplace_seller_scoped' => '1'],
+        ]);
+
+        return $created->id;
+    }
+
     public function deleteStripeCoupon(Coupon $coupon): void
     {
         if (! $coupon->stripe_coupon_id) return;

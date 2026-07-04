@@ -7,6 +7,7 @@ use Flarum\Locale\TranslatorInterface;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\GiftCard;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\Product;
 use Stripe\Checkout\Session as StripeSession;
@@ -176,6 +177,40 @@ class StripeCheckout
         if ($stripeCouponId) {
             $payload['discounts'] = [['coupon' => $stripeCouponId]];
         }
+        return StripeSession::create($payload);
+    }
+
+    /**
+     * Sessão dedicada de COMPRA de gift card, fora da máquina de Order. O
+     * metadata gift_card_id roteia a ativação no webhook (EventProcessor). O
+     * cartão sai `pending` e vira `active` (com saldo) quando o pagamento
+     * liquida.
+     */
+    public function createGiftCardSession(GiftCard $card, ?string $buyerEmail): StripeSession
+    {
+        $this->configure();
+
+        $base = rtrim($this->config->url(), '/');
+
+        $payload = [
+            'mode'                 => 'payment',
+            'payment_method_types' => ['card'],
+            'line_items'           => [[
+                'quantity'   => 1,
+                'price_data' => [
+                    'currency'     => strtolower($this->currency->code()),
+                    'unit_amount'  => $this->currency->toStripeAmount((float) $card->initial_amount),
+                    'product_data' => ['name' => $this->t('forum.gift_cards.stripe_label', 'Gift card')],
+                ],
+            ]],
+            'metadata'    => ['gift_card_id' => (string) $card->id, 'purpose' => 'gift_card'],
+            'success_url' => $base.'/gift-cards?purchased='.$card->id,
+            'cancel_url'  => $base.'/gift-cards',
+        ];
+        if ($buyerEmail) {
+            $payload['customer_email'] = $buyerEmail;
+        }
+
         return StripeSession::create($payload);
     }
 

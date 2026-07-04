@@ -115,6 +115,16 @@ jobs:
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1"
           --health-interval=10s --health-timeout=5s --health-retries=10
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: marketplace_test
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
       postgres:
         image: postgres:16
         env:
@@ -181,9 +191,10 @@ jobs:
       - name: Locale parity (chaves i18n en ↔ pt-BR)
         run: vendor/bin/phpunit --testsuite locale
 
-      - name: Integration — migrations SQLite / MySQL / PgSQL
+      - name: Integration — migrations SQLite / MySQL / MariaDB / PgSQL
         env:
           MARKETPLACE_TEST_MYSQL: host=127.0.0.1;port=3306;username=root;password=root;database=marketplace_test
+          MARKETPLACE_TEST_MARIADB: host=127.0.0.1;port=3307;username=root;password=root;database=marketplace_test
           MARKETPLACE_TEST_PGSQL: host=127.0.0.1;port=5432;username=postgres;password=postgres;database=marketplace_test
         run: vendor/bin/phpunit --testsuite Integration
 

@@ -104,7 +104,8 @@ class PlanAccessService
             })
             ->orWhere(function ($q) {
                 $q->whereNotNull('plan_webhook_url')->where('plan_webhook_url', '!=', '');
-            });
+            })
+            ->orWhere('plan_premium_bump', true);
     }
 
     /**

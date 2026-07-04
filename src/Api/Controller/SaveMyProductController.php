@@ -17,6 +17,7 @@ use Ramon\Marketplace\Category;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Service\Book\BookLinker;
+use Ramon\Marketplace\Service\PriceDropNotifier;
 use Ramon\Marketplace\Service\SellerGate;
 
 /**
@@ -32,6 +33,7 @@ class SaveMyProductController implements RequestHandlerInterface
         protected SettingsRepositoryInterface $settings,
         protected SellerGate $gate,
         protected BookLinker $bookLinker,
+        protected PriceDropNotifier $priceDrops,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -176,7 +178,12 @@ class SaveMyProductController implements RequestHandlerInterface
         }
 
         if ($editing) {
+            $oldPrice = (float) $existing->price;
             $existing->update($attrs);
+
+            if (array_key_exists('price', $attrs)) {
+                $this->priceDrops->notifyIfDropped($productId, $oldPrice, (float) $attrs['price']);
+            }
 
             return new JsonResponse(['data' => ['id' => $productId]]);
         }

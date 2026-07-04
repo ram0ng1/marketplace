@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $product_type
  * @property int $quantity
  * @property float $price
+ * @property ?string $license_type
  * @property ?string $application_fee_amount
  * @property ?string $seller_amount
  * @property ?string $stripe_transfer_id
@@ -30,7 +31,7 @@ class OrderItem extends AbstractModel
     protected $fillable = [
         'order_id', 'product_id', 'seller_id', 'product_name', 'product_type',
         'bundle_id', 'bundle_name',
-        'quantity', 'price', 'selected_cycle', 'download_count', 'download_limit',
+        'quantity', 'price', 'selected_cycle', 'license_type', 'download_count', 'download_limit',
         'license_key', 'license_revoked_at', 'license_domain', 'revoked_by_admin',
         'expires_at',
         'application_fee_amount', 'seller_amount', 'stripe_transfer_id',

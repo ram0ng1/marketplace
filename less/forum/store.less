@@ -166,6 +166,59 @@
     align-items: center;
     gap: 8px;
   }
+
+  &-analytics {
+    padding: 18px;
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-border);
+    box-shadow: var(--mp-shadow-sm);
+    margin-bottom: 16px;
+
+    h3 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--mp-text);
+    }
+
+    h4 {
+      margin: 18px 0 8px;
+      font-size: 13px;
+      color: var(--mp-muted);
+    }
+  }
+
+  &-analyticsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+  }
+
+  &-analyticsCard {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    border-radius: var(--mp-radius);
+    background: var(--mp-surface-alt);
+    border: 1px solid var(--mp-border);
+  }
+
+  &-analyticsValue {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--mp-text);
+  }
+
+  &-analyticsLabel {
+    font-size: 12px;
+    color: var(--mp-muted);
+  }
+
+  &-analyticsExport {
+    margin-top: 14px;
+  }
 }
 
 // ==========================================================================
@@ -350,15 +403,24 @@
     .VerifiedPopover {
       bottom: auto;
       top: calc(100% + 8px);
+      // Fundo opaco proprio (nao depende do CSS da extensao verified estar
+      // presente): branco no claro, superficie escura no dark.
+      background: var(--mp-surface-raised);
+      border: 1px solid var(--mp-border);
+      box-shadow: var(--mp-shadow-hvr, 0 6px 20px rgba(0, 0, 0, 0.16));
+      color: var(--mp-title);
     }
 
     .VerifiedPopover-arrow {
       bottom: auto;
       top: -6px;
+      // A seta e um quadrado girado mostrando o canto superior-esquerdo; o
+      // fundo dela precisa bater com o do popover para nao ficar vazada.
+      background: var(--mp-surface-raised);
       border-right: none;
       border-bottom: none;
-      border-top: 1px solid var(--control-bg);
-      border-left: 1px solid var(--control-bg);
+      border-top: 1px solid var(--mp-border);
+      border-left: 1px solid var(--mp-border);
     }
 
     .VerifiedPopover-anchor::before {
@@ -960,6 +1022,32 @@
     align-items: center;
   }
 
+  &-bump.is-waiting {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--mp-muted-2);
+    cursor: default;
+    opacity: 0.75;
+    white-space: nowrap;
+  }
+
+  &-bumpHint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 4px;
+    font-size: 13px;
+    color: var(--mp-muted);
+
+    i { color: var(--mp-accent, var(--primary-color)); }
+  }
+
+  &-bumpPremium {
+    color: var(--mp-success-strong);
+    font-weight: 700;
+  }
+
   &-form {
     margin-bottom: 16px;
   }
@@ -971,8 +1059,10 @@
   }
 }
 
+// Botão dentro do flex .MpStore-sellerLinks — o espaçamento vem do gap do
+// container; margem própria desalinha a altura dos irmãos (stretch).
 .MpStore-productsLink {
-  margin-bottom: 16px;
+  margin-bottom: 0;
 }
 
 // ==========================================================================

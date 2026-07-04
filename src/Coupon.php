@@ -4,10 +4,12 @@ namespace Ramon\Marketplace;
 
 use Carbon\Carbon;
 use Flarum\Database\AbstractModel;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
+ * @property ?int   $seller_id  NULL = cupom da plataforma; preenchido = cupom do vendedor
  * @property string $code
  * @property string $discount_type  'percent' | 'fixed'
  * @property float  $discount_value
@@ -18,6 +20,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?Carbon $starts_at
  * @property ?Carbon $expires_at
  * @property bool   $active
+ * @property ?Carbon $created_at
+ * @property ?Carbon $updated_at
+ * @property-read ?Seller $seller
  */
 class Coupon extends AbstractModel
 {
@@ -26,6 +31,7 @@ class Coupon extends AbstractModel
     public $timestamps = true;
 
     protected $fillable = [
+        'seller_id',
         'code', 'discount_type', 'discount_value',
         'max_redemptions', 'times_redeemed',
         'new_users_only', 'stripe_coupon_id',
@@ -33,6 +39,7 @@ class Coupon extends AbstractModel
     ];
 
     protected $casts = [
+        'seller_id'       => 'int',
         'discount_value'  => 'decimal:2',
         'max_redemptions' => 'int',
         'times_redeemed'  => 'int',
@@ -57,6 +64,23 @@ class Coupon extends AbstractModel
     public function redemptions(): HasMany
     {
         return $this->hasMany(CouponRedemption::class, 'coupon_id');
+    }
+
+    /**
+     * @return BelongsTo<Seller, $this>
+     */
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Seller::class, 'seller_id');
+    }
+
+    /**
+     * Cupom do vendedor: incide só nos itens daquele vendedor no carrinho, e é
+     * o próprio vendedor que absorve o desconto no split (não a plataforma).
+     */
+    public function isSellerScoped(): bool
+    {
+        return $this->seller_id !== null;
     }
 
     public function calculateDiscount(float $subtotal): float
