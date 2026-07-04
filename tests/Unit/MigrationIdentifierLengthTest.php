@@ -47,8 +47,10 @@ final class MigrationIdentifierLengthTest extends TestCase
     #[DataProvider('migrationFiles')]
     public function test_generated_identifier_names_fit_under_table_prefix(string $file): void
     {
+        // nosemgrep: flarum-v2-server-side-fetch -- $file é um path local de migration vindo de glob(), nunca URL/input.
+        $src = file_get_contents($file) ?: '';
         $offenders = [];
-        foreach ($this->extractIdentifierNames(file_get_contents($file) ?: '') as $name) {
+        foreach ($this->extractIdentifierNames($src) as $name) {
             if (strlen($name) > self::MAX_LEN) {
                 $offenders[] = $name . ' (' . strlen($name) . ' chars)';
             }

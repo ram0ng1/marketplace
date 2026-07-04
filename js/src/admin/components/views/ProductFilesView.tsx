@@ -592,7 +592,7 @@ export default class ProductFilesView {
         <div className="MpFiles-webhookHint helpText">
           <p>
             <i className="fas fa-circle-check" />{' '}
-            {this.t('webhook_installed') || 'Webhook instalado automaticamente neste repositório — releases importam na hora.'}{' '}
+            {this.t('webhook_installed') || 'Webhook instalado automaticamente neste repositório. Releases importam na hora.'}{' '}
             <button type="button" className="MpAdminBtn MpAdminBtn--text" disabled={this.rotatingWebhook} onclick={() => this.rotateProductWebhook()}>
               <i className="fas fa-rotate" /> {this.t('webhook_rotate') || 'Rotacionar secret'}
             </button>{' '}

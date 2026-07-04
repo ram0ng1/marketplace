@@ -17,6 +17,7 @@ final class Review2026_07_02_EscrowWiringTest extends TestCase
     private function src(string $relative): string
     {
         $path = __DIR__ . '/../../' . $relative;
+        // nosemgrep: flarum-v2-server-side-fetch -- $path é um arquivo de source local por path relativo fixo, nunca URL/input.
         $source = file_get_contents($path);
         $this->assertNotFalse($source, "não foi possível ler $relative");
 

@@ -2484,7 +2484,7 @@ ramon-marketplace:
       github_no_repo: "Select a repository first."
       webhook_hint: "Install the webhook on this repository to import the release the moment it is published, without waiting for the sync."
       webhook_install: "Install webhook automatically"
-      webhook_installed: "Webhook installed automatically on this repository — releases import instantly."
+      webhook_installed: "Webhook installed automatically on this repository. Releases import instantly."
       webhook_reinstall: "Reinstall"
       webhook_manual: "Or configure manually"
       webhook_setup: "On the repository's GitHub: Settings → Webhooks → Add webhook. Content type: application/json, event \"Releases\"."

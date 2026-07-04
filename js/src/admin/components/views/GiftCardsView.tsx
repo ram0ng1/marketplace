@@ -171,7 +171,7 @@ export default class GiftCardsView {
                 {this.money(c.balance)} / {this.money(c.initial_amount)}
               </td>
               <td>{this.t('status_' + c.status)}</td>
-              <td>{c.recipient_email ?? '—'}</td>
+              <td>{c.recipient_email ?? '-'}</td>
               <td>
                 {c.status !== 'void' && (
                   <Button className="Button Button--icon" icon="fas fa-ban" onclick={() => this.void(c)} title={extractTextSafe(this.t('void'))} />
