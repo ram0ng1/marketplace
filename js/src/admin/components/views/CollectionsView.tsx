@@ -33,10 +33,7 @@ export default class CollectionsView {
     this.loading = true;
     m.redraw();
     try {
-      const [c, p] = await Promise.all([
-        api('GET', '/marketplace/admin/collections'),
-        api('GET', '/marketplace/admin/products'),
-      ]);
+      const [c, p] = await Promise.all([api('GET', '/marketplace/admin/collections'), api('GET', '/marketplace/admin/products')]);
       this.rows = c.data ?? [];
       this.productOpts = ((p.data ?? []) as any[]).map((x: any) => ({ id: x.id, name: x.name, type: x.type }));
     } catch {
@@ -171,9 +168,7 @@ export default class CollectionsView {
     const f = this.editing;
     const chosen = new Set<number>(f.product_ids);
     const term = this.search.trim().toLowerCase();
-    const available = this.productOpts
-      .filter((p) => !chosen.has(p.id))
-      .filter((p) => term === '' || p.name.toLowerCase().includes(term));
+    const available = this.productOpts.filter((p) => !chosen.has(p.id)).filter((p) => term === '' || p.name.toLowerCase().includes(term));
 
     return (
       <form
@@ -213,12 +208,16 @@ export default class CollectionsView {
                 aria-label={this.t('select_product') as unknown as string}
                 onchange={(e: Event) => (this.pick = Number((e.target as HTMLSelectElement).value))}
               >
-                <option value="0">{this.t('select_product')}</option>
-                {available.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
+                {[
+                  <option key="__none" value="0">
+                    {this.t('select_product')}
+                  </option>,
+                  ...available.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  )),
+                ]}
               </select>
               <Button type="button" className="Button" icon="fas fa-plus" disabled={!this.pick} onclick={() => this.addProduct()}>
                 {this.t('add_product')}

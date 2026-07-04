@@ -44,6 +44,27 @@ export default class GiftCardsPage extends Page {
     return app.translator.trans('ramon-marketplace.forum.gift_cards.' + k, vars);
   }
 
+  enabled(): boolean {
+    return app.forum.attribute('marketplace_giftcards_enabled') !== false;
+  }
+
+  allowCustom(): boolean {
+    return app.forum.attribute('marketplace_giftcard_allow_custom') !== false;
+  }
+
+  presets(): number[] {
+    const raw = app.forum.attribute('marketplace_giftcard_presets') as any;
+    return Array.isArray(raw) ? raw.map((x: any) => Number(x)).filter((n: number) => n > 0) : [];
+  }
+
+  pageTitle(): string {
+    return String(app.forum.attribute('marketplace_giftcard_page_title') || '').trim() || (extractText(this.t('title')) as string);
+  }
+
+  pageDesc(): string {
+    return String(app.forum.attribute('marketplace_giftcard_page_desc') || '').trim() || (extractText(this.t('buy_hint')) as string);
+  }
+
   async load() {
     this.loading = true;
     m.redraw();
@@ -92,12 +113,12 @@ export default class GiftCardsPage extends Page {
         {MpNavHelper()}
         <header className="MpAccount-header">
           <div className="MpAccount-headerTitle">
-            <h1>{this.t('title')}</h1>
+            <h1>{this.pageTitle()}</h1>
           </div>
         </header>
 
         <section className="MpAccount-section">
-          {this.renderForm()}
+          {this.enabled() ? this.renderForm() : <p className="MpWishlist-empty">{this.t('unavailable')}</p>}
 
           <h3 className="MpGiftCards-listTitle">{this.t('mine_title')}</h3>
           {this.loading ? (
@@ -116,14 +137,34 @@ export default class GiftCardsPage extends Page {
 
   renderForm() {
     const f = this.form;
+    const presets = this.presets();
+    const selected = parseFloat(f.amount || '0');
     return (
       <div className="MpGiftCards-buy">
-        <p className="MpGiftCards-hint">{this.t('buy_hint')}</p>
+        <p className="MpGiftCards-hint">{this.pageDesc()}</p>
+
+        {presets.length > 0 && (
+          <div className="MpGiftCards-presets">
+            {presets.map((amt) => (
+              <button
+                type="button"
+                key={amt}
+                className={'MpGiftCards-preset' + (selected === amt ? ' is-active' : '')}
+                onclick={() => (f.amount = String(amt))}
+              >
+                {formatMoney(amt)}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="MpGiftCards-buyRow">
-          <label>
-            {this.t('field_amount')}
-            <input className="FormControl" type="number" min="1" step="0.01" value={f.amount} oninput={(e: any) => (f.amount = e.target.value)} />
-          </label>
+          {this.allowCustom() && (
+            <label>
+              {this.t('field_amount')}
+              <input className="FormControl" type="number" min="1" step="0.01" value={f.amount} oninput={(e: any) => (f.amount = e.target.value)} />
+            </label>
+          )}
           <label>
             {this.t('field_recipient_email')}
             <input

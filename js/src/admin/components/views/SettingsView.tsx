@@ -385,6 +385,7 @@ export default class SettingsView {
           {this.cardPayments()}
           {this.cardCommission()}
           {this.cardFeatures()}
+          {this.cardGiftCards()}
           {this.cardEmails()}
           {this.cardNav()}
           {this.cardSecurity()}
@@ -720,6 +721,33 @@ export default class SettingsView {
         )}
       </>
     );
+  }
+
+  /** Gift cards: liga/desliga a venda + personaliza a página (título, descrição, denominações). */
+  cardGiftCards() {
+    return this.card({
+      icon: 'fas fa-gift',
+      title: this.t('gift_cards_title') || 'Gift cards',
+      hint: this.t('gift_cards_hint') || 'Venda de vale-presente e a página que o comprador vê.',
+      children: [
+        this.toggle({ key: 'marketplace.giftcards_enabled', label: this.t('gift_enabled') || 'Ativar venda de gift cards', defaultOn: true }),
+        this.toggle({
+          key: 'marketplace.giftcard_allow_custom',
+          label: this.t('gift_allow_custom') || 'Permitir valor personalizado',
+          defaultOn: true,
+        }),
+        this.numberField({ key: 'marketplace.giftcard_min', label: this.t('gift_min') || 'Valor mínimo', min: 1, max: 100000, step: 1, def: 10 }),
+        this.numberField({ key: 'marketplace.giftcard_max', label: this.t('gift_max') || 'Valor máximo', min: 1, max: 100000, step: 1, def: 1000 }),
+        this.textField(
+          'marketplace.giftcard_presets',
+          this.t('gift_presets') || 'Denominações prontas',
+          'text',
+          this.t('gift_presets_hint') || 'Valores separados por vírgula (ex.: 25, 50, 100, 200). Aparecem como botões na página.'
+        ),
+        this.textField('marketplace.giftcard_page_title', this.t('gift_page_title') || 'Título da página (opcional)'),
+        this.textField('marketplace.giftcard_page_desc', this.t('gift_page_desc') || 'Descrição da página (opcional)'),
+      ],
+    });
   }
 
   /** E-mails automáticos: lembretes, expiração, boas-vindas. */

@@ -3,7 +3,9 @@
 namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Http\RequestUtil;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\Exception\NotAuthenticatedException;
+use Flarum\User\Exception\PermissionDeniedException;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -19,6 +21,7 @@ class PurchaseGiftCardController implements RequestHandlerInterface
 {
     public function __construct(
         protected GiftCardService $giftCards,
+        protected SettingsRepositoryInterface $settings,
         protected LoggerInterface $logger,
     ) {}
 
@@ -27,6 +30,9 @@ class PurchaseGiftCardController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         if ($actor->isGuest()) {
             throw new NotAuthenticatedException();
+        }
+        if (! (bool) $this->settings->get('marketplace.giftcards_enabled', '1')) {
+            throw new PermissionDeniedException();
         }
 
         $body = (array) $request->getParsedBody();

@@ -7,6 +7,7 @@ import extractText from 'flarum/common/utils/extractText';
 import humanTime from 'flarum/common/helpers/humanTime';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { maskSensitive } from '../../common/utils/maskSensitive';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
@@ -150,7 +151,7 @@ export default class ConversationPage extends Page {
   renderBubble(msg: Message) {
     return (
       <div className={'MpConversation-msg' + (msg.mine ? ' is-mine' : '')} key={msg.id}>
-        <div className="MpConversation-bubble">{msg.body}</div>
+        <div className="MpConversation-bubble">{maskSensitive(msg.body)}</div>
         {msg.created_at && <span className="MpConversation-time">{humanTime(new Date(msg.created_at))}</span>}
       </div>
     );

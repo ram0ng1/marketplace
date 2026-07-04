@@ -485,6 +485,13 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.abandoned_cart_enabled',      '0')
         ->default('marketplace.abandoned_cart_hours',        '24')
         ->default('marketplace.reports_enabled',             '1')
+        ->default('marketplace.giftcards_enabled',           '1')
+        ->default('marketplace.giftcard_allow_custom',       '1')
+        ->default('marketplace.giftcard_min',                '10')
+        ->default('marketplace.giftcard_max',                '1000')
+        ->default('marketplace.giftcard_presets',            '25,50,100,200')
+        ->default('marketplace.giftcard_page_title',         '')
+        ->default('marketplace.giftcard_page_desc',          '')
         ->default('marketplace.github_oauth_client_id',     '')
         ->default('marketplace.github_oauth_client_secret', '')
         ->default('marketplace.github_connected_login',     '')
@@ -515,7 +522,14 @@ return array_merge($gdprExtenders, [
         ->serializeToForum('marketplace_stripe_fee_passthrough', 'marketplace.stripe_fee_passthrough', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_stripe_fee_percent',     'marketplace.stripe_fee_percent', fn ($v) => (float) $v)
         ->serializeToForum('marketplace_stripe_fee_fixed',       'marketplace.stripe_fee_fixed',   fn ($v) => (float) $v)
-        ->serializeToForum('marketplace_fx_usd',                 'marketplace.fx_usd',             fn ($v) => (float) $v),
+        ->serializeToForum('marketplace_fx_usd',                 'marketplace.fx_usd',             fn ($v) => (float) $v)
+        ->serializeToForum('marketplace_giftcards_enabled',      'marketplace.giftcards_enabled',  fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_giftcard_allow_custom',  'marketplace.giftcard_allow_custom', fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_giftcard_min',           'marketplace.giftcard_min',       fn ($v) => (float) $v)
+        ->serializeToForum('marketplace_giftcard_max',           'marketplace.giftcard_max',       fn ($v) => (float) $v)
+        ->serializeToForum('marketplace_giftcard_presets',       'marketplace.giftcard_presets',   fn ($v) => array_values(array_filter(array_map(fn ($x) => (float) trim($x), explode(',', (string) $v)), fn ($x) => $x > 0)))
+        ->serializeToForum('marketplace_giftcard_page_title',    'marketplace.giftcard_page_title')
+        ->serializeToForum('marketplace_giftcard_page_desc',     'marketplace.giftcard_page_desc'),
 
     /*
      * Expõe ao próprio usuário (self-only, sem N+1 em listagens) o status da

@@ -6,6 +6,7 @@ import extractText from 'flarum/common/utils/extractText';
 import humanTime from 'flarum/common/helpers/humanTime';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { maskSensitive } from '../../common/utils/maskSensitive';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
@@ -141,7 +142,7 @@ export default class MyMessagesPage extends Page {
             <strong>{c.other_name}</strong>
             {c.last_message_at && <span className="MpMessages-rowTime">{humanTime(new Date(c.last_message_at))}</span>}
           </div>
-          <div className="MpMessages-rowPreview">{c.last_preview}</div>
+          <div className="MpMessages-rowPreview">{maskSensitive(c.last_preview)}</div>
         </div>
         {c.unread > 0 && <span className="MpMessages-badge">{c.unread}</span>}
       </a>
