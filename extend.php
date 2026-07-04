@@ -153,7 +153,8 @@ return array_merge($gdprExtenders, [
         ->exemptRoute('marketplace.license.check'),
 
     (new Extend\Middleware('api'))
-        ->add(Http\SellersGateMiddleware::class),
+        ->add(Http\SellersGateMiddleware::class)
+        ->add(Http\FeatureGateMiddleware::class),
 
     (new Extend\Routes('api'))
         ->get('/marketplace/products', 'marketplace.products.index', C\ListProductsController::class)
@@ -496,6 +497,7 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.bump_cooldown_hours_premium', '6')
         ->default('marketplace.bump_premium_group_id',       '')
         ->default('marketplace.giftcards_enabled',           '1')
+        ->default('marketplace.collections_enabled',         '1')
         ->default('marketplace.giftcard_allow_custom',       '1')
         ->default('marketplace.giftcard_min',                '10')
         ->default('marketplace.giftcard_max',                '1000')
@@ -534,6 +536,7 @@ return array_merge($gdprExtenders, [
         ->serializeToForum('marketplace_stripe_fee_fixed',       'marketplace.stripe_fee_fixed',   fn ($v) => (float) $v)
         ->serializeToForum('marketplace_fx_usd',                 'marketplace.fx_usd',             fn ($v) => (float) $v)
         ->serializeToForum('marketplace_giftcards_enabled',      'marketplace.giftcards_enabled',  fn ($v) => (bool) $v)
+        ->serializeToForum('marketplace_collections_enabled',    'marketplace.collections_enabled', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_giftcard_allow_custom',  'marketplace.giftcard_allow_custom', fn ($v) => (bool) $v)
         ->serializeToForum('marketplace_giftcard_min',           'marketplace.giftcard_min',       fn ($v) => (float) $v)
         ->serializeToForum('marketplace_giftcard_max',           'marketplace.giftcard_max',       fn ($v) => (float) $v)

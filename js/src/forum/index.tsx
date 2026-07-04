@@ -297,7 +297,9 @@ app.initializers.add('ramon-marketplace', () => {
             ? [{ href: app.route('marketplace.account'), icon: 'fas fa-th-large', label: t('dashboard') || 'Marketplace' }]
             : []),
           ...(navOn('shop') ? [{ href: app.route('marketplace.shop'), icon: 'fas fa-store', label: t('shop') }] : []),
-          { href: app.route('marketplace.collections'), icon: 'fas fa-layer-group', label: t('collections') },
+          ...(app.forum?.attribute('marketplace_collections_enabled') !== false && navOn('collections')
+            ? [{ href: app.route('marketplace.collections'), icon: 'fas fa-layer-group', label: t('collections') }]
+            : []),
           ...(app.forum?.attribute('marketplace_plans_enabled') && navOn('plans')
             ? [{ href: app.route('marketplace.plans'), icon: 'fas fa-layer-group', label: t('plans') || 'Planos' }]
             : []),
@@ -307,7 +309,9 @@ app.initializers.add('ramon-marketplace', () => {
           ...(navOn('orders') ? [{ href: app.route('marketplace.orders'), icon: 'fas fa-receipt', label: t('my_orders') }] : []),
           ...(navOn('downloads') ? [{ href: app.route('marketplace.downloads'), icon: 'fas fa-download', label: t('my_downloads') }] : []),
           { href: app.route('marketplace.wishlist'), icon: 'fas fa-heart', label: t('my_wishlist') },
-          ...(navOn('messages') ? [{ href: app.route('marketplace.messages'), icon: 'fas fa-comments', label: t('messages') }] : []),
+          ...(app.forum?.attribute('marketplace_sellers_enabled') && navOn('messages')
+            ? [{ href: app.route('marketplace.messages'), icon: 'fas fa-comments', label: t('messages') }]
+            : []),
           ...(navOn('gift_cards') && app.forum?.attribute('marketplace_giftcards_enabled') !== false
             ? [{ href: app.route('marketplace.gift_cards'), icon: 'fas fa-gift', label: t('gift_cards') }]
             : []),

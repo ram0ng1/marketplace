@@ -698,6 +698,16 @@ export default class SettingsView {
               this.t('payout_escrow_enabled_hint') ||
               'Com escrow ligado, o Transfer ao vendedor só sai após paid_at + a janela acima. Reembolso na janela cancela o repasse retido, sem estorno de Transfer (evita saldo negativo na conta Connect).',
           })}
+
+          {this.subhead(this.t('discovery') || 'Descoberta e curadoria')}
+          {this.toggle({
+            key: 'marketplace.collections_enabled',
+            defaultOn: true,
+            label: this.t('collections_enabled') || 'Ativar coleções curadas',
+            hint:
+              this.t('collections_enabled_hint') ||
+              'Desligado, as coleções somem do menu, as páginas /collections e /collection ficam indisponíveis e a gestão no admin é bloqueada.',
+          })}
         </>
       ),
     });
