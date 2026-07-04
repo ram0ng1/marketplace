@@ -26,6 +26,10 @@ export type SellerProduct = {
   file_size: number | null;
   book_id?: number | null;
   book?: { authors: string | null; format: string | null; language: string | null } | null;
+  discussion_id?: number | null;
+  bumped_at?: string | null;
+  next_bump_at?: string | null;
+  can_bump?: boolean;
 };
 
 /** Tipo na UI; 'book' é açúcar para um produto digital ligado a um livro. */

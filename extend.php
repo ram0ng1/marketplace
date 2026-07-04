@@ -141,6 +141,9 @@ return array_merge($gdprExtenders, [
         ->type(Notification\AbandonedCartBlueprint::class, ['alert', 'email'])
         ->type(Notification\NewMessageBlueprint::class, ['alert', 'email']),
 
+    (new Extend\Post())
+        ->type(Post\ProductBumpedPost::class),
+
     (new Extend\Csrf())
         ->exemptRoute('marketplace.stripe.webhook')
         ->exemptRoute('marketplace.github.webhook')
@@ -223,6 +226,7 @@ return array_merge($gdprExtenders, [
         ->post('/marketplace/my/products', 'marketplace.my.products.create', C\SaveMyProductController::class)
         ->patch('/marketplace/my/products/{id:[0-9]+}', 'marketplace.my.products.update', C\SaveMyProductController::class)
         ->delete('/marketplace/my/products/{id:[0-9]+}', 'marketplace.my.products.delete', C\DeleteMyProductController::class)
+        ->post('/marketplace/my/products/{id:[0-9]+}/bump', 'marketplace.my.products.bump', C\BumpProductController::class)
         ->post('/marketplace/my/products/{id:[0-9]+}/file', 'marketplace.my.products.file', C\UploadMyProductFileController::class)
         ->delete('/marketplace/my/products/{id:[0-9]+}/file', 'marketplace.my.products.file.delete', C\DeleteMyProductFileController::class)
         ->post('/marketplace/my/products/{id:[0-9]+}/screenshots', 'marketplace.my.products.screenshots.add', C\MyProductScreenshotsController::class)
@@ -486,6 +490,10 @@ return array_merge($gdprExtenders, [
         ->default('marketplace.abandoned_cart_enabled',      '0')
         ->default('marketplace.abandoned_cart_hours',        '24')
         ->default('marketplace.reports_enabled',             '1')
+        ->default('marketplace.bump_enabled',                '1')
+        ->default('marketplace.bump_cooldown_hours',         '24')
+        ->default('marketplace.bump_cooldown_hours_premium', '6')
+        ->default('marketplace.bump_premium_group_id',       '')
         ->default('marketplace.giftcards_enabled',           '1')
         ->default('marketplace.giftcard_allow_custom',       '1')
         ->default('marketplace.giftcard_min',                '10')

@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace;
 
 use Flarum\Database\AbstractModel;
+use Flarum\Discussion\Discussion;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -46,7 +47,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $views
  * @property ?int $book_id
  * @property bool $featured
+ * @property ?\Carbon\Carbon $bumped_at
+ * @property ?int $discussion_id
  * @property-read ?Book $linkedBook
+ * @property-read ?Discussion $discussion
  * @property-read ?Seller $seller
  * @property-read \Illuminate\Database\Eloquent\Collection<int, Tag> $tags
  */
@@ -66,7 +70,7 @@ class Product extends AbstractModel
         'plan_group_ids', 'plan_webhook_secret', 'plan_webhook_events',
         'plan_expiry_reminder_days', 'plan_welcome_discussion', 'plan_welcome_title',
         'plan_welcome_body', 'plan_welcome_tag_id', 'plan_welcome_dm',
-        'plan_grants_product_ids', 'plan_grants_bundle_id',
+        'plan_grants_product_ids', 'plan_grants_bundle_id', 'discussion_id', 'bumped_at',
     ];
 
     protected $casts = [
@@ -97,7 +101,23 @@ class Product extends AbstractModel
         'plan_grants_product_ids' => 'array',
         'plan_grants_bundle_id'   => 'int',
         'github_readme_fetched_at' => 'datetime',
+        'bumped_at'        => 'datetime',
+        'discussion_id'    => 'int',
     ];
+
+    /**
+     * Todo produto novo nasce "bumpado" no momento da criação, para entrar na
+     * ordenação por bumped_at (recentes = subidos há menos tempo) sem depender
+     * de cada caminho de criação setar o campo.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Product $product) {
+            if ($product->bumped_at === null) {
+                $product->bumped_at = \Carbon\Carbon::now();
+            }
+        });
+    }
 
     public const VISIBILITY_PUBLIC   = 'public';
     public const VISIBILITY_PRIVATE  = 'private';
@@ -239,6 +259,17 @@ class Product extends AbstractModel
     public function isPlatformOwned(): bool
     {
         return $this->seller_id === null;
+    }
+
+    /**
+     * Discussão do fórum vinculada (opcional). Ao dar bump no produto, essa
+     * discussão também flutua no topo. NULL = sem vínculo.
+     *
+     * @return BelongsTo<Discussion, $this>
+     */
+    public function discussion(): BelongsTo
+    {
+        return $this->belongsTo(Discussion::class, 'discussion_id');
     }
 
     public function digital(): HasOne

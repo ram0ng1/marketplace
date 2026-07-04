@@ -158,11 +158,14 @@ class ProductListingQueryBuilder
             return;
         }
 
+        // Padrão "recentes": ordena por bumped_at (subir o anúncio o traz ao topo);
+        // todo produto nasce com bumped_at = created_at, então sem bumps equivale
+        // à ordem cronológica. Desempate por id.
         match ($sort) {
             'price_asc'  => $query->orderBy('price', 'asc'),
             'price_desc' => $query->orderBy('price', 'desc'),
             'name'       => $query->orderBy('name', 'asc'),
-            default      => $query->orderBy('created_at', 'desc'),
+            default      => $query->orderBy('bumped_at', 'desc')->orderBy('id', 'desc'),
         };
     }
 }

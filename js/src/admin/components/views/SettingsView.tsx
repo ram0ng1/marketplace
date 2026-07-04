@@ -386,6 +386,7 @@ export default class SettingsView {
           {this.cardCommission()}
           {this.cardFeatures()}
           {this.cardGiftCards()}
+          {this.cardBump()}
           {this.cardEmails()}
           {this.cardNav()}
           {this.cardSecurity()}
@@ -746,6 +747,46 @@ export default class SettingsView {
         ),
         this.textField('marketplace.giftcard_page_title', this.t('gift_page_title') || 'Título da página (opcional)'),
         this.textField('marketplace.giftcard_page_desc', this.t('gift_page_desc') || 'Descrição da página (opcional)'),
+      ],
+    });
+  }
+
+  /** Bump (subir anúncio): intervalo entre subidas e tier premium por grupo. */
+  cardBump() {
+    return this.card({
+      icon: 'fas fa-arrow-up',
+      title: this.t('bump_title') || 'Subir anúncio (bump)',
+      hint:
+        this.t('bump_hint') ||
+        'O vendedor sobe o produto ao topo da loja; se houver discussão vinculada, ela também sobe no fórum. Defina o intervalo mínimo entre subidas.',
+      children: [
+        this.toggle({ key: 'marketplace.bump_enabled', label: this.t('bump_enabled') || 'Ativar o recurso de subir anúncio', defaultOn: true }),
+        this.numberField({
+          key: 'marketplace.bump_cooldown_hours',
+          label: this.t('bump_cooldown_hours') || 'Intervalo entre subidas (horas)',
+          min: 0,
+          max: 8760,
+          step: 1,
+          def: 24,
+          integer: true,
+        }),
+        this.numberField({
+          key: 'marketplace.bump_cooldown_hours_premium',
+          label: this.t('bump_cooldown_premium') || 'Intervalo para assinantes premium (horas)',
+          min: 0,
+          max: 8760,
+          step: 1,
+          def: 6,
+          integer: true,
+          hint: this.t('bump_cooldown_premium_hint') || 'Assinantes do grupo premium abaixo sobem com mais frequência.',
+        }),
+        this.textField(
+          'marketplace.bump_premium_group_id',
+          this.t('bump_premium_group') || 'Grupo premium (ID)',
+          'number',
+          this.t('bump_premium_group_hint') ||
+            'ID do grupo do Flarum cujos membros usam o intervalo premium (normalmente concedido por um plano). Vazio = sem tier premium.'
+        ),
       ],
     });
   }

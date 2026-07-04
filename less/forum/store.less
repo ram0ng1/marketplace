@@ -1022,6 +1022,32 @@
     align-items: center;
   }
 
+  &-bump.is-waiting {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--mp-muted-2);
+    cursor: default;
+    opacity: 0.75;
+    white-space: nowrap;
+  }
+
+  &-bumpHint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 4px;
+    font-size: 13px;
+    color: var(--mp-muted);
+
+    i { color: var(--mp-accent, var(--primary-color)); }
+  }
+
+  &-bumpPremium {
+    color: var(--mp-success-strong);
+    font-weight: 700;
+  }
+
   &-form {
     margin-bottom: 16px;
   }

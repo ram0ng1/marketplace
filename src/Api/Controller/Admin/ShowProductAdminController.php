@@ -52,6 +52,7 @@ class ShowProductAdminController extends AbstractAdminController
             'unique_per_buyer'  => (bool) $product->unique_per_buyer,
             'manual_activation' => (bool) $product->manual_activation,
             'package_name'      => $product->package_name,
+            'discussion_id'     => $product->discussion_id !== null ? (int) $product->discussion_id : null,
             'book_id'           => $product->book_id !== null ? (int) $product->book_id : null,
             'book'              => $product->linkedBook !== null ? [
                 'authors'  => $product->linkedBook->authors,

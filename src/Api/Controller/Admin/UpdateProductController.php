@@ -91,6 +91,14 @@ class UpdateProductController extends AbstractAdminController
         if (array_key_exists('course_id', $body)) {
             $product->course_id = !empty($body['course_id']) ? (int) $body['course_id'] : null;
         }
+        // Vínculo com discussão do fórum: ao subir o produto, a discussão flutua.
+        // Aceita só o id de uma discussão existente; vazio desfaz o vínculo (§64).
+        if (array_key_exists('discussion_id', $body)) {
+            $discId = (int) $body['discussion_id'];
+            $product->discussion_id = ($discId > 0 && \Flarum\Discussion\Discussion::query()->whereKey($discId)->exists())
+                ? $discId
+                : null;
+        }
         // Livro: produto digital ligado a um Book. Valida o SHAPE antes (§64).
         if ($product->type === 'digital' && isset($body['book']) && is_array($body['book']) && $body['book'] !== []) {
             $product->book_id = $this->bookLinker->sync(

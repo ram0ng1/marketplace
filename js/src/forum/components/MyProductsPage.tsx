@@ -4,6 +4,7 @@ import Button from 'flarum/common/components/Button';
 import MpSkeleton from './MpSkeleton';
 import LinkButton from 'flarum/common/components/LinkButton';
 import extractText from 'flarum/common/utils/extractText';
+import humanTime from 'flarum/common/helpers/humanTime';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
@@ -26,6 +27,10 @@ export default class MyProductsPage extends Page {
   products: MyProduct[] = [];
   uploadingId: number | null = null;
   uploadProgress = 0;
+  bumpingId: number | null = null;
+  bumpEnabled = true;
+  bumpCooldownHours = 24;
+  bumpIsPremium = false;
 
   oninit(vnode: any) {
     super.oninit(vnode);
@@ -47,6 +52,9 @@ export default class MyProductsPage extends Page {
       this.products = r.data ?? [];
       this.hasStore = !!r.meta?.has_store;
       this.storeActive = !!r.meta?.store_active;
+      this.bumpEnabled = r.meta?.bump_enabled !== false;
+      this.bumpCooldownHours = Number(r.meta?.bump_cooldown_hours ?? 24);
+      this.bumpIsPremium = !!r.meta?.bump_is_premium;
     } catch (e) {
       this.products = [];
     } finally {
@@ -66,6 +74,23 @@ export default class MyProductsPage extends Page {
       await this.load();
     } catch (e) {
       app.alerts.show({ type: 'error' }, this.t('delete_failed'));
+    }
+  }
+
+  async bump(p: MyProduct) {
+    if (this.bumpingId) return;
+    this.bumpingId = p.id;
+    m.redraw();
+    try {
+      await api('POST', `/marketplace/my/products/${p.id}/bump`);
+      app.alerts.show({ type: 'success' }, this.t('bump_done'));
+      await this.load();
+    } catch (e: any) {
+      const code = e?.response?.error;
+      app.alerts.show({ type: 'error' }, this.t(code === 'cooldown' ? 'bump_wait' : 'bump_failed'));
+    } finally {
+      this.bumpingId = null;
+      m.redraw();
     }
   }
 
@@ -151,6 +176,16 @@ export default class MyProductsPage extends Page {
           {this.t('new_product')}
         </Button>
 
+        {this.bumpEnabled && (
+          <p className="MpMyProducts-bumpHint">
+            <i className="fas fa-arrow-up" />{' '}
+            <span>
+              {this.t('bump_hint', { hours: this.bumpCooldownHours })}
+              {this.bumpIsPremium && <span className="MpMyProducts-bumpPremium"> {this.t('bump_premium_on')}</span>}
+            </span>
+          </p>
+        )}
+
         {this.products.length === 0 ? (
           <p className="MarketplaceAdmin-empty">{this.t('empty')}</p>
         ) : (
@@ -178,6 +213,7 @@ export default class MyProductsPage extends Page {
           )}
         </div>
         <div className="MpMyProducts-rowActions">
+          {this.bumpEnabled && this.renderBumpButton(p)}
           <label className="Button Button--small">
             {this.uploadingId === p.id ? this.uploadProgress + '%' : this.t('upload_file')}
             <input type="file" style={{ display: 'none' }} onchange={(e: Event) => this.pickFile(p, e)} />
@@ -186,6 +222,27 @@ export default class MyProductsPage extends Page {
           <Button className="Button Button--small Button--icon" icon="fas fa-trash" onclick={() => this.remove(p)} />
         </div>
       </div>
+    );
+  }
+
+  renderBumpButton(p: MyProduct) {
+    const canBump = p.can_bump !== false && !p.next_bump_at;
+    if (canBump) {
+      return (
+        <Button
+          className="Button Button--small MpMyProducts-bump"
+          icon="fas fa-arrow-up"
+          loading={this.bumpingId === p.id}
+          onclick={() => this.bump(p)}
+        >
+          {this.t('bump')}
+        </Button>
+      );
+    }
+    return (
+      <span className="Button Button--small MpMyProducts-bump is-waiting" title={extractText(this.t('bump_wait'))}>
+        <i className="fas fa-clock" /> {p.next_bump_at ? humanTime(new Date(p.next_bump_at)) : ''}
+      </span>
     );
   }
 }

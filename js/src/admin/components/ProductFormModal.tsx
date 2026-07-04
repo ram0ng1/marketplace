@@ -57,6 +57,7 @@ type ProductForm = {
   changelog: string;
   package_name: string;
   course_id: number | null;
+  discussion_id: number | null;
   book_authors: string;
   book_format: string;
   book_language: string;
@@ -139,6 +140,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     changelog: '',
     package_name: '',
     course_id: null,
+    discussion_id: null,
     book_authors: '',
     book_format: 'ebook',
     book_language: '',
@@ -564,6 +566,25 @@ export default class ProductFormModal extends Modal<Attrs> {
               {this.t('visibility_private_hint') || 'Não aparece na loja. Gere convites na aba Convites depois de salvar.'}
             </small>
           )}
+        </div>
+
+        <div className="Form-group">
+          <label>{this.t('discussion_link') || 'Discussão vinculada (ID)'}</label>
+          <input
+            className="FormControl"
+            type="number"
+            min="0"
+            value={this.form.discussion_id ?? ''}
+            placeholder={(this.t('discussion_link_placeholder') as unknown as string) || 'ex.: 42'}
+            oninput={(e: InputEvent) => {
+              const v = (e.target as HTMLInputElement).value;
+              this.form.discussion_id = v === '' ? null : Number(v);
+            }}
+          />
+          <small className="helpText">
+            {this.t('discussion_link_hint') ||
+              'Ao subir este produto, a discussão vinculada também sobe ao topo do fórum. Deixe vazio para não vincular.'}
+          </small>
         </div>
 
         <div className="Form-group MpPlanAdmin">

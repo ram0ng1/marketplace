@@ -90,6 +90,9 @@ class CreateProductController extends AbstractAdminController
             'manual_activation' => filter_var($body['manual_activation'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'package_name'    => !empty($body['package_name']) ? trim((string) $body['package_name']) : null,
             'course_id'       => !empty($body['course_id']) ? (int) $body['course_id'] : null,
+            'discussion_id'   => (isset($body['discussion_id']) && (int) $body['discussion_id'] > 0
+                && \Flarum\Discussion\Discussion::query()->whereKey((int) $body['discussion_id'])->exists())
+                ? (int) $body['discussion_id'] : null,
             'book_id'         => $bookId,
             'github_repo'     => !empty($body['github_repo']) ? trim((string) $body['github_repo']) : null,
             'billing_cycle'   => in_array($billingCycle, ['one_time', 'monthly', 'yearly'], true) ? $billingCycle : 'one_time',

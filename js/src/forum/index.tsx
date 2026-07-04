@@ -27,6 +27,7 @@ import MyMessagesPage from './components/MyMessagesPage';
 import ConversationPage from './components/ConversationPage';
 import GiftCardsPage from './components/GiftCardsPage';
 import MarketplaceMessageNotification from './components/MarketplaceMessageNotification';
+import ProductBumpedPost from './components/ProductBumpedPost';
 import addSellerProfileSection from './sellerProfileIntegration';
 import addReviewsProfileTab from './reviewsProfileIntegration';
 import SellerApprovedNotification from './components/SellerApprovedNotification';
@@ -177,6 +178,8 @@ app.initializers.add('ramon-marketplace', () => {
   app.notificationComponents.priceDrop = PriceDropNotification;
   app.notificationComponents.abandonedCart = AbandonedCartNotification;
   app.notificationComponents.marketplaceMessage = MarketplaceMessageNotification;
+
+  app.postComponents.marketplaceProductBumped = ProductBumpedPost;
 
   extend('flarum/forum/components/NotificationGrid', 'notificationTypes', function (items: any) {
     // "Alguém assina um plano (equipe)" é um aviso de bastidores que o backend
