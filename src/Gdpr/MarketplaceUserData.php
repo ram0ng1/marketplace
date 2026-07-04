@@ -5,7 +5,10 @@ namespace Ramon\Marketplace\Gdpr;
 use Flarum\Gdpr\Data\Type;
 use Ramon\Marketplace\ActivationValue;
 use Ramon\Marketplace\CartItem;
+use Ramon\Marketplace\Conversation;
+use Ramon\Marketplace\ConversationMessage;
 use Ramon\Marketplace\DownloadLog;
+use Ramon\Marketplace\GiftCard;
 use Ramon\Marketplace\LicenseDomain;
 use Ramon\Marketplace\LicenseTelemetry;
 use Ramon\Marketplace\NotificationLog;
@@ -14,9 +17,11 @@ use Ramon\Marketplace\OrderActivation;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\PackageToken;
 use Ramon\Marketplace\ProductGrant;
+use Ramon\Marketplace\ProductReport;
 use Ramon\Marketplace\RefundRequest;
 use Ramon\Marketplace\Review;
 use Ramon\Marketplace\Subscription;
+use Ramon\Marketplace\Wishlist;
 
 class MarketplaceUserData extends Type
 {
@@ -44,8 +49,10 @@ class MarketplaceUserData extends Type
                 'subtotal'              => $o->subtotal,
                 'shipping_cost'         => $o->shipping_cost,
                 'discount_total'        => $o->discount_total,
+                'gift_applied'          => $o->gift_applied,
                 'total'                 => $o->total,
                 'coupon_code'           => $o->coupon_code,
+                'gift_card_code'        => $o->gift_card_code,
                 'payment_method'        => $o->payment_method,
                 'payment_status'        => $o->payment_status,
                 'status'                => $o->status,
@@ -242,6 +249,53 @@ class MarketplaceUserData extends Type
             ->values()
             ->toArray();
 
+        /** @var \Illuminate\Support\Collection<int, Wishlist> $wishlistRows */
+        $wishlistRows = Wishlist::query()->where('user_id', $userId)->orderBy('id')->get();
+        $wishlist = $wishlistRows->map(fn (Wishlist $w) => [
+            'product_id' => (int) $w->product_id,
+            'created_at' => $w->created_at?->toIso8601String(),
+        ])->values()->toArray();
+
+        /** @var \Illuminate\Support\Collection<int, Conversation> $convRows */
+        $convRows = Conversation::query()->where('buyer_id', $userId)->orderBy('id')->get();
+        $conversations = $convRows->map(fn (Conversation $c) => [
+            'id'              => (int) $c->id,
+            'seller_id'       => (int) $c->seller_id,
+            'last_message_at' => $c->last_message_at?->toIso8601String(),
+            'created_at'      => $c->created_at?->toIso8601String(),
+        ])->values()->toArray();
+
+        /** @var \Illuminate\Support\Collection<int, ConversationMessage> $msgRows */
+        $msgRows = ConversationMessage::query()->where('sender_id', $userId)->orderBy('id')->limit(5000)->get();
+        $messages = $msgRows->map(fn (ConversationMessage $m) => [
+            'conversation_id' => (int) $m->conversation_id,
+            'body'            => $m->body,
+            'created_at'      => $m->created_at?->toIso8601String(),
+        ])->values()->toArray();
+
+        /** @var \Illuminate\Support\Collection<int, GiftCard> $giftRows */
+        $giftRows = GiftCard::query()->where('purchaser_id', $userId)->orderBy('id')->get();
+        $giftCards = $giftRows->map(fn (GiftCard $g) => [
+            'code'            => $g->code,
+            'initial_amount'  => (float) $g->initial_amount,
+            'balance'         => (float) $g->balance,
+            'status'          => $g->status,
+            'recipient_email' => $g->recipient_email,
+            'recipient_name'  => $g->recipient_name,
+            'message'         => $g->message,
+            'created_at'      => $g->created_at?->toIso8601String(),
+        ])->values()->toArray();
+
+        /** @var \Illuminate\Support\Collection<int, ProductReport> $reportRows */
+        $reportRows = ProductReport::query()->where('reporter_id', $userId)->orderBy('id')->get();
+        $reports = $reportRows->map(fn (ProductReport $r) => [
+            'product_id' => (int) $r->product_id,
+            'reason'     => $r->reason,
+            'details'    => $r->details,
+            'status'     => $r->status,
+            'created_at' => $r->created_at?->toIso8601String(),
+        ])->values()->toArray();
+
         $payload = [
             'orders'             => $orders,
             'subscriptions'      => $subscriptions,
@@ -256,6 +310,11 @@ class MarketplaceUserData extends Type
             'activation_values'  => $activationValues,
             'cart_items'         => $cartItems,
             'product_grants'     => $grants,
+            'wishlist'           => $wishlist,
+            'conversations'      => $conversations,
+            'messages'           => $messages,
+            'gift_cards'         => $giftCards,
+            'product_reports'    => $reports,
         ];
 
         return ['marketplace.json' => $this->encodeForExport($payload)];
@@ -314,7 +373,18 @@ class MarketplaceUserData extends Type
             ActivationValue::whereIn('order_id', $myOrderIds)->update(['value' => null]);
         }
 
+        ConversationMessage::query()->where('sender_id', $userId)->update(['body' => $tag]);
+
+        GiftCard::query()->where('purchaser_id', $userId)->update([
+            'recipient_email' => null,
+            'recipient_name'  => null,
+            'message'         => null,
+        ]);
+
+        ProductReport::query()->where('reporter_id', $userId)->update(['details' => null]);
+
         CartItem::where('user_id', $userId)->delete();
+        Wishlist::query()->where('user_id', $userId)->delete();
     }
 
     public function delete(): void
@@ -343,6 +413,7 @@ class MarketplaceUserData extends Type
             'stripe_customer_id', 'stripe_payment_intent', 'stripe_session_id',
             'comment', 'subject', 'body',
             'value', 'instruction_image_path',
+            'recipient_email', 'recipient_name', 'message', 'details',
         ];
     }
 }

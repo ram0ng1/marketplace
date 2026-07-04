@@ -2454,7 +2454,7 @@ ramon-marketplace:
       save_error: "Não foi possível atualizar a denúncia."
       empty: "Nenhuma denúncia aqui."
       product_inactive: "produto desativado"
-      by: "por {user}"
+      by: "por {name}"
       note_label: "Nota do moderador"
       note_placeholder: "Nota opcional (visível na fila)"
       mark_reviewing: "Marcar em análise"

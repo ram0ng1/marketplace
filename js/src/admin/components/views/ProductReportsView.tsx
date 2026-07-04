@@ -104,7 +104,7 @@ export default class ProductReportsView {
           <span className="MpReportCard-reason">{this.t('reason_' + r.reason)}</span>
         </div>
         <div className="MpReportCard-meta">
-          {this.t('by', { user: r.reporter_username || '?' })} · {r.created_at ? new Date(r.created_at).toLocaleString() : ''}
+          {this.t('by', { name: r.reporter_username || '?' })} · {r.created_at ? new Date(r.created_at).toLocaleString() : ''}
         </div>
         {r.details && <p className="MpReportCard-details">{r.details}</p>}
         {r.resolution_note && (

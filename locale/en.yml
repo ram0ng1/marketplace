@@ -2365,7 +2365,7 @@ ramon-marketplace:
       save_error: "Could not update the report."
       empty: "No reports here."
       product_inactive: "product disabled"
-      by: "by {user}"
+      by: "by {name}"
       note_label: "Moderator note"
       note_placeholder: "Optional note (visible in the queue)"
       mark_reviewing: "Mark reviewing"
