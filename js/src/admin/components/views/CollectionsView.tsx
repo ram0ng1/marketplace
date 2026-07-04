@@ -5,15 +5,21 @@ import { api } from '../../../common/utils/api';
 
 declare const m: any;
 
+type ProductOpt = { id: number; name: string; type: string };
+
 /**
- * Coleções curadas: lista + form inline (nome, descrição, ativa, ids dos
- * produtos separados por vírgula) + excluir. Consome o CRUD admin.
+ * Coleções curadas: lista + form inline (nome, descrição, ativa) + seletor de
+ * produtos (dropdown com busca -> lista ordenada, sem digitar IDs). Consome o
+ * CRUD admin; a ordem da lista vira a posição no pivot.
  */
 export default class CollectionsView {
   rows: any[] = [];
+  productOpts: ProductOpt[] = [];
   loading = true;
   saving = false;
   editing: any = null;
+  pick = 0;
+  search = '';
 
   oninit() {
     this.load();
@@ -27,8 +33,12 @@ export default class CollectionsView {
     this.loading = true;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/admin/collections');
-      this.rows = r.data ?? [];
+      const [c, p] = await Promise.all([
+        api('GET', '/marketplace/admin/collections'),
+        api('GET', '/marketplace/admin/products'),
+      ]);
+      this.rows = c.data ?? [];
+      this.productOpts = ((p.data ?? []) as any[]).map((x: any) => ({ id: x.id, name: x.name, type: x.type }));
     } catch {
       this.rows = [];
       app.alerts.show({ type: 'error' }, this.t('load_error'));
@@ -39,14 +49,40 @@ export default class CollectionsView {
   }
 
   blank() {
-    return { id: 0, name: '', description: '', active: true, product_ids_text: '' };
+    return { id: 0, name: '', description: '', active: true, product_ids: [] as number[] };
   }
 
   edit(row: any) {
+    this.pick = 0;
+    this.search = '';
     this.editing = row
-      ? { id: row.id, name: row.name, description: row.description ?? '', active: !!row.active, product_ids_text: (row.product_ids ?? []).join(', ') }
+      ? { id: row.id, name: row.name, description: row.description ?? '', active: !!row.active, product_ids: (row.product_ids ?? []).slice() }
       : this.blank();
     m.redraw();
+  }
+
+  productName(id: number): string {
+    const p = this.productOpts.find((x) => x.id === id);
+    return p ? p.name : '#' + id;
+  }
+
+  addProduct() {
+    const id = Number(this.pick) || 0;
+    if (!id || this.editing.product_ids.includes(id)) return;
+    this.editing.product_ids.push(id);
+    this.pick = 0;
+    this.search = '';
+  }
+
+  removeProduct(id: number) {
+    this.editing.product_ids = this.editing.product_ids.filter((x: number) => x !== id);
+  }
+
+  moveProduct(idx: number, dir: number) {
+    const arr = this.editing.product_ids;
+    const to = idx + dir;
+    if (to < 0 || to >= arr.length) return;
+    [arr[idx], arr[to]] = [arr[to], arr[idx]];
   }
 
   async save() {
@@ -55,11 +91,12 @@ export default class CollectionsView {
       return;
     }
     this.saving = true;
-    const productIds = String(this.editing.product_ids_text || '')
-      .split(',')
-      .map((s: string) => parseInt(s.trim(), 10))
-      .filter((n: number) => Number.isFinite(n) && n > 0);
-    const payload = { name: this.editing.name.trim(), description: this.editing.description, active: this.editing.active, product_ids: productIds };
+    const payload = {
+      name: this.editing.name.trim(),
+      description: this.editing.description,
+      active: this.editing.active,
+      product_ids: this.editing.product_ids,
+    };
     const id = Number(this.editing.id) || 0;
     try {
       await api(id > 0 ? 'PATCH' : 'POST', '/marketplace/admin/collections' + (id > 0 ? '/' + id : ''), payload);
@@ -132,6 +169,12 @@ export default class CollectionsView {
 
   renderForm() {
     const f = this.editing;
+    const chosen = new Set<number>(f.product_ids);
+    const term = this.search.trim().toLowerCase();
+    const available = this.productOpts
+      .filter((p) => !chosen.has(p.id))
+      .filter((p) => term === '' || p.name.toLowerCase().includes(term));
+
     return (
       <form
         className="MpCollections-form"
@@ -153,16 +196,74 @@ export default class CollectionsView {
             oninput={(e: Event) => (f.description = (e.target as HTMLTextAreaElement).value)}
           />
         </div>
+
         <div className="Form-group">
-          <label>{this.t('product_ids')}</label>
-          <input
-            className="FormControl"
-            value={f.product_ids_text}
-            placeholder="88, 89, 90"
-            oninput={(e: Event) => (f.product_ids_text = (e.target as HTMLInputElement).value)}
-          />
-          <small className="helpText">{this.t('product_ids_hint')}</small>
+          <label>{this.t('products_label')}</label>
+          <div className="MpCollections-picker">
+            <input
+              className="FormControl MpCollections-pickerSearch"
+              placeholder={this.t('search_products') as unknown as string}
+              value={this.search}
+              oninput={(e: Event) => (this.search = (e.target as HTMLInputElement).value)}
+            />
+            <div className="MpCollections-pickerAdd">
+              <select
+                className="FormControl"
+                value={this.pick}
+                aria-label={this.t('select_product') as unknown as string}
+                onchange={(e: Event) => (this.pick = Number((e.target as HTMLSelectElement).value))}
+              >
+                <option value="0">{this.t('select_product')}</option>
+                {available.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <Button type="button" className="Button" icon="fas fa-plus" disabled={!this.pick} onclick={() => this.addProduct()}>
+                {this.t('add_product')}
+              </Button>
+            </div>
+          </div>
+
+          {f.product_ids.length === 0 ? (
+            <small className="helpText">{this.t('no_products_selected')}</small>
+          ) : (
+            <ol className="MpCollections-chosen">
+              {f.product_ids.map((id: number, idx: number) => (
+                <li className="MpCollections-chosenItem" key={id}>
+                  <span className="MpCollections-chosenName">{this.productName(id)}</span>
+                  <span className="MpCollections-chosenActions">
+                    <Button
+                      type="button"
+                      className="Button Button--icon Button--small"
+                      icon="fas fa-arrow-up"
+                      disabled={idx === 0}
+                      onclick={() => this.moveProduct(idx, -1)}
+                      title={this.t('move_up') as unknown as string}
+                    />
+                    <Button
+                      type="button"
+                      className="Button Button--icon Button--small"
+                      icon="fas fa-arrow-down"
+                      disabled={idx === f.product_ids.length - 1}
+                      onclick={() => this.moveProduct(idx, 1)}
+                      title={this.t('move_down') as unknown as string}
+                    />
+                    <Button
+                      type="button"
+                      className="Button Button--icon Button--small Button--danger"
+                      icon="fas fa-times"
+                      onclick={() => this.removeProduct(id)}
+                      title={this.t('remove_product') as unknown as string}
+                    />
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
+
         <div className="Form-group">
           <label className="MarketplaceToggle">
             <input type="checkbox" checked={f.active} onchange={(e: Event) => (f.active = (e.target as HTMLInputElement).checked)} />

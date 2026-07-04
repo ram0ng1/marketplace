@@ -113,3 +113,37 @@
   .MpAdminForm-actions { display: flex; gap: 8px; margin-top: 12px; }
   code { font-weight: 700; }
 }
+
+.MpCollections-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.MpCollections-pickerAdd {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  select { flex: 1; }
+}
+.MpCollections-chosen {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.MpCollections-chosenItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--sc-border, #ddd);
+  border-radius: 8px;
+  background: var(--sc-surface-2, #f7f7f9);
+}
+.MpCollections-chosenName { font-weight: 600; }
+.MpCollections-chosenActions { display: flex; gap: 4px; }
