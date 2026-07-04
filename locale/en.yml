@@ -152,6 +152,7 @@ ramon-marketplace:
       view: "View"
       free_price: "Free"
       load_error: "We couldn't load your wishlist."
+      remove_failed: "Could not remove the item. Please try again."
       retry: "Try again"
 
     seller_coupons:

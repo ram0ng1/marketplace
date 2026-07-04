@@ -152,6 +152,7 @@ ramon-marketplace:
       view: "Ver"
       free_price: "Grátis"
       load_error: "Não foi possível carregar sua lista de desejos."
+      remove_failed: "Não foi possível remover o item. Tente de novo."
       retry: "Tentar novamente"
 
     seller_coupons:

@@ -51,12 +51,16 @@ export default class MyWishlistPage extends Page {
   }
 
   async remove(id: number) {
+    const prev = this.items;
+    // Remoção otimista da grade; o store faz o DELETE de fato.
+    this.items = this.items.filter((p) => Number(p.id) !== Number(id));
+    m.redraw();
     try {
-      await wishlistStore.toggle(id);
-      this.items = this.items.filter((p) => Number(p.id) !== Number(id));
-      m.redraw();
+      await wishlistStore.remove(id);
     } catch {
-      // wishlistStore.toggle já reverteu o estado otimista.
+      this.items = prev;
+      m.redraw();
+      app.alerts.show({ type: 'error' }, this.t('remove_failed'));
     }
   }
 
