@@ -58,18 +58,23 @@ class SendMessageController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'empty_body'], 422);
         }
 
-        $bucket = 'mp.msg.' . (int) $actor->id;
-        $count = (int) $this->cache->get($bucket, 0);
-        if ($count >= self::MAX_PER_WINDOW) {
-            return new JsonResponse(['error' => 'rate_limited'], 429);
-        }
-
         $conversation = $this->resolveConversation($actor, $body);
         if ($conversation === null) {
             return new JsonResponse(['error' => 'invalid_target'], 422);
         }
         if (! $this->conversations->isParticipant($conversation, $actor)) {
             throw new PermissionDeniedException();
+        }
+
+        // Rate limit atômico ANTES do trabalho caro (armazenar imagem): add
+        // (SETNX com TTL) + increment fecham a janela TOCTOU do get/check/put —
+        // POSTs paralelos incrementam o MESMO contador em vez de lerem o mesmo
+        // valor e cada um avançar +1, o que deixava furar o teto e inundar o
+        // destinatário.
+        $bucket = 'mp.msg.' . (int) $actor->id;
+        $this->cache->add($bucket, 0, self::WINDOW_SECONDS);
+        if ((int) $this->cache->increment($bucket) > self::MAX_PER_WINDOW) {
+            return new JsonResponse(['error' => 'rate_limited'], 429);
         }
 
         $attachment = null;
@@ -80,7 +85,6 @@ class SendMessageController implements RequestHandlerInterface
             }
         }
 
-        $this->cache->put($bucket, $count + 1, self::WINDOW_SECONDS);
         $message = $this->conversations->postMessage($conversation, $actor, $text, $attachment);
 
         return new JsonResponse(['data' => [

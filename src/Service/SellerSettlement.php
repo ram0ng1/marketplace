@@ -190,6 +190,25 @@ class SellerSettlement
             return;
         }
 
+        // Reivindicação atômica: quatro callers (release agendado, retry admin,
+        // account.updated, refresh do Connect) podem ler o MESMO payout `held`
+        // e disparar dois Transfers. A idempotency-key do Stripe só dedupe por
+        // ~24h; um re-run tardio após um crash entre a chamada e o save() sairia
+        // com a key já expirada = repasse duplo. Antes da chamada, transiciona
+        // held/failed -> paying num UPDATE condicional e aborta se outro worker
+        // já reivindicou. Payout novo (transfer imediato do settle) não passa por
+        // aqui — não há concorrência antes do primeiro save.
+        if ($payout->exists && in_array($payout->status, [MarketplacePayout::STATUS_HELD, MarketplacePayout::STATUS_FAILED], true)) {
+            $claimed = MarketplacePayout::query()
+                ->whereKey($payout->id)
+                ->whereIn('status', [MarketplacePayout::STATUS_HELD, MarketplacePayout::STATUS_FAILED])
+                ->update(['status' => MarketplacePayout::STATUS_PAYING]);
+            if ($claimed !== 1) {
+                return;
+            }
+            $payout->status = MarketplacePayout::STATUS_PAYING;
+        }
+
         try {
             // Charge de origem do pedido — obrigatória como source_transaction
             // para Transfers a contas no Brasil (Stripe recusa sem ela).

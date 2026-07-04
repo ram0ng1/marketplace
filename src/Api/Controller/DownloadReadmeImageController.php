@@ -68,7 +68,7 @@ class DownloadReadmeImageController implements RequestHandlerInterface
 
         $headers = ['User-Agent' => 'marketplace', 'Accept' => 'image/*,*/*'];
         $token = $this->tokenStore->get();
-        if ($isGithub && $token !== '') {
+        if ($token !== '' && $this->tokenAppliesTo($host, $url, $product)) {
             $headers['Authorization'] = 'Bearer ' . $token;
         }
 
@@ -132,5 +132,31 @@ class DownloadReadmeImageController implements RequestHandlerInterface
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'",
         ]);
+    }
+
+    /**
+     * O Bearer só é anexado quando a URL aponta para o PRÓPRIO repo declarado do
+     * produto — ou seja, host `raw.githubusercontent.com`/`github.com` com o path
+     * começando em `/owner/repo/`. Um vendedor controla o markdown do README e
+     * poderia assinar uma imagem de OUTRO repo privado; sem esse vínculo, o token
+     * (que pode ler vários repos) exfiltraria conteúdo cross-tenant. Hosts opacos
+     * ou já assinados (camo/objects/user-images/avatars/shields) não precisam de
+     * token e não recebem um.
+     */
+    protected function tokenAppliesTo(string $host, string $url, Product $product): bool
+    {
+        if ($host !== 'raw.githubusercontent.com' && $host !== 'github.com') {
+            return false;
+        }
+        $repo = strtolower(trim((string) $product->getAttribute('github_repo')));
+        $repo = (string) preg_replace('#^https?://github\.com/#', '', $repo);
+        $repo = (string) preg_replace('#\.git$#', '', $repo);
+        $repo = trim($repo, '/');
+        if ($repo === '' || ! str_contains($repo, '/')) {
+            return false;
+        }
+        $path = ltrim(strtolower((string) parse_url($url, PHP_URL_PATH)), '/');
+
+        return str_starts_with($path, $repo . '/');
     }
 }

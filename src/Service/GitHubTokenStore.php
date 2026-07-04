@@ -11,9 +11,9 @@ use Psr\Log\LoggerInterface;
  * derivada de `marketplace_key` via {@see EnvelopeSecret}. Tokens legados em
  * texto plano continuam legíveis e são re-cifrados no próximo `set()`; blobs
  * cifrados pela chave legada fraca são lidos via candidata de decifração. Sem
- * libsodium AEAD, degrada para texto plano com aviso no log — o token é
- * revogável, então preferimos não quebrar o fluxo OAuth em hosts sem a
- * primitiva.
+ * libsodium AEAD, RECUSA gravar (lança {@see SecureStorageUnavailableException})
+ * em vez de degradar para texto plano — o token é `repo`-scoped e um blob de
+ * credencial viva em backup/dump é o bug que estamos evitando.
  */
 class GitHubTokenStore
 {
@@ -39,6 +39,13 @@ class GitHubTokenStore
         return $raw;
     }
 
+    /**
+     * Persiste o token cifrado. Limpar (token vazio) sempre funciona; gravar um
+     * token exige AEAD — sem ela, lança {@see SecureStorageUnavailableException}
+     * e nada é escrito (fail-closed).
+     *
+     * @throws SecureStorageUnavailableException
+     */
     public function set(string $token): void
     {
         $token = trim($token);
@@ -46,8 +53,7 @@ class GitHubTokenStore
             $this->settings->set(self::KEY, '');
             return;
         }
-        $enc = $this->encrypt($token);
-        $this->settings->set(self::KEY, $enc !== null ? self::PREFIX . $enc : $token);
+        $this->settings->set(self::KEY, self::PREFIX . $this->encrypt($token));
     }
 
     protected function aeadAvailable(): bool
@@ -56,11 +62,14 @@ class GitHubTokenStore
             && function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_decrypt');
     }
 
-    protected function encrypt(string $plain): ?string
+    /**
+     * @throws SecureStorageUnavailableException quando o host não expõe o AEAD
+     */
+    protected function encrypt(string $plain): string
     {
         if (! $this->aeadAvailable()) {
-            $this->logger->warning('[marketplace] libsodium AEAD ausente — github_token gravado em texto plano.');
-            return null;
+            $this->logger->error('[marketplace] libsodium AEAD ausente — recuso gravar github_token em texto plano.');
+            throw new SecureStorageUnavailableException();
         }
         $nonce = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
         $ct = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($plain, '', $nonce, $this->key());

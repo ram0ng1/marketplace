@@ -11,4 +11,8 @@ api/
 *.sh
 *.php
 *.json
+# Arquivos de token gerados pelo harness (ex.: _token.txt). O .gitignore
+# anterior nao cobria .txt, entao um access token era commitavel sem querer.
+*.txt
+_token*
 .e2e-*

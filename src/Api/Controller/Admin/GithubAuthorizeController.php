@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
 use Flarum\Foundation\Config;
+use Flarum\Http\RequestUtil;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -29,7 +30,8 @@ class GithubAuthorizeController extends AbstractAdminController
         }
 
         $state = bin2hex(random_bytes(16));
-        $this->cache->put('mp.gh.oauth.' . $state, '1', 600);
+        $actor = RequestUtil::getActor($request);
+        $this->cache->put('mp.gh.oauth.' . $state, (string) $actor->id, 600);
 
         $redirectUri = rtrim((string) $this->config->url(), '/') . '/api/marketplace/github/callback';
 

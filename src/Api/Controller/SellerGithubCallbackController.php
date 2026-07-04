@@ -58,7 +58,11 @@ class SellerGithubCallbackController implements RequestHandlerInterface
             return new RedirectResponse($back.'?github=error');
         }
 
-        $seller->github_token = $this->cipher->encrypt($token);
+        try {
+            $seller->github_token = $this->cipher->encrypt($token);
+        } catch (\Ramon\Marketplace\Service\SecureStorageUnavailableException) {
+            return new RedirectResponse($back.'?github=error');
+        }
         $seller->github_login = $this->oauth->viewerLogin($token) ?? '';
         $seller->save();
 

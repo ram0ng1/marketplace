@@ -79,6 +79,19 @@ class DownloadAssetController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'file_missing'], 500);
         }
 
+        // Reserva atômica do link single-use ANTES de servir/logar: add (SETNX
+        // com TTL) garante que só uma requisição concorrente vence. O has() no
+        // topo é fast-path do caso comum (clique repetido minutos depois); a
+        // corrida real de duas requisições paralelas passava por ele e ambas
+        // serviam o arquivo.
+        $ttl = max(60, $expires - time());
+        if (! $this->cache->add($usedKey, 1, $ttl)) {
+            return new JsonResponse([
+                'error'   => 'link_used',
+                'message' => 'Esse link já foi usado. Volte ao seu ingresso pra gerar um novo.',
+            ], 410);
+        }
+
         DownloadLog::create([
             'order_item_id' => $asset->claimed_by_order_item_id,
             'user_id'       => null,
@@ -94,9 +107,6 @@ class DownloadAssetController implements RequestHandlerInterface
 
         $fh = $disk->readStream($relative);
         if (! is_resource($fh)) return new JsonResponse(['error' => 'file_unreadable'], 500);
-
-        $ttl = max(60, $expires - time());
-        $this->cache->put($usedKey, 1, $ttl);
 
         $headers = [
             'Content-Type'           => $mime,

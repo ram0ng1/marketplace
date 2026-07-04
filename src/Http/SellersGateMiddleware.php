@@ -37,6 +37,13 @@ class SellersGateMiddleware implements MiddlewareInterface
         // Gestão da loja e dos produtos do próprio vendedor (+ subrotas futuras).
         '#/marketplace/my/store(/|$)#',
         '#/marketplace/my/products(/|$)#',
+        // Cupons, estatísticas e export de vendas do vendedor. Ficam FORA do
+        // padrão `seller` abaixo (nome `my/seller-stats`/`my/sales-export`/
+        // `my/coupons`) — cobrimos cada um explicitamente para o kill-switch
+        // 404-ar toda a superfície de vendedor, não só parte dela.
+        '#/marketplace/my/coupons(/|$)#',
+        '#/marketplace/my/seller-stats(/|$)#',
+        '#/marketplace/my/sales-export(/|$)#',
         // Chat de suporte comprador-vendedor: só faz sentido com multivendedor.
         '#/marketplace/my/conversations(/|$)#',
         // Conector Stripe Connect do vendedor (authorize/callback/status/... + futuras).
