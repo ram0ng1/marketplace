@@ -221,6 +221,9 @@ export default class MyStorePage extends Page {
           <LinkButton className="Button" href={app.route('marketplace.my_coupons')} icon="fas fa-tags">
             {app.translator.trans('ramon-marketplace.forum.seller_coupons.manage')}
           </LinkButton>
+          <LinkButton className="Button" href={app.route('marketplace.messages')} icon="fas fa-comments">
+            {app.translator.trans('ramon-marketplace.forum.messages.title')}
+          </LinkButton>
         </div>
 
         {this.renderForm(false)}
