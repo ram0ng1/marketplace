@@ -1,6 +1,5 @@
 import app from 'flarum/forum/app';
 import Component from 'flarum/common/Component';
-import LogInModal from 'flarum/forum/components/LogInModal';
 import { wishlistStore } from '../utils/wishlist';
 
 interface Attrs {
@@ -10,15 +9,17 @@ interface Attrs {
 
 /**
  * Botão coração de wishlist. Alterna o produto na lista de desejos do comprador
- * (otimista, via wishlistStore). Guest → abre o modal de login.
+ * (otimista, via wishlistStore). Só aparece para usuário logado.
  */
 export default class WishlistButton extends Component<Attrs> {
   oninit(vnode: any) {
     super.oninit(vnode);
-    wishlistStore.ensureLoaded();
+    if (app.session.user) wishlistStore.ensureLoaded();
   }
 
   view() {
+    if (!app.session.user) return null;
+
     const id = Number(this.attrs.productId);
     const active = wishlistStore.has(id);
     const label = active
@@ -38,10 +39,6 @@ export default class WishlistButton extends Component<Attrs> {
   }
 
   async toggle(id: number) {
-    if (!app.session.user) {
-      app.modal.show(LogInModal);
-      return;
-    }
     try {
       const nowIn = await wishlistStore.toggle(id);
       app.alerts.show({ type: 'success' }, app.translator.trans('ramon-marketplace.forum.wishlist.' + (nowIn ? 'added' : 'removed')));

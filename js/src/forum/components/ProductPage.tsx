@@ -526,14 +526,16 @@ export default class ProductPage extends Page {
               })()}
             {this.renderBuyButton(p, isRecurring, outOfStock)}
             <WishlistButton productId={p.id} className="MpProduct-wishlistBtn" />
-            <button
-              type="button"
-              className="MpBtn MpBtn--ghost MpBtn--small MpProduct-reportBtn"
-              title={(this.t('report.button') as unknown as string) || 'Denunciar'}
-              onclick={() => this.reportProduct(p.id)}
-            >
-              <i className="fas fa-flag" /> {this.t('report.button')}
-            </button>
+            {app.session.user && (
+              <button
+                type="button"
+                className="MpBtn MpBtn--ghost MpBtn--small MpProduct-reportBtn"
+                title={(this.t('report.button') as unknown as string) || 'Denunciar'}
+                onclick={() => this.reportProduct(p.id)}
+              >
+                <i className="fas fa-flag" /> {this.t('report.button')}
+              </button>
+            )}
           </div>
         </section>
 
