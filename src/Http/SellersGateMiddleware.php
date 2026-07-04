@@ -12,9 +12,10 @@ use Psr\Http\Server\RequestHandlerInterface;
 /**
  * Kill-switch do multivendedor na camada de API. Quando
  * `marketplace.sellers_enabled` está desligado, toda rota relacionada a
- * vendedor (loja, produtos do vendedor, conector GitHub/Stripe do vendedor,
- * vitrine/avaliações e a gestão admin de vendedores/repasses) responde com o
- * 404 nativo do Flarum, como se a rota não existisse. Lê a setting a cada
+ * vendedor (loja, produtos do vendedor, chat de suporte comprador-vendedor,
+ * conector GitHub/Stripe do vendedor, vitrine/avaliações e a gestão admin de
+ * vendedores/repasses) responde com o 404 nativo do Flarum, como se a rota não
+ * existisse. Lê a setting a cada
  * request, então o toggle do admin vale sem cache:clear.
  */
 class SellersGateMiddleware implements MiddlewareInterface
@@ -36,6 +37,8 @@ class SellersGateMiddleware implements MiddlewareInterface
         // Gestão da loja e dos produtos do próprio vendedor (+ subrotas futuras).
         '#/marketplace/my/store(/|$)#',
         '#/marketplace/my/products(/|$)#',
+        // Chat de suporte comprador-vendedor: só faz sentido com multivendedor.
+        '#/marketplace/my/conversations(/|$)#',
         // Conector Stripe Connect do vendedor (authorize/callback/status/... + futuras).
         '#/marketplace/connect(/|$)#',
         // Todo o namespace seller*: seller-github, sellers/..., seller-reviews/...

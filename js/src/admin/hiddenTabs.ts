@@ -16,6 +16,8 @@ const FEATURE_TABS: Array<{ key: string; def: '0' | '1'; tabs: string[] }> = [
   { key: 'book_enabled', def: '1', tabs: ['books'] },
   { key: 'plans_enabled', def: '1', tabs: ['plans'] },
   { key: 'composer_enabled', def: '1', tabs: ['packages', 'licenses'] },
+  { key: 'collections_enabled', def: '1', tabs: ['collections'] },
+  { key: 'giftcards_enabled', def: '1', tabs: ['gift-cards'] },
 ];
 
 /** Conjunto de abas (por slug) que devem ser escondidas no estado atual. */
