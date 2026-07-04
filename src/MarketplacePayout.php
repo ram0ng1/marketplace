@@ -31,6 +31,7 @@ class MarketplacePayout extends AbstractModel
     protected $table = 'marketplace_payouts';
 
     public const STATUS_HELD      = 'held';
+    public const STATUS_PAYING    = 'paying';
     public const STATUS_PAID      = 'paid';
     public const STATUS_FAILED    = 'failed';
     public const STATUS_REVERSED  = 'reversed';

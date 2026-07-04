@@ -10,8 +10,9 @@ use Psr\Log\LoggerInterface;
  * de `marketplace_key` via {@see EnvelopeSecret} (genérica para persistir em
  * qualquer coluna). Valores em texto plano legados continuam legíveis; blobs
  * cifrados pela chave legada fraca também, via candidata de decifração. Sem
- * libsodium AEAD, degrada para texto plano com aviso — o token é revogável,
- * então preferimos não quebrar o fluxo OAuth em hosts sem a primitiva.
+ * libsodium AEAD, RECUSA cifrar (lança {@see SecureStorageUnavailableException})
+ * em vez de devolver texto plano — o token é `repo`-scoped e persistir a
+ * credencial em claro é o bug evitado.
  */
 class TokenCipher
 {
@@ -25,7 +26,11 @@ class TokenCipher
         protected LoggerInterface $logger,
     ) {}
 
-    /** Cifra para armazenar. Devolve `enc:<base64>` ou, sem AEAD, o texto plano. */
+    /**
+     * Cifra para armazenar. Devolve `enc:<base64>` (ou '' para entrada vazia).
+     *
+     * @throws SecureStorageUnavailableException quando o host não expõe o AEAD
+     */
     public function encrypt(string $plain): string
     {
         $plain = trim($plain);
@@ -33,8 +38,8 @@ class TokenCipher
             return '';
         }
         if (! $this->aeadAvailable()) {
-            $this->logger->warning('[marketplace] libsodium AEAD ausente — token gravado em texto plano.');
-            return $plain;
+            $this->logger->error('[marketplace] libsodium AEAD ausente — recuso cifrar token em texto plano.');
+            throw new SecureStorageUnavailableException();
         }
         $nonce = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
         $ct = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($plain, '', $nonce, $this->key());

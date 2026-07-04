@@ -144,6 +144,10 @@ class CreateCheckoutController implements RequestHandlerInterface
                     : $this->coupons->ensureStripeCoupon($prep->coupon);
             }
         } catch (\Throwable $e) {
+            // Sem sessão Stripe criada, o `checkout.session.expired` nunca chega
+            // para liberar a reserva — soltamos aqui, senão um slot de cupom com
+            // max_redemptions fica preso para sempre a cada falha transitória.
+            if ($prep->coupon) $this->coupons->releaseReservation($prep->coupon);
             $this->logger->warning('[marketplace] coupon stripe sync failed: ' . $e->getMessage());
             return new JsonResponse(['error' => 'coupon_stripe_sync'], 500);
         }
@@ -153,6 +157,7 @@ class CreateCheckoutController implements RequestHandlerInterface
             $order->stripe_session_id = $session->id;
             $order->save();
         } catch (\Throwable $e) {
+            if ($prep->coupon) $this->coupons->releaseReservation($prep->coupon);
             $this->logger->warning('[marketplace] stripe session create failed: ' . $e->getMessage());
             return new JsonResponse(['error' => 'stripe_failed'], 500);
         }

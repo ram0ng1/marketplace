@@ -4,6 +4,7 @@ namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Settings\SettingsRepositoryInterface;
 use Illuminate\Contracts\Bus\Dispatcher as BusDispatcher;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -23,10 +24,14 @@ use Ramon\Marketplace\Product;
  */
 class GithubWebhookController implements RequestHandlerInterface
 {
+    /** Janela de dedup por delivery-id (segundos). */
+    protected const DELIVERY_TTL = 3600;
+
     public function __construct(
         protected SettingsRepositoryInterface $settings,
         protected LoggerInterface $logger,
         protected BusDispatcher $bus,
+        protected CacheRepository $cache,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -72,6 +77,15 @@ class GithubWebhookController implements RequestHandlerInterface
         $action = (string) ($payload['action'] ?? '');
         if (! in_array($action, ['published', 'released'], true)) {
             return new JsonResponse(['ok' => true, 'ignored_action' => $action]);
+        }
+
+        // Dedup por delivery-id: um replay de uma entrega assinada válida re-dispara
+        // o SyncGithubReleasesJob (chamadas paginadas + downloads de ZIP). A
+        // importação é idempotente por (product_id, release_id), então isso é só
+        // amplificação de recurso — mas atômico via `add` (SETNX) fecha a janela.
+        $delivery = trim($request->getHeaderLine('X-GitHub-Delivery'));
+        if ($delivery !== '' && ! $this->cache->add('mp.ghwh.' . $delivery, 1, self::DELIVERY_TTL)) {
+            return new JsonResponse(['ok' => true, 'duplicate' => true]);
         }
 
         $dispatched = 0;

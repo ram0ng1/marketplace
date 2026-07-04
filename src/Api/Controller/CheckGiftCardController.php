@@ -2,6 +2,7 @@
 
 namespace Ramon\Marketplace\Api\Controller;
 
+use Flarum\Http\RequestUtil;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -32,12 +33,19 @@ class CheckGiftCardController implements RequestHandlerInterface
         $body = $request->getParsedBody() ?? [];
         $code = (string) ($body['code'] ?? '');
 
-        $bucket = 'mp.gift.try.' . substr(hash('sha256', $this->clientIp->forRequest($request)), 0, 16);
-        $tries = (int) $this->cache->get($bucket, 0);
-        if ($tries >= self::MAX_ATTEMPTS) {
+        // Rate limit por conta + IP (não só IP): sem o componente da conta, um
+        // usuário logado atrás de um NAT compartilhado ficava limitado junto com
+        // vizinhos, e o limitador só-IP era o elo fraco contra automação.
+        $actor = RequestUtil::getActor($request);
+        $bucket = sprintf(
+            'mp.gift.try.%s.%s',
+            $actor->isGuest() ? 'g' : (string) $actor->id,
+            substr(hash('sha256', $this->clientIp->forRequest($request)), 0, 16),
+        );
+        $this->cache->add($bucket, 0, self::WINDOW_SECONDS);
+        if ((int) $this->cache->increment($bucket) > self::MAX_ATTEMPTS) {
             return new JsonResponse(['error' => 'rate_limited'], 429);
         }
-        $this->cache->put($bucket, $tries + 1, self::WINDOW_SECONDS);
 
         try {
             $card = $this->giftCards->resolve($code);
