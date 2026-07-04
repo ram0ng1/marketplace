@@ -260,7 +260,9 @@ final class Review2026_05_17_RegressionTest extends TestCase
      */
     public function test_f6_list_products_controller_has_no_duplicate_type_key(): void
     {
-        $controllerFile = file_get_contents(__DIR__ . '/../../src/Api/Controller/ListProductsController.php');
+        // O item passou a ser serializado pelo ProductCardPresenter (fonte única
+        // reusada pela loja e pela wishlist). O guard F6 acompanha o literal.
+        $controllerFile = file_get_contents(__DIR__ . '/../../src/Service/Product/ProductCardPresenter.php');
         $this->assertNotFalse($controllerFile);
 
         $mapBlock = $this->extractMapItemBlock($controllerFile);
@@ -359,14 +361,24 @@ final class Review2026_05_17_RegressionTest extends TestCase
      */
     private function extractMapItemBlock(string $source): string
     {
-        $start = strpos($source, 'array_map(');
-        if ($start === false) {
-            $start = strpos($source, '->map(');
+        // ProductCardPresenter::present() devolve o literal do item via `return [`.
+        // Prioriza esse anchor (o presenter tem outros `->map(`/`=> [` internos que
+        // enganariam a busca por map). Fallback para array_map()/->map() + `=> [`.
+        $presentPos = strpos($source, 'function present(');
+        if ($presentPos !== false) {
+            $returnPos = strpos($source, 'return [', $presentPos);
+            $this->assertNotFalse($returnPos, 'present() deve devolver um array literal');
+            // Alinha o `[` a `$openBracket + 3` (mesma convenção do `=> [`).
+            $openBracket = $returnPos + 4;
+        } else {
+            $start = strpos($source, 'array_map(');
+            if ($start === false) {
+                $start = strpos($source, '->map(');
+            }
+            $this->assertNotFalse($start, 'Fonte deve serializar o item via array_map()/->map()');
+            $openBracket = strpos($source, '=> [', $start);
+            $this->assertNotFalse($openBracket, 'A serialização deve mapear para um array literal');
         }
-        $this->assertNotFalse($start, 'Controller deve serializar o item via array_map()/->map()');
-
-        $openBracket = strpos($source, '=> [', $start);
-        $this->assertNotFalse($openBracket, 'map() deve mapear para um array literal');
 
         $depth = 1;
         $cursor = $openBracket + 4;

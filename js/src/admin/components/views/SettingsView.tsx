@@ -93,13 +93,52 @@ export default class SettingsView {
   attrs!: Attrs;
   resyncing = false;
   initialShopPath = '';
-  githubStatus: { configured: boolean; connected: boolean; login: string | null } | null = null;
+  githubStatus: { configured: boolean; connected: boolean; login: string | null; webhook_secret?: string } | null = null;
   githubStatusLoaded = false;
   githubConnecting = false;
+  groups: { id: number; name: string }[] = [];
 
   oninit(vnode: { attrs: Attrs }) {
     this.attrs = vnode.attrs;
     this.initialShopPath = String(app.forum?.attribute('marketplace_shop_path') || '/shop');
+    this.loadGroups();
+  }
+
+  async loadGroups() {
+    try {
+      const groups = (await app.store.find('groups')) as unknown as any[];
+      // Fora o guest (2): grupo premium só faz sentido para membros logados.
+      this.groups = (groups || []).filter((g: any) => Number(g.id()) !== 2).map((g: any) => ({ id: Number(g.id()), name: g.nameSingular() }));
+      m.redraw();
+    } catch {
+      this.groups = [];
+    }
+  }
+
+  /** Select de grupo do Flarum ligado a um setting que guarda o ID ('' = nenhum). */
+  groupSelect(key: string, label: any, noneLabel: any, hint?: any) {
+    return (
+      <div className="MpForm-field">
+        <label>{label}</label>
+        <select
+          className="FormControl"
+          value={this.setting(key)() || ''}
+          onchange={(e: Event) => this.setting(key)((e.target as HTMLSelectElement).value)}
+        >
+          {[
+            <option key="__none" value="">
+              {noneLabel}
+            </option>,
+            ...this.groups.map((g) => (
+              <option key={g.id} value={String(g.id)}>
+                {g.name}
+              </option>
+            )),
+          ]}
+        </select>
+        {hint ? <p className="MpForm-hint">{hint}</p> : null}
+      </div>
+    );
   }
 
   async loadGithubStatus() {
@@ -109,6 +148,21 @@ export default class SettingsView {
       this.githubStatus = r.data;
     } catch {
       this.githubStatus = null;
+    }
+    m.redraw();
+  }
+
+  async rotateWebhookSecret() {
+    const msg =
+      (this.t('github_webhook_rotate_confirm') as unknown as string) ||
+      'Gerar um novo secret? Os webhooks já configurados nos repositórios precisarão ser atualizados com o novo secret.';
+    if (!confirm(msg)) return;
+    try {
+      const r = await api('POST', '/marketplace/admin/github/webhook-secret');
+      if (this.githubStatus && r?.data?.webhook_secret) this.githubStatus.webhook_secret = r.data.webhook_secret;
+      app.alerts.show({ type: 'success' }, this.t('github_webhook_rotated') || 'Secret rotacionado.');
+    } catch {
+      app.alerts.show({ type: 'error' }, this.t('github_webhook_rotate_failed') || 'Não foi possível rotacionar.');
     }
     m.redraw();
   }
@@ -370,6 +424,8 @@ export default class SettingsView {
           {this.cardPayments()}
           {this.cardCommission()}
           {this.cardFeatures()}
+          {this.cardGiftCards()}
+          {this.cardBump()}
           {this.cardEmails()}
           {this.cardNav()}
           {this.cardSecurity()}
@@ -634,6 +690,14 @@ export default class SettingsView {
               this.t('refund_request_window_days_hint') ||
               'Após esse prazo a partir do paid_at, o botão "Solicitar reembolso" desaparece para o cliente.',
           })}
+          {this.toggle({
+            key: 'marketplace.payout_escrow_enabled',
+            defaultOn: true,
+            label: this.t('payout_escrow_enabled') || 'Reter repasse ao vendedor até fechar a janela de reembolso',
+            hint:
+              this.t('payout_escrow_enabled_hint') ||
+              'Com escrow ligado, o Transfer ao vendedor só sai após paid_at + a janela acima. Reembolso na janela cancela o repasse retido, sem estorno de Transfer (evita saldo negativo na conta Connect).',
+          })}
         </>
       ),
     });
@@ -649,10 +713,31 @@ export default class SettingsView {
         )}
         {this.toggle({
           key: 'marketplace.github_release_sync_enabled',
-          label: this.t('github_sync_enabled') || 'Sincronização diária de releases',
-          hint: this.t('github_sync_enabled_hint') || 'Roda todo dia e importa novas releases dos produtos com repositório configurado.',
+          label: this.t('github_sync_enabled') || 'Sincronização automática de releases',
+          hint:
+            this.t('github_sync_enabled_hint') ||
+            'Importa novas releases dos produtos com repositório configurado. Roda de hora em hora como reforço; com o webhook abaixo, a importação é imediata ao publicar a release.',
           defaultOn: true,
         })}
+
+        {this.subhead(
+          this.t('github_webhook_title') || 'Webhook (tempo real)',
+          this.t('github_webhook_hint') ||
+            'Adicione um webhook no repositório para importar a release no instante em que ela é publicada, sem esperar o sync.'
+        )}
+        <p className="MpForm-hint">
+          {this.t('github_webhook_url_label') || 'Payload URL'}: <code>{app.forum.attribute('apiUrl')}/marketplace/github/webhook</code>
+        </p>
+        <p className="MpForm-hint">
+          {this.t('github_webhook_secret_label') || 'Secret'}: <code>{this.githubStatus?.webhook_secret || '…'}</code>{' '}
+          <button type="button" className="MpAdminBtn MpAdminBtn--text" onclick={() => this.rotateWebhookSecret()}>
+            <i className="fas fa-rotate" /> {this.t('github_webhook_rotate') || 'Rotacionar'}
+          </button>
+        </p>
+        <p className="MpForm-hint">
+          {this.t('github_webhook_setup_hint') ||
+            'No GitHub: Settings → Webhooks → Add webhook. Content type: application/json, event "Releases". Cole a URL e o secret acima.'}
+        </p>
 
         {this.subhead(this.t('github_oauth_title') || 'Conexão OAuth')}
         <p className="MpForm-hint">
@@ -676,6 +761,73 @@ export default class SettingsView {
         )}
       </>
     );
+  }
+
+  /** Gift cards: liga/desliga a venda + personaliza a página (título, descrição, denominações). */
+  cardGiftCards() {
+    return this.card({
+      icon: 'fas fa-gift',
+      title: this.t('gift_cards_title') || 'Gift cards',
+      hint: this.t('gift_cards_hint') || 'Venda de vale-presente e a página que o comprador vê.',
+      children: [
+        this.toggle({ key: 'marketplace.giftcards_enabled', label: this.t('gift_enabled') || 'Ativar venda de gift cards', defaultOn: true }),
+        this.toggle({
+          key: 'marketplace.giftcard_allow_custom',
+          label: this.t('gift_allow_custom') || 'Permitir valor personalizado',
+          defaultOn: true,
+        }),
+        this.numberField({ key: 'marketplace.giftcard_min', label: this.t('gift_min') || 'Valor mínimo', min: 1, max: 100000, step: 1, def: 10 }),
+        this.numberField({ key: 'marketplace.giftcard_max', label: this.t('gift_max') || 'Valor máximo', min: 1, max: 100000, step: 1, def: 1000 }),
+        this.textField(
+          'marketplace.giftcard_presets',
+          this.t('gift_presets') || 'Denominações prontas',
+          'text',
+          this.t('gift_presets_hint') || 'Valores separados por vírgula (ex.: 25, 50, 100, 200). Aparecem como botões na página.'
+        ),
+        this.textField('marketplace.giftcard_page_title', this.t('gift_page_title') || 'Título da página (opcional)'),
+        this.textField('marketplace.giftcard_page_desc', this.t('gift_page_desc') || 'Descrição da página (opcional)'),
+      ],
+    });
+  }
+
+  /** Bump (subir anúncio): intervalo entre subidas e tier premium por grupo. */
+  cardBump() {
+    return this.card({
+      icon: 'fas fa-arrow-up',
+      title: this.t('bump_title') || 'Subir anúncio (bump)',
+      hint:
+        this.t('bump_hint') ||
+        'O vendedor sobe o produto ao topo da loja; se houver discussão vinculada, ela também sobe no fórum. Defina o intervalo mínimo entre subidas.',
+      children: [
+        this.toggle({ key: 'marketplace.bump_enabled', label: this.t('bump_enabled') || 'Ativar o recurso de subir anúncio', defaultOn: true }),
+        this.numberField({
+          key: 'marketplace.bump_cooldown_hours',
+          label: this.t('bump_cooldown_hours') || 'Intervalo entre subidas (horas)',
+          min: 0,
+          max: 8760,
+          step: 1,
+          def: 24,
+          integer: true,
+        }),
+        this.numberField({
+          key: 'marketplace.bump_cooldown_hours_premium',
+          label: this.t('bump_cooldown_premium') || 'Intervalo para assinantes premium (horas)',
+          min: 0,
+          max: 8760,
+          step: 1,
+          def: 6,
+          integer: true,
+          hint: this.t('bump_cooldown_premium_hint') || 'Assinantes do grupo premium abaixo sobem com mais frequência.',
+        }),
+        this.groupSelect(
+          'marketplace.bump_premium_group_id',
+          this.t('bump_premium_group') || 'Grupo premium',
+          this.t('bump_premium_group_none') || '- Sem tier premium -',
+          this.t('bump_premium_group_hint') ||
+            'Membros deste grupo do Flarum usam o intervalo premium (normalmente concedido por um plano). Você também pode ativar o bump premium direto num plano.'
+        ),
+      ],
+    });
   }
 
   /** E-mails automáticos: lembretes, expiração, boas-vindas. */
@@ -705,6 +857,12 @@ export default class SettingsView {
             label: this.t('email_welcome_enabled') || 'E-mail de boas-vindas',
             hint: this.t('email_welcome_hint') || 'Manda e-mail de boas-vindas após o primeiro pedido pago.',
           })}
+          {this.toggle({
+            key: 'marketplace.abandoned_cart_enabled',
+            label: this.t('abandoned_cart_enabled') || 'Lembrete de carrinho abandonado',
+            hint: this.t('abandoned_cart_hint') || 'Avisa o comprador (in-app + e-mail) quando ele deixa itens no carrinho por um tempo.',
+          })}
+          {this.textField('marketplace.abandoned_cart_hours', this.t('abandoned_cart_hours') || 'Horas até considerar abandonado', 'number')}
         </>
       ),
     });

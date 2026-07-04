@@ -8,8 +8,10 @@ use Illuminate\Support\Collection;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\ActivationField;
+use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\CouponService;
+use Ramon\Marketplace\Service\GiftCardService;
 
 /**
  * Centraliza todo o trabalho de validação/normalização do pedido antes
@@ -31,6 +33,7 @@ class CheckoutPreparer
     public function __construct(
         protected CartManager $cart,
         protected CouponService $coupons,
+        protected GiftCardService $giftCards,
         protected SettingsRepositoryInterface $settings,
         protected LoggerInterface $logger,
     ) {}
@@ -54,21 +57,30 @@ class CheckoutPreparer
         [$coupon, $discountAmount] = $this->resolveCoupon($request, $body, $actor);
 
         try {
-            $totals = $this->cart->totalsWith($request, $discountAmount);
-
             $hasSubscription = $items->contains(fn ($i) => $i->product?->isSubscription());
             $hasOneTime      = $items->contains(fn ($i) => $i->product && ! $i->product->isSubscription() && ! $i->product->isFree());
             if ($hasSubscription && $hasOneTime) {
                 throw CheckoutValidationException::badRequest('mixed_cart');
             }
 
-            $allFree             = $items->every(fn ($i) => $i->product && $i->product->isFree());
-            $couponZeroedOneTime = $discountAmount > 0
+            // Gift card incide sobre o total já com o desconto do cupom. Não é
+            // reservado: o saldo só debita no pagamento (redeem), então um
+            // checkout abandonado não consome o cartão.
+            $totalAfterCoupon = (float) $this->cart->totalsWith($request, $discountAmount)['total'];
+            [$giftCode, $giftApplied] = $hasSubscription
+                ? [null, 0.0]
+                : $this->resolveGiftCard($body, $totalAfterCoupon);
+
+            $reduction = $discountAmount + $giftApplied;
+            $totals = $this->cart->totalsWith($request, $reduction);
+
+            $allFree        = $items->every(fn ($i) => $i->product && $i->product->isFree());
+            $zeroedOneTime  = $reduction > 0
                                 && ((float) $totals['total']) <= 0
                                 && ! $hasSubscription;
-            $isFreeOrder = ($allFree && ((float) $totals['total']) <= 0) || $couponZeroedOneTime;
+            $isFreeOrder = ($allFree && ((float) $totals['total']) <= 0) || $zeroedOneTime;
 
-            if ($couponZeroedOneTime && (! $actor || $actor->isGuest())) {
+            if ($zeroedOneTime && (! $actor || $actor->isGuest())) {
                 throw CheckoutValidationException::badRequest('login_required_for_coupon');
             }
 
@@ -85,6 +97,8 @@ class CheckoutPreparer
                 activationValuesByField: $activationValuesByField,
                 coupon: $coupon,
                 discountAmount: $discountAmount,
+                giftCardCode: $giftCode,
+                giftApplied: $giftApplied,
                 totals: $totals,
                 hasSubscription: $hasSubscription,
                 hasPhysical: $hasPhysical,
@@ -117,6 +131,38 @@ class CheckoutPreparer
     }
 
     /**
+     * Resolve o gift card do checkout e quanto ele abate do total (já com o
+     * desconto do cupom). Devolve [null, 0.0] quando não há código ou nada a
+     * abater. Cartão inválido vira 422 tipado.
+     *
+     * @param array<string,mixed> $body
+     * @return array{0: ?string, 1: float}
+     */
+    protected function resolveGiftCard(array $body, float $totalAfterCoupon): array
+    {
+        $code = strtoupper(trim((string) ($body['gift_card_code'] ?? '')));
+        if ($code === '') {
+            return [null, 0.0];
+        }
+
+        try {
+            $card = $this->giftCards->resolve($code);
+        } catch (\DomainException $e) {
+            throw CheckoutValidationException::badRequest('giftcard_' . $e->getMessage());
+        } catch (\Throwable $e) {
+            $this->logger->error('[marketplace] gift card resolve failed: ' . $e->getMessage(), ['code' => $code]);
+            throw CheckoutValidationException::serverError('giftcard_resolve_failed');
+        }
+
+        $applied = $this->giftCards->applicable($card, $totalAfterCoupon);
+        if ($applied <= 0) {
+            return [null, 0.0];
+        }
+
+        return [$card->code, $applied];
+    }
+
+    /**
      * @return array{0: ?\Ramon\Marketplace\Coupon, 1: float}
      */
     protected function resolveCoupon(ServerRequestInterface $request, array $body, $actor): array
@@ -141,9 +187,38 @@ class CheckoutPreparer
             throw CheckoutValidationException::badRequest('coupon_expired_or_exhausted');
         }
 
-        $rawTotals = $this->cart->totals($request);
-        $discount  = $coupon->calculateDiscount((float) $rawTotals['subtotal']);
+        $base = $this->couponBase($request, $coupon);
+
+        if ($coupon->isSellerScoped() && $base <= 0) {
+            $this->coupons->releaseReservation($coupon);
+            throw CheckoutValidationException::badRequest('coupon_not_applicable');
+        }
+
+        $discount = $coupon->calculateDiscount($base);
         return [$coupon, $discount];
+    }
+
+    /**
+     * Base de cálculo do desconto. Cupom da plataforma incide no subtotal
+     * inteiro do carrinho (comportamento legado); cupom do vendedor incide só
+     * na soma dos itens daquele vendedor — bundles (multi-vendedor por
+     * natureza) ficam de fora do escopo do vendedor.
+     */
+    protected function couponBase(ServerRequestInterface $request, Coupon $coupon): float
+    {
+        if (! $coupon->isSellerScoped()) {
+            $rawTotals = $this->cart->totals($request);
+            return (float) $rawTotals['subtotal'];
+        }
+
+        $base = 0.0;
+        foreach ($this->cart->items($request) as $it) {
+            if ($it->product && (int) $it->product->seller_id === (int) $coupon->seller_id) {
+                $unit = (float) $it->product->priceForLicense($it->selected_cycle, $it->license_type);
+                $base = round($base + $unit * (int) $it->quantity, 2);
+            }
+        }
+        return $base;
     }
 
     protected function guardSubscription(Collection $items, $actor): void

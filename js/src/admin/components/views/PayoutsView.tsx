@@ -14,6 +14,7 @@ type Payout = {
   application_fee_amount: number;
   currency: string;
   status: string;
+  release_at: string | null;
   stripe_transfer_id: string | null;
   created_at: string | null;
 };
@@ -90,7 +91,7 @@ export default class PayoutsView {
               <option key="__static" value="">
                 {this.t('filter_all')}
               </option>,
-              ...['held', 'paid', 'failed', 'reversed'].map((s) => (
+              ...['held', 'paid', 'failed', 'reversed', 'cancelled'].map((s) => (
                 <option key={s} value={s}>
                   {this.t('status_' + s)}
                 </option>
@@ -126,11 +127,22 @@ export default class PayoutsView {
                     <span
                       className={
                         'MarketplaceBadge MarketplaceBadge--' +
-                        (p.status === 'paid' ? 'paid' : p.status === 'failed' ? 'failed' : p.status === 'reversed' ? 'refunded' : 'pending')
+                        (p.status === 'paid'
+                          ? 'paid'
+                          : p.status === 'failed'
+                            ? 'failed'
+                            : p.status === 'reversed' || p.status === 'cancelled'
+                              ? 'refunded'
+                              : 'pending')
                       }
                     >
                       {this.t('status_' + p.status)}
                     </span>
+                    {p.status === 'held' && p.release_at && (
+                      <div className="MarketplaceAdmin-help">
+                        {this.t('releases_on', { date: new Date(p.release_at).toLocaleDateString('pt-BR') })}
+                      </div>
+                    )}
                   </td>
                   <td>
                     {(p.status === 'held' || p.status === 'failed') && (

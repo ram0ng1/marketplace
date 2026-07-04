@@ -48,6 +48,8 @@ type ProductForm = {
   features: string;
   active: boolean;
   is_open_source: boolean;
+  featured: boolean;
+  tags: string;
   is_saas: boolean;
   unique_per_buyer: boolean;
   manual_activation: boolean;
@@ -55,6 +57,7 @@ type ProductForm = {
   changelog: string;
   package_name: string;
   course_id: number | null;
+  discussion_id: number | null;
   book_authors: string;
   book_format: string;
   book_language: string;
@@ -63,10 +66,15 @@ type ProductForm = {
   billing_cycle: BillingCycle;
   stripe_price_id: string;
   price_yearly: number | null;
+  extended_price: number | null;
+  sale_price: number | null;
+  sale_starts_at: string | null;
+  sale_ends_at: string | null;
   stripe_price_id_yearly: string;
   screenshots: string[];
   visibility: Visibility;
   grants_group_id: number | null;
+  plan_premium_bump: boolean;
   plan_webhook_url: string;
   image?: string | null;
   file_path?: string | null;
@@ -124,6 +132,8 @@ export default class ProductFormModal extends Modal<Attrs> {
     features: '',
     active: true,
     is_open_source: false,
+    featured: false,
+    tags: '',
     is_saas: false,
     unique_per_buyer: false,
     manual_activation: false,
@@ -131,6 +141,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     changelog: '',
     package_name: '',
     course_id: null,
+    discussion_id: null,
     book_authors: '',
     book_format: 'ebook',
     book_language: '',
@@ -139,10 +150,15 @@ export default class ProductFormModal extends Modal<Attrs> {
     billing_cycle: 'one_time',
     stripe_price_id: '',
     price_yearly: null,
+    extended_price: null,
+    sale_price: null,
+    sale_starts_at: null,
+    sale_ends_at: null,
     stripe_price_id_yearly: '',
     screenshots: [],
     visibility: 'public',
     grants_group_id: null,
+    plan_premium_bump: false,
     plan_webhook_url: '',
   };
   saving = false;
@@ -177,6 +193,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     super.oninit(vnode);
     if (this.attrs.product) {
       Object.assign(this.form, this.attrs.product);
+      this.form.tags = ((this.attrs.product as any).tags_text as string) ?? '';
       this.downloadLimit = Number(this.attrs.product.download_limit) || 5;
       this.composerEnabled = !!this.attrs.product.package_name;
       // Produto com book_id é, na UI, do tipo "Livro" (digital por baixo).
@@ -379,6 +396,56 @@ export default class ProductFormModal extends Modal<Attrs> {
               oninput={(e: InputEvent) => (this.form.price = Number((e.target as HTMLInputElement).value))}
             />
           </div>
+          <div className="Form-group">
+            <label>{this.t('extended_price')}</label>
+            <input
+              className="FormControl"
+              type="number"
+              step="0.01"
+              min="0"
+              value={this.form.extended_price ?? ''}
+              oninput={(e: InputEvent) => {
+                const v = (e.target as HTMLInputElement).value;
+                this.form.extended_price = v === '' ? null : Number(v);
+              }}
+            />
+            <small className="helpText">{this.t('extended_price_hint')}</small>
+          </div>
+          <div className="Form-group">
+            <label>{this.t('sale_price')}</label>
+            <input
+              className="FormControl"
+              type="number"
+              step="0.01"
+              min="0"
+              value={this.form.sale_price ?? ''}
+              oninput={(e: InputEvent) => {
+                const v = (e.target as HTMLInputElement).value;
+                this.form.sale_price = v === '' ? null : Number(v);
+              }}
+            />
+            <small className="helpText">{this.t('sale_price_hint')}</small>
+          </div>
+          <div className="Form-group MpForm-inline2">
+            <div>
+              <label>{this.t('sale_starts_at')}</label>
+              <input
+                className="FormControl"
+                type="datetime-local"
+                value={this.form.sale_starts_at ?? ''}
+                oninput={(e: InputEvent) => (this.form.sale_starts_at = (e.target as HTMLInputElement).value || null)}
+              />
+            </div>
+            <div>
+              <label>{this.t('sale_ends_at')}</label>
+              <input
+                className="FormControl"
+                type="datetime-local"
+                value={this.form.sale_ends_at ?? ''}
+                oninput={(e: InputEvent) => (this.form.sale_ends_at = (e.target as HTMLInputElement).value || null)}
+              />
+            </div>
+          </div>
         </div>
 
         {this.form.type === 'physical' && (
@@ -460,6 +527,33 @@ export default class ProductFormModal extends Modal<Attrs> {
         )}
 
         <div className="Form-group">
+          <label className="MarketplaceToggle">
+            <input
+              type="checkbox"
+              checked={this.form.featured}
+              onchange={(e: Event) => (this.form.featured = (e.target as HTMLInputElement).checked)}
+            />
+            <span className="MarketplaceToggle-track" />
+            <span className="MarketplaceToggle-label">
+              {this.t('featured')}
+              <small>{this.t('featured_hint')}</small>
+            </span>
+          </label>
+        </div>
+
+        <div className="Form-group">
+          <label>{this.t('tags')}</label>
+          <input
+            className="FormControl"
+            type="text"
+            value={this.form.tags}
+            placeholder={this.t('tags_placeholder') as unknown as string}
+            oninput={(e: Event) => (this.form.tags = (e.target as HTMLInputElement).value)}
+          />
+          <small className="helpText">{this.t('tags_hint')}</small>
+        </div>
+
+        <div className="Form-group">
           <label>{this.t('visibility') || 'Visibilidade'}</label>
           <select
             className="FormControl"
@@ -474,6 +568,25 @@ export default class ProductFormModal extends Modal<Attrs> {
               {this.t('visibility_private_hint') || 'Não aparece na loja. Gere convites na aba Convites depois de salvar.'}
             </small>
           )}
+        </div>
+
+        <div className="Form-group">
+          <label>{this.t('discussion_link') || 'Discussão vinculada (ID)'}</label>
+          <input
+            className="FormControl"
+            type="number"
+            min="0"
+            value={this.form.discussion_id ?? ''}
+            placeholder={(this.t('discussion_link_placeholder') as unknown as string) || 'ex.: 42'}
+            oninput={(e: InputEvent) => {
+              const v = (e.target as HTMLInputElement).value;
+              this.form.discussion_id = v === '' ? null : Number(v);
+            }}
+          />
+          <small className="helpText">
+            {this.t('discussion_link_hint') ||
+              'Ao subir este produto, a discussão vinculada também sobe ao topo do fórum. Deixe vazio para não vincular.'}
+          </small>
         </div>
 
         <div className="Form-group MpPlanAdmin">
@@ -501,6 +614,14 @@ export default class ProductFormModal extends Modal<Attrs> {
               )),
             ]}
           </select>
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={this.form.plan_premium_bump}
+              onchange={(e: Event) => (this.form.plan_premium_bump = (e.target as HTMLInputElement).checked)}
+            />
+            {this.t('plan_premium_bump') || 'Concede bump premium (assinantes sobem anúncios com mais frequência)'}
+          </label>
           <input
             className="FormControl"
             type="url"
@@ -1233,6 +1354,16 @@ export default class ProductFormModal extends Modal<Attrs> {
               <option key="__static" value="">
                 {this.t('github_repo_choose') || '- selecione -'}
               </option>,
+              // Repo já vinculado ausente da lista carregada (paginação, token
+              // expirado, rename): injeta como opção para o select exibir a
+              // seleção salva em vez de cair no placeholder.
+              ...(this.form.github_repo && !this.githubRepos.includes(this.form.github_repo)
+                ? [
+                    <option key="__saved" value={this.form.github_repo}>
+                      {this.form.github_repo}
+                    </option>,
+                  ]
+                : []),
               ...this.githubRepos.map((r) => (
                 <option key={r} value={r}>
                   {r}

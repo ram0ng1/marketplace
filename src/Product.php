@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace;
 
 use Flarum\Database\AbstractModel;
+use Flarum\Discussion\Discussion;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -14,6 +15,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string $name
  * @property string $slug
  * @property float $price
+ * @property ?float $extended_price
+ * @property ?float $sale_price
+ * @property ?\Carbon\Carbon $sale_starts_at
+ * @property ?\Carbon\Carbon $sale_ends_at
  * @property float $shipping_cost
  * @property int $stock
  * @property string $type
@@ -41,17 +46,24 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property ?int $plan_grants_bundle_id
  * @property int $views
  * @property ?int $book_id
+ * @property bool $featured
+ * @property ?\Carbon\Carbon $bumped_at
+ * @property ?int $discussion_id
+ * @property bool $plan_premium_bump
  * @property-read ?Book $linkedBook
+ * @property-read ?Discussion $discussion
  * @property-read ?Seller $seller
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, Tag> $tags
  */
 class Product extends AbstractModel
 {
     protected $table = 'marketplace_products';
 
     protected $fillable = [
-        'category_id', 'seller_id', 'name', 'slug', 'price', 'price_yearly', 'shipping_cost', 'stock',
+        'category_id', 'seller_id', 'name', 'slug', 'price', 'price_yearly', 'extended_price',
+        'sale_price', 'sale_starts_at', 'sale_ends_at', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active', 'visibility',
-        'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation',
+        'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation', 'featured',
         'package_name', 'course_id', 'book_id', 'github_repo', 'github_permission',
         'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
         'grants_group_id', 'plan_webhook_url', 'is_plan', 'plan_notify',
@@ -59,15 +71,21 @@ class Product extends AbstractModel
         'plan_group_ids', 'plan_webhook_secret', 'plan_webhook_events',
         'plan_expiry_reminder_days', 'plan_welcome_discussion', 'plan_welcome_title',
         'plan_welcome_body', 'plan_welcome_tag_id', 'plan_welcome_dm',
-        'plan_grants_product_ids', 'plan_grants_bundle_id',
+        'plan_grants_product_ids', 'plan_grants_bundle_id', 'discussion_id', 'bumped_at',
+        'plan_premium_bump',
     ];
 
     protected $casts = [
         'price'            => 'decimal:2',
         'price_yearly'     => 'decimal:2',
+        'extended_price'   => 'decimal:2',
+        'sale_price'       => 'decimal:2',
+        'sale_starts_at'   => 'datetime',
+        'sale_ends_at'     => 'datetime',
         'shipping_cost'    => 'decimal:2',
         'stock'            => 'int',
         'active'           => 'bool',
+        'featured'         => 'bool',
         'is_open_source'   => 'bool',
         'is_saas'          => 'bool',
         'unique_per_buyer'   => 'bool',
@@ -85,7 +103,24 @@ class Product extends AbstractModel
         'plan_grants_product_ids' => 'array',
         'plan_grants_bundle_id'   => 'int',
         'github_readme_fetched_at' => 'datetime',
+        'bumped_at'        => 'datetime',
+        'discussion_id'    => 'int',
+        'plan_premium_bump' => 'bool',
     ];
+
+    /**
+     * Todo produto novo nasce "bumpado" no momento da criação, para entrar na
+     * ordenação por bumped_at (recentes = subidos há menos tempo) sem depender
+     * de cada caminho de criação setar o campo.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Product $product) {
+            if ($product->bumped_at === null) {
+                $product->bumped_at = \Carbon\Carbon::now();
+            }
+        });
+    }
 
     public const VISIBILITY_PUBLIC   = 'public';
     public const VISIBILITY_PRIVATE  = 'private';
@@ -114,7 +149,57 @@ class Product extends AbstractModel
         if ($this->hasDualBilling() && $cycle === 'yearly') {
             return (float) $this->price_yearly;
         }
+        if ($this->isOnSale()) {
+            return (float) $this->sale_price;
+        }
         return (float) $this->price;
+    }
+
+    /**
+     * Promoção ativa: preço promocional menor que o normal, dentro da janela
+     * configurada (start/end opcionais). Só em produto de compra única.
+     */
+    public function isOnSale(): bool
+    {
+        if ($this->isSubscription() || $this->sale_price === null) {
+            return false;
+        }
+        $sale = (float) $this->sale_price;
+        if ($sale <= 0 || $sale >= (float) $this->price) {
+            return false;
+        }
+        $now = \Carbon\Carbon::now();
+        if ($this->sale_starts_at !== null && $now->lt($this->sale_starts_at)) {
+            return false;
+        }
+        if ($this->sale_ends_at !== null && $now->gt($this->sale_ends_at)) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Produto oferece licença Estendida (extended_price configurado). Só faz
+     * sentido em produto de compra única (não-assinatura).
+     */
+    public function hasExtendedLicense(): bool
+    {
+        return ! $this->isSubscription()
+            && $this->extended_price !== null
+            && (float) $this->extended_price > 0;
+    }
+
+    /**
+     * Preço efetivo por licença: Estendida quando escolhida e disponível; senão
+     * cai no preço por ciclo. Fonte ÚNICA do preço cobrado (cart, order item,
+     * Stripe leem daqui via OrderItem->price).
+     */
+    public function priceForLicense(?string $cycle, ?string $licenseType): float
+    {
+        if ($licenseType === 'extended' && $this->hasExtendedLicense()) {
+            return (float) $this->extended_price;
+        }
+        return $this->priceFor($cycle);
     }
 
     public function stripePriceIdFor(?string $cycle): ?string
@@ -156,6 +241,14 @@ class Product extends AbstractModel
     }
 
     /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<Tag, $this>
+     */
+    public function tags(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'marketplace_product_tag', 'product_id', 'tag_id');
+    }
+
+    /**
      * Vendedor dono do produto. NULL = produto do admin/legado.
      *
      * @return BelongsTo<Seller, $this>
@@ -169,6 +262,17 @@ class Product extends AbstractModel
     public function isPlatformOwned(): bool
     {
         return $this->seller_id === null;
+    }
+
+    /**
+     * Discussão do fórum vinculada (opcional). Ao dar bump no produto, essa
+     * discussão também flutua no topo. NULL = sem vínculo.
+     *
+     * @return BelongsTo<Discussion, $this>
+     */
+    public function discussion(): BelongsTo
+    {
+        return $this->belongsTo(Discussion::class, 'discussion_id');
     }
 
     public function digital(): HasOne

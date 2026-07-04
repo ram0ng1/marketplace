@@ -5,6 +5,7 @@ namespace Ramon\Marketplace\Service\Stripe;
 use Carbon\Carbon;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Coupon;
+use Ramon\Marketplace\GiftCard;
 use Ramon\Marketplace\NotificationLog;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderActivation;
@@ -14,6 +15,7 @@ use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Service\AssetClaimer;
 use Ramon\Marketplace\Service\CouponService;
 use Ramon\Marketplace\Service\CurrencyFormatter;
+use Ramon\Marketplace\Service\GiftCardService;
 use Ramon\Marketplace\Service\LicenseNotifier;
 use Ramon\Marketplace\Service\MarketplaceMailer;
 use Ramon\Marketplace\Service\SellerSettlement;
@@ -39,6 +41,7 @@ class EventProcessor
         protected CurrencyFormatter $currency,
         protected SellerSettlement $settlement,
         protected \Ramon\Marketplace\Service\PlanAccessService $plans,
+        protected GiftCardService $giftCards,
     ) {}
 
     /**
@@ -124,6 +127,23 @@ class EventProcessor
         if ($coupon) $this->coupons->recordRedemption($coupon, $order);
     }
 
+    /**
+     * Ativa um gift card cuja sessão de compra liquidou (saldo + código +
+     * e-mail). Só age em pagamento liquidado; o GiftCardService é idempotente.
+     */
+    protected function activateGiftCardFromSession(int $giftCardId, mixed $session): void
+    {
+        $paymentStatus = (string) ($session->payment_status ?? '');
+        if (! in_array($paymentStatus, ['paid', 'no_payment_required'], true)) {
+            return;
+        }
+        $card = GiftCard::query()->find($giftCardId);
+        if ($card === null) {
+            return;
+        }
+        $this->giftCards->activate($card);
+    }
+
     protected function notifyWelcome(Order $order, ?array $provision = null): void
     {
         $alreadySent = NotificationLog::where('related_type', 'order')
@@ -139,6 +159,15 @@ class EventProcessor
     protected function handleSessionCompleted(\Stripe\Event $event): void
     {
         $session = $event->data->object;
+
+        // Compra de gift card sai por sessão dedicada (sem Order); o metadata
+        // gift_card_id roteia a ativação e encerra aqui.
+        $giftCardId = (int) ($session->metadata->gift_card_id ?? 0);
+        if ($giftCardId > 0) {
+            $this->activateGiftCardFromSession($giftCardId, $session);
+            return;
+        }
+
         $ref = $session->client_reference_id ?? null;
         $sessionId = $session->id ?? null;
 
@@ -212,6 +241,7 @@ class EventProcessor
             }
 
             $this->recordCouponIfAny($order);
+            $this->giftCards->redeem($order);
 
             return ['order' => $order, 'mode' => $mode, 'stripe_sub_id' => $stripeSubId];
         });

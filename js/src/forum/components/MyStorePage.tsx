@@ -5,6 +5,7 @@ import LinkButton from 'flarum/common/components/LinkButton';
 import MpSkeleton from './MpSkeleton';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
+import SellerAnalytics from './SellerAnalytics';
 import { api } from '../../common/utils/api';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
@@ -211,9 +212,19 @@ export default class MyStorePage extends Page {
 
         {this.renderPayoutCard(s)}
 
-        <LinkButton className="Button MpStore-productsLink" href={app.route('marketplace.my_products')} icon="fas fa-box">
-          {this.t('manage_products')}
-        </LinkButton>
+        <SellerAnalytics />
+
+        <div className="MpStore-sellerLinks">
+          <LinkButton className="Button MpStore-productsLink" href={app.route('marketplace.my_products')} icon="fas fa-box">
+            {this.t('manage_products')}
+          </LinkButton>
+          <LinkButton className="Button" href={app.route('marketplace.my_coupons')} icon="fas fa-tags">
+            {app.translator.trans('ramon-marketplace.forum.seller_coupons.manage')}
+          </LinkButton>
+          <LinkButton className="Button" href={app.route('marketplace.messages')} icon="fas fa-comments">
+            {app.translator.trans('ramon-marketplace.forum.messages.title')}
+          </LinkButton>
+        </div>
 
         {this.renderForm(false)}
       </>

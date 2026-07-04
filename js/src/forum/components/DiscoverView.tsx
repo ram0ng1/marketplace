@@ -22,6 +22,9 @@ type Product = {
   rating: number;
   reviews_count?: number;
   is_open_source?: boolean;
+  featured?: boolean;
+  on_sale?: boolean;
+  sale_price?: number | null;
   billing_cycle?: 'one_time' | 'monthly' | 'yearly';
   price_yearly?: number | null;
   already_owned?: boolean;
@@ -68,8 +71,10 @@ export default class DiscoverView {
   loading = true;
   search = '';
   searchTimer: any = null;
-  sort: 'newest' | 'price_asc' | 'price_desc' | 'name' = 'newest';
+  sort: 'newest' | 'trending' | 'price_asc' | 'price_desc' | 'name' = 'newest';
   selectedCategory: number | null = null;
+  tags: Array<{ name: string; slug: string; count: number }> = [];
+  selectedTag: string | null = null;
   hasMore = false;
   loadingMore = false;
   perPage = 24;
@@ -79,6 +84,7 @@ export default class DiscoverView {
 
   oninit() {
     this.loadCategories();
+    this.loadTags();
     this.loadBundles();
     this.fetch(true);
     this.cartUnsub = cartStore.subscribe(() => m.redraw());
@@ -129,6 +135,39 @@ export default class DiscoverView {
     }
   }
 
+  async loadTags() {
+    try {
+      const r = await api('GET', '/marketplace/tags');
+      this.tags = r.data ?? [];
+      m.redraw();
+    } catch {
+      /* silent */
+    }
+  }
+
+  toggleTag(slug: string) {
+    this.selectedTag = this.selectedTag === slug ? null : slug;
+    this.fetch(true);
+  }
+
+  renderTagFacet() {
+    if (!this.tags.length) return null;
+    return (
+      <div className="MpShop-tags">
+        {this.tags.map((t) => (
+          <button
+            type="button"
+            key={t.slug}
+            className={'MpTagChip' + (this.selectedTag === t.slug ? ' is-active' : '')}
+            onclick={() => this.toggleTag(t.slug)}
+          >
+            {t.name} <span className="MpTagChip-count">{t.count}</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
+
   async fetch(reset = false) {
     if (reset) {
       this.offset = 0;
@@ -142,6 +181,7 @@ export default class DiscoverView {
     const params = new URLSearchParams();
     if (this.search) params.set('search', this.search);
     if (this.selectedCategory) params.set('category', String(this.selectedCategory));
+    if (this.selectedTag) params.set('tag', this.selectedTag);
     // NÃO força type=digital — o backend já esconde physical se a setting estiver off,
     // então deixamos `digital` + `service` aparecerem juntos no Discover.
     params.set('sort', this.sort);
@@ -267,6 +307,8 @@ export default class DiscoverView {
           </a>
         </div>
 
+        {this.renderTagFacet()}
+
         {this.loading ? (
           this.renderSkeleton()
         ) : this.products.length === 0 && this.bundles.length === 0 ? (
@@ -301,6 +343,7 @@ export default class DiscoverView {
     // depende do translator do app + dos fallbacks específicos da loja.
     const sortOptions = [
       { key: 'newest', label: (this.t('sort_newest') as unknown as string) || 'Mais recentes' },
+      { key: 'trending', label: (this.t('sort_trending') as unknown as string) || 'Em alta' },
       { key: 'price_asc', label: (this.t('sort_price_asc') as unknown as string) || 'Menor preço' },
       { key: 'price_desc', label: (this.t('sort_price_desc') as unknown as string) || 'Maior preço' },
       { key: 'name', label: (this.t('sort_name') as unknown as string) || 'Nome' },
@@ -327,7 +370,8 @@ export default class DiscoverView {
     // Pool unique_per_buyer também é re-comprável por design (cada compra
     // entrega um arquivo novo do pool), então NUNCA mostramos badge owned.
     const owned = !!p.already_owned && p.type !== 'physical' && !p.unique_per_buyer;
-    const priceLabel = isFree ? this.t('free') || 'Grátis' : formatMoney(p.price);
+    const onSale = !!p.on_sale && p.sale_price != null;
+    const priceLabel = isFree ? this.t('free') || 'Grátis' : formatMoney(onSale ? (p.sale_price as number) : p.price);
 
     return (
       <a href={productUrl(p)} config={m.route.link} className="MpShop-card" key={p.id}>
@@ -352,7 +396,8 @@ export default class DiscoverView {
               </div>
             </div>
           ) : (
-            <div className="MpShop-priceBtn">
+            <div className={'MpShop-priceBtn' + (onSale ? ' MpShop-priceBtn--sale' : '')}>
+              {onSale && <s className="MpShop-priceWas">{formatMoney(p.price)}</s>}
               {priceLabel}
               {isRecurring && !isFree && (
                 <small>/{p.billing_cycle === 'yearly' ? this.t('per_year_short') || 'ano' : this.t('per_month_short') || 'mês'}</small>
@@ -416,6 +461,10 @@ export default class DiscoverView {
     // Ordem FIXA: billing (mensal/anual) → service → composer → oss → rating.
     // Garante que a mesma coluna do card sempre mostra a mesma info entre produtos.
     const chips: Array<{ icon: string; label: string; cls?: string }> = [];
+
+    if (p.featured) {
+      chips.push({ icon: 'fas fa-star', label: (this.t('staff_pick') as unknown as string) || 'Staff pick', cls: 'MpChip--featured' });
+    }
 
     // Se o produto oferece os dois ciclos (price_yearly preenchido), mostra
     // "Mensal × Anual" pra deixar claro que o cliente escolhe — em vez do

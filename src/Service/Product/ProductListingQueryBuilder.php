@@ -2,9 +2,11 @@
 
 namespace Ramon\Marketplace\Service\Product;
 
+use Carbon\Carbon;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Builder;
+use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
 
 /**
@@ -25,7 +27,7 @@ class ProductListingQueryBuilder
      */
     public function build(?User $actor, array $params): Builder
     {
-        $query = Product::with('category', 'seller.user', 'linkedBook')
+        $query = Product::with('category', 'seller.user', 'linkedBook', 'tags')
             ->withCount(['reviews as reviews_count' => fn ($r) => $r->where('approved', true)])
             ->withAvg(['reviews as rating_avg' => fn ($r) => $r->where('approved', true)], 'rating')
             ->withCount(['digitalAssets as pool_available' => fn ($d) => $d->whereNull('claimed_by_order_item_id')])
@@ -125,15 +127,45 @@ class ProductListingQueryBuilder
                 $query->where(fn($q2) => $q2->whereNull('unique_per_buyer')->orWhere('unique_per_buyer', false));
             }
         }
+        // Destaque (staff picks): curadoria do admin.
+        if (isset($params['featured']) && (string) $params['featured'] === '1') {
+            $query->where('featured', true);
+        }
+        // Filtro facetado por tag (slug). whereHas mantém o Builder Eloquent.
+        if (!empty($params['tag'])) {
+            $slug = (string) $params['tag'];
+            $query->whereHas('tags', fn ($t) => $t->where('marketplace_tags.slug', $slug));
+        }
     }
 
     protected function applySort(Builder $query, string $sort): void
     {
+        // "Em alta": ordena pelo número de vendas pagas nos últimos 30 dias
+        // (subquery correlacionada por produto). Empate cai no mais recente.
+        if ($sort === 'trending') {
+            $cutoff = Carbon::now()->subDays(30)->toDateTimeString();
+            $query
+                ->orderByDesc(
+                    OrderItem::query()
+                        ->selectRaw('count(*)')
+                        ->join('marketplace_orders as mo', 'mo.id', '=', 'marketplace_order_items.order_id')
+                        ->whereColumn('marketplace_order_items.product_id', 'marketplace_products.id')
+                        ->where('mo.payment_status', 'paid')
+                        ->where('marketplace_order_items.created_at', '>=', $cutoff)
+                )
+                ->orderBy('created_at', 'desc');
+
+            return;
+        }
+
+        // Padrão "recentes": ordena por bumped_at (subir o anúncio o traz ao topo);
+        // todo produto nasce com bumped_at = created_at, então sem bumps equivale
+        // à ordem cronológica. Desempate por id.
         match ($sort) {
             'price_asc'  => $query->orderBy('price', 'asc'),
             'price_desc' => $query->orderBy('price', 'desc'),
             'name'       => $query->orderBy('name', 'asc'),
-            default      => $query->orderBy('created_at', 'desc'),
+            default      => $query->orderBy('bumped_at', 'desc')->orderBy('id', 'desc'),
         };
     }
 }

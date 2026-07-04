@@ -16,6 +16,7 @@ use Ramon\Marketplace\Service\Checkout\CheckoutPreparation;
 use Ramon\Marketplace\Service\Checkout\CheckoutPreparer;
 use Ramon\Marketplace\Service\Checkout\CheckoutValidationException;
 use Ramon\Marketplace\Service\CouponService;
+use Ramon\Marketplace\Service\GiftCardService;
 use Ramon\Marketplace\Service\StripeCheckout;
 
 class CreateCheckoutController implements RequestHandlerInterface
@@ -24,6 +25,7 @@ class CreateCheckoutController implements RequestHandlerInterface
         protected CartManager $cart,
         protected StripeCheckout $stripe,
         protected CouponService $coupons,
+        protected GiftCardService $giftCards,
         protected LoggerInterface $logger,
         protected CheckoutGate $gate,
         protected CheckoutPreparer $preparer,
@@ -57,6 +59,8 @@ class CreateCheckoutController implements RequestHandlerInterface
                 $prep->totals,
                 $prep->coupon,
                 $prep->discountAmount,
+                $prep->giftCardCode,
+                $prep->giftApplied,
                 $prep->checkoutFields,
                 $prep->activationValuesByField,
                 $prep->actor,
@@ -94,6 +98,9 @@ class CreateCheckoutController implements RequestHandlerInterface
         if ($prep->coupon) {
             $this->coupons->recordRedemption($prep->coupon, $order);
         }
+        if ($prep->giftApplied > 0) {
+            $this->giftCards->redeem($order);
+        }
         $this->cart->clear($request);
         return new JsonResponse([
             'data' => [
@@ -121,13 +128,24 @@ class CreateCheckoutController implements RequestHandlerInterface
     protected function finalizeStripe(ServerRequestInterface $request, Order $order, CheckoutPreparation $prep): ResponseInterface
     {
         $stripeCouponId = null;
-        if ($prep->coupon) {
-            try {
-                $stripeCouponId = $this->coupons->ensureStripeCoupon($prep->coupon);
-            } catch (\Throwable $e) {
-                $this->logger->warning('[marketplace] coupon stripe sync failed: ' . $e->getMessage());
-                return new JsonResponse(['error' => 'coupon_stripe_sync'], 500);
+        try {
+            if ($prep->giftApplied > 0) {
+                // Stripe aceita um único coupon por sessão: quando há gift card,
+                // combinamos desconto do cupom + valor do gift num só amount_off
+                // fixo. O split (SellerSettlement) só absorve o desconto do cupom;
+                // o gift é float pré-pago da plataforma.
+                $stripeCouponId = $this->coupons->ensureFixedAmountCoupon($prep->discountAmount + $prep->giftApplied);
+            } elseif ($prep->coupon) {
+                // Cupom do vendedor: converte o desconto escopado num amount_off
+                // fixo, para não aplicar percentual na sessão inteira. Cupom da
+                // plataforma segue o cupom Stripe persistente.
+                $stripeCouponId = $prep->coupon->isSellerScoped()
+                    ? $this->coupons->ensureFixedAmountCoupon($prep->discountAmount)
+                    : $this->coupons->ensureStripeCoupon($prep->coupon);
             }
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] coupon stripe sync failed: ' . $e->getMessage());
+            return new JsonResponse(['error' => 'coupon_stripe_sync'], 500);
         }
 
         try {

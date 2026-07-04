@@ -257,6 +257,12 @@ export default class SellerProfileSection extends Component {
           </div>
 
           {d.store.bio && <p className="MpSellerProfile-bio">{d.store.bio}</p>}
+
+          {!!app.session.user && !this.isOwner() && (
+            <a href={app.route('marketplace.messages') + '?seller=' + d.store.id} config={m.route.link} className="Button MpSellerProfile-contact">
+              <i className="fas fa-comments" /> {this.t('contact_store')}
+            </a>
+          )}
         </header>
 
         {d.products.length > 0 && (

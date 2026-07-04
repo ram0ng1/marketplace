@@ -10,6 +10,7 @@ use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\DigitalProduct;
 use Ramon\Marketplace\DigitalVersion;
+use Ramon\Marketplace\Job\NotifyProductVersionJob;
 use Ramon\Marketplace\Job\ProcessUploadedZipJob;
 use Ramon\Marketplace\Product;
 
@@ -78,6 +79,11 @@ class GitHubReleaseImporter
 
         $disk = $this->filesystem->disk('marketplace-private');
 
+        $notifyEnabled = (bool) $this->settings->get('marketplace.notify_version_updates', '1');
+        $notifyCutoff = Carbon::now()->subHours(max(1, (int) $this->settings->get('marketplace.notify_version_window_hours', '48')));
+        $notifyVersion = null;
+        $notifyAt = null;
+
         foreach ($releases as $release) {
             if (! empty($release['draft']) || ! empty($release['prerelease'])) {
                 continue;
@@ -110,6 +116,7 @@ class GitHubReleaseImporter
                 }
 
                 $size = (int) ($disk->size($relPath) ?: 0);
+                $publishedAt = isset($release['published_at']) ? Carbon::parse((string) $release['published_at']) : Carbon::now();
                 DigitalVersion::updateOrCreate(
                     ['product_id' => $product->id, 'version' => $version],
                     [
@@ -118,7 +125,7 @@ class GitHubReleaseImporter
                         'file_size'         => $size,
                         'mime_type'         => 'application/zip',
                         'changelog'         => (string) ($release['body'] ?? '') ?: null,
-                        'released_at'        => isset($release['published_at']) ? Carbon::parse($release['published_at']) : Carbon::now(),
+                        'released_at'       => $publishedAt,
                         'source'            => 'github',
                         'github_release_id' => $releaseId,
                     ]
@@ -134,6 +141,15 @@ class GitHubReleaseImporter
                 ));
 
                 $result['imported']++;
+
+                // Só notifica versão genuinamente nova (não reimport) e recente
+                // (published_at dentro da janela): evita spam ao fazer o backfill
+                // histórico de um repo. Guarda a mais recente do lote.
+                if (! $exists && $publishedAt->gte($notifyCutoff) && ($notifyAt === null || $publishedAt->gt($notifyAt))) {
+                    $notifyVersion = $version;
+                    $notifyAt = $publishedAt;
+                }
+
                 // Teto por execução: limita downloads/processamento por chamada
                 // para não estourar o tempo do request quando roda inline. O
                 // caller repete a sincronização enquanto `truncated` for true.
@@ -171,6 +187,12 @@ class GitHubReleaseImporter
                 $digital->mime_type = 'application/zip';
                 $digital->save();
             }
+        }
+
+        // Avisa os compradores da versão nova (item que eles já compraram
+        // recebeu update) — fecha o ciclo release publicada → importada → push.
+        if ($notifyEnabled && $notifyVersion !== null) {
+            $this->bus->dispatch(new NotifyProductVersionJob((int) $product->id, $notifyVersion));
         }
 
         return $result;

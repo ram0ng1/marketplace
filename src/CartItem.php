@@ -12,14 +12,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $session_key
  * @property int $product_id
  * @property int $quantity
+ * @property ?string $license_type
+ * @property \Carbon\Carbon|null $reminded_at
  */
 class CartItem extends AbstractModel
 {
     protected $table = 'marketplace_cart_items';
 
-    protected $fillable = ['user_id', 'session_key', 'product_id', 'bundle_id', 'quantity', 'selected_cycle'];
+    /**
+     * Rastreia created_at/updated_at: o updated_at reflete a última atividade do
+     * carrinho e é o sinal do lembrete de carrinho abandonado. O AbstractModel
+     * do Flarum tem timestamps=false por default.
+     */
+    public $timestamps = true;
 
-    protected $casts = ['quantity' => 'int'];
+    protected $fillable = ['user_id', 'session_key', 'product_id', 'bundle_id', 'quantity', 'selected_cycle', 'license_type', 'reminded_at'];
+
+    protected $casts = ['quantity' => 'int', 'reminded_at' => 'datetime'];
 
     public function user(): BelongsTo
     {

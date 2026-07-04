@@ -1780,31 +1780,31 @@ parameters:
 			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$category\.$#'
 			identifier: property.notFound
 			count: 1
-			path: src/Api/Controller/ListProductsController.php
+			path: src/Service/Product/ProductCardPresenter.php
 
 		-
 			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$is_open_source\.$#'
 			identifier: property.notFound
 			count: 1
-			path: src/Api/Controller/ListProductsController.php
+			path: src/Service/Product/ProductCardPresenter.php
 
 		-
 			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$package_name\.$#'
 			identifier: property.notFound
 			count: 1
-			path: src/Api/Controller/ListProductsController.php
+			path: src/Service/Product/ProductCardPresenter.php
 
 		-
 			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$price_yearly\.$#'
 			identifier: property.notFound
 			count: 1
-			path: src/Api/Controller/ListProductsController.php
+			path: src/Service/Product/ProductCardPresenter.php
 
 		-
 			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$unique_per_buyer\.$#'
 			identifier: property.notFound
 			count: 1
-			path: src/Api/Controller/ListProductsController.php
+			path: src/Service/Product/ProductCardPresenter.php
 
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,stdClass\>\:\:map\(\) contains unresolvable type\.$#'

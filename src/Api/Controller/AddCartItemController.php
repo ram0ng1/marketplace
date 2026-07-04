@@ -24,12 +24,14 @@ class AddCartItemController implements RequestHandlerInterface
         $qty = max(1, (int) ($body['quantity'] ?? 1));
         $cycle = (string) ($body['cycle'] ?? '');
         $cycle = in_array($cycle, ['monthly', 'yearly'], true) ? $cycle : null;
+        $licenseType = (string) ($body['license_type'] ?? '');
+        $licenseType = $licenseType === 'extended' ? 'extended' : null;
 
         try {
             if ($bundleId > 0) {
                 $item = $this->cart->addBundle($request, $bundleId, $qty);
             } else {
-                $item = $this->cart->add($request, $productId, $qty, $cycle);
+                $item = $this->cart->add($request, $productId, $qty, $cycle, $licenseType);
             }
         } catch (\RuntimeException $e) {
             return new JsonResponse(['error' => $e->getMessage()], 422);

@@ -11,6 +11,7 @@ use Ramon\Marketplace\Category;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\Book\BookLinker;
 use Ramon\Marketplace\Service\StripeCheckout;
+use Ramon\Marketplace\Service\TagSyncer;
 
 class CreateProductController extends AbstractAdminController
 {
@@ -18,6 +19,7 @@ class CreateProductController extends AbstractAdminController
         protected StripeCheckout $stripe,
         protected LoggerInterface $logger,
         protected BookLinker $bookLinker,
+        protected TagSyncer $tagSyncer,
     ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
@@ -66,6 +68,14 @@ class CreateProductController extends AbstractAdminController
             'price_yearly'  => isset($body['price_yearly']) && $body['price_yearly'] !== '' && $body['price_yearly'] !== null
                 ? (float) $body['price_yearly']
                 : null,
+            'extended_price' => isset($body['extended_price']) && $body['extended_price'] !== ''
+                ? max(0.0, (float) $body['extended_price'])
+                : null,
+            'sale_price'    => isset($body['sale_price']) && $body['sale_price'] !== ''
+                ? max(0.0, (float) $body['sale_price'])
+                : null,
+            'sale_starts_at' => !empty($body['sale_starts_at']) ? $body['sale_starts_at'] : null,
+            'sale_ends_at'   => !empty($body['sale_ends_at']) ? $body['sale_ends_at'] : null,
             'shipping_cost' => (float) ($body['shipping_cost'] ?? 0),
             'stock'         => (int) ($body['stock'] ?? 0),
             'type'          => in_array($type, ['physical', 'digital', 'service', 'course'], true) ? $type : 'physical',
@@ -74,11 +84,15 @@ class CreateProductController extends AbstractAdminController
             'active'         => (bool) ($body['active'] ?? true),
             'visibility'     => in_array($visibility, ['public', 'private', 'unlisted'], true) ? $visibility : 'public',
             'is_open_source'  => (bool) ($body['is_open_source'] ?? false),
+            'featured'        => (bool) ($body['featured'] ?? false),
             'is_saas'         => (bool) ($body['is_saas'] ?? false),
             'unique_per_buyer'=> (bool) ($body['unique_per_buyer'] ?? false),
             'manual_activation' => filter_var($body['manual_activation'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'package_name'    => !empty($body['package_name']) ? trim((string) $body['package_name']) : null,
             'course_id'       => !empty($body['course_id']) ? (int) $body['course_id'] : null,
+            'discussion_id'   => (isset($body['discussion_id']) && (int) $body['discussion_id'] > 0
+                && \Flarum\Discussion\Discussion::query()->whereKey((int) $body['discussion_id'])->exists())
+                ? (int) $body['discussion_id'] : null,
             'book_id'         => $bookId,
             'github_repo'     => !empty($body['github_repo']) ? trim((string) $body['github_repo']) : null,
             'billing_cycle'   => in_array($billingCycle, ['one_time', 'monthly', 'yearly'], true) ? $billingCycle : 'one_time',
@@ -87,6 +101,7 @@ class CreateProductController extends AbstractAdminController
             'plan_webhook_url'=> $planWebhook,
             'plan_webhook_secret' => $planSecret,
             'plan_webhook_events' => $planEvents,
+            'plan_premium_bump' => filter_var($body['plan_premium_bump'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'plan_notify'     => filter_var($body['plan_notify'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'plan_notify_admin'  => filter_var($body['plan_notify_admin'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'plan_email_subject' => self::sanitizePlanText($body['plan_email_subject'] ?? null, 150),
@@ -110,6 +125,10 @@ class CreateProductController extends AbstractAdminController
             } catch (\Throwable $e) {
                 $this->logger->warning('[marketplace] syncStripePrice (create) failed: '.$e->getMessage());
             }
+        }
+
+        if (array_key_exists('tags', $body)) {
+            $this->tagSyncer->syncFromString($product, (string) $body['tags']);
         }
 
         return new JsonResponse(['data' => [

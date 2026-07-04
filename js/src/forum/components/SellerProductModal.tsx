@@ -26,6 +26,10 @@ export type SellerProduct = {
   file_size: number | null;
   book_id?: number | null;
   book?: { authors: string | null; format: string | null; language: string | null } | null;
+  discussion_id?: number | null;
+  bumped_at?: string | null;
+  next_bump_at?: string | null;
+  can_bump?: boolean;
 };
 
 /** Tipo na UI; 'book' é açúcar para um produto digital ligado a um livro. */
@@ -689,6 +693,16 @@ export default class SellerProductModal extends Modal<Attrs> {
                 <option key="__static" value="">
                   {this.t('github_repo_choose')}
                 </option>,
+                // Repo já vinculado que não veio na lista carregada (lista
+                // paginada, token expirado, repo renomeado): injeta como opção
+                // para o select mostrar a seleção salva em vez do placeholder.
+                ...(this.form.github_repo && !this.githubRepos.some((r) => r.full_name === this.form.github_repo)
+                  ? [
+                      <option key="__saved" value={this.form.github_repo}>
+                        {this.form.github_repo}
+                      </option>,
+                    ]
+                  : []),
                 ...this.githubRepos.map((r) => (
                   <option key={r.full_name} value={r.full_name}>
                     {r.full_name}
@@ -829,9 +843,10 @@ export default class SellerProductModal extends Modal<Attrs> {
       }
       if (this.form.type === 'digital' && this.isComposerEnabled()) {
         payload.package_name = this.composerOn ? this.form.package_name : '';
-        if (app.forum.attribute('marketplace_github_connected')) {
-          payload.github_repo = this.composerOn ? this.form.github_repo : '';
-        }
+        // O repo do GitHub serve para importar versões independente do toggle de
+        // composer, então é enviado sempre com o valor atual do campo — nunca
+        // zerado ao desligar o composer (era o que apagava o vínculo salvo).
+        payload.github_repo = this.form.github_repo || '';
       }
       if (id) {
         await api('PATCH', `/marketplace/my/products/${id}`, payload);
