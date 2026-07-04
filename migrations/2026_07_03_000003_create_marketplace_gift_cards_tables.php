@@ -46,10 +46,12 @@ return [
                 $table->decimal('amount', 10, 2);
                 $table->timestamp('created_at')->nullable();
 
-                $table->unique(['gift_card_id', 'order_id']);
+                // Nomes explícitos e curtos: o nome auto com o prefixo de tabela
+                // do host (ex.: flarum_) estoura o limite de 64 chars do MySQL.
+                $table->unique(['gift_card_id', 'order_id'], 'mp_gc_redeem_gc_order_uq');
                 $table->index('order_id');
-                $table->foreign('gift_card_id')->references('id')->on('marketplace_gift_cards')->onDelete('cascade');
-                $table->foreign('order_id')->references('id')->on('marketplace_orders')->onDelete('cascade');
+                $table->foreign('gift_card_id', 'mp_gc_redeem_gc_fk')->references('id')->on('marketplace_gift_cards')->onDelete('cascade');
+                $table->foreign('order_id', 'mp_gc_redeem_order_fk')->references('id')->on('marketplace_orders')->onDelete('cascade');
             });
         }
         if ($schema->hasTable('marketplace_orders') && ! $schema->hasColumn('marketplace_orders', 'gift_card_code')) {

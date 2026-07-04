@@ -38,9 +38,12 @@ return [
                 $table->text('body');
                 $table->timestamps();
 
-                $table->index(['conversation_id', 'id']);
-                $table->foreign('conversation_id')->references('id')->on('marketplace_conversations')->onDelete('cascade');
-                $table->foreign('sender_id')->references('id')->on('users')->onDelete('cascade');
+                // Nome explícito e curto: o nome auto (tabela+colunas+_index) com
+                // o prefixo de tabela do host (ex.: flarum_) estoura o limite de
+                // 64 chars de identificador do MySQL. Ver CLAUDE.md §26.
+                $table->index(['conversation_id', 'id'], 'mp_conv_msg_conv_id_idx');
+                $table->foreign('conversation_id', 'mp_conv_msg_conv_fk')->references('id')->on('marketplace_conversations')->onDelete('cascade');
+                $table->foreign('sender_id', 'mp_conv_msg_sender_fk')->references('id')->on('users')->onDelete('cascade');
             });
         }
     },
