@@ -71,7 +71,7 @@ export default class BatchStockModal extends Modal<BatchStockAttrs> {
                 </div>
               ))}
             </div>
-            <Button type="submit" className="Button Button--primary" loading={this.saving}>
+            <Button type="button" className="Button Button--primary" loading={this.saving} onclick={(e: Event) => this.onsubmit(e)}>
               {this.t('save')}
             </Button>
           </>

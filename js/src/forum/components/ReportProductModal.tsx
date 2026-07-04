@@ -67,7 +67,12 @@ export default class ReportProductModal extends Modal<ReportModalAttrs> {
             />
           </div>
           <div className="Form-group">
-            <Button type="submit" className="Button Button--primary Button--block" loading={this.submitting}>
+            <Button
+              type="button"
+              className="Button Button--primary Button--block"
+              loading={this.submitting}
+              onclick={(e: Event) => this.onsubmit(e)}
+            >
               {this.t('submit')}
             </Button>
           </div>
