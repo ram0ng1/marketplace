@@ -1,17 +1,21 @@
 # Gitleaks config do marketplace.
-# Estende a config default e ignora a pasta tests/E2E/ — harness de
-# desenvolvimento (scripts ad-hoc de captura/E2E) que nunca vai para o
-# pacote publicado e ja e excluida por tests/E2E/.gitignore. Tokens de
-# teste que ja existiram nesses scripts foram revogados no banco; aqui
-# silenciamos o historico para o scan de PR nao falhar por achados
-# revogados, sem reescrever historico/force-push.
+# Estende a config default e ignora APENAS os scripts ad-hoc de captura/E2E
+# (.mjs/.sh/.php/.json) — harness de desenvolvimento que nunca vai para o
+# pacote publicado e ja e excluido por tests/E2E/.gitignore. Tokens de teste
+# que ja existiram nesses scripts foram revogados no banco; aqui silenciamos o
+# historico para o scan de PR nao falhar por achados revogados, sem reescrever
+# historico/force-push.
+#
+# NAO allowlistamos a pasta inteira: um arquivo de token (ex.: _token.txt)
+# commitado por engano DEVE disparar o scanner. Por isso o allowlist e por
+# extensao de script, nao por prefixo de pasta.
 title = "marketplace gitleaks config"
 
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Harness de E2E (apenas dev, nunca publicado); tokens de teste revogados"
+description = "Scripts ad-hoc do harness de E2E (apenas dev, nunca publicado); tokens de teste revogados"
 paths = [
-  '''tests/E2E/.*''',
+  '''tests/E2E/.*\.(mjs|sh|php|json)$''',
 ]

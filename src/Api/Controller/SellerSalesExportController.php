@@ -76,15 +76,15 @@ class SellerSalesExportController implements RequestHandlerInterface
             $qty = (int) $row->quantity;
             $price = (float) $row->price;
             fputcsv($handle, [
-                (string) $row->order_date,
-                (string) $row->reference,
-                (string) $row->product_name,
+                self::csvSafe((string) $row->order_date),
+                self::csvSafe((string) $row->reference),
+                self::csvSafe((string) $row->product_name),
                 $qty,
                 number_format($price, 2, '.', ''),
                 number_format($price * $qty, 2, '.', ''),
                 number_format((float) $row->fee, 2, '.', ''),
                 number_format((float) $row->net, 2, '.', ''),
-                (string) $row->currency,
+                self::csvSafe((string) $row->currency),
             ]);
         }
         rewind($handle);
@@ -102,6 +102,19 @@ class SellerSalesExportController implements RequestHandlerInterface
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
             'Cache-Control'       => 'private, no-store',
         ]);
+    }
+
+    /**
+     * Neutraliza injeção de fórmula: uma célula começando com = + - @ (ou tab/CR)
+     * vira fórmula quando o CSV é aberto no Excel/Sheets. O nome do produto é
+     * controlado pelo vendedor; prefixamos com aspa simples para forçar texto.
+     */
+    protected static function csvSafe(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+        return $value;
     }
 
     protected function parseDate(mixed $value): ?Carbon

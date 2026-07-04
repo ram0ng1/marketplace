@@ -141,6 +141,29 @@ class EventProcessor
         if ($card === null) {
             return;
         }
+
+        // Defense-in-depth (paridade com o fulfillment de pedido): confere o
+        // valor/moeda liquidado contra o valor de face do cartão antes de creditar
+        // saldo. A sessão é construída server-side e o webhook é assinado, então
+        // isto nunca deve divergir — mas se divergir, recusamos ativar em vez de
+        // creditar um saldo errado.
+        if ($paymentStatus === 'paid') {
+            $reportedCents = (int) ($session->amount_total ?? 0);
+            $expectedCents = $this->currency->toStripeAmount((float) $card->initial_amount);
+            $reportedCurr  = strtolower((string) ($session->currency ?? ''));
+            $cardCurr      = strtolower((string) $card->currency);
+            if ($reportedCents !== $expectedCents || ($reportedCurr !== '' && $reportedCurr !== $cardCurr)) {
+                $this->logger->error('[marketplace] gift card amount/currency mismatch — recuso ativar', [
+                    'gift_card_id'   => $card->id,
+                    'reported_cents' => $reportedCents,
+                    'expected_cents' => $expectedCents,
+                    'reported_curr'  => $reportedCurr,
+                    'card_curr'      => $cardCurr,
+                ]);
+                return;
+            }
+        }
+
         $this->giftCards->activate($card);
     }
 

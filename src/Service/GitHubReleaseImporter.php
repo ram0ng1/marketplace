@@ -308,6 +308,22 @@ class GitHubReleaseImporter
                 'http_errors' => false,
                 'sink'        => $tmp,
                 'timeout'     => 120,
+                // O host inicial passa por isAllowedHost, mas o asset/zipball do
+                // GitHub redireciona (codeload -> objects). Revalidamos CADA
+                // destino contra a allowlist — sem isso, um redirect para host
+                // arbitrário vazaria o Bearer (SSRF via redirect, CWE-918).
+                'allow_redirects' => [
+                    'max'         => 5,
+                    'protocols'   => ['https'],
+                    'strict'      => true,
+                    'referer'     => false,
+                    'on_redirect' => static function ($request, $response, $uri): void {
+                        $host = strtolower((string) $uri->getHost());
+                        if (! in_array($host, self::ALLOWED_HOSTS, true)) {
+                            throw new \RuntimeException('redirect host not allowed: ' . $host);
+                        }
+                    },
+                ],
             ]);
             if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
                 return false;

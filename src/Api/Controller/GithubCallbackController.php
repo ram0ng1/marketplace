@@ -40,8 +40,12 @@ class GithubCallbackController implements RequestHandlerInterface
         $base = rtrim((string) $this->config->url(), '/');
         $settingsUrl = $base . '/admin';
 
+        // O state é single-use e guarda o id do admin que iniciou o fluxo; exigir
+        // que ele bata com o ator atual vincula o callback à sessão que autorizou
+        // (defense-in-depth além do isAdmin() acima).
         $stateKey = 'mp.gh.oauth.' . $state;
-        if ($code === '' || $state === '' || ! $this->cache->has($stateKey)) {
+        $stateOwner = $state !== '' ? (string) $this->cache->get($stateKey, '') : '';
+        if ($code === '' || $stateOwner === '' || $stateOwner !== (string) $actor->id) {
             return $this->redirect($settingsUrl, false);
         }
         $this->cache->forget($stateKey);
@@ -53,7 +57,11 @@ class GithubCallbackController implements RequestHandlerInterface
         }
 
         $login = $this->oauth->viewerLogin($token);
-        $this->oauth->persistConnection($token, $login);
+        try {
+            $this->oauth->persistConnection($token, $login);
+        } catch (\Ramon\Marketplace\Service\SecureStorageUnavailableException) {
+            return $this->redirect($settingsUrl, false);
+        }
 
         return $this->redirect($settingsUrl, true);
     }
