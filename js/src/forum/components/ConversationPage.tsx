@@ -41,6 +41,8 @@ export default class ConversationPage extends Page {
   sending = false;
   private timer: any = null;
   private onFocus = () => this.load(true);
+  private lastCount = 0;
+  private scrollPending = true;
 
   oninit(vnode: any) {
     super.oninit(vnode);
@@ -74,7 +76,14 @@ export default class ConversationPage extends Page {
     try {
       const r = await api('GET', '/marketplace/my/conversations/' + this.id);
       this.thread = r.data ?? null;
-      if (this.thread) app.setTitle(extractText(this.thread.other_name));
+      if (this.thread) {
+        app.setTitle(extractText(this.thread.other_name));
+        // Desce pra ultima mensagem no load inicial e quando chega mensagem nova
+        // (polling), sem forcar scroll se nada mudou.
+        const count = this.thread.messages.length;
+        if (count !== this.lastCount) this.scrollPending = true;
+        this.lastCount = count;
+      }
     } catch (e: any) {
       if (!silent) this.notFound = true;
     } finally {
@@ -127,7 +136,9 @@ export default class ConversationPage extends Page {
               </LinkButton>
             </header>
             <section className="MpAccount-section">
-              <div className="MpConversation-thread">{this.thread.messages.map((msg) => this.renderBubble(msg))}</div>
+              <div className="MpConversation-thread" oncreate={(v: any) => this.maybeScroll(v.dom)} onupdate={(v: any) => this.maybeScroll(v.dom)}>
+                {this.thread.messages.map((msg) => this.renderBubble(msg))}
+              </div>
               <div className="MpConversation-reply">
                 <textarea
                   className="FormControl"
@@ -146,6 +157,12 @@ export default class ConversationPage extends Page {
         )}
       </div>
     );
+  }
+
+  maybeScroll(dom: HTMLElement) {
+    if (!this.scrollPending || !dom) return;
+    dom.scrollTop = dom.scrollHeight;
+    this.scrollPending = false;
   }
 
   renderBubble(msg: Message) {
