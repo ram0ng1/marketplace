@@ -55,13 +55,17 @@ class ShowConversationController implements RequestHandlerInterface
         $buyer = User::query()->find((int) $conversation->buyer_id);
         $actorIsBuyer = (int) $conversation->buyer_id === (int) $actor->id;
 
-        $data = $messages->map(function (ConversationMessage $m) use ($senders, $actor) {
+        $convId = (int) $conversation->id;
+        $data = $messages->map(function (ConversationMessage $m) use ($senders, $actor, $convId) {
             $sender = $senders->get((int) $m->sender_id);
             return [
                 'id'          => (int) $m->id,
                 'body'        => (string) $m->body,
                 'mine'        => (int) $m->sender_id === (int) $actor->id,
                 'sender_name' => (string) ($sender->display_name ?? $sender->username ?? ''),
+                'attachment'  => $m->attachment_path
+                    ? '/marketplace/my/conversations/' . $convId . '/attachment/' . $m->attachment_path
+                    : null,
                 'created_at'  => $m->created_at?->toIso8601String(),
             ];
         })->values();

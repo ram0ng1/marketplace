@@ -1,6 +1,5 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
-import Button from 'flarum/common/components/Button';
 import LinkButton from 'flarum/common/components/LinkButton';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
@@ -17,6 +16,7 @@ type Message = {
   body: string;
   mine: boolean;
   sender_name: string;
+  attachment: string | null;
   created_at: string | null;
 };
 
@@ -39,10 +39,17 @@ export default class ConversationPage extends Page {
   thread: Thread | null = null;
   draft = '';
   sending = false;
+  attachment: File | null = null;
+  attachPreview: string | null = null;
+  private inputEl: HTMLTextAreaElement | null = null;
   private timer: any = null;
   private onFocus = () => this.load(true);
   private lastCount = 0;
   private scrollPending = true;
+
+  apiUrl(): string {
+    return app.forum && typeof app.forum.attribute === 'function' ? app.forum.attribute('apiUrl') : '/api';
+  }
 
   oninit(vnode: any) {
     super.oninit(vnode);
@@ -92,13 +99,41 @@ export default class ConversationPage extends Page {
     }
   }
 
+  pickImage(file: File | null) {
+    if (this.attachPreview) URL.revokeObjectURL(this.attachPreview);
+    this.attachment = file;
+    this.attachPreview = file ? URL.createObjectURL(file) : null;
+  }
+
+  clearImage() {
+    if (this.attachPreview) URL.revokeObjectURL(this.attachPreview);
+    this.attachment = null;
+    this.attachPreview = null;
+  }
+
+  autogrow(el: HTMLTextAreaElement) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
   async reply() {
     const body = this.draft.trim();
-    if (!body || this.sending) return;
+    if ((!body && !this.attachment) || this.sending) return;
     this.sending = true;
+    m.redraw();
     try {
-      await api('POST', '/marketplace/my/conversations', { conversation_id: this.id, body });
+      if (this.attachment) {
+        const fd = new FormData();
+        fd.append('conversation_id', String(this.id));
+        fd.append('body', body);
+        fd.append('image', this.attachment);
+        await app.request({ method: 'POST', url: this.apiUrl() + '/marketplace/my/conversations', body: fd, serialize: (d: any) => d } as any);
+      } else {
+        await api('POST', '/marketplace/my/conversations', { conversation_id: this.id, body });
+      }
       this.draft = '';
+      this.clearImage();
+      if (this.inputEl) this.inputEl.style.height = '';
       await this.load(true);
     } catch (e) {
       app.alerts.show({ type: 'error' }, this.t('send_failed'));
@@ -140,17 +175,67 @@ export default class ConversationPage extends Page {
                 {this.thread.messages.map((msg) => this.renderBubble(msg))}
               </div>
               <div className="MpConversation-reply">
-                <textarea
-                  className="FormControl"
-                  rows={3}
-                  value={this.draft}
-                  maxlength={5000}
-                  placeholder={extractText(this.t('placeholder'))}
-                  oninput={(e: any) => (this.draft = e.target.value)}
-                />
-                <Button className="Button Button--primary" loading={this.sending} disabled={!this.draft.trim()} onclick={() => this.reply()}>
-                  {this.t('send')}
-                </Button>
+                {this.attachPreview && (
+                  <div className="MpConversation-attachPreview">
+                    <img src={this.attachPreview} alt="" />
+                    <button
+                      type="button"
+                      className="MpConversation-attachRemove"
+                      title={extractText(this.t('remove_image'))}
+                      onclick={() => {
+                        this.clearImage();
+                        m.redraw();
+                      }}
+                    >
+                      <i className="fas fa-times" />
+                    </button>
+                  </div>
+                )}
+                <div className="MpConversation-composer">
+                  <label className="MpConversation-attachBtn" title={extractText(this.t('attach_image'))}>
+                    <i className="fas fa-paperclip" />
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/gif,image/webp"
+                      className="MpConversation-fileInput"
+                      aria-label={extractText(this.t('attach_image'))}
+                      onchange={(e: Event) => {
+                        const input = e.target as HTMLInputElement;
+                        this.pickImage(input.files && input.files[0] ? input.files[0] : null);
+                        input.value = '';
+                        m.redraw();
+                      }}
+                    />
+                  </label>
+                  <textarea
+                    className="MpConversation-input"
+                    rows={1}
+                    value={this.draft}
+                    maxlength={5000}
+                    placeholder={extractText(this.t('placeholder'))}
+                    oncreate={(v: any) => (this.inputEl = v.dom)}
+                    oninput={(e: any) => {
+                      this.draft = e.target.value;
+                      this.autogrow(e.target as HTMLTextAreaElement);
+                    }}
+                    onkeydown={(e: KeyboardEvent) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.reply();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="MpConversation-sendBtn"
+                    title={extractText(this.t('send'))}
+                    aria-label={extractText(this.t('send'))}
+                    disabled={(!this.draft.trim() && !this.attachment) || this.sending}
+                    onclick={() => this.reply()}
+                  >
+                    <i className={this.sending ? 'fas fa-spinner fa-spin' : 'fas fa-paper-plane'} />
+                  </button>
+                </div>
               </div>
             </section>
           </>
@@ -166,9 +251,17 @@ export default class ConversationPage extends Page {
   }
 
   renderBubble(msg: Message) {
+    const imgUrl = msg.attachment ? this.apiUrl() + msg.attachment : null;
     return (
       <div className={'MpConversation-msg' + (msg.mine ? ' is-mine' : '')} key={msg.id}>
-        <div className="MpConversation-bubble">{maskSensitive(msg.body)}</div>
+        <div className="MpConversation-bubble">
+          {imgUrl && (
+            <a href={imgUrl} target="_blank" rel="noopener noreferrer" className="MpConversation-imgLink" title={extractText(this.t('view_image'))}>
+              <img className="MpConversation-img" src={imgUrl} alt={extractText(this.t('image_alt'))} loading="lazy" />
+            </a>
+          )}
+          {msg.body && <span className="MpConversation-text">{maskSensitive(msg.body)}</span>}
+        </div>
         {msg.created_at && <span className="MpConversation-time">{humanTime(new Date(msg.created_at))}</span>}
       </div>
     );

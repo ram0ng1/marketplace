@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $conversation_id
  * @property int $sender_id
  * @property string $body
+ * @property ?string $attachment_path
  * @property ?Carbon $created_at
  * @property ?Carbon $updated_at
  * @property-read ?User $sender
@@ -24,7 +25,7 @@ class ConversationMessage extends AbstractModel
     public $timestamps = true;
 
     protected $fillable = [
-        'conversation_id', 'sender_id', 'body',
+        'conversation_id', 'sender_id', 'body', 'attachment_path',
     ];
 
     /** @var array<string, string> */

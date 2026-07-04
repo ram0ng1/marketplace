@@ -193,6 +193,12 @@ ramon-marketplace:
       send_failed: "We couldn't send your message."
       not_found: "Conversation not found."
       back: "Back to messages"
+      attach_image: "Attach image"
+      remove_image: "Remove image"
+      view_image: "Open image in a new tab"
+      image_alt: "Attached image"
+      image_too_large: "The image is too large (max 5 MB)."
+      image_bad_type: "Only JPG, PNG, GIF or WebP images are allowed."
 
     gift_cards:
       title: "Gift cards"

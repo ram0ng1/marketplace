@@ -373,7 +373,7 @@ class MarketplaceUserData extends Type
             ActivationValue::whereIn('order_id', $myOrderIds)->update(['value' => null]);
         }
 
-        ConversationMessage::query()->where('sender_id', $userId)->update(['body' => $tag]);
+        ConversationMessage::query()->where('sender_id', $userId)->update(['body' => $tag, 'attachment_path' => null]);
 
         GiftCard::query()->where('purchaser_id', $userId)->update([
             'recipient_email' => null,

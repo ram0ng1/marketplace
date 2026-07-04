@@ -208,6 +208,7 @@ return array_merge($gdprExtenders, [
 
         ->get('/marketplace/my/conversations', 'marketplace.my.conversations.index', C\ListMyConversationsController::class)
         ->get('/marketplace/my/conversations/{id:[0-9]+}', 'marketplace.my.conversations.show', C\ShowConversationController::class)
+        ->get('/marketplace/my/conversations/{id:[0-9]+}/attachment/{name}', 'marketplace.my.conversations.attachment', C\ShowConversationAttachmentController::class)
         ->post('/marketplace/my/conversations', 'marketplace.my.conversations.send', C\SendMessageController::class)
 
         ->get('/marketplace/gift-cards/mine', 'marketplace.giftcards.mine', C\ListMyGiftCardsController::class)

@@ -118,6 +118,12 @@ export default class MyMessagesPage extends Page {
           maxlength={5000}
           placeholder={extractText(this.t('placeholder'))}
           oninput={(e: any) => (this.draft = e.target.value)}
+          onkeydown={(e: KeyboardEvent) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              this.startThread();
+            }
+          }}
         />
         <Button className="Button Button--primary" loading={this.sending} disabled={!this.draft.trim()} onclick={() => this.startThread()}>
           {this.t('send')}

@@ -58,16 +58,17 @@ class ConversationService
      * contador de não-lidas do LADO que vai receber, tudo numa transação. A
      * notificação sai após o commit.
      */
-    public function postMessage(Conversation $conversation, User $sender, string $body): ConversationMessage
+    public function postMessage(Conversation $conversation, User $sender, string $body, ?string $attachmentPath = null): ConversationMessage
     {
         $body = trim(mb_substr($body, 0, self::MAX_BODY));
         $senderIsBuyer = (int) $conversation->buyer_id === (int) $sender->id;
 
-        $message = Conversation::query()->getConnection()->transaction(function () use ($conversation, $sender, $body, $senderIsBuyer): ConversationMessage {
+        $message = Conversation::query()->getConnection()->transaction(function () use ($conversation, $sender, $body, $attachmentPath, $senderIsBuyer): ConversationMessage {
             $message = ConversationMessage::query()->create([
                 'conversation_id' => (int) $conversation->id,
                 'sender_id'       => (int) $sender->id,
                 'body'            => $body,
+                'attachment_path' => $attachmentPath,
             ]);
 
             $conversation->last_message_at = Carbon::now();
