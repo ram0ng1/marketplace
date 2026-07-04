@@ -74,6 +74,7 @@ type ProductForm = {
   screenshots: string[];
   visibility: Visibility;
   grants_group_id: number | null;
+  plan_premium_bump: boolean;
   plan_webhook_url: string;
   image?: string | null;
   file_path?: string | null;
@@ -157,6 +158,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     screenshots: [],
     visibility: 'public',
     grants_group_id: null,
+    plan_premium_bump: false,
     plan_webhook_url: '',
   };
   saving = false;
@@ -612,6 +614,14 @@ export default class ProductFormModal extends Modal<Attrs> {
               )),
             ]}
           </select>
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={this.form.plan_premium_bump}
+              onchange={(e: Event) => (this.form.plan_premium_bump = (e.target as HTMLInputElement).checked)}
+            />
+            {this.t('plan_premium_bump') || 'Concede bump premium (assinantes sobem anúncios com mais frequência)'}
+          </label>
           <input
             className="FormControl"
             type="url"

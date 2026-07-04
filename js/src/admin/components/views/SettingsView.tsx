@@ -96,10 +96,49 @@ export default class SettingsView {
   githubStatus: { configured: boolean; connected: boolean; login: string | null; webhook_secret?: string } | null = null;
   githubStatusLoaded = false;
   githubConnecting = false;
+  groups: { id: number; name: string }[] = [];
 
   oninit(vnode: { attrs: Attrs }) {
     this.attrs = vnode.attrs;
     this.initialShopPath = String(app.forum?.attribute('marketplace_shop_path') || '/shop');
+    this.loadGroups();
+  }
+
+  async loadGroups() {
+    try {
+      const groups = (await app.store.find('groups')) as unknown as any[];
+      // Fora o guest (2): grupo premium só faz sentido para membros logados.
+      this.groups = (groups || []).filter((g: any) => Number(g.id()) !== 2).map((g: any) => ({ id: Number(g.id()), name: g.nameSingular() }));
+      m.redraw();
+    } catch {
+      this.groups = [];
+    }
+  }
+
+  /** Select de grupo do Flarum ligado a um setting que guarda o ID ('' = nenhum). */
+  groupSelect(key: string, label: any, noneLabel: any, hint?: any) {
+    return (
+      <div className="MpForm-field">
+        <label>{label}</label>
+        <select
+          className="FormControl"
+          value={this.setting(key)() || ''}
+          onchange={(e: Event) => this.setting(key)((e.target as HTMLSelectElement).value)}
+        >
+          {[
+            <option key="__none" value="">
+              {noneLabel}
+            </option>,
+            ...this.groups.map((g) => (
+              <option key={g.id} value={String(g.id)}>
+                {g.name}
+              </option>
+            )),
+          ]}
+        </select>
+        {hint ? <p className="MpForm-hint">{hint}</p> : null}
+      </div>
+    );
   }
 
   async loadGithubStatus() {
@@ -780,12 +819,12 @@ export default class SettingsView {
           integer: true,
           hint: this.t('bump_cooldown_premium_hint') || 'Assinantes do grupo premium abaixo sobem com mais frequência.',
         }),
-        this.textField(
+        this.groupSelect(
           'marketplace.bump_premium_group_id',
-          this.t('bump_premium_group') || 'Grupo premium (ID)',
-          'number',
+          this.t('bump_premium_group') || 'Grupo premium',
+          this.t('bump_premium_group_none') || '- Sem tier premium -',
           this.t('bump_premium_group_hint') ||
-            'ID do grupo do Flarum cujos membros usam o intervalo premium (normalmente concedido por um plano). Vazio = sem tier premium.'
+            'Membros deste grupo do Flarum usam o intervalo premium (normalmente concedido por um plano). Você também pode ativar o bump premium direto num plano.'
         ),
       ],
     });

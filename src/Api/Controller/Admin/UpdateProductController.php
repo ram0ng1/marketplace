@@ -146,6 +146,9 @@ class UpdateProductController extends AbstractAdminController
         if (array_key_exists('plan_webhook_events', $body)) {
             $product->plan_webhook_events = CreateProductController::sanitizeWebhookEvents($body['plan_webhook_events']);
         }
+        if (array_key_exists('plan_premium_bump', $body)) {
+            $product->plan_premium_bump = filter_var($body['plan_premium_bump'], FILTER_VALIDATE_BOOLEAN);
+        }
         if (array_key_exists('plan_notify', $body)) {
             $product->plan_notify = filter_var($body['plan_notify'], FILTER_VALIDATE_BOOLEAN);
         }

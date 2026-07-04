@@ -101,6 +101,7 @@ class CreateProductController extends AbstractAdminController
             'plan_webhook_url'=> $planWebhook,
             'plan_webhook_secret' => $planSecret,
             'plan_webhook_events' => $planEvents,
+            'plan_premium_bump' => filter_var($body['plan_premium_bump'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'plan_notify'     => filter_var($body['plan_notify'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'plan_notify_admin'  => filter_var($body['plan_notify_admin'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'plan_email_subject' => self::sanitizePlanText($body['plan_email_subject'] ?? null, 150),

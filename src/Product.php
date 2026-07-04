@@ -49,6 +49,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property bool $featured
  * @property ?\Carbon\Carbon $bumped_at
  * @property ?int $discussion_id
+ * @property bool $plan_premium_bump
  * @property-read ?Book $linkedBook
  * @property-read ?Discussion $discussion
  * @property-read ?Seller $seller
@@ -71,6 +72,7 @@ class Product extends AbstractModel
         'plan_expiry_reminder_days', 'plan_welcome_discussion', 'plan_welcome_title',
         'plan_welcome_body', 'plan_welcome_tag_id', 'plan_welcome_dm',
         'plan_grants_product_ids', 'plan_grants_bundle_id', 'discussion_id', 'bumped_at',
+        'plan_premium_bump',
     ];
 
     protected $casts = [
@@ -103,6 +105,7 @@ class Product extends AbstractModel
         'github_readme_fetched_at' => 'datetime',
         'bumped_at'        => 'datetime',
         'discussion_id'    => 'int',
+        'plan_premium_bump' => 'bool',
     ];
 
     /**

@@ -7,17 +7,23 @@ use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Ramon\Marketplace\Post\ProductBumpedPost;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\PlanAccessService;
 
 /**
  * Regras do "subir anúncio" (bump): intervalo mínimo entre subidas, com janela
- * menor para assinantes de um plano (pertencentes ao grupo premium configurado).
- * Ao subir um produto vinculado a uma discussão, a discussão também flutua no
- * topo do fórum (marcador de evento + last_posted_at). Ver CLAUDE.md §62.
+ * menor para assinantes premium — quem pertence ao grupo premium configurado OU
+ * tem um plano ativo com "bump premium" ligado. Ao subir um produto vinculado a
+ * uma discussão, a discussão também flutua no topo do fórum (marcador de evento
+ * + last_posted_at). Ver CLAUDE.md §62.
  */
 class BumpService
 {
+    /** @var array<int, bool> Memo de isPremium por usuário no request (evita N+1). */
+    private array $premiumMemo = [];
+
     public function __construct(
         protected SettingsRepositoryInterface $settings,
+        protected PlanAccessService $plans,
     ) {}
 
     /** Kill-switch do recurso de bump. */
@@ -27,19 +33,46 @@ class BumpService
     }
 
     /**
-     * O ator tem tier premium de bump: existe um grupo premium configurado E o
-     * usuário pertence a ele. Sem grupo configurado, ninguém é premium.
+     * O ator tem tier premium de bump: pertence ao grupo premium configurado OU
+     * tem um plano ativo com "bump premium" ligado. Memoizado por usuário para
+     * não repetir a consulta de planos por produto na listagem.
      */
     public function isPremium(?User $user): bool
     {
-        if ($user === null || $user->isGuest()) {
+        if ($user === null || $user->id === null || $user->isGuest()) {
             return false;
         }
+        $uid = (int) $user->id;
+        if (isset($this->premiumMemo[$uid])) {
+            return $this->premiumMemo[$uid];
+        }
+
+        $premium = $this->inPremiumGroup($user) || $this->hasPremiumBumpPlan($uid);
+
+        return $this->premiumMemo[$uid] = $premium;
+    }
+
+    /** Pertence ao grupo premium global configurado nas settings. */
+    protected function inPremiumGroup(User $user): bool
+    {
         $groupId = (int) $this->settings->get('marketplace.bump_premium_group_id', 0);
         if ($groupId <= 0) {
             return false;
         }
         return $user->groups()->where('groups.id', $groupId)->exists();
+    }
+
+    /** Tem um plano ativo (compra única paga ou assinatura ativa) com bump premium. */
+    protected function hasPremiumBumpPlan(int $userId): bool
+    {
+        $planIds = $this->plans->entitledPlanProductIds($userId);
+        if ($planIds === []) {
+            return false;
+        }
+        return Product::query()
+            ->whereIn('id', $planIds)
+            ->where('plan_premium_bump', true)
+            ->exists();
     }
 
     /** Intervalo mínimo (horas) entre subidas para este ator. */

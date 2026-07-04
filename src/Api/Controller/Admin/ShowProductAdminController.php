@@ -70,6 +70,7 @@ class ShowProductAdminController extends AbstractAdminController
             'plan_webhook_url'  => $product->getAttribute('plan_webhook_url'),
             'plan_webhook_secret' => $product->getAttribute('plan_webhook_secret'),
             'plan_webhook_events' => is_array($product->getAttribute('plan_webhook_events')) ? array_values($product->getAttribute('plan_webhook_events')) : [],
+            'plan_premium_bump' => (bool) $product->getAttribute('plan_premium_bump'),
             'plan_notify'       => (bool) $product->getAttribute('plan_notify'),
             'plan_notify_admin' => (bool) $product->getAttribute('plan_notify_admin'),
             'plan_email_subject'=> $product->getAttribute('plan_email_subject'),
