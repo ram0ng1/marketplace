@@ -139,6 +139,7 @@ ramon-marketplace:
       price_drop: "{product} baixou para {price}"
       abandoned_cart: "Você deixou {count} item(ns) no carrinho"
       new_message: "{sender} enviou uma mensagem"
+      product_removed: "Seu produto {product} foi removido após uma denúncia"
 
     wishlist:
       title: "Minha lista de desejos"
@@ -1204,6 +1205,9 @@ ramon-marketplace:
     price_drop:
       subject: "Baixou o preço de {product}"
       body: "Olá {username}, {product} da sua lista de desejos baixou de {old_price} para {new_price}. Aproveite enquanto dura."
+    product_removed:
+      subject: "Seu produto {product} foi removido"
+      body: "Olá {username}, seu produto {product} foi removido do marketplace após uma denúncia. Se você acha que foi um engano, entre em contato com a equipe."
     abandoned_cart:
       subject: "Você deixou itens no carrinho"
       body: "Olá {username}, você ainda tem {count} item(ns) esperando no carrinho. Volte e conclua seu pedido quando quiser."

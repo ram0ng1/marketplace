@@ -5,20 +5,30 @@ namespace Ramon\Marketplace\Api\Controller\Admin;
 use Carbon\Carbon;
 use Flarum\Http\Exception\RouteNotFoundException;
 use Flarum\Http\RequestUtil;
+use Flarum\Notification\NotificationSyncer;
+use Flarum\User\User;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\Notification\ProductRemovedBlueprint;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\ProductReport;
+use Ramon\Marketplace\Seller;
 
 /**
  * Decide uma denúncia na fila de moderação: muda o status
  * (reviewing/resolved/dismissed), grava a nota do moderador + quem tratou.
  * Quando `deactivate_product` vem verdadeiro numa resolução, desativa o produto
- * denunciado (takedown). Admin-only via AbstractAdminController.
+ * denunciado (takedown) e avisa o dono. Admin-only via AbstractAdminController.
  */
 class ResolveProductReportController extends AbstractAdminController
 {
+    public function __construct(
+        protected NotificationSyncer $notifications,
+        protected LoggerInterface $logger,
+    ) {}
+
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $actor = RequestUtil::getActor($request);
@@ -54,6 +64,7 @@ class ResolveProductReportController extends AbstractAdminController
                 $product->active = false;
                 $product->save();
                 $productDeactivated = true;
+                $this->notifyOwner($product);
             }
         }
 
@@ -62,5 +73,35 @@ class ResolveProductReportController extends AbstractAdminController
             'status'             => $report->status,
             'product_deactivated' => $productDeactivated,
         ]]);
+    }
+
+    /**
+     * Avisa o dono (vendedor) de que o produto foi removido. Produto do admin
+     * (seller_id NULL) não tem dono a avisar. Uma falha de notificação não pode
+     * abortar o takedown: loga e segue.
+     */
+    protected function notifyOwner(Product $product): void
+    {
+        if ($product->seller_id === null) {
+            return;
+        }
+        try {
+            $sellerUserId = (int) (Seller::query()->whereKey((int) $product->seller_id)->value('user_id') ?? 0);
+            if ($sellerUserId <= 0) {
+                return;
+            }
+            $owner = User::query()->find($sellerUserId);
+            if ($owner === null) {
+                return;
+            }
+            $this->notifications->sync(
+                new ProductRemovedBlueprint($owner, (int) $product->id, (string) $product->name),
+                [$owner],
+            );
+        } catch (\Throwable $e) {
+            $this->logger->warning('[marketplace] product-removed notification failed: '.$e->getMessage(), [
+                'product_id' => $product->id,
+            ]);
+        }
     }
 }

@@ -139,7 +139,8 @@ return array_merge($gdprExtenders, [
         ->type(Notification\ProductVersionBlueprint::class, ['alert', 'email'])
         ->type(Notification\PriceDropBlueprint::class, ['alert', 'email'])
         ->type(Notification\AbandonedCartBlueprint::class, ['alert', 'email'])
-        ->type(Notification\NewMessageBlueprint::class, ['alert', 'email']),
+        ->type(Notification\NewMessageBlueprint::class, ['alert', 'email'])
+        ->type(Notification\ProductRemovedBlueprint::class, ['alert', 'email']),
 
     (new Extend\Post())
         ->type(Post\ProductBumpedPost::class),

@@ -28,6 +28,7 @@ import ConversationPage from './components/ConversationPage';
 import GiftCardsPage from './components/GiftCardsPage';
 import MarketplaceMessageNotification from './components/MarketplaceMessageNotification';
 import ProductBumpedPost from './components/ProductBumpedPost';
+import ProductRemovedNotification from './components/ProductRemovedNotification';
 import addSellerProfileSection from './sellerProfileIntegration';
 import addReviewsProfileTab from './reviewsProfileIntegration';
 import SellerApprovedNotification from './components/SellerApprovedNotification';
@@ -178,6 +179,7 @@ app.initializers.add('ramon-marketplace', () => {
   app.notificationComponents.priceDrop = PriceDropNotification;
   app.notificationComponents.abandonedCart = AbandonedCartNotification;
   app.notificationComponents.marketplaceMessage = MarketplaceMessageNotification;
+  app.notificationComponents.marketplaceProductRemoved = ProductRemovedNotification;
 
   app.postComponents.marketplaceProductBumped = ProductBumpedPost;
 

@@ -139,6 +139,7 @@ ramon-marketplace:
       price_drop: "{product} dropped to {price}"
       abandoned_cart: "You left {count} item(s) in your cart"
       new_message: "{sender} sent you a message"
+      product_removed: "Your product {product} was removed after a report"
 
     wishlist:
       title: "My wishlist"
@@ -1204,6 +1205,9 @@ ramon-marketplace:
     price_drop:
       subject: "{product} dropped in price"
       body: "Hi {username}, {product} on your wishlist dropped from {old_price} to {new_price}. Grab it while it lasts."
+    product_removed:
+      subject: "Your product {product} was removed"
+      body: "Hi {username}, your product {product} was removed from the marketplace after a report. If you think this was a mistake, please contact the staff."
     abandoned_cart:
       subject: "You left items in your cart"
       body: "Hi {username}, you still have {count} item(s) waiting in your cart. Come back and complete your order whenever you like."
