@@ -11,6 +11,7 @@ use Ramon\Marketplace\ActivationField;
 use Ramon\Marketplace\Coupon;
 use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\CouponService;
+use Ramon\Marketplace\Service\GiftCardService;
 
 /**
  * Centraliza todo o trabalho de validação/normalização do pedido antes
@@ -32,6 +33,7 @@ class CheckoutPreparer
     public function __construct(
         protected CartManager $cart,
         protected CouponService $coupons,
+        protected GiftCardService $giftCards,
         protected SettingsRepositoryInterface $settings,
         protected LoggerInterface $logger,
     ) {}
@@ -55,21 +57,30 @@ class CheckoutPreparer
         [$coupon, $discountAmount] = $this->resolveCoupon($request, $body, $actor);
 
         try {
-            $totals = $this->cart->totalsWith($request, $discountAmount);
-
             $hasSubscription = $items->contains(fn ($i) => $i->product?->isSubscription());
             $hasOneTime      = $items->contains(fn ($i) => $i->product && ! $i->product->isSubscription() && ! $i->product->isFree());
             if ($hasSubscription && $hasOneTime) {
                 throw CheckoutValidationException::badRequest('mixed_cart');
             }
 
-            $allFree             = $items->every(fn ($i) => $i->product && $i->product->isFree());
-            $couponZeroedOneTime = $discountAmount > 0
+            // Gift card incide sobre o total já com o desconto do cupom. Não é
+            // reservado: o saldo só debita no pagamento (redeem), então um
+            // checkout abandonado não consome o cartão.
+            $totalAfterCoupon = (float) $this->cart->totalsWith($request, $discountAmount)['total'];
+            [$giftCode, $giftApplied] = $hasSubscription
+                ? [null, 0.0]
+                : $this->resolveGiftCard($body, $totalAfterCoupon);
+
+            $reduction = $discountAmount + $giftApplied;
+            $totals = $this->cart->totalsWith($request, $reduction);
+
+            $allFree        = $items->every(fn ($i) => $i->product && $i->product->isFree());
+            $zeroedOneTime  = $reduction > 0
                                 && ((float) $totals['total']) <= 0
                                 && ! $hasSubscription;
-            $isFreeOrder = ($allFree && ((float) $totals['total']) <= 0) || $couponZeroedOneTime;
+            $isFreeOrder = ($allFree && ((float) $totals['total']) <= 0) || $zeroedOneTime;
 
-            if ($couponZeroedOneTime && (! $actor || $actor->isGuest())) {
+            if ($zeroedOneTime && (! $actor || $actor->isGuest())) {
                 throw CheckoutValidationException::badRequest('login_required_for_coupon');
             }
 
@@ -86,6 +97,8 @@ class CheckoutPreparer
                 activationValuesByField: $activationValuesByField,
                 coupon: $coupon,
                 discountAmount: $discountAmount,
+                giftCardCode: $giftCode,
+                giftApplied: $giftApplied,
                 totals: $totals,
                 hasSubscription: $hasSubscription,
                 hasPhysical: $hasPhysical,
@@ -115,6 +128,38 @@ class CheckoutPreparer
                 throw CheckoutValidationException::badRequest('missing_activation_field', ['field' => $f->label]);
             }
         }
+    }
+
+    /**
+     * Resolve o gift card do checkout e quanto ele abate do total (já com o
+     * desconto do cupom). Devolve [null, 0.0] quando não há código ou nada a
+     * abater. Cartão inválido vira 422 tipado.
+     *
+     * @param array<string,mixed> $body
+     * @return array{0: ?string, 1: float}
+     */
+    protected function resolveGiftCard(array $body, float $totalAfterCoupon): array
+    {
+        $code = strtoupper(trim((string) ($body['gift_card_code'] ?? '')));
+        if ($code === '') {
+            return [null, 0.0];
+        }
+
+        try {
+            $card = $this->giftCards->resolve($code);
+        } catch (\DomainException $e) {
+            throw CheckoutValidationException::badRequest('giftcard_' . $e->getMessage());
+        } catch (\Throwable $e) {
+            $this->logger->error('[marketplace] gift card resolve failed: ' . $e->getMessage(), ['code' => $code]);
+            throw CheckoutValidationException::serverError('giftcard_resolve_failed');
+        }
+
+        $applied = $this->giftCards->applicable($card, $totalAfterCoupon);
+        if ($applied <= 0) {
+            return [null, 0.0];
+        }
+
+        return [$card->code, $applied];
     }
 
     /**

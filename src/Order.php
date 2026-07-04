@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property float $discount_total
  * @property ?string $coupon_code
  * @property ?int $coupon_seller_id
+ * @property ?string $gift_card_code
+ * @property float $gift_applied
  * @property string $payment_method
  * @property string $payment_status
  * @property string $status
@@ -38,6 +40,7 @@ class Order extends AbstractModel
         'address1', 'address2', 'city', 'postcode', 'country', 'notes',
         'currency', 'subtotal', 'shipping_cost', 'total',
         'coupon_code', 'discount_total', 'coupon_seller_id',
+        'gift_card_code', 'gift_applied',
         'invite_id',
         'payment_method', 'payment_status',
         'stripe_session_id', 'stripe_payment_intent', 'last_webhook_event_id',
@@ -48,6 +51,7 @@ class Order extends AbstractModel
         'user_id'          => 'integer',
         'invite_id'        => 'integer',
         'coupon_seller_id' => 'integer',
+        'gift_applied'     => 'decimal:2',
         'subtotal'       => 'decimal:2',
         'shipping_cost'  => 'decimal:2',
         'total'          => 'decimal:2',

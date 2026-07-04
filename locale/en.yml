@@ -13,6 +13,7 @@ ramon-marketplace:
       my_downloads: "Downloads"
       my_wishlist: "Wishlist"
       messages: "Messages"
+      gift_cards: "Gift cards"
       courses_store: "Courses"
       books_store: "Books"
       my_courses: "My courses"
@@ -193,6 +194,28 @@ ramon-marketplace:
       not_found: "Conversation not found."
       back: "Back to messages"
 
+    gift_cards:
+      title: "Gift cards"
+      buy_hint: "Buy a gift card and send it by email. The recipient redeems the balance at checkout."
+      buy: "Buy gift card"
+      field_amount: "Amount"
+      field_recipient_email: "Recipient email"
+      field_recipient_name: "Recipient name"
+      field_message: "Message"
+      mine_title: "Purchased gift cards"
+      mine_empty: "You haven't bought any gift cards yet."
+      of: "of"
+      sent_to: "Sent to {email}"
+      status_pending: "Awaiting payment"
+      status_active: "Active"
+      status_depleted: "Used up"
+      status_void: "Void"
+      errors:
+        invalid_amount: "Invalid amount for a gift card."
+        invalid_email: "Invalid recipient email."
+        buy_failed: "We couldn't start the purchase."
+        purchase_failed: "We couldn't start the purchase."
+
     report:
       button: "Report"
       title: "Report product"
@@ -371,6 +394,14 @@ ramon-marketplace:
       new_users_only_guest: "This coupon is for new users only - log in to continue"
       not_new_user: "This coupon is valid only on your first order"
       invalid_code: "Invalid code"
+      rate_limited: "Too many attempts. Please wait a minute before trying again."
+
+    gift:
+      placeholder: "Gift card code"
+      apply: "Apply"
+      remove: "Remove gift card"
+      error: "Invalid gift card"
+      invalid_or_inapplicable: "Invalid gift card or no balance to apply"
       rate_limited: "Too many attempts. Please wait a minute before trying again."
 
     embed:
@@ -1189,6 +1220,7 @@ ramon-marketplace:
       subscriptions: "Subscriptions"
       plans: "Plans"
       coupons: "Coupons"
+      gift_cards: "Gift cards"
       collections: "Collections"
       bundles: "Bundles"
       courses: "Courses"
@@ -1472,6 +1504,33 @@ ramon-marketplace:
       confirm_delete_action: "Delete"
       invalid_image: "Select an image (jpg, png, gif, webp)"
       remove_image: "Remove image"
+
+    gift_cards:
+      title: "Gift cards"
+      help: "Issue courtesy gift cards (active immediately) or watch cards bought by members. Redeemed at checkout."
+      new: "Issue gift card"
+      issue: "Issue"
+      cancel: "Cancel"
+      empty: "No gift cards yet."
+      field_amount: "Amount"
+      field_recipient_email: "Recipient email"
+      field_recipient_name: "Recipient name"
+      field_message: "Message"
+      field_send_email: "Email the gift card to the recipient"
+      col_code: "Code"
+      col_balance: "Balance"
+      col_status: "Status"
+      col_recipient: "Recipient"
+      void: "Void"
+      confirm_void: "Void gift card {code}? The remaining balance can no longer be used."
+      status_pending: "Awaiting payment"
+      status_active: "Active"
+      status_depleted: "Used up"
+      status_void: "Void"
+      errors:
+        invalid_amount: "Invalid amount."
+        invalid_email: "Invalid recipient email."
+        issue_failed: "We couldn't issue the gift card."
 
     coupons:
       chip_synced: "OK"

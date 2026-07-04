@@ -25,6 +25,7 @@ import MyProductsPage from './components/MyProductsPage';
 import MyCouponsPage from './components/MyCouponsPage';
 import MyMessagesPage from './components/MyMessagesPage';
 import ConversationPage from './components/ConversationPage';
+import GiftCardsPage from './components/GiftCardsPage';
 import MarketplaceMessageNotification from './components/MarketplaceMessageNotification';
 import addSellerProfileSection from './sellerProfileIntegration';
 import addReviewsProfileTab from './reviewsProfileIntegration';
@@ -139,6 +140,7 @@ app.initializers.add('ramon-marketplace', () => {
   app.routes['marketplace.wishlist'] = { path: '/my/wishlist', component: MyWishlistPage };
   app.routes['marketplace.collections'] = { path: '/collections', component: CollectionsPage };
   app.routes['marketplace.collection'] = { path: '/collection/:slug', component: CollectionPage };
+  app.routes['marketplace.gift_cards'] = { path: '/gift-cards', component: GiftCardsPage };
   app.routes['marketplace.messages'] = { path: '/my/messages', component: MyMessagesPage };
   app.routes['marketplace.conversation'] = { path: '/my/messages/:id', component: ConversationPage };
   app.routes['marketplace.account'] = { path: '/my/marketplace', component: MyMarketplacePage };
@@ -301,6 +303,7 @@ app.initializers.add('ramon-marketplace', () => {
           ...(navOn('downloads') ? [{ href: app.route('marketplace.downloads'), icon: 'fas fa-download', label: t('my_downloads') }] : []),
           { href: app.route('marketplace.wishlist'), icon: 'fas fa-heart', label: t('my_wishlist') },
           ...(navOn('messages') ? [{ href: app.route('marketplace.messages'), icon: 'fas fa-comments', label: t('messages') }] : []),
+          ...(navOn('gift_cards') ? [{ href: app.route('marketplace.gift_cards'), icon: 'fas fa-gift', label: t('gift_cards') }] : []),
           ...(app.forum?.attribute('marketplace_course_enabled') && navOn('courses_store')
             ? [{ href: app.route('marketplace.courses_store'), icon: 'fas fa-graduation-cap', label: t('courses_store') || 'Cursos' }]
             : []),

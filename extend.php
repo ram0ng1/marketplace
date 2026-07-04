@@ -104,6 +104,7 @@ return array_merge($gdprExtenders, [
         ->route('/my/store', 'marketplace.store')
         ->route('/my/products', 'marketplace.my_products')
         ->route('/my/coupons', 'marketplace.my_coupons')
+        ->route('/gift-cards', 'marketplace.gift_cards')
         ->route('/my/messages', 'marketplace.messages')
         ->route('/my/messages/{id:[0-9]+}', 'marketplace.conversation')
         ->route('/courses', 'marketplace.courses_store')
@@ -174,6 +175,7 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/checkout-activation-fields', 'marketplace.checkout.activation-fields', C\GetCheckoutActivationFieldsController::class)
 
         ->post('/marketplace/coupons/validate', 'marketplace.coupons.validate', C\ValidateCouponController::class)
+        ->post('/marketplace/gift-cards/check', 'marketplace.giftcards.check', C\CheckGiftCardController::class)
 
         ->get('/marketplace/oembed', 'marketplace.oembed', C\OembedController::class)
 
@@ -207,6 +209,9 @@ return array_merge($gdprExtenders, [
         ->get('/marketplace/my/conversations', 'marketplace.my.conversations.index', C\ListMyConversationsController::class)
         ->get('/marketplace/my/conversations/{id:[0-9]+}', 'marketplace.my.conversations.show', C\ShowConversationController::class)
         ->post('/marketplace/my/conversations', 'marketplace.my.conversations.send', C\SendMessageController::class)
+
+        ->get('/marketplace/gift-cards/mine', 'marketplace.giftcards.mine', C\ListMyGiftCardsController::class)
+        ->post('/marketplace/gift-cards/purchase', 'marketplace.giftcards.purchase', C\PurchaseGiftCardController::class)
 
         ->get('/marketplace/my/store', 'marketplace.my.store.show', C\ShowMyStoreController::class)
         ->post('/marketplace/my/store', 'marketplace.my.store.create', C\SaveMyStoreController::class)
@@ -390,6 +395,10 @@ return array_merge($gdprExtenders, [
         ->post('/marketplace/admin/coupons',                         'marketplace.admin.coupons.create', A\CreateCouponController::class)
         ->patch('/marketplace/admin/coupons/{id:[0-9]+}',            'marketplace.admin.coupons.update', A\UpdateCouponController::class)
         ->delete('/marketplace/admin/coupons/{id:[0-9]+}',           'marketplace.admin.coupons.delete', A\DeleteCouponController::class)
+
+        ->get('/marketplace/admin/gift-cards',                       'marketplace.admin.giftcards.index',  A\ListGiftCardsController::class)
+        ->post('/marketplace/admin/gift-cards',                      'marketplace.admin.giftcards.issue',  A\IssueGiftCardController::class)
+        ->delete('/marketplace/admin/gift-cards/{id:[0-9]+}',        'marketplace.admin.giftcards.void',   A\VoidGiftCardController::class)
 
         ->get('/marketplace/admin/bundles',                          'marketplace.admin.bundles.index',  A\ListBundlesController::class)
         ->get('/marketplace/admin/bundles/{id:[0-9]+}',              'marketplace.admin.bundles.show',   A\ShowBundleAdminController::class)

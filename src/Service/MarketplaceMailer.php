@@ -9,6 +9,7 @@ use Flarum\Settings\SettingsRepositoryInterface;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Mail\Message;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\GiftCard;
 use Ramon\Marketplace\NotificationLog;
 use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderActivation;
@@ -280,6 +281,46 @@ TXT;
         return $this->send(
             $order->email, $subject, $text,
             'activation_delivered', $order->user_id, 'order', $order->id
+        );
+    }
+
+    /**
+     * Entrega o gift card ao destinatário: código, valor e como resgatar. O
+     * destinatário é recipient_email quando informado, senão o comprador.
+     */
+    public function sendGiftCard(GiftCard $card, ?string $fallbackEmail = null): bool
+    {
+        $email = $card->recipient_email ?: $fallbackEmail;
+        if (! $email) return false;
+
+        $forum  = $this->forumTitle();
+        $name   = $card->recipient_name ?: 'Olá';
+        $amount = $this->currency->format((float) $card->initial_amount);
+        $code   = $card->code;
+        $shop   = $this->url->to('forum')->base() . $this->boot->shopPath();
+        $note   = trim((string) $card->message);
+        $noteBlock = $note !== '' ? "\nMensagem de quem enviou:\n\"$note\"\n" : '';
+
+        $subject = "[$forum] Você recebeu um gift card de $amount";
+
+        $text = <<<TXT
+$name!
+
+Você recebeu um gift card de $amount para usar no $forum.
+{$noteBlock}
+Seu código: $code
+
+Para usar, adicione produtos ao carrinho e informe o código no checkout. O valor é abatido do total e o saldo restante fica guardado para uma próxima compra.
+
+Comece por aqui:
+$shop
+
+— Equipe $forum
+TXT;
+
+        return $this->send(
+            $email, $subject, $text,
+            'gift_card', $card->purchaser_id, 'gift_card', $card->id
         );
     }
 

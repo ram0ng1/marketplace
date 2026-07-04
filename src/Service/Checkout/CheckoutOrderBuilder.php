@@ -41,12 +41,15 @@ class CheckoutOrderBuilder
         array $totals,
         ?Coupon $coupon,
         float $discountAmount,
+        ?string $giftCardCode,
+        float $giftApplied,
         Collection $checkoutFields,
         array $activationValuesByField,
         ?User $actor,
     ): Order {
         return Order::query()->getConnection()->transaction(function () use (
             $items, $billing, $notes, $totals, $coupon, $discountAmount,
+            $giftCardCode, $giftApplied,
             $checkoutFields, $activationValuesByField, $actor
         ): Order {
             $order = Order::create([
@@ -65,6 +68,8 @@ class CheckoutOrderBuilder
                 'coupon_code'      => $coupon?->code,
                 'discount_total'   => $discountAmount,
                 'coupon_seller_id' => $coupon?->seller_id,
+                'gift_card_code'   => $giftCardCode,
+                'gift_applied'     => $giftApplied,
                 'subtotal'       => $totals['subtotal'],
                 'shipping_cost'  => $totals['shipping'],
                 'total'          => $totals['total'],

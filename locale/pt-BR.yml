@@ -13,6 +13,7 @@ ramon-marketplace:
       my_downloads: "Downloads"
       my_wishlist: "Lista de desejos"
       messages: "Mensagens"
+      gift_cards: "Gift cards"
       courses_store: "Cursos"
       books_store: "Livros"
       my_courses: "Meus cursos"
@@ -192,6 +193,28 @@ ramon-marketplace:
       send_failed: "Não foi possível enviar sua mensagem."
       not_found: "Conversa não encontrada."
       back: "Voltar para mensagens"
+
+    gift_cards:
+      title: "Gift cards"
+      buy_hint: "Compre um gift card e envie por e-mail. Quem recebe usa o saldo no checkout."
+      buy: "Comprar gift card"
+      field_amount: "Valor"
+      field_recipient_email: "E-mail do destinatário"
+      field_recipient_name: "Nome do destinatário"
+      field_message: "Mensagem"
+      mine_title: "Gift cards comprados"
+      mine_empty: "Você ainda não comprou nenhum gift card."
+      of: "de"
+      sent_to: "Enviado para {email}"
+      status_pending: "Aguardando pagamento"
+      status_active: "Ativo"
+      status_depleted: "Esgotado"
+      status_void: "Cancelado"
+      errors:
+        invalid_amount: "Valor inválido para um gift card."
+        invalid_email: "E-mail do destinatário inválido."
+        buy_failed: "Não foi possível iniciar a compra."
+        purchase_failed: "Não foi possível iniciar a compra."
 
     report:
       button: "Denunciar"
@@ -725,6 +748,14 @@ ramon-marketplace:
       invalid_code: "Código inválido"
       rate_limited: "Muitas tentativas. Aguarde um minuto antes de tentar de novo."
 
+    gift:
+      placeholder: "Código do gift card"
+      apply: "Aplicar"
+      remove: "Remover gift card"
+      error: "Gift card inválido"
+      invalid_or_inapplicable: "Gift card inválido ou sem saldo a aplicar"
+      rate_limited: "Muitas tentativas. Aguarde um minuto antes de tentar de novo."
+
     checkout:
       load_error: "Falha ao carregar carrinho. Recarregue a página."
       service_fee: "Taxa de serviço"
@@ -1189,6 +1220,7 @@ ramon-marketplace:
       subscriptions: "Assinaturas"
       plans: "Planos"
       coupons: "Cupons"
+      gift_cards: "Gift cards"
       collections: "Coleções"
       bundles: "Pacotes"
       courses: "Cursos"
@@ -1472,6 +1504,33 @@ ramon-marketplace:
       confirm_delete_action: "Excluir"
       invalid_image: "Selecione uma imagem (jpg, png, gif, webp)"
       remove_image: "Remover imagem"
+
+    gift_cards:
+      title: "Gift cards"
+      help: "Emita gift cards de cortesia (ativos na hora) ou acompanhe os comprados pelos membros. O resgate acontece no checkout."
+      new: "Emitir gift card"
+      issue: "Emitir"
+      cancel: "Cancelar"
+      empty: "Nenhum gift card ainda."
+      field_amount: "Valor"
+      field_recipient_email: "E-mail do destinatário"
+      field_recipient_name: "Nome do destinatário"
+      field_message: "Mensagem"
+      field_send_email: "Enviar o gift card por e-mail ao destinatário"
+      col_code: "Código"
+      col_balance: "Saldo"
+      col_status: "Status"
+      col_recipient: "Destinatário"
+      void: "Cancelar"
+      confirm_void: "Cancelar o gift card {code}? O saldo restante não poderá mais ser usado."
+      status_pending: "Aguardando pagamento"
+      status_active: "Ativo"
+      status_depleted: "Esgotado"
+      status_void: "Cancelado"
+      errors:
+        invalid_amount: "Valor inválido."
+        invalid_email: "E-mail do destinatário inválido."
+        issue_failed: "Não foi possível emitir o gift card."
 
     coupons:
       chip_synced: "OK"

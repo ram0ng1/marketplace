@@ -23,6 +23,7 @@ import CustomersView from './views/CustomersView';
 import ProductReportsView from './views/ProductReportsView';
 import CollectionsView from './views/CollectionsView';
 import CouponsView from './views/CouponsView';
+import GiftCardsView from './views/GiftCardsView';
 import BundlesView from './views/BundlesView';
 import SettingsView from './views/SettingsView';
 
@@ -139,6 +140,9 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         break;
       case 'coupons':
         child = <CouponsView page={this} />;
+        break;
+      case 'gift-cards':
+        child = <GiftCardsView page={this} />;
         break;
       case 'bundles':
         child = <BundlesView page={this} />;

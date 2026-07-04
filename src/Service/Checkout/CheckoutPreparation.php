@@ -28,6 +28,8 @@ class CheckoutPreparation
         public readonly array $activationValuesByField,
         public readonly ?Coupon $coupon,
         public readonly float $discountAmount,
+        public readonly ?string $giftCardCode,
+        public readonly float $giftApplied,
         public readonly array $totals,
         public readonly bool $hasSubscription,
         public readonly bool $hasPhysical,

@@ -13,6 +13,7 @@ use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\Checkout\CheckoutPreparer;
 use Ramon\Marketplace\Service\Checkout\CheckoutValidationException;
 use Ramon\Marketplace\Service\CouponService;
+use Ramon\Marketplace\Service\GiftCardService;
 
 /**
  * Cobre o follow-up §53 (handler gordo decomposto). O `CheckoutPreparer`
@@ -42,6 +43,7 @@ final class CheckoutPreparerTest extends TestCase
         return new CheckoutPreparer(
             $cart    ?? Mockery::mock(CartManager::class),
             $coupons ?? Mockery::mock(CouponService::class),
+            Mockery::mock(GiftCardService::class)->shouldIgnoreMissing(),
             $settings ?? Mockery::mock(SettingsRepositoryInterface::class)
                 ->shouldReceive('get')->andReturn('0')->byDefault()->getMock(),
             Mockery::mock(LoggerInterface::class)->shouldIgnoreMissing(),

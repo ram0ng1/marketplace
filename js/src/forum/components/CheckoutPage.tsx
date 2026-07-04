@@ -30,6 +30,11 @@ export default class CheckoutPage extends Page {
   couponApplied: { code: string; discount_amount: number } | null = null;
   couponError = '';
   couponLoading = false;
+  // Gift card
+  giftInput = '';
+  giftApplied: { code: string; applicable: number } | null = null;
+  giftError = '';
+  giftLoading = false;
   // Activation fields preenchidos pelo cliente no checkout
   actFieldsByProduct: any[] = []; // [{ product_id, product_name, fields: [...] }]
   actFieldsLoaded = false;
@@ -64,6 +69,35 @@ export default class CheckoutPage extends Page {
     this.couponApplied = null;
     this.couponInput = '';
     this.couponError = '';
+  }
+
+  async applyGift() {
+    const code = this.giftInput.trim();
+    if (!code || this.giftLoading) return;
+    this.giftLoading = true;
+    this.giftError = '';
+    m.redraw();
+    try {
+      const r = await api('POST', '/marketplace/gift-cards/check', { code });
+      this.giftApplied = {
+        code: r.data.code,
+        applicable: Number(r.data.applicable) || 0,
+      };
+      this.giftError = '';
+    } catch (e: any) {
+      const err = e?.response?.error ?? 'error';
+      this.giftApplied = null;
+      this.giftError = (this.t('gift.' + err) as any) || (this.t('gift.error') as any) || 'Gift card inválido';
+    } finally {
+      this.giftLoading = false;
+      m.redraw();
+    }
+  }
+
+  removeGift() {
+    this.giftApplied = null;
+    this.giftInput = '';
+    this.giftError = '';
   }
 
   oninit(vnode: any) {
@@ -282,6 +316,57 @@ export default class CheckoutPage extends Page {
                   )}
                 </div>
 
+                {/* Input de gift card */}
+                <div className="MpCheckout-coupon MpCheckout-gift">
+                  {this.giftApplied ? (
+                    <div className="MpCheckout-coupon-applied">
+                      <div>
+                        <i className="fas fa-gift" /> <strong>{this.giftApplied.code}</strong>
+                        <small>− {formatMoney(this.giftApplied.applicable)}</small>
+                      </div>
+                      <button
+                        type="button"
+                        className="MpCheckout-coupon-remove"
+                        onclick={() => this.removeGift()}
+                        title={this.t('gift.remove') as unknown as string}
+                      >
+                        <i className="fas fa-times" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="MpCheckout-coupon-form">
+                      <input
+                        type="text"
+                        className="MpCheckout-input"
+                        placeholder={(this.t('gift.placeholder') as unknown as string) || 'Gift card'}
+                        value={this.giftInput}
+                        oninput={(e: InputEvent) => {
+                          this.giftInput = (e.target as HTMLInputElement).value.toUpperCase();
+                        }}
+                        onkeydown={(e: KeyboardEvent) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            this.applyGift();
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="MpBtn MpBtn--outline MpBtn--small"
+                        disabled={!this.giftInput.trim() || this.giftLoading}
+                        onclick={() => this.applyGift()}
+                      >
+                        {this.giftLoading ? <i className="fas fa-circle-notch fa-spin" /> : this.t('gift.apply') || 'Aplicar'}
+                      </button>
+                    </div>
+                  )}
+                  {this.giftError && (
+                    <div className="MpCheckout-coupon-error">
+                      <i className="fas fa-exclamation-circle" /> {this.giftError}
+                    </div>
+                  )}
+                </div>
+
                 <div className="MpCheckout-summary-totals">
                   <div className="MpCheckout-summary-row">
                     <span>{this.t('cart.subtotal')}</span>
@@ -297,6 +382,14 @@ export default class CheckoutPage extends Page {
                     <div className="MpCheckout-summary-row MpCheckout-summary-row--discount">
                       <span>{this.t('coupon.discount_label', { code: this.couponApplied.code }) || `Desconto (${this.couponApplied.code})`}</span>
                       <strong>− {formatMoney(this.couponApplied.discount_amount)}</strong>
+                    </div>
+                  )}
+                  {this.giftApplied && (
+                    <div className="MpCheckout-summary-row MpCheckout-summary-row--discount">
+                      <span>
+                        <i className="fas fa-gift" /> {this.giftApplied.code}
+                      </span>
+                      <strong>− {formatMoney(this.giftApplied.applicable)}</strong>
                     </div>
                   )}
                   {/* stripe_fee é opcional no Totals (presente só quando
@@ -317,7 +410,11 @@ export default class CheckoutPage extends Page {
                   })()}
                   <div className="MpCheckout-summary-row MpCheckout-summary-row--total">
                     <span>{this.t('cart.total')}</span>
-                    <strong>{formatMoney(Math.max(0, state.totals.total - (this.couponApplied?.discount_amount ?? 0)))}</strong>
+                    <strong>
+                      {formatMoney(
+                        Math.max(0, state.totals.total - (this.couponApplied?.discount_amount ?? 0) - (this.giftApplied?.applicable ?? 0))
+                      )}
+                    </strong>
                   </div>
                 </div>
 
@@ -345,7 +442,10 @@ export default class CheckoutPage extends Page {
                   {(() => {
                     const allFree =
                       state.items.length > 0 && state.items.every((i: any) => i.product?.is_open_source || (i.product?.price ?? 0) === 0);
-                    const finalTotal = Math.max(0, state.totals.total - (this.couponApplied?.discount_amount ?? 0));
+                    const finalTotal = Math.max(
+                      0,
+                      state.totals.total - (this.couponApplied?.discount_amount ?? 0) - (this.giftApplied?.applicable ?? 0)
+                    );
                     const isFree = allFree || finalTotal <= 0;
                     if (isFree) {
                       return (
@@ -553,6 +653,7 @@ export default class CheckoutPage extends Page {
         .filter((v) => v.field_id > 0);
       const r = await api('POST', '/marketplace/checkout', {
         coupon_code: this.couponApplied?.code,
+        gift_card_code: this.giftApplied?.code,
         billing: this.billing,
         notes: this.notes,
         activation_values,
