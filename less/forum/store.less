@@ -403,15 +403,24 @@
     .VerifiedPopover {
       bottom: auto;
       top: calc(100% + 8px);
+      // Fundo opaco proprio (nao depende do CSS da extensao verified estar
+      // presente): branco no claro, superficie escura no dark.
+      background: var(--mp-surface-raised);
+      border: 1px solid var(--mp-border);
+      box-shadow: var(--mp-shadow-hvr, 0 6px 20px rgba(0, 0, 0, 0.16));
+      color: var(--mp-title);
     }
 
     .VerifiedPopover-arrow {
       bottom: auto;
       top: -6px;
+      // A seta e um quadrado girado mostrando o canto superior-esquerdo; o
+      // fundo dela precisa bater com o do popover para nao ficar vazada.
+      background: var(--mp-surface-raised);
       border-right: none;
       border-bottom: none;
-      border-top: 1px solid var(--control-bg);
-      border-left: 1px solid var(--control-bg);
+      border-top: 1px solid var(--mp-border);
+      border-left: 1px solid var(--mp-border);
     }
 
     .VerifiedPopover-anchor::before {
