@@ -655,6 +655,7 @@ ramon-marketplace:
       not_found: "Produto não encontrado"
       back_to_store: "Voltar à loja"
       subscribe: "Assinar agora"
+      related_title: "Você também pode gostar"
       add_to_cart: "Adicionar ao carrinho"
       reviews: "avaliações"
       reviews_title: "Avaliações"
@@ -773,6 +774,10 @@ ramon-marketplace:
       error: "Gift card inválido"
       invalid_or_inapplicable: "Gift card inválido ou sem saldo a aplicar"
       rate_limited: "Muitas tentativas. Aguarde um minuto antes de tentar de novo."
+
+    bump:
+      title: "Adicione à sua compra"
+      add: "Adicionar"
 
     checkout:
       load_error: "Falha ao carregar carrinho. Recarregue a página."
@@ -1306,7 +1311,7 @@ ramon-marketplace:
       webhook_event_cancelled: "Plano cancelado"
       webhook_event_renewed: "Assinatura renovada"
       webhook_event_payment_failed: "Pagamento falhou"
-      webhook_event_expiring_soon: "Expira em breve (em breve)"
+      webhook_event_expiring_soon: "Expira em breve"
       form_webhook: "URL do webhook (opcional)"
       form_webhook_hint: "Enviamos um POST com o evento (activated ou cancelled) mais plan_id, user_id e username quando o plano é concedido ou revogado."
       form_active: "Ativo (visível e disponível para compra)"
@@ -1995,6 +2000,8 @@ ramon-marketplace:
       open_source_hint: "Grátis - não passa pelo pagamento. Ideal para temas/código aberto."
       featured: "Destaque (staff pick)"
       featured_hint: "Destaca o produto na loja e habilita o filtro de destaques."
+      order_bump: "Oferecer no checkout (order bump)"
+      order_bump_hint: "Sugere este produto como add-on de 1 clique no checkout de outras compras."
       tags: "Tags"
       tags_placeholder: "ex: responsivo, dark mode, compatível com Flarum 2"
       tags_hint: "Rótulos separados por vírgula. Viram filtros na loja."

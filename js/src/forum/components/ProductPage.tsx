@@ -54,6 +54,9 @@ export default class ProductPage extends Page {
   // baseado no billing_cycle do produto. Só usado quando has_dual_billing.
   selectedCycle: 'monthly' | 'yearly' = 'monthly';
   selectedLicense: 'regular' | 'extended' = 'regular';
+  // Recomendações ("Você também pode gostar"): co-compra + mesma categoria.
+  related: any[] = [];
+  relatedLoaded = false;
 
   oninit(vnode: any) {
     super.oninit(vnode);
@@ -206,6 +209,8 @@ export default class ProductPage extends Page {
         const rv = await api('GET', `/marketplace/products/${this.product.id}/reviews`);
         this.reviews = rv.data ?? [];
         this.reviewMeta = rv.meta ?? this.reviewMeta;
+        // Recomendações: best-effort, não bloqueia o render do produto.
+        this.loadRelated(this.product.id);
       }
     } catch (e) {
       app.alerts.show({ type: 'error' }, this.t('product.load_error'));
@@ -572,6 +577,8 @@ export default class ProductPage extends Page {
             {this.renderRequirementsCard(p)}
           </aside>
         </div>
+
+        {this.renderRelated()}
       </div>
     );
   }
@@ -1239,6 +1246,59 @@ export default class ProductPage extends Page {
           </ul>
         )}
       </div>
+    );
+  }
+
+  loadRelated(id: number) {
+    this.relatedLoaded = false;
+    api('GET', `/marketplace/products/${id}/related`)
+      .then((r: any) => {
+        this.related = Array.isArray(r?.data) ? r.data : [];
+      })
+      .catch(() => {
+        this.related = [];
+      })
+      .finally(() => {
+        this.relatedLoaded = true;
+        m.redraw();
+      });
+  }
+
+  /** Seção "Você também pode gostar" — só renderiza quando há recomendações. */
+  renderRelated() {
+    if (!this.relatedLoaded || this.related.length === 0) return null;
+    return (
+      <section className="MpProduct-related">
+        <h2>{this.t('product.related_title') || 'Você também pode gostar'}</h2>
+        <div className="MpRelated-grid">{this.related.map((r) => this.renderRelatedCard(r))}</div>
+      </section>
+    );
+  }
+
+  renderRelatedCard(r: any) {
+    const href = this.canonicalUrl(r) || app.route('marketplace.product', { id: r.id });
+    const color = this.colorFor(r.name);
+    const price = r.on_sale && r.sale_price != null ? r.sale_price : r.price;
+    return (
+      <a key={r.id} href={href} config={m.route.link} className="MpRelated-card">
+        <div className="MpRelated-thumb" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
+          {r.image ? <img src={`/assets/marketplace/${r.image}`} alt={r.name} loading="lazy" /> : <i className={this.iconFor(r)} />}
+        </div>
+        <div className="MpRelated-body">
+          <div className="MpRelated-name" title={r.name}>
+            {r.name}
+          </div>
+          {r.category && <div className="MpRelated-cat">{r.category.name}</div>}
+          <div className="MpRelated-foot">
+            <span className="MpRelated-price">{r.is_open_source ? this.t('shop.free') || 'Grátis' : formatMoney(price)}</span>
+            {r.rating > 0 && (
+              <span className="MpRelated-rating">
+                <i className="fas fa-star" /> {Number(r.rating).toFixed(1)}
+              </span>
+            )}
+          </div>
+        </div>
+      </a>
     );
   }
 

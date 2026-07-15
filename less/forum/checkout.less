@@ -511,3 +511,62 @@
     transform: translateX(-50%) translateY(0);
   }
 }
+
+// ── Order bump: "Adicione à sua compra" ─────────────────────────────────────
+.MpCheckout-bumps {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px dashed var(--mp-border-strong);
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  &-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: var(--mp-fs-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--mp-muted-strong);
+
+    i { color: var(--mp-accent); }
+  }
+}
+
+.MpCheckout-bump {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-sm);
+
+  &-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+  &-name {
+    font-size: var(--mp-fs-sm);
+    font-weight: 650;
+    color: var(--mp-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &-price {
+    font-size: var(--mp-fs-sm);
+    font-weight: 800;
+    color: var(--mp-accent-strong);
+  }
+  &-add {
+    flex-shrink: 0;
+  }
+}

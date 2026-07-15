@@ -890,3 +890,123 @@
   .MpProduct-cancelling-btn { align-self: stretch; }
   .MpProduct-cancelling-msg { max-width: 100%; }
 }
+
+// ── "Você também pode gostar" (recomendações) ──────────────────────────────
+.MpProduct-related {
+  margin-top: 40px;
+
+  > h2 {
+    font-size: var(--mp-fs-xl);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--mp-text);
+    margin: 0 0 16px;
+  }
+}
+
+.MpRelated-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  align-items: start; // cards com altura natural, sem esticar na linha
+}
+
+.MpRelated-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--mp-surface-raised);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+  box-shadow: var(--mp-shadow-sm);
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--mp-text);
+  transition: border-color var(--mp-t-fast), box-shadow var(--mp-t-fast), transform var(--mp-t-fast);
+
+  &:hover {
+    border-color: var(--mp-border-strong);
+    box-shadow: var(--mp-shadow);
+    transform: translateY(-2px);
+    color: var(--mp-text);
+  }
+
+}
+
+// Classes irmãs (MpRelated-*), NÃO aninhadas sob .MpRelated-card — os
+// elementos são .MpRelated-thumb/-body/etc., não .MpRelated-card-thumb.
+.MpRelated-thumb {
+  height: 132px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--mp-icon-bg, var(--mp-surface-alt));
+  color: var(--mp-icon-fg, var(--mp-muted));
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  i {
+    font-size: 30px;
+  }
+}
+
+.MpRelated-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px 14px;
+  flex: 1;
+}
+
+.MpRelated-name {
+  font-size: var(--mp-fs-base);
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--mp-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.MpRelated-cat {
+  font-size: var(--mp-fs-xs);
+  color: var(--mp-muted);
+}
+
+.MpRelated-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.MpRelated-price {
+  font-size: var(--mp-fs-base);
+  font-weight: 800;
+  color: var(--mp-text);
+}
+
+.MpRelated-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--mp-fs-xs);
+  font-weight: 700;
+  color: var(--mp-muted-strong);
+
+  i {
+    color: #f59e0b;
+    font-size: var(--mp-fs-2xs);
+  }
+}
+
+@media (max-width: 560px) {
+  .MpRelated-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}

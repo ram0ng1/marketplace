@@ -91,6 +91,7 @@ const NAV_ITEMS: Array<{ key: string; icon: string; label: string; important?: b
 
 export default class SettingsView {
   attrs!: Attrs;
+  activeSection = 'group_store'; // seção aberta no layout de 2 colunas
   resyncing = false;
   initialShopPath = '';
   githubStatus: { configured: boolean; connected: boolean; login: string | null; webhook_secret?: string } | null = null;
@@ -416,35 +417,53 @@ export default class SettingsView {
     return app.translator.trans('ramon-marketplace.admin.settings.' + k);
   }
 
-  view() {
-    return (
-      <div className="MarketplaceSettings">
-        {this.group('group_store', 'fas fa-store', [this.cardStore(), this.cardPayments(), this.cardCommission()])}
-        {this.group('group_features', 'fas fa-sliders-h', [this.cardFeatures(), this.cardGiftCards(), this.cardBump()])}
-        {this.group('group_comms', 'fas fa-bullhorn', [this.cardEmails(), this.cardNav()])}
-        {this.group('group_security', 'fas fa-shield-alt', [this.cardSecurity(), <SigningKeyCard />])}
-        {this.group('group_integrations', 'fas fa-plug', [this.cardAdvanced()])}
-
-        <div className="MarketplaceSettings-saveBar">{this.attrs.page.submitButton()}</div>
-      </div>
-    );
+  /**
+   * Seções das configurações: cada uma é uma entrada na sub-nav lateral e
+   * renderiza seus cards no painel. Os cards são lazy (função) para só montar
+   * a seção ativa — menos DOM e sem misturar tudo num scroll único. Os streams
+   * de setting vivem na ExtensionPage (não no DOM), então trocar de seção não
+   * perde edições não salvas.
+   */
+  sectionsDef(): Array<{ key: string; icon: string; cards: () => any[] }> {
+    return [
+      { key: 'group_store', icon: 'fas fa-store', cards: () => [this.cardStore(), this.cardPayments(), this.cardCommission()] },
+      { key: 'group_features', icon: 'fas fa-sliders-h', cards: () => [this.cardFeatures(), this.cardGiftCards(), this.cardBump()] },
+      { key: 'group_comms', icon: 'fas fa-bullhorn', cards: () => [this.cardEmails(), this.cardNav()] },
+      { key: 'group_security', icon: 'fas fa-shield-alt', cards: () => [this.cardSecurity(), <SigningKeyCard />] },
+      { key: 'group_integrations', icon: 'fas fa-plug', cards: () => [this.cardAdvanced()] },
+    ];
   }
 
-  /**
-   * Banda de configurações: um título de categoria + o grid dos cards dela.
-   * Agrupa os 11 cards em seções claras (Loja e pagamentos, Recursos, etc.)
-   * em vez de um único grid que misturava tudo — aproveitando a largura extra
-   * do painel em tela cheia (a sidebar substituiu o nav do Flarum).
-   */
-  group(key: string, icon: string, cards: any[]) {
+  view() {
+    const sections = this.sectionsDef();
+    const active = sections.find((s) => s.key === this.activeSection) || sections[0];
+
     return (
-      <section className="MpSettingsGroup">
-        <header className="MpSettingsGroup-head">
-          <i className={icon} />
-          <h2>{this.t(key)}</h2>
-        </header>
-        <div className="MpSettingsGroup-grid">{cards}</div>
-      </section>
+      <div className="MarketplaceSettings MpSettings">
+        <aside className="MpSettings-nav">
+          {sections.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              className={'MpSettings-navItem' + (s.key === active.key ? ' active' : '')}
+              onclick={() => {
+                this.activeSection = s.key;
+              }}
+            >
+              <i className={s.icon} />
+              <span>{this.t(s.key)}</span>
+            </button>
+          ))}
+        </aside>
+
+        <div className="MpSettings-pane">
+          <div className="MpSettings-paneHead">
+            <h2>{this.t(active.key)}</h2>
+          </div>
+          <div className="MpSettings-grid">{active.cards()}</div>
+          <div className="MarketplaceSettings-saveBar">{this.attrs.page.submitButton()}</div>
+        </div>
+      </div>
     );
   }
 

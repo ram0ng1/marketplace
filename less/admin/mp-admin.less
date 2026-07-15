@@ -669,44 +669,95 @@
   }
 }
 
-// Bandas de configuração: um título de categoria + o grid dos cards dela.
-// Organiza os 11 cards em seções nomeadas, aproveitando a largura extra do
-// painel em tela cheia (a sidebar substituiu o nav do Flarum).
-.MpSettingsGroup {
-  margin-bottom: 26px;
+// Configurações em 2 colunas: sub-nav de seções (esquerda) + painel (direita).
+// Aproveita a largura do painel em tela cheia e troca o scroll único das
+// bandas por navegação por seção (estilo Stripe/Vercel). Só a seção ativa
+// monta; os streams de setting vivem na ExtensionPage, então trocar de seção
+// não perde edições não salvas.
+.MpSettings {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
 
-  &:last-of-type { margin-bottom: 0; }
+  &-nav {
+    position: sticky;
+    top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
 
-  &-head {
+  &-navItem {
     display: flex;
     align-items: center;
-    gap: 9px;
-    margin: 0 0 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--mp-border);
+    gap: 10px;
+    padding: 9px 12px;
+    border: 0;
+    background: transparent;
+    border-radius: var(--mp-radius-sm);
+    color: var(--mp-text-soft);
+    font: inherit;
+    font-size: var(--mp-fs-sm);
+    font-weight: 550;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--mp-t-fast), color var(--mp-t-fast);
 
     i {
-      color: var(--mp-accent);
-      font-size: var(--mp-fs-sm);
+      width: 18px;
+      text-align: center;
+      opacity: 0.8;
+      flex-shrink: 0;
     }
+
+    &:hover {
+      background: var(--mp-surface-hover);
+      color: var(--mp-text);
+    }
+
+    &.active {
+      background: var(--mp-accent-soft);
+      color: var(--mp-accent-strong);
+      font-weight: 650;
+      i { opacity: 1; }
+    }
+  }
+
+  &-pane {
+    min-width: 0;
+  }
+
+  &-paneHead {
+    margin: 2px 0 14px;
+
     h2 {
       margin: 0;
-      font-size: var(--mp-fs-md);
-      font-weight: 700;
-      letter-spacing: -0.01em;
+      font-size: var(--mp-fs-lg);
+      font-weight: 750;
+      letter-spacing: -0.02em;
       color: var(--mp-text);
     }
   }
 
   &-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
     gap: 16px;
     align-items: start;
   }
 
-  @media (max-width: 760px) {
-    &-grid { grid-template-columns: 1fr; }
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr;
+
+    &-nav {
+      position: static;
+      flex-direction: row;
+      overflow-x: auto;
+      gap: 4px;
+      padding-bottom: 4px;
+    }
+    &-navItem { white-space: nowrap; }
   }
 }
 
