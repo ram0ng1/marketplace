@@ -1,4 +1,4 @@
-// asset-rev: 2026-06-15d (bump p/ forcar nova revisao do admin.css; mudancas em
+// asset-rev: 2026-07-15a (bump p/ forcar nova revisao do admin.css; mudancas em
 // @import nao alteram o mtime do entry, entao o CDN serviria cache antigo).
 @import "common/tokens.less";
 @import "common/badges.less";
@@ -29,16 +29,16 @@
     select { width: auto; }
   }
 
-  &-empty { color: var(--sc-muted, #888); padding: 24px 0; }
+  &-empty { color: var(--sc-text-muted); padding: 24px 0; }
 
   &-list { display: flex; flex-direction: column; gap: 12px; }
 }
 
 .MpReportCard {
-  border: 1px solid var(--sc-border, #ddd);
+  border: 1px solid var(--sc-border);
   border-radius: 8px;
   padding: 14px 16px;
-  background: var(--sc-surface, #fff);
+  background: var(--sc-bg);
 
   &-head {
     display: flex;
@@ -53,17 +53,19 @@
     text-transform: uppercase;
     padding: 2px 8px;
     border-radius: 999px;
-    background: var(--sc-surface-2, #eee);
+    background: var(--mp-neutral-soft);
+    color: var(--mp-neutral-strong);
 
-    &.is-pending { background: #fdecc8; color: #7a5b00; }
-    &.is-reviewing { background: #cfe3ff; color: #1a4b8a; }
-    &.is-resolved { background: #d6f5d6; color: #1f7a1f; }
-    &.is-dismissed { background: #eee; color: #666; }
+    // Trios semânticos (-soft + -strong) — herdam dark mode automaticamente.
+    &.is-pending { background: var(--mp-warning-soft); color: var(--mp-warning-strong); }
+    &.is-reviewing { background: var(--mp-info-soft); color: var(--mp-info-strong); }
+    &.is-resolved { background: var(--mp-success-soft); color: var(--mp-success-strong); }
+    &.is-dismissed { background: var(--mp-neutral-soft); color: var(--mp-neutral-strong); }
   }
 
-  &-inactive { font-size: 11px; color: #b23; font-weight: 600; }
-  &-reason { margin-left: auto; font-size: 12px; color: var(--sc-muted, #888); }
-  &-meta { font-size: 12px; color: var(--sc-muted, #888); margin-top: 4px; }
+  &-inactive { font-size: 11px; color: var(--mp-danger-strong); font-weight: 600; }
+  &-reason { margin-left: auto; font-size: 12px; color: var(--sc-text-muted); }
+  &-meta { font-size: 12px; color: var(--sc-text-muted); margin-top: 4px; }
   &-details { margin: 8px 0 0; white-space: pre-wrap; }
   &-note { margin: 6px 0 0; font-size: 13px; }
 
@@ -76,11 +78,11 @@
   padding: 8px 0;
 
   &-form {
-    border: 1px solid var(--sc-border, #ddd);
+    border: 1px solid var(--sc-border);
     border-radius: 8px;
     padding: 16px;
     margin-bottom: 16px;
-    background: var(--sc-surface-2, #f7f7f9);
+    background: var(--sc-bg-muted);
   }
   &-formActions { display: flex; gap: 8px; }
   &-list { display: flex; flex-direction: column; gap: 8px; }
@@ -90,10 +92,10 @@
     justify-content: space-between;
     gap: 12px;
     padding: 12px 14px;
-    border: 1px solid var(--sc-border, #ddd);
+    border: 1px solid var(--sc-border);
     border-radius: 8px;
   }
-  &-inactive { color: #b23; font-weight: 600; }
+  &-inactive { color: var(--mp-danger-strong); font-weight: 600; }
   &-actions { display: flex; gap: 8px; }
 }
 
@@ -141,9 +143,9 @@
   justify-content: space-between;
   gap: 10px;
   padding: 8px 12px;
-  border: 1px solid var(--sc-border, #ddd);
+  border: 1px solid var(--sc-border);
   border-radius: 8px;
-  background: var(--sc-surface-2, #f7f7f9);
+  background: var(--sc-bg-muted);
 }
 .MpCollections-chosenName { font-weight: 600; }
 .MpCollections-chosenActions { display: flex; gap: 4px; }

@@ -9,21 +9,10 @@
   --mp-surface:         var(--avocado-surface-1, #f4f4f7);
   --mp-surface-alt:     var(--avocado-surface-2, #fafafc);
   --mp-surface-raised:  var(--body-bg, #ffffff);
-  // Aliases legados — LESS antigos do marketplace referenciam --mp-*-2,
-  // --mp-title, --mp-body, etc. Mapeamos pros tokens canônicos pra que
-  // ganhem dark mode automaticamente (via override em [data-theme^=dark]).
-  --mp-surface-2:       var(--mp-surface);
-  --mp-surface-3:       var(--mp-surface-alt);
-  --mp-muted-2:         var(--mp-muted);
-  --mp-title:           var(--mp-text);
-  --mp-body:            var(--mp-text-soft);
-  --mp-border-2:        var(--mp-border-strong);
 
   // Botões dark CTA (mp-design.less os usa em alguns lugares)
   --mp-dark:            #0d0d10;
   --mp-dark-hvr:        #23252b;
-  --mp-warn:            var(--mp-warning);
-  --mp-shadow-hvr:      var(--mp-shadow-hover);
 
   // ── Bordas ──────────────────────────────────────────────────────────────
   --mp-border:          var(--home-border, var(--avocado-border-subtle, #eaeaf0));
@@ -120,13 +109,24 @@
 }
 
 // ==========================================================================
-// Dark mode token overrides.
-// Gatilhos: [data-theme^=dark] (fórum) e body.dark-mode. O admin do
-// marketplace adiciona uma terceira chave — body.MarketplaceAdmin--dark —
-// via toggle, escopada para nossos componentes (ver bloco mais abaixo).
+// Dark mode token overrides — mixins compartilhados.
+//
+// Fonte ÚNICA dos overrides de token dark. Antes esses valores eram
+// repetidos em 3 lugares (aqui, admin/dark.less e o bloco @supports).
+// Agora vivem em dois mixins reusados por TODOS os gatilhos dark:
+//   [data-theme^=dark] / body.dark-mode  → fórum (este arquivo)
+//   body.MarketplaceAdmin--dark          → admin (admin/dark.less)
+//
+//   .mp-dark-tokens()          fallback estático (rgba) — funciona em
+//                              qualquer browser, sem color-mix.
+//   .mp-dark-tokens-colormix() enhancement progressivo — matizes mais
+//                              ricos derivados do bg/accent do tema.
+//
+// NÃO inclui --mp-text nem --mp-muted: no fórum eles herdam do Flarum
+// core (var(--text-color)/var(--heading-color) já viram dark); o admin
+// os define explicitamente (o painel Flarum admin fica light por baixo).
 // ==========================================================================
-[data-theme^=dark],
-body.dark-mode {
+.mp-dark-tokens() {
   // Surfaces: card raised = body-bg, surface = um pouco mais claro,
   // surface-alt = ainda mais claro (pra hover/header de tabela).
   // Fallbacks estáticos para browsers sem color-mix — equivalente
@@ -144,9 +144,7 @@ body.dark-mode {
   --mp-input-border:    rgba(255, 255, 255, 0.18);
   --mp-input-border-hover: rgba(255, 255, 255, 0.32);
 
-  // Texto — Flarum já dá var(--text-color) e var(--heading-color) em dark.
-  // --mp-text e --mp-muted herdam delas via :root, mas as soft/strong
-  // versions precisam ser ajustadas porque tinham defaults claros.
+  // Texto soft/strong — precisam de ajuste porque tinham defaults claros.
   --mp-text-soft:       rgba(255, 255, 255, 0.78);
   --mp-muted-strong:    rgba(255, 255, 255, 0.56);
 
@@ -189,17 +187,35 @@ body.dark-mode {
   --mp-dark-hvr:        rgba(255, 255, 255, 0.16);
 }
 
-// Progressive enhancement no dark — usa color-mix se disponível pra
-// pegar matizes mais ricos baseados no `--body-bg`/`--primary-color`
-// do tema. Browsers sem suporte ficam nos fallbacks rgba acima.
+// Enhancement progressivo: matizes mais ricos via color-mix.
+//   @base   cor-base das superfícies (fórum: var(--body-bg); admin: literal
+//           #14151a, já que o --body-bg do painel admin é claro).
+//   @raised expressão do surface-raised (fórum prefere var(--control-bg)).
+.mp-dark-tokens-colormix(@base; @raised) {
+  --mp-surface:        color-mix(in srgb, @base 88%, #fff);
+  --mp-surface-alt:    color-mix(in srgb, @base 78%, #fff);
+  --mp-surface-raised: @raised;
+  --mp-shadow-focus:   0 0 0 2px color-mix(in srgb, var(--primary-color) 35%, transparent);
+  --mp-accent-soft:    color-mix(in srgb, var(--primary-color) 18%, transparent);
+}
+
+// ==========================================================================
+// Dark mode — fórum. Gatilhos [data-theme^=dark] e body.dark-mode.
+// O admin usa body.MarketplaceAdmin--dark (ver admin/dark.less), que
+// consome os mesmos mixins.
+// ==========================================================================
+[data-theme^=dark],
+body.dark-mode {
+  .mp-dark-tokens();
+}
+
 @supports (background: color-mix(in srgb, red, blue)) {
   [data-theme^=dark],
   body.dark-mode {
-    --mp-surface:        color-mix(in srgb, var(--body-bg, #14151a) 88%, #fff);
-    --mp-surface-alt:    color-mix(in srgb, var(--body-bg, #14151a) 78%, #fff);
-    --mp-surface-raised: var(--control-bg, color-mix(in srgb, var(--body-bg, #14151a) 92%, #fff));
-    --mp-shadow-focus:   0 0 0 2px color-mix(in srgb, var(--primary-color) 35%, transparent);
-    --mp-accent-soft:    color-mix(in srgb, var(--primary-color) 18%, transparent);
+    .mp-dark-tokens-colormix(
+      ~"var(--body-bg, #14151a)";
+      ~"var(--control-bg, color-mix(in srgb, var(--body-bg, #14151a) 92%, #fff))"
+    );
   }
 }
 

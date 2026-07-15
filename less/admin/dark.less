@@ -14,60 +14,20 @@ body.MarketplaceAdmin--dark {
   .MarketplaceProductInvitesModal,
   .SigningKeyRevealModal,
   .MarketplaceAdmin-modal {
-    --mp-surface:         color-mix(in srgb, #14151a 88%, #fff);
-    --mp-surface-alt:     color-mix(in srgb, #14151a 78%, #fff);
-    --mp-surface-raised:  color-mix(in srgb, #14151a 92%, #fff);
+    // Mesmos overrides dark do fórum — fonte única em common/tokens.less.
+    // (surfaces/borders/inputs/shadows/soft/strong/tooltip/dark buttons)
+    .mp-dark-tokens();
+    // Superfícies via color-mix a partir de #14151a literal (o --body-bg do
+    // painel admin é CLARO, então não dá pra derivar dele como no fórum).
+    .mp-dark-tokens-colormix(~"#14151a"; ~"color-mix(in srgb, #14151a 92%, #fff)");
 
-    --mp-border:          rgba(255, 255, 255, 0.08);
-    --mp-border-soft:     rgba(255, 255, 255, 0.05);
-    --mp-border-strong:   rgba(255, 255, 255, 0.14);
-
-    --mp-input-border:    rgba(255, 255, 255, 0.18);
-    --mp-input-border-hover: rgba(255, 255, 255, 0.32);
-
+    // Específicos do admin: o painel Flarum admin fica light por baixo, então
+    // --mp-text/--mp-muted NÃO herdam dark do core — definimos explícito.
     --mp-text:            #f4f4f7;
-    --mp-text-soft:       rgba(255, 255, 255, 0.78);
     --mp-muted:           rgba(255, 255, 255, 0.56);
-    --mp-muted-strong:    rgba(255, 255, 255, 0.56);
-    --mp-title:           var(--mp-text);
-    --mp-body:            var(--mp-text-soft);
 
-    --mp-shadow-sm:       0 1px 3px rgba(0, 0, 0, 0.35);
-    --mp-shadow:          0 10px 24px rgba(0, 0, 0, 0.45);
-    --mp-shadow-hover:    0 14px 40px rgba(0, 0, 0, 0.6);
-    --mp-shadow-focus:    0 0 0 2px color-mix(in srgb, var(--primary-color) 35%, transparent);
-
-    --mp-danger-soft:     rgba(239, 68, 68, 0.18);
-    --mp-warning-soft:    rgba(245, 158, 11, 0.18);
-    --mp-info-soft:       rgba(63, 136, 246, 0.18);
-    --mp-accent-soft:     color-mix(in srgb, var(--primary-color) 18%, transparent);
-
-    --mp-dark:            rgba(255, 255, 255, 0.10);
-    --mp-dark-hvr:        rgba(255, 255, 255, 0.16);
-
-    // --sc-* agora são alias dos --mp-* (ver shadcn.less): bg/border/text/
-    // shadow já herdam os overrides dark acima — NÃO repetir aqui. Só o
-    // overlay tem valor próprio em dark.
-    --sc-overlay:        rgba(0, 0, 0, 0.62);
-
-    // Novos tokens semânticos do design system unificado — flip dark
-    // (espelha o bloco [data-theme^=dark] de common/tokens.less, já que o
-    // admin usa body.MarketplaceAdmin--dark, não [data-theme^=dark]).
-    --mp-success-soft:    rgba(34, 197, 94, 0.18);
-    --mp-warning-soft:    rgba(245, 158, 11, 0.18);
-    --mp-violet-soft:     rgba(139, 92, 246, 0.22);
-    --mp-sky-soft:        rgba(14, 165, 233, 0.20);
-    --mp-neutral-soft:    rgba(148, 163, 184, 0.16);
-    --mp-danger-strong:   #fca5a5;
-    --mp-warning-strong:  #fbbf24;
-    --mp-success-strong:  #86efac;
-    --mp-info-strong:     #93c5fd;
-    --mp-violet-strong:   #b49bff;
-    --mp-sky-strong:      #7dd3fc;
-    --mp-neutral-strong:  #cbd5e1;
-    --mp-tooltip-bg:      #f1f5f9;
-    --mp-tooltip-fg:      #0f172a;
-    --mp-surface-hover:   rgba(255, 255, 255, 0.13);
+    // Overlay dos modais neste escopo (--sc-* herdam o resto via alias).
+    --sc-overlay:         rgba(0, 0, 0, 0.62);
   }
 
   // Background do painel inteiro
