@@ -71,6 +71,12 @@ export default class CheckoutPage extends Page {
     this.couponError = '';
   }
 
+  // Gift card ligado no admin? Mesmo flag que gateia a nav, a rota /gift-cards
+  // e a API (FeatureGateMiddleware). `!== false` porque o default é ligado.
+  giftEnabled(): boolean {
+    return app.forum.attribute('marketplace_giftcards_enabled') !== false;
+  }
+
   async applyGift() {
     const code = this.giftInput.trim();
     if (!code || this.giftLoading) return;
@@ -316,7 +322,9 @@ export default class CheckoutPage extends Page {
                   )}
                 </div>
 
-                {/* Input de gift card */}
+                {/* Input de gift card — some por completo quando o admin desliga
+                    a feature (mesmo flag que gateia nav, rota e API). */}
+                {this.giftEnabled() && (
                 <div className="MpCheckout-coupon MpCheckout-gift">
                   {this.giftApplied ? (
                     <div className="MpCheckout-coupon-applied">
@@ -366,6 +374,7 @@ export default class CheckoutPage extends Page {
                     </div>
                   )}
                 </div>
+                )}
 
                 <div className="MpCheckout-summary-totals">
                   <div className="MpCheckout-summary-row">

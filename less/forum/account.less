@@ -17,7 +17,7 @@
   flex-wrap: wrap;
 
   > h1 {
-    font-size: 38px;
+    font-size: var(--mp-fs-4xl);
     font-weight: 900;
     letter-spacing: -0.5px;
     margin: 0;
@@ -28,7 +28,7 @@
 }
 
 .MpAccount-count {
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   font-weight: 700;
   color: var(--mp-muted);
 }
@@ -79,21 +79,21 @@
   justify-content: center;
   background: var(--mp-icon-bg, var(--mp-surface-2));
   color: var(--mp-icon-fg, var(--mp-muted));
-  font-size: 22px;
+  font-size: var(--mp-fs-xl);
   flex-shrink: 0;
 }
 
 .MpAccount-cardBody { min-width: 0; }
 
 .MpAccount-cardTitle {
-  font-size: 16px;
+  font-size: var(--mp-fs-md);
   font-weight: 800;
   color: var(--mp-title);
   margin: 0 0 3px;
 }
 
 .MpAccount-cardDesc {
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   color: var(--mp-muted);
   margin: 0;
   line-height: 1.5;
@@ -107,20 +107,20 @@
   flex-shrink: 0;
 
   strong {
-    font-size: 26px;
+    font-size: var(--mp-fs-2xl);
     font-weight: 900;
     color: var(--mp-title);
     line-height: 1;
   }
   small {
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 700;
     color: var(--mp-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
   em {
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     color: var(--mp-muted-2);
     font-style: normal;
     margin-top: 2px;
@@ -129,7 +129,7 @@
 
 .MpAccount-cardArrow {
   color: var(--mp-muted-2);
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   transition: color 0.15s, transform 0.15s;
 }
 
@@ -156,7 +156,7 @@
     justify-content: flex-start;
     gap: 8px;
 
-    strong { font-size: 18px; }
+    strong { font-size: var(--mp-fs-lg); }
   }
   .MpAccount-cardArrow { display: none; }
 }
@@ -208,7 +208,7 @@
     height: 140px;
     background: var(--mp-surface-2);
     color: var(--mp-muted);
-    font-size: 34px;
+    font-size: var(--mp-fs-3xl);
 
     img { width: 100%; height: 100%; object-fit: cover; }
   }
@@ -218,16 +218,16 @@
   &Name {
     display: block;
     font-weight: 700;
-    font-size: 15px;
+    font-size: var(--mp-fs-base);
     color: var(--mp-title);
     line-height: 1.35;
 
     &:hover { text-decoration: none; color: var(--primary-color); }
   }
 
-  &Seller { margin-top: 4px; font-size: 12px; color: var(--mp-muted); }
+  &Seller { margin-top: 4px; font-size: var(--mp-fs-xs); color: var(--mp-muted); }
 
-  &Price { margin-top: 10px; font-weight: 800; font-size: 16px; color: var(--primary-color); }
+  &Price { margin-top: 10px; font-weight: 800; font-size: var(--mp-fs-md); color: var(--primary-color); }
 
   &Actions { display: flex; gap: 8px; padding: 0 16px 16px; }
 }
@@ -240,7 +240,7 @@
   padding: 48px 16px;
   color: var(--mp-muted);
 
-  > i { margin-bottom: 12px; font-size: 40px; line-height: 1; }
+  > i { margin-bottom: 12px; font-size: var(--mp-fs-4xl); line-height: 1; }
   > p { margin-bottom: 16px; }
 }
 
@@ -269,10 +269,10 @@
   }
 
   h3 { margin: 0 0 6px; color: var(--mp-title); }
-  p { margin: 0 0 10px; color: var(--mp-muted); font-size: 14px; }
+  p { margin: 0 0 10px; color: var(--mp-muted); font-size: var(--mp-fs-base); }
 
   .MpCollections-count {
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     font-weight: 700;
     color: var(--primary-color);
   }
@@ -299,7 +299,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     font-weight: 700;
     color: var(--mp-muted);
   }
@@ -320,7 +320,7 @@
 
 .MpCoupons-hint {
   margin: 12px 0 0;
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   color: var(--mp-muted);
 }
 
@@ -361,19 +361,19 @@
   color: var(--mp-title);
   background: var(--mp-surface-2);
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--mp-radius-xs);
 }
 
 .MpCoupons-value { font-weight: 700; color: var(--primary-color); }
 
 .MpCoupons-badge {
-  font-size: 11px;
+  font-size: var(--mp-fs-2xs);
   font-weight: 700;
   text-transform: uppercase;
   color: var(--mp-muted);
 }
 
-.MpCoupons-rowMeta { font-size: 13px; color: var(--mp-muted); }
+.MpCoupons-rowMeta { font-size: var(--mp-fs-sm); color: var(--mp-muted); }
 
 .MpCoupons-rowActions { display: flex; gap: 6px; }
 
@@ -438,11 +438,11 @@
   strong { color: var(--mp-title); }
 }
 
-.MpMessages-rowTime { font-size: 12px; color: var(--mp-muted-2); flex-shrink: 0; }
+.MpMessages-rowTime { font-size: var(--mp-fs-xs); color: var(--mp-muted-2); flex-shrink: 0; }
 
 .MpMessages-rowPreview {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   color: var(--mp-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -454,10 +454,10 @@
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
-  border-radius: 11px;
+  border-radius: var(--mp-radius-sm);
   background: var(--primary-color);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -489,11 +489,11 @@
 
 .MpConversation-bubble {
   padding: 8px 12px;
-  border-radius: 16px;
+  border-radius: var(--mp-radius);
   border-bottom-left-radius: 4px;
   background: var(--mp-surface-raised);
   color: var(--mp-title);
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   line-height: 1.4;
   white-space: pre-wrap;
   word-break: break-word;
@@ -502,7 +502,7 @@
   .MpConversation-msg.is-mine & {
     background: var(--primary-color);
     color: #fff;
-    border-radius: 16px;
+    border-radius: var(--mp-radius);
     border-bottom-right-radius: 4px;
   }
 }
@@ -519,13 +519,13 @@
   max-height: 240px;
   width: auto;
   height: auto;
-  border-radius: 10px;
+  border-radius: var(--mp-radius-sm);
   object-fit: cover;
 }
 
 .MpConversation-time {
   margin: 2px 6px 0;
-  font-size: 11px;
+  font-size: var(--mp-fs-2xs);
   color: var(--mp-muted-2);
 }
 
@@ -539,7 +539,7 @@
   gap: 6px;
   padding: 5px 5px 5px 6px;
   border: 1px solid var(--mp-border);
-  border-radius: 24px;
+  border-radius: var(--mp-radius-lg);
   background: var(--mp-surface-raised);
 
   &:focus-within {
@@ -554,7 +554,7 @@
   resize: none;
   background: transparent;
   color: var(--mp-title);
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   line-height: 1.4;
   padding: 8px 4px;
   max-height: 120px;
@@ -607,7 +607,7 @@
     display: block;
     max-width: 140px;
     max-height: 140px;
-    border-radius: 10px;
+    border-radius: var(--mp-radius-sm);
     border: 1px solid var(--mp-border);
   }
 }
@@ -626,7 +626,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
@@ -639,10 +639,10 @@
   padding: 18px 20px;
   margin-bottom: 22px;
 
-  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--mp-muted); }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: var(--mp-fs-sm); font-weight: 700; color: var(--mp-muted); }
 }
 
-.MpGiftCards-hint { margin: 0 0 14px; color: var(--mp-muted); font-size: 14px; }
+.MpGiftCards-hint { margin: 0 0 14px; color: var(--mp-muted); font-size: var(--mp-fs-base); }
 
 .MpGiftCards-buyRow {
   display: grid;
@@ -653,7 +653,7 @@
 
 .MpGiftCards-msgLabel { display: block; margin-bottom: 12px; }
 
-.MpGiftCards-listTitle { margin: 8px 0 12px; color: var(--mp-title); font-size: 18px; }
+.MpGiftCards-listTitle { margin: 8px 0 12px; color: var(--mp-title); font-size: var(--mp-fs-lg); }
 
 .MpGiftCards-list {
   display: grid;
@@ -681,12 +681,12 @@
 .MpGiftCards-code {
   font-weight: 800;
   color: var(--mp-title);
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   letter-spacing: 0.5px;
 }
 
 .MpGiftCards-status {
-  font-size: 11px;
+  font-size: var(--mp-fs-2xs);
   font-weight: 700;
   text-transform: uppercase;
   color: var(--mp-muted);
@@ -699,11 +699,11 @@
   align-items: baseline;
   gap: 6px;
 
-  .MpGiftCards-balance { font-size: 24px; font-weight: 900; color: var(--mp-title); }
+  .MpGiftCards-balance { font-size: var(--mp-fs-2xl); font-weight: 900; color: var(--mp-title); }
   small { color: var(--mp-muted); }
 }
 
-.MpGiftCards-recipient { margin-top: 8px; font-size: 12px; color: var(--mp-muted); }
+.MpGiftCards-recipient { margin-top: 8px; font-size: var(--mp-fs-xs); color: var(--mp-muted); }
 
 .MpGiftCards-presets {
   display: flex;
@@ -718,7 +718,7 @@
   background: var(--mp-surface-raised);
   color: var(--mp-title);
   font-weight: 800;
-  font-size: 16px;
+  font-size: var(--mp-fs-md);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s, color 0.15s;
 

@@ -1231,6 +1231,12 @@ ramon-marketplace:
 
     nav:
       dashboard: "Dashboard"
+      group_overview: "Overview"
+      group_catalog: "Catalog"
+      group_sales: "Sales"
+      group_sellers: "Sellers"
+      group_system: "System"
+      back_to_flarum: "Flarum admin"
       products: "Products"
       pool: "Pool"
       packages: "Composer packages"
@@ -2640,6 +2646,11 @@ ramon-marketplace:
       releases_on: "Releases {date}"
 
     settings:
+      group_store: "Store & payments"
+      group_features: "Features"
+      group_comms: "Communication & menu"
+      group_security: "Security & licenses"
+      group_integrations: "Integrations"
       store_card_hint: "Identity, address and the product types your store sells."
       payments_card_title: "Payments & Stripe"
       payments_card_hint: "Currency, FX conversion, shipping and the Stripe payment integration."

@@ -42,7 +42,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   font-weight: 600;
   color: var(--mp-muted);
   text-decoration: none;
@@ -53,7 +53,7 @@
 
 .MpTicket-card h1 {
   margin: 0 0 6px;
-  font-size: 28px;
+  font-size: var(--mp-fs-2xl);
   font-weight: 900;
   letter-spacing: -0.02em;
   color: var(--mp-text);
@@ -64,7 +64,7 @@
   flex-wrap: wrap;
   gap: 16px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   color: var(--mp-muted);
 
   > span {
@@ -72,7 +72,7 @@
     align-items: center;
     gap: 6px;
 
-    > i { font-size: 12px; opacity: 0.8; }
+    > i { font-size: var(--mp-fs-xs); opacity: 0.8; }
   }
 }
 
@@ -122,11 +122,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   font-weight: 600;
   color: var(--mp-muted);
 
-  > i { font-size: 13px; color: var(--mp-text); }
+  > i { font-size: var(--mp-fs-sm); color: var(--mp-text); }
 }
 
 .MpTicket-qrLoading,
@@ -139,10 +139,10 @@
   flex-direction: column;
   gap: 8px;
   color: var(--mp-muted);
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   font-weight: 600;
 
-  > i { font-size: 24px; }
+  > i { font-size: var(--mp-fs-2xl); }
 }
 
 .MpTicket-info {
@@ -157,10 +157,10 @@
   gap: 12px;
   padding: 12px 14px;
   background: var(--mp-surface, #f4f4f7);
-  border-radius: 10px;
+  border-radius: var(--mp-radius-sm);
 
   > i {
-    font-size: 20px;
+    font-size: var(--mp-fs-xl);
     color: var(--mp-muted);
   }
 
@@ -172,13 +172,13 @@
       display: block;
       font-weight: 700;
       color: var(--mp-text);
-      font-size: 14px;
+      font-size: var(--mp-fs-base);
       word-break: break-all;
     }
     > small {
       display: block;
       margin-top: 2px;
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
       color: var(--mp-muted);
     }
   }
@@ -195,13 +195,13 @@
   align-items: flex-start;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--mp-radius-sm);
   background: var(--mp-surface, #f4f4f7);
   border: 1px solid var(--mp-border-soft, var(--mp-border));
   transition: background 0.2s, border-color 0.2s;
 
   > i {
-    font-size: 18px;
+    font-size: var(--mp-fs-lg);
     color: var(--mp-muted);
     margin-top: 2px;
   }
@@ -212,7 +212,7 @@
 
     > strong {
       display: block;
-      font-size: 13px;
+      font-size: var(--mp-fs-sm);
       font-weight: 700;
       color: var(--mp-text);
       font-variant-numeric: tabular-nums; // dígitos do countdown não pulam
@@ -220,7 +220,7 @@
     > small {
       display: block;
       margin-top: 4px;
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
       color: var(--mp-muted);
       line-height: 1.5;
     }
@@ -238,7 +238,7 @@
 .MpTicket-refreshBtn {
   border: 1px solid var(--mp-border);
   background: var(--mp-surface-raised);
-  border-radius: 8px;
+  border-radius: var(--mp-radius-sm);
   width: 32px;
   height: 32px;
   display: inline-flex;
@@ -262,10 +262,10 @@
   padding: 12px 14px;
   background: color-mix(in srgb, var(--mp-warning) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--mp-warning) 20%, transparent);
-  border-radius: 10px;
+  border-radius: var(--mp-radius-sm);
 
   > i {
-    font-size: 18px;
+    font-size: var(--mp-fs-lg);
     color: var(--mp-warning);
     margin-top: 2px;
   }
@@ -275,14 +275,14 @@
 
     > strong {
       display: block;
-      font-size: 13px;
+      font-size: var(--mp-fs-sm);
       font-weight: 700;
       color: var(--mp-warning-strong);
     }
     > small {
       display: block;
       margin-top: 4px;
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
       color: var(--mp-warning-strong);
       line-height: 1.5;
     }

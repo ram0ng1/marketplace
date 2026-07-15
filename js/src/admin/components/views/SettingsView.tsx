@@ -419,22 +419,32 @@ export default class SettingsView {
   view() {
     return (
       <div className="MarketplaceSettings">
-        <div className="MarketplaceSettings-grid">
-          {this.cardStore()}
-          {this.cardPayments()}
-          {this.cardCommission()}
-          {this.cardFeatures()}
-          {this.cardGiftCards()}
-          {this.cardBump()}
-          {this.cardEmails()}
-          {this.cardNav()}
-          {this.cardSecurity()}
-          <SigningKeyCard />
-          {this.cardAdvanced()}
-        </div>
+        {this.group('group_store', 'fas fa-store', [this.cardStore(), this.cardPayments(), this.cardCommission()])}
+        {this.group('group_features', 'fas fa-sliders-h', [this.cardFeatures(), this.cardGiftCards(), this.cardBump()])}
+        {this.group('group_comms', 'fas fa-bullhorn', [this.cardEmails(), this.cardNav()])}
+        {this.group('group_security', 'fas fa-shield-alt', [this.cardSecurity(), <SigningKeyCard />])}
+        {this.group('group_integrations', 'fas fa-plug', [this.cardAdvanced()])}
 
         <div className="MarketplaceSettings-saveBar">{this.attrs.page.submitButton()}</div>
       </div>
+    );
+  }
+
+  /**
+   * Banda de configurações: um título de categoria + o grid dos cards dela.
+   * Agrupa os 11 cards em seções claras (Loja e pagamentos, Recursos, etc.)
+   * em vez de um único grid que misturava tudo — aproveitando a largura extra
+   * do painel em tela cheia (a sidebar substituiu o nav do Flarum).
+   */
+  group(key: string, icon: string, cards: any[]) {
+    return (
+      <section className="MpSettingsGroup">
+        <header className="MpSettingsGroup-head">
+          <i className={icon} />
+          <h2>{this.t(key)}</h2>
+        </header>
+        <div className="MpSettingsGroup-grid">{cards}</div>
+      </section>
     );
   }
 

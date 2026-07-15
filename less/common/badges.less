@@ -10,7 +10,7 @@
   border-radius: var(--mp-radius-full);
   // Mínimo legível — força que tags inline com `style={{fontSize:9}}`
   // (legados em ProductFormModal e ProductFilesView) não fiquem invisíveis.
-  font-size: 11px;
+  font-size: var(--mp-fs-2xs);
   min-height: 20px;
   font-weight: 700;
   letter-spacing: 0;
@@ -23,7 +23,7 @@
   line-height: 1.4;
   white-space: nowrap;
 
-  i { font-size: 10px; }
+  i { font-size: var(--mp-fs-2xs); }
 }
 
 // Status do pedido / pagamento — cada estado usa o par (-soft + -strong)
@@ -104,7 +104,7 @@
   color: var(--mp-warning);
   display: inline-flex;
   gap: 2px;
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
 
   i { opacity: 0.25; }
   i.active { opacity: 1; }
@@ -121,7 +121,7 @@
   border: none;
   background: var(--mp-surface);
   color: var(--mp-text);
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   font-weight: 700;
   cursor: pointer;
   transition: background var(--mp-t-fast), color var(--mp-t-fast);
@@ -143,7 +143,7 @@
     color: inherit;
     padding: 1px 8px;
     border-radius: var(--mp-radius-full);
-    font-size: 10px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 800;
   }
 }

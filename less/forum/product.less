@@ -16,7 +16,7 @@
   gap: 8px;
   color: var(--mp-muted);
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   text-decoration: none;
   margin-bottom: 24px;
   transition: color 0.15s;
@@ -55,7 +55,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 32px;
+  font-size: var(--mp-fs-3xl);
   background: var(--mp-icon-bg, var(--mp-surface-2));
   color: var(--mp-icon-fg, var(--mp-muted));
   box-shadow: var(--mp-shadow);
@@ -71,11 +71,11 @@
 .MpProduct-heroIcon--book {
   width: 104px;
   height: 150px;
-  border-radius: 8px;
-  font-size: 40px;
+  border-radius: var(--mp-radius-sm);
+  font-size: var(--mp-fs-4xl);
 
   > img {
-    border-radius: 8px;
+    border-radius: var(--mp-radius-sm);
   }
 }
 
@@ -85,7 +85,7 @@
 }
 
 .MpProduct-title {
-  font-size: 32px;
+  font-size: var(--mp-fs-3xl);
   font-weight: 900;
   letter-spacing: -0.5px;
   margin: 0 0 10px;
@@ -102,14 +102,14 @@
 }
 
 .MpProduct-author {
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   font-weight: 600;
   color: var(--mp-muted);
   display: inline-flex;
   align-items: center;
   gap: 6px;
 
-  i { font-size: 11px; }
+  i { font-size: var(--mp-fs-2xs); }
 }
 
 .MpProduct-dot {
@@ -130,10 +130,10 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   color: var(--mp-muted);
 
-  strong { color: var(--mp-title); font-weight: 700; font-size: 13px; }
+  strong { color: var(--mp-title); font-weight: 700; font-size: var(--mp-fs-sm); }
   small { color: var(--mp-muted-2); }
 }
 
@@ -144,7 +144,7 @@
 
   i {
     color: #e4e5e9;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
 
     &.active { color: var(--mp-warning); }
   }
@@ -166,7 +166,7 @@
 }
 
 .MpProduct-priceAmount {
-  font-size: 22px;
+  font-size: var(--mp-fs-xl);
   font-weight: 800;
   color: var(--mp-title);
   letter-spacing: -0.3px;
@@ -174,7 +174,7 @@
   font-variant-numeric: tabular-nums;
 
   small {
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     font-weight: 500;
     color: var(--mp-muted);
     margin-left: 3px;
@@ -183,13 +183,13 @@
 
 .MpProduct-priceLabel {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   font-weight: 500;
   color: var(--mp-muted);
 }
 
 .MpProduct-priceFree {
-  font-size: 22px;
+  font-size: var(--mp-fs-xl);
   font-weight: 900;
   color: var(--mp-success);
 }
@@ -197,7 +197,7 @@
 .MpProduct-buyBtn {
   height: 44px !important;
   padding: 0 24px !important;
-  font-size: 14px !important;
+  font-size: var(--mp-fs-base) !important;
   box-shadow: none;
 }
 
@@ -224,11 +224,11 @@
     justify-content: center;
     padding: 6px 12px;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--mp-radius-xs);
     background: transparent;
     color: var(--mp-muted);
     font-weight: 600;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     line-height: 1.2;
     cursor: pointer;
     transition: color 0.15s, background 0.15s, box-shadow 0.15s;
@@ -238,7 +238,7 @@
     small {
       display: block;
       font-weight: 500;
-      font-size: 10px;
+      font-size: var(--mp-fs-2xs);
       color: var(--mp-muted);
       line-height: 1.2;
       opacity: 0.85;
@@ -269,7 +269,7 @@
   &-btn {
     height: 36px !important;
     padding: 0 16px !important;
-    font-size: 13px !important;
+    font-size: var(--mp-fs-sm) !important;
     box-shadow: none !important;
     align-self: flex-start;
   }
@@ -279,7 +279,7 @@
   &-msg {
     display: block;
     max-width: 220px;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     color: var(--mp-muted);
     line-height: 1.4;
     white-space: normal;
@@ -295,7 +295,7 @@
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 
-  i { font-size: 15px; }
+  i { font-size: var(--mp-fs-base); }
 
   &:hover {
     background: var(--mp-success-soft);
@@ -309,7 +309,7 @@
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--mp-border);
-  border-radius: 999px;
+  border-radius: var(--mp-radius-full);
   overflow: hidden;
   background: var(--mp-surface-raised);
 
@@ -332,7 +332,7 @@
     -moz-appearance: textfield;
     outline: 0;
     background: transparent;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     font-variant-numeric: tabular-nums;
 
     &::-webkit-outer-spin-button,
@@ -358,15 +358,15 @@
     gap: 10px;
     align-items: center;
 
-    > i { font-size: 20px; color: var(--primary-color); }
+    > i { font-size: var(--mp-fs-xl); color: var(--primary-color); }
 
     strong {
       display: block;
       color: var(--mp-title);
       font-weight: 700;
-      font-size: 14px;
+      font-size: var(--mp-fs-base);
     }
-    small { color: var(--mp-muted); font-size: 12px; }
+    small { color: var(--mp-muted); font-size: var(--mp-fs-xs); }
   }
 
   // Botão "composer require ..." — pill clean usando a paleta do Flarum
@@ -385,7 +385,7 @@
 
     code {
       font-family: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace;
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
       font-weight: 500;
       color: var(--primary-color);
       background: transparent;
@@ -406,14 +406,14 @@
     }
 
     > i {
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
       color: var(--primary-color);
       width: 26px;
       height: 26px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      border-radius: 6px;
+      border-radius: var(--mp-radius-xs);
       background: color-mix(in srgb, var(--primary-color) 10%, transparent);
       transition: color 0.15s, background 0.15s, transform 0.15s;
     }
@@ -463,7 +463,7 @@
   border: 0;
   background: transparent;
   padding: 12px 16px;
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   font-weight: 700;
   color: var(--mp-muted);
   cursor: pointer;
@@ -481,7 +481,7 @@
       left: 12px; right: 12px; bottom: -1px;
       height: 2px;
       background: var(--primary-color);
-      border-radius: 2px;
+      border-radius: var(--mp-radius-xs);
     }
   }
 }
@@ -493,7 +493,7 @@
   &:first-child { margin-top: 0; }
 
   > h2 {
-    font-size: 22px;
+    font-size: var(--mp-fs-xl);
     font-weight: 700;
     letter-spacing: -0.3px;
     margin: 0 0 14px;
@@ -502,13 +502,13 @@
     small {
       color: var(--mp-muted);
       font-weight: 600;
-      font-size: 18px;
+      font-size: var(--mp-fs-lg);
     }
   }
 }
 
 .MpProduct-prose {
-  font-size: 17px;
+  font-size: var(--mp-fs-md);
   color: var(--mp-body);
   line-height: 1.6;
 
@@ -522,7 +522,7 @@
   background: var(--mp-surface-2);
   border-radius: var(--mp-radius);
   font-family: SFMono-Regular, Consolas, Menlo, monospace;
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   color: var(--mp-body);
   white-space: pre-wrap;
   overflow-x: auto;
@@ -540,9 +540,9 @@
   background: var(--mp-surface-alt);
   color: var(--mp-muted);
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
 
-  > i { font-size: 28px; color: var(--mp-muted); opacity: 0.5; }
+  > i { font-size: var(--mp-fs-2xl); color: var(--mp-muted); opacity: 0.5; }
 }
 
 // ── Galeria de screenshots ────────────────────────────────────────
@@ -587,7 +587,7 @@
   justify-content: center;
   background: rgba(13, 13, 16, 0.72);
   color: #fff;
-  font-size: 26px;
+  font-size: var(--mp-fs-2xl);
   font-weight: 900;
   letter-spacing: -0.5px;
   backdrop-filter: blur(2px);
@@ -609,7 +609,7 @@
   &-img {
     max-width: 90vw;
     max-height: 85vh;
-    border-radius: 8px;
+    border-radius: var(--mp-radius-sm);
     box-shadow: 0 20px 60px rgba(0,0,0,0.5);
     cursor: default;
   }
@@ -622,7 +622,7 @@
     border-radius: 50%;
     background: rgba(255,255,255,0.08);
     color: #fff;
-    font-size: 18px;
+    font-size: var(--mp-fs-lg);
     cursor: pointer;
     transition: background 0.15s;
 
@@ -638,7 +638,7 @@
     border-radius: 50%;
     background: rgba(255,255,255,0.08);
     color: #fff;
-    font-size: 20px;
+    font-size: var(--mp-fs-xl);
     cursor: pointer;
     transition: background 0.15s, transform 0.1s;
 
@@ -655,10 +655,10 @@
     left: 50%;
     transform: translateX(-50%);
     padding: 6px 16px;
-    border-radius: 999px;
+    border-radius: var(--mp-radius-full);
     background: rgba(255,255,255,0.12);
     color: #fff;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     font-weight: 700;
   }
 }
@@ -680,7 +680,7 @@
   background: var(--mp-surface-raised);
 
   > h3 {
-    font-size: 16px;
+    font-size: var(--mp-fs-md);
     font-weight: 800;
     color: var(--mp-title);
     margin: 0 0 14px;
@@ -709,7 +709,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
 }
 
 .MpProduct-infoContent {
@@ -719,7 +719,7 @@
 
 .MpProduct-infoLabel {
   display: block;
-  font-size: 11px;
+  font-size: var(--mp-fs-2xs);
   font-weight: 700;
   color: var(--mp-muted);
   text-transform: uppercase;
@@ -729,22 +729,22 @@
 
 .MpProduct-infoValue {
   display: block;
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   font-weight: 600;
   color: var(--mp-text);
   word-break: break-word;
 
   code {
     font-family: SFMono-Regular, Consolas, Menlo, monospace;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     background: var(--mp-surface-2);
     padding: 1px 6px;
-    border-radius: 4px;
+    border-radius: var(--mp-radius-xs);
   }
 }
 
 .MpProduct-infoRating {
-  strong { font-weight: 700; font-size: 15px; }
+  strong { font-weight: 700; font-size: var(--mp-fs-base); }
 }
 
 // ── Requirements ──────────────────────────────────────────────────
@@ -760,11 +760,11 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     font-weight: 600;
     color: var(--mp-body);
 
-    > i { color: var(--mp-success); font-size: 14px; }
+    > i { color: var(--mp-success); font-size: var(--mp-fs-base); }
   }
 }
 
@@ -796,7 +796,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 15px;
+  font-size: var(--mp-fs-base);
   flex-shrink: 0;
   overflow: hidden;
 
@@ -815,13 +815,13 @@
   flex-wrap: wrap;
   margin-bottom: 4px;
 
-  strong { color: var(--mp-title); font-weight: 700; font-size: 14px; }
-  span { font-size: 12px; color: var(--mp-muted); }
+  strong { color: var(--mp-title); font-weight: 700; font-size: var(--mp-fs-base); }
+  span { font-size: var(--mp-fs-xs); color: var(--mp-muted); }
 }
 
 .MpProduct-reviewBody p {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   color: var(--mp-body);
   line-height: 1.5;
 }
@@ -834,8 +834,8 @@
   background: var(--mp-surface-2);
   margin-bottom: 18px;
 
-  h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; color: var(--mp-title); }
-  label { font-size: 13px; font-weight: 700; color: var(--mp-muted); }
+  h3 { margin: 0 0 10px; font-size: var(--mp-fs-md); font-weight: 800; color: var(--mp-title); }
+  label { font-size: var(--mp-fs-sm); font-weight: 700; color: var(--mp-muted); }
 
   textarea {
     width: 100%;
@@ -844,7 +844,7 @@
     border: 1px solid var(--mp-border);
     border-radius: var(--mp-radius-sm);
     font-family: inherit;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     resize: vertical;
     outline: 0;
     background: var(--mp-surface-raised);
@@ -862,7 +862,7 @@
 
   i {
     color: #e4e5e9;
-    font-size: 22px;
+    font-size: var(--mp-fs-xl);
     cursor: pointer;
     transition: color 0.12s;
 
@@ -872,8 +872,8 @@
 
 // ── Responsivo ───────────────────────────────────────────────────
 @media (max-width: 700px) {
-  .MpProduct-title { font-size: 26px; }
-  .MpProduct-heroIcon { width: 64px; height: 64px; font-size: 24px; }
+  .MpProduct-title { font-size: var(--mp-fs-2xl); }
+  .MpProduct-heroIcon { width: 64px; height: 64px; font-size: var(--mp-fs-2xl); }
   .MpProduct-hero { padding: 18px; gap: 14px; }
   // Hero ocupa 100% e empilha vertical: priceBlock → switch → botão.
   .MpProduct-heroRight {

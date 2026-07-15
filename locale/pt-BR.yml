@@ -1231,6 +1231,12 @@ ramon-marketplace:
 
     nav:
       dashboard: "Dashboard"
+      group_overview: "Visão geral"
+      group_catalog: "Catálogo"
+      group_sales: "Vendas"
+      group_sellers: "Vendedores"
+      group_system: "Sistema"
+      back_to_flarum: "Painel do Flarum"
       products: "Produtos"
       pool: "Pool"
       packages: "Pacotes Composer"
@@ -2642,6 +2648,11 @@ ramon-marketplace:
       releases_on: "Libera em {date}"
 
     settings:
+      group_store: "Loja e pagamentos"
+      group_features: "Recursos"
+      group_comms: "Comunicação e menu"
+      group_security: "Segurança e licenças"
+      group_integrations: "Integrações"
       store_card_hint: "Identidade, endereço e os tipos de produto que sua loja vende."
       payments_card_title: "Pagamentos & Stripe"
       payments_card_hint: "Moeda, conversão de câmbio, frete e a integração de pagamento via Stripe."

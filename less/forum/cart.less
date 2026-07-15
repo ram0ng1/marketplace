@@ -15,7 +15,7 @@
   flex-wrap: wrap;
 
   > h1 {
-    font-size: 38px;
+    font-size: var(--mp-fs-4xl);
     font-weight: 900;
     letter-spacing: -0.5px;
     margin: 0;
@@ -26,7 +26,7 @@
 }
 
 .MpCart-count {
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   font-weight: 700;
   color: var(--mp-muted);
 }
@@ -79,18 +79,18 @@
   align-items: center;
   padding: 16px 18px;
   border: 1px solid var(--mp-border);
-  border-radius: 16px;
+  border-radius: var(--mp-radius);
   background: var(--mp-surface-raised);
 
   &-icon {
     width: 64px;
     height: 64px;
-    border-radius: 14px;
+    border-radius: var(--mp-radius);
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 22px;
+    font-size: var(--mp-fs-xl);
     background: var(--mp-icon-bg, var(--mp-surface-2));
     color: var(--mp-icon-fg, var(--mp-muted));
     overflow: hidden;
@@ -109,7 +109,7 @@
   }
 
   &-name {
-    font-size: 16px;
+    font-size: var(--mp-fs-md);
     font-weight: 700;
     color: var(--mp-title);
     text-decoration: none;
@@ -125,7 +125,7 @@
   }
 
   &-unitPrice {
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     color: var(--mp-muted);
     font-weight: 600;
   }
@@ -134,7 +134,7 @@
     display: inline-flex;
     align-items: center;
     border: 1px solid var(--mp-border);
-    border-radius: 999px;
+    border-radius: var(--mp-radius-full);
     overflow: hidden;
     background: var(--mp-surface-raised);
     flex-shrink: 0;
@@ -159,7 +159,7 @@
       -moz-appearance: textfield;
       outline: 0;
       background: transparent;
-      font-size: 14px;
+      font-size: var(--mp-fs-base);
 
       &::-webkit-outer-spin-button,
       &::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -169,14 +169,14 @@
   &-total {
     flex-shrink: 0;
     text-align: right;
-    font-size: 16px;
+    font-size: var(--mp-fs-md);
     font-weight: 700;
     color: var(--mp-title);
     min-width: 90px;
 
     small {
       display: block;
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
       font-weight: 600;
       color: var(--mp-muted);
       margin-top: -2px;
@@ -228,7 +228,7 @@
 
 .MpCart-summary {
   border: 1px solid var(--mp-border);
-  border-radius: 18px;
+  border-radius: var(--mp-radius-lg);
   background: var(--mp-surface-raised);
   padding: 24px 24px 18px;
   display: flex;
@@ -236,7 +236,7 @@
   gap: 4px;
 
   > h3 {
-    font-size: 16px;
+    font-size: var(--mp-fs-md);
     font-weight: 700;
     margin: 0 0 12px;
     color: var(--mp-title);
@@ -247,7 +247,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 8px 0;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     color: var(--mp-body);
 
     strong { color: var(--mp-title); font-weight: 700; }
@@ -256,11 +256,11 @@
       border-top: 1px solid var(--mp-surface-3);
       margin-top: 6px;
       padding-top: 12px;
-      font-size: 16px;
+      font-size: var(--mp-fs-md);
 
       // Total a pagar: mesmo tratamento do checkout (24px/900/accent) pra que
       // o número não mude de tamanho/cor ao avançar cart -> checkout.
-      strong { font-size: 24px; font-weight: 900; color: var(--mp-accent); }
+      strong { font-size: var(--mp-fs-2xl); font-weight: 900; color: var(--mp-accent); }
     }
 
     &--free {
@@ -275,12 +275,12 @@
   width: 100%;
   justify-content: center;
   height: 48px !important;
-  font-size: 15px !important;
+  font-size: var(--mp-fs-base) !important;
   margin-top: 12px;
 }
 
 .MpCart-continueLink {
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   font-weight: 700;
   color: var(--mp-muted);
   text-decoration: none;
@@ -288,7 +288,7 @@
   align-items: center;
   gap: 6px;
 
-  i { font-size: 11px; }
+  i { font-size: var(--mp-fs-2xs); }
   &:hover { color: var(--primary-color); text-decoration: none; }
 }
 

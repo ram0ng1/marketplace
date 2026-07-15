@@ -28,7 +28,7 @@
   &-sub {
     margin: 10px 0 0;
     color: var(--mp-muted);
-    font-size: 15px;
+    font-size: var(--mp-fs-base);
   }
 
   &-stats {
@@ -43,14 +43,14 @@
     line-height: 1.1;
 
     strong {
-      font-size: 26px;
+      font-size: var(--mp-fs-2xl);
       font-weight: 800;
       font-variant-numeric: tabular-nums;
     }
 
     small {
       color: var(--mp-muted);
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
       text-transform: uppercase;
       letter-spacing: 0.04em;
       margin-top: 2px;
@@ -62,7 +62,7 @@
       gap: 20px;
     }
     &-stat strong {
-      font-size: 22px;
+      font-size: var(--mp-fs-xl);
     }
   }
 }
@@ -107,7 +107,7 @@
   }
 
   &-coverIcon {
-    font-size: 40px;
+    font-size: var(--mp-fs-4xl);
     color: #fff;
     opacity: 0.85;
   }
@@ -117,8 +117,8 @@
     top: 10px;
     right: 10px;
     padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 12px;
+    border-radius: var(--mp-radius-full);
+    font-size: var(--mp-fs-xs);
     font-weight: 600;
     background: rgba(17, 20, 27, 0.72);
     color: #fff;
@@ -140,8 +140,8 @@
     align-items: center;
     gap: 5px;
     padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 12px;
+    border-radius: var(--mp-radius-full);
+    font-size: var(--mp-fs-xs);
     font-weight: 600;
     background: rgba(17, 20, 27, 0.72);
     color: #fff;
@@ -158,7 +158,7 @@
 
   &-title {
     margin: 0;
-    font-size: 17px;
+    font-size: var(--mp-fs-md);
     font-weight: 700;
     line-height: 1.25;
   }
@@ -166,7 +166,7 @@
   &-desc {
     margin: 0;
     color: var(--mp-muted);
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     line-height: 1.5;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -183,7 +183,7 @@
   }
 
   &-price {
-    font-size: 17px;
+    font-size: var(--mp-fs-md);
     font-weight: 800;
   }
 
@@ -192,7 +192,7 @@
     align-items: center;
     gap: 6px;
     font-weight: 700;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     color: var(--mp-accent);
   }
 
@@ -254,7 +254,7 @@
     align-items: center;
     justify-content: center;
     color: var(--mp-muted);
-    font-size: 34px;
+    font-size: var(--mp-fs-3xl);
 
     img {
       width: 100%;
@@ -268,19 +268,19 @@
 
     h3 {
       margin: 0 0 6px;
-      font-size: 16px;
+      font-size: var(--mp-fs-md);
     }
   }
 
   &-cardMeta {
     margin: 0 0 10px;
     color: var(--mp-muted);
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
   }
 
   &-progressBar {
     height: 8px;
-    border-radius: 6px;
+    border-radius: var(--mp-radius-xs);
     background: var(--mp-surface);
     overflow: hidden;
 
@@ -294,7 +294,7 @@
 
   &-progressLabel {
     margin: 6px 0 0;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     color: var(--mp-muted);
   }
 
@@ -329,7 +329,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     font-weight: 700;
     color: var(--mp-muted);
     margin-bottom: 12px;
@@ -346,7 +346,7 @@
     }
 
     i {
-      font-size: 9px;
+      font-size: var(--mp-fs-2xs);
       opacity: 0.6;
       flex-shrink: 0;
     }
@@ -382,7 +382,7 @@
     display: flex;
     gap: 16px;
     flex-wrap: wrap;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     font-weight: 700;
     color: var(--mp-muted);
 
@@ -399,7 +399,7 @@
     gap: 8px;
     padding: 8px 16px;
     border-radius: var(--mp-radius-pill, 999px);
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     font-weight: 800;
     color: var(--mp-success-strong);
     background: var(--mp-success-soft);
@@ -471,7 +471,7 @@
 
     h2 {
       margin: 4px 0 0;
-      font-size: 20px;
+      font-size: var(--mp-fs-xl);
       font-weight: 800;
       letter-spacing: -0.01em;
     }
@@ -479,7 +479,7 @@
 
   &-lessonEyebrow {
     display: block;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -503,7 +503,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -516,13 +516,13 @@
 
   &-progressRow {
     margin-bottom: 14px;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     color: var(--mp-muted);
   }
 
   &-progressBar {
     height: 6px;
-    border-radius: 4px;
+    border-radius: var(--mp-radius-xs);
     background: var(--mp-surface);
     overflow: hidden;
     margin-top: 6px;
@@ -587,7 +587,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     font-weight: 700;
     background: var(--mp-divider, var(--mp-surface));
     border: 1px solid var(--mp-border);
@@ -612,7 +612,7 @@
 
   &-lessonName {
     display: block;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     font-weight: 800;
     white-space: nowrap;
     overflow: hidden;
@@ -625,7 +625,7 @@
 
   &-lessonDur {
     display: block;
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     color: var(--mp-muted);
     margin-top: 2px;
     font-variant-numeric: tabular-nums;
@@ -633,27 +633,27 @@
 
   &-playingTag {
     flex-shrink: 0;
-    font-size: 9px;
+    font-size: var(--mp-fs-2xs);
     text-transform: uppercase;
     font-weight: 800;
     letter-spacing: 0.5px;
     color: var(--mp-accent);
     background: var(--mp-accent-soft, rgba(0, 0, 0, 0.06));
     padding: 3px 8px;
-    border-radius: 999px;
+    border-radius: var(--mp-radius-full);
   }
 
   &-lockMini {
     flex-shrink: 0;
     color: var(--mp-muted);
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
   }
 
   &-previewTag {
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     padding: 2px 6px;
-    border-radius: 6px;
+    border-radius: var(--mp-radius-xs);
     background: var(--mp-surface-raised);
     border: 1px solid var(--mp-border);
     color: var(--mp-accent);
@@ -671,7 +671,7 @@
     border-radius: var(--mp-radius);
 
     > i {
-      font-size: 20px;
+      font-size: var(--mp-fs-xl);
       color: var(--mp-success-strong);
       margin-top: 2px;
     }
@@ -682,14 +682,14 @@
 
     strong {
       display: block;
-      font-size: 14px;
+      font-size: var(--mp-fs-base);
     }
 
     code {
       display: inline-block;
       margin: 8px 0;
       padding: 6px 12px;
-      font-size: 18px;
+      font-size: var(--mp-fs-lg);
       font-weight: 700;
       letter-spacing: 2px;
       background: var(--mp-surface-raised);
@@ -713,7 +713,7 @@
   }
 
   &-lockIcon {
-    font-size: 34px;
+    font-size: var(--mp-fs-3xl);
     color: var(--mp-muted);
     margin-bottom: 12px;
   }
@@ -776,7 +776,7 @@
       max-width: 60vw;
       padding: 8px 12px 8px 32px;
       border: 1px solid var(--mp-border);
-      border-radius: 999px;
+      border-radius: var(--mp-radius-full);
       background: var(--mp-surface-raised);
     }
   }
@@ -844,26 +844,26 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     font-weight: 600;
     background: rgba(0, 0, 0, 0.3);
     padding: 4px 10px;
-    border-radius: 999px;
+    border-radius: var(--mp-radius-full);
     backdrop-filter: blur(4px);
   }
 
   &-pill {
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     font-weight: 600;
     background: rgba(255, 255, 255, 0.9);
     color: #1a1b21;
     padding: 4px 10px;
-    border-radius: 999px;
+    border-radius: var(--mp-radius-full);
   }
 
   &-cardTitle {
     margin: 0;
-    font-size: 20px;
+    font-size: var(--mp-fs-xl);
     font-weight: 700;
     line-height: 1.25;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
@@ -879,7 +879,7 @@
 
   &-desc {
     color: var(--mp-muted);
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     margin: 0;
     flex: 1;
     display: -webkit-box;
@@ -896,7 +896,7 @@
   }
 
   &-price {
-    font-size: 18px;
+    font-size: var(--mp-fs-lg);
     font-weight: 800;
   }
 
@@ -939,12 +939,12 @@
 
 .MpProduct-releaseVer {
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
 }
 
 .MpProduct-releaseDate {
   color: var(--mp-muted);
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
 }
 
 .MpProduct-releasePager {
@@ -957,7 +957,7 @@
 
 .MpProduct-releasePage {
   color: var(--mp-muted);
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   font-weight: 600;
 }
 
@@ -1046,7 +1046,7 @@
     border: none;
     background: rgba(0, 0, 0, 0.55);
     color: #fff;
-    font-size: 26px;
+    font-size: var(--mp-fs-2xl);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -1065,7 +1065,7 @@
     justify-content: center;
     height: 100%;
     color: var(--mp-muted);
-    font-size: 48px;
+    font-size: var(--mp-fs-display);
   }
 
   &-head h1 {
@@ -1085,7 +1085,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
   }
 
   &-curriculum {
@@ -1127,18 +1127,18 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     font-weight: 700;
   }
 
   &-lessonTitle {
     flex: 1;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
   }
 
   &-lessonDur {
     color: var(--mp-muted);
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
   }
 
   &-lessonIcon {
@@ -1160,14 +1160,14 @@
   }
 
   &-buyTitle {
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--mp-muted);
   }
 
   &-buyPrice {
-    font-size: 30px;
+    font-size: var(--mp-fs-3xl);
     font-weight: 800;
     margin: 4px 0 16px;
   }
@@ -1191,7 +1191,7 @@
       align-items: center;
       gap: 10px;
       padding: 6px 0;
-      font-size: 14px;
+      font-size: var(--mp-fs-base);
 
       > i {
         color: var(--mp-accent);
@@ -1204,7 +1204,7 @@
   &-guarantee {
     margin: 16px 0 0;
     color: var(--mp-muted);
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1237,9 +1237,9 @@
 }
 
 .MpProduct-previewTag {
-  font-size: 11px;
+  font-size: var(--mp-fs-2xs);
   padding: 2px 6px;
-  border-radius: 6px;
+  border-radius: var(--mp-radius-xs);
   background: var(--mp-info-soft);
   color: var(--mp-info-strong);
 }
@@ -1254,9 +1254,9 @@
     line-height: 1.25;
   }
 
-  h1 { font-size: 24px; }
-  h2 { font-size: 20px; border-bottom: 1px solid var(--mp-border); padding-bottom: 0.3em; }
-  h3 { font-size: 18px; }
+  h1 { font-size: var(--mp-fs-2xl); }
+  h2 { font-size: var(--mp-fs-xl); border-bottom: 1px solid var(--mp-border); padding-bottom: 0.3em; }
+  h3 { font-size: var(--mp-fs-lg); }
 
   p { margin: 0 0 1em; }
 
@@ -1267,8 +1267,8 @@
   code {
     background: color-mix(in srgb, var(--mp-text) 12%, transparent);
     padding: 0.15em 0.4em;
-    border-radius: 4px;
-    font-size: 14px;
+    border-radius: var(--mp-radius-xs);
+    font-size: var(--mp-fs-base);
   }
 
   pre {
@@ -1313,9 +1313,9 @@
     display: inline-block;
     margin: 0 4px 4px 0;
     padding: 2px 8px;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     font-weight: 600;
-    border-radius: 6px;
+    border-radius: var(--mp-radius-xs);
     background: color-mix(in srgb, var(--mp-text) 12%, transparent);
     color: var(--mp-muted);
   }

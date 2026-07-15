@@ -29,6 +29,10 @@ import SettingsView from './views/SettingsView';
 
 const THEME_STORAGE_KEY = 'marketplace_admin_theme';
 const THEME_BODY_CLASS = 'MarketplaceAdmin--dark';
+// Enquanto a página da extensão está montada, o body ganha esta classe. O
+// shell.less a usa para esconder o `.App-nav` do Flarum e zerar o offset —
+// nossa sidebar assume o lugar do painel lateral do core.
+const TAKEOVER_BODY_CLASS = 'MarketplaceAdmin--takeover';
 
 function applyTheme(theme: 'dark' | 'light'): void {
   if (theme === 'dark') {
@@ -56,16 +60,23 @@ function writeStoredTheme(theme: 'dark' | 'light'): void {
 
 export default class MarketplaceAdminPage extends ExtensionPage {
   theme: 'dark' | 'light' = 'light';
+  navOpen = false; // drawer da sidebar no mobile
 
   oninit(vnode: any) {
     super.oninit(vnode);
     this.theme = readStoredTheme();
     applyTheme(this.theme);
+    document.body.classList.add(TAKEOVER_BODY_CLASS);
   }
 
   onremove(vnode: any) {
     super.onremove?.(vnode);
     applyTheme('light');
+    document.body.classList.remove(TAKEOVER_BODY_CLASS);
+  }
+
+  toggleNav(open?: boolean): void {
+    this.navOpen = open === undefined ? !this.navOpen : open;
   }
 
   toggleTheme(): void {
@@ -169,10 +180,28 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         child = <DashboardView page={this} />;
     }
 
+    // Breadcrumb: "Marketplace › <aba>". A chave de locale é o tab com '-'→'_'
+    // (gift-cards→gift_cards, manual-activations→manual_activations, etc.).
+    const crumb = app.translator.trans('ramon-marketplace.admin.nav.' + tab.replace(/-/g, '_'));
+
     return (
-      <div className="MarketplaceAdmin MarketplaceAdminPage">
-        {AdminNav(tab, this.renderThemeToggle())}
-        <div className="MarketplaceAdmin-body">{child}</div>
+      <div className={'MarketplaceAdmin MarketplaceAdminPage MpAdminShell' + (this.navOpen ? ' is-navOpen' : '')}>
+        <div className="MpAdminShell-scrim" onclick={() => this.toggleNav(false)} />
+        {AdminNav(tab, { onNavigate: () => this.toggleNav(false) })}
+        <div className="MpAdminMain">
+          <header className="MpAdminTopbar">
+            <button type="button" className="MpAdminTopbar-burger" aria-label="Menu" onclick={() => this.toggleNav()}>
+              <i className="fas fa-bars" />
+            </button>
+            <div className="MpAdminTopbar-crumb">
+              <span>Marketplace</span>
+              <i className="fas fa-chevron-right" />
+              <b>{crumb}</b>
+            </div>
+            <div className="MpAdminTopbar-tools">{this.renderThemeToggle()}</div>
+          </header>
+          <div className="MarketplaceAdmin-body">{child}</div>
+        </div>
       </div>
     );
   }

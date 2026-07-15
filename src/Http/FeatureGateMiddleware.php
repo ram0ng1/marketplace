@@ -34,6 +34,31 @@ class FeatureGateMiddleware implements MiddlewareInterface
             '#/marketplace/gift-cards(/|$)#',
             '#/marketplace/admin/gift-cards(/|$)#',
         ],
+        'marketplace.plans_enabled' => [
+            '#/marketplace/plans(/|$)#',
+            '#/marketplace/admin/plans(/|$)#',
+        ],
+        // Cursos: vitrine, player, vídeo da aula e o CRUD admin. `courses` casa
+        // courses-store e courses/{id}; course-video e my/courses são à parte.
+        'marketplace.course_enabled' => [
+            '#/marketplace/courses(-store)?(/|$)#',
+            '#/marketplace/course-video(/|$)#',
+            '#/marketplace/my/courses(/|$)#',
+            '#/marketplace/admin/courses(/|$)#',
+        ],
+        // Livros são só CRUD no admin (o produto em si vende pelas rotas de
+        // produto). Desligar tira a área de gestão de livros.
+        'marketplace.book_enabled' => [
+            '#/marketplace/admin/books(/|$)#',
+        ],
+        // Composer = pacotes + licenças (mesmo par que o hiddenTabs esconde):
+        // endpoints públicos do composer, regeneração de licença e o admin.
+        'marketplace.composer_enabled' => [
+            '#/marketplace/composer/#',
+            '#/marketplace/licenses(/|$)#',
+            '#/marketplace/admin/packages(/|$)#',
+            '#/marketplace/admin/licenses(/|$)#',
+        ],
     ];
 
     public function __construct(
