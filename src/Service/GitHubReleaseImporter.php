@@ -34,11 +34,17 @@ class GitHubReleaseImporter
      * `zipball_url`, `Link: rel="next"`) é validada contra esta allowlist
      * ANTES de qualquer GET — sem isso, um host arbitrário no payload
      * exfiltraria o Bearer token (SSRF / CWE-918).
+     *
+     * `release-assets.githubusercontent.com` é o destino atual do redirect ao
+     * baixar um asset de release pela API (`/releases/assets/{id}`); o GitHub
+     * migrou dos antigos objects.githubusercontent.com / S3 para ele. Sem esse
+     * host na lista, o download do .zip de repo privado morre no on_redirect.
      */
     protected const ALLOWED_HOSTS = [
         'api.github.com',
         'codeload.github.com',
         'objects.githubusercontent.com',
+        'release-assets.githubusercontent.com',
         'github.com',
     ];
 
