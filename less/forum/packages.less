@@ -15,7 +15,7 @@
   flex-wrap: wrap;
 
   > h1 {
-    font-size: 38px;
+    font-size: var(--mp-fs-4xl);
     font-weight: 900;
     letter-spacing: -0.5px;
     margin: 0;
@@ -38,7 +38,7 @@
 }
 
 .MpComposer-sectionHint {
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   color: var(--mp-muted);
   margin: -10px 0 14px;
 }
@@ -86,12 +86,12 @@
 
 .MpComposer-pkgName {
   font-family: SFMono-Regular, Consolas, Menlo, monospace;
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   font-weight: 600;
   color: var(--mp-muted);
   background: var(--mp-surface-2);
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--mp-radius-xs);
 }
 
 .MpComposer-cardFoot {
@@ -104,7 +104,7 @@
     color: var(--mp-violet-strong);
     font-weight: 700;
 
-    i { color: var(--mp-violet); font-size: 11px; }
+    i { color: var(--mp-violet); font-size: var(--mp-fs-2xs); }
   }
 }
 
@@ -112,13 +112,13 @@
   color: var(--primary-color);
   font-weight: 700;
   text-decoration: none;
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   display: inline-flex;
   align-items: center;
   gap: 4px;
 
   &:hover { text-decoration: underline; color: var(--primary-color); }
-  i { font-size: 10px; }
+  i { font-size: var(--mp-fs-2xs); }
 }
 
 // ── License display ─────────────────────────────────────────────────
@@ -126,17 +126,17 @@
   margin-top: 14px;
   padding: 10px 12px;
   background: var(--mp-surface-2);
-  border-radius: 12px;
+  border-radius: var(--mp-radius);
   display: flex;
   align-items: center;
   gap: 8px;
 
-  > i { color: var(--mp-muted); font-size: 12px; }
+  > i { color: var(--mp-muted); font-size: var(--mp-fs-xs); }
 
   > code {
     flex: 1;
     font-family: SFMono-Regular, Consolas, Menlo, monospace;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     color: var(--mp-text);
     background: none;
     padding: 0;
@@ -154,7 +154,7 @@
   padding: 12px;
   background: var(--mp-danger-soft);
   border: 1px dashed var(--mp-border-strong);
-  border-radius: 12px;
+  border-radius: var(--mp-radius);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -165,11 +165,11 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     font-weight: 600;
     color: var(--mp-danger);
 
-    i { font-size: 14px; }
+    i { font-size: var(--mp-fs-base); }
   }
 }
 
@@ -192,8 +192,8 @@
   margin-bottom: 18px;
 
   > div {
-    h2 { font-size: 22px; font-weight: 700; margin: 0 0 4px; color: var(--mp-title); }
-    p  { margin: 0; color: var(--mp-muted); font-size: 14px; }
+    h2 { font-size: var(--mp-fs-xl); font-weight: 700; margin: 0 0 4px; color: var(--mp-title); }
+    p  { margin: 0; color: var(--mp-muted); font-size: var(--mp-fs-base); }
   }
 }
 
@@ -205,11 +205,11 @@
   padding: 12px 16px;
   background: color-mix(in srgb, var(--primary-color) 7%, var(--mp-surface-raised));
   border: 1px solid color-mix(in srgb, var(--primary-color) 20%, transparent);
-  border-radius: 12px;
+  border-radius: var(--mp-radius);
   margin-bottom: 18px;
 
   > i {
-    font-size: 18px;
+    font-size: var(--mp-fs-lg);
     color: var(--primary-color);
     margin-top: 2px;
     flex-shrink: 0;
@@ -220,7 +220,7 @@
 
     strong {
       display: block;
-      font-size: 14px;
+      font-size: var(--mp-fs-base);
       font-weight: 700;
       color: var(--mp-title);
       margin-bottom: 4px;
@@ -229,7 +229,7 @@
     p {
       margin: 0;
       color: var(--mp-body);
-      font-size: 13px;
+      font-size: var(--mp-fs-sm);
       line-height: 1.45;
     }
   }
@@ -239,7 +239,7 @@
   margin-bottom: 18px;
   padding: 14px;
   background: var(--mp-surface-2);
-  border-radius: 14px;
+  border-radius: var(--mp-radius);
 
   &:last-child { margin-bottom: 0; }
 
@@ -252,7 +252,7 @@
     gap: 8px;
 
     strong {
-      font-size: 14px;
+      font-size: var(--mp-fs-base);
       font-weight: 700;
       color: var(--mp-title);
       display: inline-flex;
@@ -267,9 +267,9 @@
     padding: 12px 14px;
     background: var(--mp-surface-raised);
     border: 1px solid var(--mp-border);
-    border-radius: 10px;
+    border-radius: var(--mp-radius-sm);
     font-family: SFMono-Regular, Consolas, Menlo, monospace;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     color: var(--mp-text);
     max-width: 100%;
     box-sizing: border-box;
@@ -283,7 +283,7 @@
     display: block;
     margin-top: 8px;
     color: var(--mp-muted);
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
   }
 }
 
@@ -296,7 +296,7 @@
   background: var(--primary-color);
   color: #fff;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   font-weight: 900;
 }
 
@@ -324,7 +324,7 @@
 }
 
 .MpComposer-setupSubhead {
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   font-weight: 700;
   color: var(--mp-muted);
   margin-bottom: 6px;
@@ -344,7 +344,7 @@
   padding: 12px 16px;
   background: var(--mp-accent-soft);
   border: 1px solid var(--mp-border);
-  border-radius: 14px;
+  border-radius: var(--mp-radius);
   margin-bottom: 14px;
   flex-wrap: wrap;
 
@@ -352,17 +352,17 @@
     display: flex;
     flex-direction: column;
 
-    strong { font-size: 14px; font-weight: 700; color: var(--mp-title); }
-    small  { font-size: 12px; color: var(--mp-muted); }
+    strong { font-size: var(--mp-fs-base); font-weight: 700; color: var(--mp-title); }
+    small  { font-size: var(--mp-fs-xs); color: var(--mp-muted); }
   }
 
   > code {
     flex: 1;
     font-family: SFMono-Regular, Consolas, Menlo, monospace;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     padding: 6px 10px;
     background: var(--mp-surface-raised);
-    border-radius: 8px;
+    border-radius: var(--mp-radius-sm);
     color: var(--mp-text);
     word-break: break-all;
   }
@@ -372,7 +372,7 @@
     border: 0;
     color: var(--mp-muted);
     cursor: pointer;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
   }
 }
 
@@ -388,9 +388,9 @@
     height: 40px;
     padding: 0 16px;
     border: 1px solid var(--mp-border);
-    border-radius: 999px;
+    border-radius: var(--mp-radius-full);
     background: var(--mp-surface-raised);
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     color: var(--mp-text);
     outline: 0;
 
@@ -411,7 +411,7 @@
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid var(--mp-border);
-  border-radius: 14px;
+  border-radius: var(--mp-radius);
   background: var(--mp-surface-raised);
   flex-wrap: wrap;
 
@@ -424,13 +424,13 @@
   gap: 10px;
   flex-wrap: wrap;
 
-  strong { font-size: 14px; color: var(--mp-title); }
+  strong { font-size: var(--mp-fs-base); color: var(--mp-title); }
   code {
     font-family: SFMono-Regular, Consolas, Menlo, monospace;
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     background: var(--mp-surface-2);
     padding: 2px 8px;
-    border-radius: 6px;
+    border-radius: var(--mp-radius-xs);
     color: var(--mp-muted);
   }
 }
@@ -441,7 +441,7 @@
   gap: 12px;
 
   small {
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     color: var(--mp-muted);
     display: inline-flex;
     align-items: center;
@@ -454,7 +454,7 @@
 
   > summary {
     cursor: pointer;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     font-weight: 700;
     color: var(--mp-muted);
     padding: 8px 0;
@@ -474,7 +474,7 @@
 .MpComposer-skelAvatar {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: var(--mp-radius);
   flex-shrink: 0;
 }
 

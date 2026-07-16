@@ -53,6 +53,25 @@
   --mp-muted:           var(--home-muted, var(--avocado-muted-icon, var(--muted-color, #6b6b72)));
   --mp-muted-strong:    var(--muted-color, #55555f);
 
+  // ── Escala tipográfica ──────────────────────────────────────────────────
+  // Fonte única de tamanhos de fonte. Antes havia 28 valores soltos em px
+  // espalhados pelos componentes; agora todo font-size sai daqui. Os degraus
+  // preservam os tamanhos dominantes (11/12/13/14/18/20…) e absorvem os
+  // vizinhos raros, então a migração praticamente não muda o visual — só
+  // uniformiza. Ver o gate em js/scripts/less-scale-lint.mjs.
+  --mp-fs-2xs:          11px;  // micro: badges, labels uppercase, th de tabela
+  --mp-fs-xs:           12px;  // captions, helpText, meta
+  --mp-fs-sm:           13px;  // corpo secundário, células, botões
+  --mp-fs-base:         14px;  // corpo padrão
+  --mp-fs-md:           16px;  // corpo em destaque / título pequeno
+  --mp-fs-lg:           18px;  // headings de seção
+  --mp-fs-xl:           20px;  // títulos de painel
+  --mp-fs-2xl:          24px;  // títulos de card / números
+  --mp-fs-3xl:          32px;  // números grandes / sub-hero
+  --mp-fs-4xl:          38px;  // título de página
+  --mp-fs-display:      48px;  // hero
+  --mp-fs-hero:         72px;  // display gigante (usado pontualmente em bundle)
+
   // ── Brand / accent ──────────────────────────────────────────────────────
   --mp-accent:          var(--primary-color, #34a06a);
   // Fallback rgba estática (≈ #34a06a @ 10% alpha) — browsers sem color-mix
@@ -108,6 +127,33 @@
 
   // ── Layout ──────────────────────────────────────────────────────────────
   --mp-max-width:       var(--home-max-width, 1320px);
+
+  // ── Escala de espaçamento (grid 4px, com meio-passos usados de fato) ─────
+  // Vocabulário único de padding/margin/gap. Os "-h" (half) são os passos
+  // 6/10/14/18 que o código realmente usa muito; o resto segue o grid 4px.
+  // Valores fora daqui (1,3,5,11,13,38,44,50…) eram ruído e foram encaixados.
+  --mp-space-0h:         2px;
+  --mp-space-1:          4px;
+  --mp-space-1h:         6px;
+  --mp-space-2:          8px;
+  --mp-space-2h:        10px;
+  --mp-space-3:         12px;
+  --mp-space-3h:        14px;
+  --mp-space-4:         16px;
+  --mp-space-4h:        18px;
+  --mp-space-5:         20px;
+  --mp-space-6:         24px;
+  --mp-space-7:         28px;
+  --mp-space-8:         32px;
+  --mp-space-10:        40px;
+  --mp-space-12:        48px;
+
+  // ── Alturas de controle ──────────────────────────────────────────────────
+  // Botões, inputs e selects compartilham a mesma altura; botão-ícone e as
+  // ações compactas de tabela tinham 28/30/32 misturados — agora dois tokens.
+  --mp-control-h:       36px;  // botão/input/select padrão
+  --mp-control-h-sm:    30px;  // ações compactas (linha de tabela)
+  --mp-icon-btn:        32px;  // botão-ícone quadrado
 }
 
 // Progressive enhancement: usa `color-mix` quando o browser suporta,

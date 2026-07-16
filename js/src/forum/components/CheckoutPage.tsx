@@ -35,6 +35,10 @@ export default class CheckoutPage extends Page {
   giftApplied: { code: string; applicable: number } | null = null;
   giftError = '';
   giftLoading = false;
+  // Order bump: add-ons de 1 clique sugeridos no checkout (curados no admin).
+  bumps: any[] = [];
+  bumpsLoaded = false;
+  addingBump: number | null = null;
   // Activation fields preenchidos pelo cliente no checkout
   actFieldsByProduct: any[] = []; // [{ product_id, product_name, fields: [...] }]
   actFieldsLoaded = false;
@@ -71,6 +75,12 @@ export default class CheckoutPage extends Page {
     this.couponError = '';
   }
 
+  // Gift card ligado no admin? Mesmo flag que gateia a nav, a rota /gift-cards
+  // e a API (FeatureGateMiddleware). `!== false` porque o default é ligado.
+  giftEnabled(): boolean {
+    return app.forum.attribute('marketplace_giftcards_enabled') !== false;
+  }
+
   async applyGift() {
     const code = this.giftInput.trim();
     if (!code || this.giftLoading) return;
@@ -100,6 +110,84 @@ export default class CheckoutPage extends Page {
     this.giftError = '';
   }
 
+  loadBumps() {
+    const state = cartStore.get();
+    const exclude = state.items
+      .map((i: any) => i.product_id)
+      .filter(Boolean)
+      .join(',');
+    api('GET', `/marketplace/order-bumps${exclude ? `?exclude=${exclude}` : ''}`)
+      .then((r: any) => {
+        this.bumps = Array.isArray(r?.data) ? r.data : [];
+      })
+      .catch(() => {
+        this.bumps = [];
+      })
+      .finally(() => {
+        this.bumpsLoaded = true;
+        m.redraw();
+      });
+  }
+
+  async addBump(id: number) {
+    if (this.addingBump) return;
+    this.addingBump = id;
+    m.redraw();
+    try {
+      await cartStore.add(id, 1);
+      // O item entra no carrinho; some da lista de bumps no próximo render
+      // (filtramos pelos ids do carrinho em renderOrderBumps).
+    } catch (e: any) {
+      const code = e?.response?.error ?? '';
+      if (code === 'already_owned') {
+        this.bumps = this.bumps.filter((b) => b.id !== id);
+      } else {
+        app.alerts.show({ type: 'error' }, this.t('shop.add_error') || 'Erro ao adicionar');
+      }
+    } finally {
+      this.addingBump = null;
+      m.redraw();
+    }
+  }
+
+  /** "Adicione à sua compra": add-ons de 1 clique, ocultando o que já está no carrinho. */
+  renderOrderBumps(state: CartState) {
+    if (!this.bumpsLoaded) return null;
+    const cartIds = new Set(state.items.map((i: any) => i.product_id));
+    const bumps = this.bumps.filter((b) => !cartIds.has(b.id)).slice(0, 3);
+    if (bumps.length === 0) return null;
+
+    return (
+      <div className="MpCheckout-bumps">
+        <div className="MpCheckout-bumps-head">
+          <i className="fas fa-plus-circle" /> {this.t('bump.title') || 'Adicione à sua compra'}
+        </div>
+        {bumps.map((b) => {
+          const price = b.on_sale && b.sale_price != null ? b.sale_price : b.price;
+          const adding = this.addingBump === b.id;
+          return (
+            <div className="MpCheckout-bump" key={b.id}>
+              <div className="MpCheckout-bump-info">
+                <span className="MpCheckout-bump-name" title={b.name}>
+                  {b.name}
+                </span>
+                <span className="MpCheckout-bump-price">{b.is_open_source ? this.t('shop.free') || 'Grátis' : formatMoney(price)}</span>
+              </div>
+              <button
+                type="button"
+                className="MpBtn MpBtn--outline MpBtn--small MpCheckout-bump-add"
+                disabled={adding}
+                onclick={() => this.addBump(b.id)}
+              >
+                <i className={adding ? 'fas fa-circle-notch fa-spin' : 'fas fa-plus'} /> {this.t('bump.add') || 'Adicionar'}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   oninit(vnode: any) {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpCheckout-body';
@@ -115,7 +203,10 @@ export default class CheckoutPage extends Page {
     });
     cartStore
       .load()
-      .then(() => this.maybeLoadActivationFields())
+      .then(() => {
+        this.maybeLoadActivationFields();
+        this.loadBumps();
+      })
       .catch(() => {
         // Falha aqui = checkout fica sem campos de ativação. Avisa explicitamente
         // pra cliente saber que precisa recarregar (sem isso, ficaria preso
@@ -265,6 +356,8 @@ export default class CheckoutPage extends Page {
 
                 <ul className="MpCheckout-summary-items">{state.items.map((it) => this.renderSummaryItem(it))}</ul>
 
+                {this.renderOrderBumps(state)}
+
                 {/* Input de cupom */}
                 <div className="MpCheckout-coupon">
                   {this.couponApplied ? (
@@ -316,56 +409,59 @@ export default class CheckoutPage extends Page {
                   )}
                 </div>
 
-                {/* Input de gift card */}
-                <div className="MpCheckout-coupon MpCheckout-gift">
-                  {this.giftApplied ? (
-                    <div className="MpCheckout-coupon-applied">
-                      <div>
-                        <i className="fas fa-gift" /> <strong>{this.giftApplied.code}</strong>
-                        <small>− {formatMoney(this.giftApplied.applicable)}</small>
+                {/* Input de gift card — some por completo quando o admin desliga
+                    a feature (mesmo flag que gateia nav, rota e API). */}
+                {this.giftEnabled() && (
+                  <div className="MpCheckout-coupon MpCheckout-gift">
+                    {this.giftApplied ? (
+                      <div className="MpCheckout-coupon-applied">
+                        <div>
+                          <i className="fas fa-gift" /> <strong>{this.giftApplied.code}</strong>
+                          <small>− {formatMoney(this.giftApplied.applicable)}</small>
+                        </div>
+                        <button
+                          type="button"
+                          className="MpCheckout-coupon-remove"
+                          onclick={() => this.removeGift()}
+                          title={this.t('gift.remove') as unknown as string}
+                        >
+                          <i className="fas fa-times" />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className="MpCheckout-coupon-remove"
-                        onclick={() => this.removeGift()}
-                        title={this.t('gift.remove') as unknown as string}
-                      >
-                        <i className="fas fa-times" />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="MpCheckout-coupon-form">
-                      <input
-                        type="text"
-                        className="MpCheckout-input"
-                        placeholder={(this.t('gift.placeholder') as unknown as string) || 'Gift card'}
-                        value={this.giftInput}
-                        oninput={(e: InputEvent) => {
-                          this.giftInput = (e.target as HTMLInputElement).value.toUpperCase();
-                        }}
-                        onkeydown={(e: KeyboardEvent) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            this.applyGift();
-                          }
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="MpBtn MpBtn--outline MpBtn--small"
-                        disabled={!this.giftInput.trim() || this.giftLoading}
-                        onclick={() => this.applyGift()}
-                      >
-                        {this.giftLoading ? <i className="fas fa-circle-notch fa-spin" /> : this.t('gift.apply') || 'Aplicar'}
-                      </button>
-                    </div>
-                  )}
-                  {this.giftError && (
-                    <div className="MpCheckout-coupon-error">
-                      <i className="fas fa-exclamation-circle" /> {this.giftError}
-                    </div>
-                  )}
-                </div>
+                    ) : (
+                      <div className="MpCheckout-coupon-form">
+                        <input
+                          type="text"
+                          className="MpCheckout-input"
+                          placeholder={(this.t('gift.placeholder') as unknown as string) || 'Gift card'}
+                          value={this.giftInput}
+                          oninput={(e: InputEvent) => {
+                            this.giftInput = (e.target as HTMLInputElement).value.toUpperCase();
+                          }}
+                          onkeydown={(e: KeyboardEvent) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              this.applyGift();
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="MpBtn MpBtn--outline MpBtn--small"
+                          disabled={!this.giftInput.trim() || this.giftLoading}
+                          onclick={() => this.applyGift()}
+                        >
+                          {this.giftLoading ? <i className="fas fa-circle-notch fa-spin" /> : this.t('gift.apply') || 'Aplicar'}
+                        </button>
+                      </div>
+                    )}
+                    {this.giftError && (
+                      <div className="MpCheckout-coupon-error">
+                        <i className="fas fa-exclamation-circle" /> {this.giftError}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="MpCheckout-summary-totals">
                   <div className="MpCheckout-summary-row">

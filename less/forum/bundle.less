@@ -8,13 +8,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   font-weight: 700;
   color: var(--mp-muted);
   margin-bottom: 14px;
   text-decoration: none;
 
-  i { font-size: 11px; }
+  i { font-size: var(--mp-fs-2xs); }
   &:hover { color: var(--primary-color); text-decoration: none; }
 }
 
@@ -22,8 +22,8 @@
   text-align: center;
   padding: 60px 20px;
 
-  i { font-size: 48px; color: var(--mp-muted-2); display: block; margin-bottom: 16px; }
-  p { margin: 0 0 18px; color: var(--mp-muted); font-size: 15px; }
+  i { font-size: var(--mp-fs-display); color: var(--mp-muted-2); display: block; margin-bottom: 16px; }
+  p { margin: 0 0 18px; color: var(--mp-muted); font-size: var(--mp-fs-base); }
 }
 
 // ── Hero ─────────────────────────────────────────────────────────
@@ -57,7 +57,7 @@
   flex-shrink: 0;
 
   img { width: 100%; height: 100%; object-fit: cover; }
-  i { font-size: 72px; opacity: 0.85; }
+  i { font-size: var(--mp-fs-hero); opacity: 0.85; }
 
   @media (max-width: 720px) {
     width: 100%;
@@ -84,7 +84,7 @@
 }
 
 .MpBundle-heroTitle {
-  font-size: 32px;
+  font-size: var(--mp-fs-3xl);
   font-weight: 900;
   letter-spacing: -0.5px;
   margin: 0;
@@ -95,7 +95,7 @@
 
 .MpBundle-heroDesc {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--mp-fs-base);
   color: var(--mp-body);
   line-height: 1.5;
   max-width: 60ch;
@@ -109,7 +109,7 @@
   margin-top: 4px;
 
   &-list {
-    font-size: 16px;
+    font-size: var(--mp-fs-md);
     color: var(--mp-muted);
     text-decoration: line-through;
     font-weight: 600;
@@ -117,7 +117,7 @@
   }
 
   &-final {
-    font-size: 32px;
+    font-size: var(--mp-fs-3xl);
     font-weight: 900;
     color: var(--mp-title);
     font-variant-numeric: tabular-nums;
@@ -127,10 +127,10 @@
     display: inline-flex;
     align-items: center;
     padding: 4px 10px;
-    border-radius: 999px;
+    border-radius: var(--mp-radius-full);
     background: var(--mp-success-soft);
     color: var(--mp-success-strong);
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     font-weight: 800;
   }
 }
@@ -140,7 +140,7 @@
   margin-top: 8px;
   height: 48px;
   padding: 0 24px;
-  font-size: 15px;
+  font-size: var(--mp-fs-base);
 
   @media (max-width: 720px) {
     align-self: center;
@@ -162,7 +162,7 @@
 
   > i {
     color: var(--primary-color);
-    font-size: 18px;
+    font-size: var(--mp-fs-lg);
     flex-shrink: 0;
     margin-top: 2px;
   }
@@ -170,14 +170,14 @@
   > div { flex: 1; min-width: 0; }
   strong {
     display: block;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     font-weight: 700;
     color: var(--mp-title);
     margin-bottom: 4px;
   }
   p {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     color: var(--mp-body);
     line-height: 1.5;
   }
@@ -189,7 +189,7 @@
 }
 
 .MpBundle-sectionTitle {
-  font-size: 18px;
+  font-size: var(--mp-fs-lg);
   font-weight: 700;
   color: var(--mp-title);
   margin: 0 0 14px;
@@ -197,7 +197,7 @@
   align-items: center;
   gap: 8px;
 
-  i { color: var(--primary-color); font-size: 14px; }
+  i { color: var(--primary-color); font-size: var(--mp-fs-base); }
 }
 
 .MpBundle-productGrid {

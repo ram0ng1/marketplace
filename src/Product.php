@@ -47,6 +47,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $views
  * @property ?int $book_id
  * @property bool $featured
+ * @property bool $order_bump
  * @property ?\Carbon\Carbon $bumped_at
  * @property ?int $discussion_id
  * @property bool $plan_premium_bump
@@ -63,7 +64,7 @@ class Product extends AbstractModel
         'category_id', 'seller_id', 'name', 'slug', 'price', 'price_yearly', 'extended_price',
         'sale_price', 'sale_starts_at', 'sale_ends_at', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active', 'visibility',
-        'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation', 'featured',
+        'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation', 'featured', 'order_bump',
         'package_name', 'course_id', 'book_id', 'github_repo', 'github_permission',
         'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
         'grants_group_id', 'plan_webhook_url', 'is_plan', 'plan_notify',
@@ -86,6 +87,7 @@ class Product extends AbstractModel
         'stock'            => 'int',
         'active'           => 'bool',
         'featured'         => 'bool',
+        'order_bump'       => 'bool',
         'is_open_source'   => 'bool',
         'is_saas'          => 'bool',
         'unique_per_buyer'   => 'bool',

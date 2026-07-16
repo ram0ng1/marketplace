@@ -25,6 +25,14 @@ class UpdateCouponController extends AbstractAdminController
         if (array_key_exists('starts_at', $body))       $coupon->starts_at       = $body['starts_at']  ? Carbon::parse($body['starts_at'])  : null;
         if (array_key_exists('expires_at', $body))      $coupon->expires_at      = $body['expires_at'] ? Carbon::parse($body['expires_at']) : null;
 
+        if (array_key_exists('product_scope', $body) || array_key_exists('product_ids', $body)) {
+            $scope = Coupon::normalizeProductScope(
+                $body['product_scope'] ?? $coupon->product_scope,
+                $body['product_ids']   ?? $coupon->product_ids
+            );
+            $coupon->product_scope = $scope['product_scope'];
+            $coupon->product_ids   = $scope['product_ids'];
+        }
 
         $coupon->save();
 

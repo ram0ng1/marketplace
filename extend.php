@@ -159,6 +159,8 @@ return array_merge($gdprExtenders, [
     (new Extend\Routes('api'))
         ->get('/marketplace/products', 'marketplace.products.index', C\ListProductsController::class)
         ->get('/marketplace/products/{id:[0-9]+}', 'marketplace.products.show', C\ShowProductController::class)
+        ->get('/marketplace/products/{id:[0-9]+}/related', 'marketplace.products.related', C\RelatedProductsController::class)
+        ->get('/marketplace/order-bumps', 'marketplace.order_bumps', C\OrderBumpsController::class)
         ->get('/marketplace/items/{slug}', 'marketplace.products.show_by_slug', C\ShowProductController::class)
         ->get('/marketplace/products/{vendor:[a-z][a-z0-9_.-]*}/{name:[a-z][a-z0-9_.-]*}/og.png', 'marketplace.products.og.png', C\OgImageController::class)
         ->get('/marketplace/products/{vendor:[a-z][a-z0-9_.-]*}/{name:[a-z][a-z0-9_.-]*}/og', 'marketplace.products.og', C\OgImageController::class)

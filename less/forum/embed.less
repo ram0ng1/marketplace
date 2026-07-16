@@ -58,7 +58,7 @@
     width: 72px;
     height: 72px;
     margin: 10px 0 10px 12px;
-    border-radius: 8px;
+    border-radius: var(--mp-radius-sm);
     background: var(--mp-surface-2, #f7f7fa);
     display: flex;
     align-items: center;
@@ -74,7 +74,7 @@
     }
 
     > i {
-      font-size: 24px;
+      font-size: var(--mp-fs-2xl);
       color: var(--mp-muted, #94a3b8);
     }
   }
@@ -96,7 +96,7 @@
     justify-content: center;
 
     i {
-      font-size: 10px;
+      font-size: var(--mp-fs-2xs);
       color: @mp-embed-c-digital;
     }
   }
@@ -121,7 +121,7 @@
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     line-height: 1;
   }
 
@@ -154,7 +154,7 @@
     gap: 3px;
     padding: 1px 6px;
     border-radius: var(--mp-radius-full, 999px);
-    font-size: 10px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -165,11 +165,11 @@
       color: var(--mp-success-strong);
     }
 
-    i { font-size: 8px; }
+    i { font-size: var(--mp-fs-2xs); }
   }
 
   &-name {
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     font-weight: 600;
     color: var(--mp-title, #0f172a);
     line-height: 1.3;
@@ -181,7 +181,7 @@
 
   &-desc {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     color: var(--mp-muted, #64748b);
     line-height: 1.4;
     display: -webkit-box;
@@ -199,7 +199,7 @@
   }
 
   &-price {
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     color: var(--mp-text, #0f172a);
     display: inline-flex;
     align-items: baseline;
@@ -207,11 +207,11 @@
 
     strong {
       font-weight: 700;
-      font-size: 14px;
+      font-size: var(--mp-fs-base);
     }
 
     small {
-      font-size: 11px;
+      font-size: var(--mp-fs-2xs);
       color: var(--mp-muted, #64748b);
       margin-left: 1px;
       font-weight: 500;
@@ -226,20 +226,20 @@
   &-free {
     font-weight: 700;
     color: var(--mp-success-strong);
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
   }
 
   &-rating {
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    font-size: 11.5px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 600;
     color: var(--mp-muted, #64748b);
 
     i {
       color: var(--mp-warning);
-      font-size: 10px;
+      font-size: var(--mp-fs-2xs);
     }
   }
 }
@@ -252,7 +252,7 @@
       height: 56px;
     }
 
-    &-name { font-size: 13.5px; }
+    &-name { font-size: var(--mp-fs-sm); }
     &-desc { display: none; }
   }
 }
@@ -287,7 +287,7 @@
 
     .Modal-title {
       font-family: inherit;
-      font-size: 19px;
+      font-size: var(--mp-fs-lg);
       font-weight: 800;
       letter-spacing: -0.015em;
       color: var(--mp-text);
@@ -343,7 +343,7 @@
     }
 
     > i {
-      font-size: 32px;
+      font-size: var(--mp-fs-3xl);
       color: var(--mp-muted);
     }
   }
@@ -370,7 +370,7 @@
     gap: 5px;
     padding: 4px 11px;
     border-radius: var(--mp-radius-full, 999px);
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -378,7 +378,7 @@
     background: var(--mp-info-soft);
     color: @mp-embed-c-digital;
 
-    i { font-size: 10px; }
+    i { font-size: var(--mp-fs-2xs); }
 
     &--composer { background: rgba(97, 129, 182, 0.14); color: @mp-embed-c-composer; }
     &--pool     { background: var(--mp-warning-soft); color: @mp-embed-c-pool; }
@@ -387,7 +387,7 @@
   }
 
   &-cat {
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -400,7 +400,7 @@
     gap: 4px;
     padding: 3px 8px;
     border-radius: var(--mp-radius-full, 999px);
-    font-size: 10px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -411,7 +411,7 @@
       color: var(--mp-success, #15803d);
     }
 
-    i { font-size: 9px; }
+    i { font-size: var(--mp-fs-2xs); }
   }
 
   &-priceRow {
@@ -429,12 +429,12 @@
 
     strong {
       font-weight: 800;
-      font-size: 24px;
+      font-size: var(--mp-fs-2xl);
       letter-spacing: -0.02em;
     }
 
     small {
-      font-size: 13px;
+      font-size: var(--mp-fs-sm);
       color: var(--mp-muted);
       margin-left: 3px;
       font-weight: 600;
@@ -444,7 +444,7 @@
   &-priceFree {
     font-weight: 800;
     color: var(--mp-success, #15803d);
-    font-size: 24px;
+    font-size: var(--mp-fs-2xl);
     letter-spacing: -0.02em;
     line-height: 1;
   }
@@ -464,20 +464,20 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     font-weight: 700;
     color: var(--mp-text);
     line-height: 1;
 
     i {
       color: var(--mp-warning, #f59e0b);
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
     }
 
     small {
       color: var(--mp-muted);
       font-weight: 500;
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
       margin-left: 2px;
     }
 
@@ -499,7 +499,7 @@
   }
 
   &-sectionTitle {
-    font-size: 10.5px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.09em;
@@ -510,7 +510,7 @@
 
   &-desc {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     line-height: 1.65;
     color: var(--mp-text-soft);
     white-space: pre-wrap;
@@ -519,7 +519,7 @@
     &--empty {
       color: var(--mp-muted);
       font-style: italic;
-      font-size: 13.5px;
+      font-size: var(--mp-fs-sm);
     }
   }
 
@@ -543,7 +543,7 @@
 
     dt {
       flex: 0 0 140px;
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
       font-weight: 600;
       color: var(--mp-muted);
       margin: 0;
@@ -555,7 +555,7 @@
       flex: 1;
       min-width: 0;
       margin: 0;
-      font-size: 13.5px;
+      font-size: var(--mp-fs-sm);
       font-weight: 500;
       color: var(--mp-text);
       overflow-wrap: break-word;
@@ -563,7 +563,7 @@
 
     code {
       font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
-      font-size: 12.5px;
+      font-size: var(--mp-fs-xs);
       font-weight: 500;
       background: var(--mp-surface);
       border: 1px solid var(--mp-border);
@@ -591,7 +591,7 @@
 
   &-open {
     i {
-      font-size: 11px;
+      font-size: var(--mp-fs-2xs);
       transition: transform var(--mp-t-fast, 0.15s ease);
     }
 

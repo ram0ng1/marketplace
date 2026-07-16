@@ -10,6 +10,7 @@ composer.lock
 tests/integration/
 tests/Integration/audit-final/
 tests/Integration/stripe-purchase/
+tests/E2E/gifbomb-poc
 
 # Relatórios SAST gerados localmente / pela CI (security.yml).
 *.sarif

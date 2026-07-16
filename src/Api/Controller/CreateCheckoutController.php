@@ -136,10 +136,11 @@ class CreateCheckoutController implements RequestHandlerInterface
                 // o gift é float pré-pago da plataforma.
                 $stripeCouponId = $this->coupons->ensureFixedAmountCoupon($prep->discountAmount + $prep->giftApplied);
             } elseif ($prep->coupon) {
-                // Cupom do vendedor: converte o desconto escopado num amount_off
-                // fixo, para não aplicar percentual na sessão inteira. Cupom da
-                // plataforma segue o cupom Stripe persistente.
-                $stripeCouponId = $prep->coupon->isSellerScoped()
+                // Cupom escopado (vendedor OU produto): converte o desconto
+                // escopado num amount_off fixo, para não aplicar percentual na
+                // sessão inteira (descontaria itens fora do escopo). Cupom da
+                // plataforma sem restrição segue o cupom Stripe persistente.
+                $stripeCouponId = $prep->coupon->isScoped()
                     ? $this->coupons->ensureFixedAmountCoupon($prep->discountAmount)
                     : $this->coupons->ensureStripeCoupon($prep->coupon);
             }

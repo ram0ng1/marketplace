@@ -49,6 +49,7 @@ type ProductForm = {
   active: boolean;
   is_open_source: boolean;
   featured: boolean;
+  order_bump: boolean;
   tags: string;
   is_saas: boolean;
   unique_per_buyer: boolean;
@@ -133,6 +134,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     active: true,
     is_open_source: false,
     featured: false,
+    order_bump: false,
     tags: '',
     is_saas: false,
     unique_per_buyer: false,
@@ -537,6 +539,21 @@ export default class ProductFormModal extends Modal<Attrs> {
             <span className="MarketplaceToggle-label">
               {this.t('featured')}
               <small>{this.t('featured_hint')}</small>
+            </span>
+          </label>
+        </div>
+
+        <div className="Form-group">
+          <label className="MarketplaceToggle">
+            <input
+              type="checkbox"
+              checked={this.form.order_bump}
+              onchange={(e: Event) => (this.form.order_bump = (e.target as HTMLInputElement).checked)}
+            />
+            <span className="MarketplaceToggle-track" />
+            <span className="MarketplaceToggle-label">
+              {this.t('order_bump')}
+              <small>{this.t('order_bump_hint')}</small>
             </span>
           </label>
         </div>

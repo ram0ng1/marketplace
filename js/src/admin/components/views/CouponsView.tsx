@@ -28,10 +28,16 @@ export default class CouponsView {
   loading = true;
   creating = false;
   showForm = false;
+  // Lista de produtos para o seletor de escopo do cupom.
+  products: Array<{ id: number; name: string }> = [];
+  productsLoaded = false;
+  productFilter = '';
   draft = {
     code: '',
     discount_type: 'percent' as 'percent' | 'fixed',
     discount_value: 10,
+    product_scope: 'all' as 'all' | 'include' | 'exclude',
+    product_ids: [] as number[],
     max_redemptions: 0,
     new_users_only: false,
     starts_at: '',
@@ -45,6 +51,93 @@ export default class CouponsView {
 
   oninit() {
     this.load();
+    this.loadProducts();
+  }
+
+  async loadProducts() {
+    try {
+      const r = await api('GET', '/marketplace/admin/products?limit=500');
+      this.products = (r.data ?? []).map((p: any) => ({ id: Number(p.id), name: String(p.name) }));
+    } catch {
+      this.products = [];
+    }
+    this.productsLoaded = true;
+    m.redraw();
+  }
+
+  toggleProduct(id: number, on: boolean) {
+    if (on) {
+      if (!this.draft.product_ids.includes(id)) this.draft.product_ids.push(id);
+    } else {
+      this.draft.product_ids = this.draft.product_ids.filter((x) => x !== id);
+    }
+  }
+
+  /** Seletor de escopo + lista filtrável de produtos (só quando não é "todos"). */
+  renderProductScope() {
+    const q = this.productFilter.trim().toLowerCase();
+    const filtered = q ? this.products.filter((p) => p.name.toLowerCase().includes(q)) : this.products;
+    return (
+      <fieldset className="MpAdminForm-section">
+        <legend>
+          <span className="MpAdminForm-num">5</span>
+          {this.t('section_products') || 'Restrição por produto'}
+          <small className="MpAdminForm-legendHint">{this.t('section_products_optional') || '(opcional)'}</small>
+        </legend>
+        <div className="MpAdminForm-field">
+          <label>{this.t('field_scope') || 'Onde o cupom vale'}</label>
+          <select
+            className="FormControl"
+            value={this.draft.product_scope}
+            onchange={(e: Event) => {
+              this.draft.product_scope = (e.target as HTMLSelectElement).value as any;
+            }}
+          >
+            <option value="all">{this.t('scope_all') || 'Todos os produtos'}</option>
+            <option value="include">{this.t('scope_include') || 'Apenas os produtos selecionados'}</option>
+            <option value="exclude">{this.t('scope_exclude') || 'Todos, exceto os selecionados'}</option>
+          </select>
+          <small className="MpAdminForm-hint">
+            <i className="fas fa-info-circle" />
+            {this.t('hint_scope') || 'O desconto incide só nos itens elegíveis do carrinho. Se nenhum item elegível, o cupom não aplica.'}
+          </small>
+        </div>
+
+        {this.draft.product_scope !== 'all' && (
+          <div className="MpAdminForm-field">
+            <input
+              className="FormControl"
+              placeholder={(this.t('filter_products') as unknown as string) || 'Filtrar produtos…'}
+              value={this.productFilter}
+              oninput={(e: InputEvent) => {
+                this.productFilter = (e.target as HTMLInputElement).value;
+              }}
+            />
+            <div className="MpCouponProducts">
+              {!this.productsLoaded ? (
+                <p className="MpAdminForm-hint">{this.t('loading') || 'Carregando…'}</p>
+              ) : filtered.length === 0 ? (
+                <p className="MpAdminForm-hint">{this.t('no_products') || 'Nenhum produto.'}</p>
+              ) : (
+                filtered.map((p) => (
+                  <label className="MpCouponProducts-item" key={p.id}>
+                    <input
+                      type="checkbox"
+                      checked={this.draft.product_ids.includes(p.id)}
+                      onchange={(e: Event) => this.toggleProduct(p.id, (e.target as HTMLInputElement).checked)}
+                    />
+                    <span>{p.name}</span>
+                  </label>
+                ))
+              )}
+            </div>
+            <small className="MpAdminForm-hint">
+              {this.t('selected_count', { count: this.draft.product_ids.length }) || `${this.draft.product_ids.length} selecionado(s)`}
+            </small>
+          </div>
+        )}
+      </fieldset>
+    );
   }
 
   async load() {
@@ -87,12 +180,15 @@ export default class CouponsView {
       code: '',
       discount_type: 'percent',
       discount_value: 10,
+      product_scope: 'all',
+      product_ids: [],
       max_redemptions: 0,
       new_users_only: false,
       starts_at: '',
       expires_at: '',
       active: true,
     };
+    this.productFilter = '';
   }
 
   async toggleActive(c: Coupon) {
@@ -352,6 +448,9 @@ export default class CouponsView {
             </div>
           </div>
         </fieldset>
+
+        {/* Section 5: Restrição por produto */}
+        {this.renderProductScope()}
 
         {/* Footer */}
         <div className="MpAdminForm-foot">
