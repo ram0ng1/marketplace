@@ -103,7 +103,16 @@ export default class MyCouponsPage extends Page {
   }
 
   newDraft(): Draft {
-    return { id: null, code: '', discount_type: 'percent', discount_value: '', product_scope: 'all', product_ids: [], max_redemptions: '0', active: true };
+    return {
+      id: null,
+      code: '',
+      discount_type: 'percent',
+      discount_value: '',
+      product_scope: 'all',
+      product_ids: [],
+      max_redemptions: '0',
+      active: true,
+    };
   }
 
   editDraft(c: Coupon): Draft {

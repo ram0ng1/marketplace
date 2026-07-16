@@ -131,7 +131,9 @@ export default class CouponsView {
                 ))
               )}
             </div>
-            <small className="MpAdminForm-hint">{this.t('selected_count', { count: this.draft.product_ids.length }) || `${this.draft.product_ids.length} selecionado(s)`}</small>
+            <small className="MpAdminForm-hint">
+              {this.t('selected_count', { count: this.draft.product_ids.length }) || `${this.draft.product_ids.length} selecionado(s)`}
+            </small>
           </div>
         )}
       </fieldset>

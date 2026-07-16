@@ -75,9 +75,7 @@ export default function AdminNav(current: string, opts: SidebarOpts = {}) {
   // Recursos desligados nas Configurações somem do nav (o tab vira dashboard
   // em MarketplaceAdminPage, e a API responde 404 em paralelo).
   const hidden = hiddenAdminTabs();
-  const groups = GROUPS.map((g) => ({ title: g.title, items: g.items.filter((it) => !hidden.has(it.tab)) })).filter(
-    (g) => g.items.length > 0
-  );
+  const groups = GROUPS.map((g) => ({ title: g.title, items: g.items.filter((it) => !hidden.has(it.tab)) })).filter((g) => g.items.length > 0);
 
   const link = (it: Item) => (
     <a

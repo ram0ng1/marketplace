@@ -412,55 +412,55 @@ export default class CheckoutPage extends Page {
                 {/* Input de gift card — some por completo quando o admin desliga
                     a feature (mesmo flag que gateia nav, rota e API). */}
                 {this.giftEnabled() && (
-                <div className="MpCheckout-coupon MpCheckout-gift">
-                  {this.giftApplied ? (
-                    <div className="MpCheckout-coupon-applied">
-                      <div>
-                        <i className="fas fa-gift" /> <strong>{this.giftApplied.code}</strong>
-                        <small>− {formatMoney(this.giftApplied.applicable)}</small>
+                  <div className="MpCheckout-coupon MpCheckout-gift">
+                    {this.giftApplied ? (
+                      <div className="MpCheckout-coupon-applied">
+                        <div>
+                          <i className="fas fa-gift" /> <strong>{this.giftApplied.code}</strong>
+                          <small>− {formatMoney(this.giftApplied.applicable)}</small>
+                        </div>
+                        <button
+                          type="button"
+                          className="MpCheckout-coupon-remove"
+                          onclick={() => this.removeGift()}
+                          title={this.t('gift.remove') as unknown as string}
+                        >
+                          <i className="fas fa-times" />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className="MpCheckout-coupon-remove"
-                        onclick={() => this.removeGift()}
-                        title={this.t('gift.remove') as unknown as string}
-                      >
-                        <i className="fas fa-times" />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="MpCheckout-coupon-form">
-                      <input
-                        type="text"
-                        className="MpCheckout-input"
-                        placeholder={(this.t('gift.placeholder') as unknown as string) || 'Gift card'}
-                        value={this.giftInput}
-                        oninput={(e: InputEvent) => {
-                          this.giftInput = (e.target as HTMLInputElement).value.toUpperCase();
-                        }}
-                        onkeydown={(e: KeyboardEvent) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            this.applyGift();
-                          }
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="MpBtn MpBtn--outline MpBtn--small"
-                        disabled={!this.giftInput.trim() || this.giftLoading}
-                        onclick={() => this.applyGift()}
-                      >
-                        {this.giftLoading ? <i className="fas fa-circle-notch fa-spin" /> : this.t('gift.apply') || 'Aplicar'}
-                      </button>
-                    </div>
-                  )}
-                  {this.giftError && (
-                    <div className="MpCheckout-coupon-error">
-                      <i className="fas fa-exclamation-circle" /> {this.giftError}
-                    </div>
-                  )}
-                </div>
+                    ) : (
+                      <div className="MpCheckout-coupon-form">
+                        <input
+                          type="text"
+                          className="MpCheckout-input"
+                          placeholder={(this.t('gift.placeholder') as unknown as string) || 'Gift card'}
+                          value={this.giftInput}
+                          oninput={(e: InputEvent) => {
+                            this.giftInput = (e.target as HTMLInputElement).value.toUpperCase();
+                          }}
+                          onkeydown={(e: KeyboardEvent) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              this.applyGift();
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="MpBtn MpBtn--outline MpBtn--small"
+                          disabled={!this.giftInput.trim() || this.giftLoading}
+                          onclick={() => this.applyGift()}
+                        >
+                          {this.giftLoading ? <i className="fas fa-circle-notch fa-spin" /> : this.t('gift.apply') || 'Aplicar'}
+                        </button>
+                      </div>
+                    )}
+                    {this.giftError && (
+                      <div className="MpCheckout-coupon-error">
+                        <i className="fas fa-exclamation-circle" /> {this.giftError}
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 <div className="MpCheckout-summary-totals">
