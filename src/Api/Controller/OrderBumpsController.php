@@ -46,6 +46,7 @@ class OrderBumpsController implements RequestHandlerInterface
         }
 
         // Pega um pouco além do limite para poder descartar os já possuídos.
+        /** @var \Illuminate\Support\Collection<int, \Ramon\Marketplace\Product> $products */
         $products = $query->limit(self::LIMIT * 2)->get();
 
         // Não oferece o que o usuário já tem (exceto físico, re-comprável).

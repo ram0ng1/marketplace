@@ -1249,6 +1249,8 @@ ramon-marketplace:
       group_sellers: "Sellers"
       group_system: "System"
       back_to_flarum: "Flarum admin"
+      brand: "Marketplace"
+      menu: "Menu"
       products: "Products"
       pool: "Pool"
       packages: "Composer packages"

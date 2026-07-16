@@ -1249,6 +1249,8 @@ ramon-marketplace:
       group_sellers: "Vendedores"
       group_system: "Sistema"
       back_to_flarum: "Painel do Flarum"
+      brand: "Marketplace"
+      menu: "Menu"
       products: "Produtos"
       pool: "Pool"
       packages: "Pacotes Composer"

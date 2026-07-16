@@ -94,7 +94,7 @@ export default function AdminNav(current: string, opts: SidebarOpts = {}) {
     <aside className="MpAdminSidebar">
       <a className="MpAdminSidebar-brand" href={base} onclick={nav(base)}>
         <span className="MpAdminSidebar-brandMark">M</span>
-        <span className="MpAdminSidebar-brandText">Marketplace</span>
+        <span className="MpAdminSidebar-brandText">{t('brand')}</span>
       </a>
 
       <nav className="MpAdminSidebar-nav">

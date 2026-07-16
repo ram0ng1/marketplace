@@ -429,7 +429,7 @@ export default class SettingsView {
       { key: 'group_store', icon: 'fas fa-store', cards: () => [this.cardStore(), this.cardPayments(), this.cardCommission()] },
       { key: 'group_features', icon: 'fas fa-sliders-h', cards: () => [this.cardFeatures(), this.cardGiftCards(), this.cardBump()] },
       { key: 'group_comms', icon: 'fas fa-bullhorn', cards: () => [this.cardEmails(), this.cardNav()] },
-      { key: 'group_security', icon: 'fas fa-shield-alt', cards: () => [this.cardSecurity(), <SigningKeyCard />] },
+      { key: 'group_security', icon: 'fas fa-shield-alt', cards: () => [this.cardSecurity(), <SigningKeyCard key="signing" />] },
       { key: 'group_integrations', icon: 'fas fa-plug', cards: () => [this.cardAdvanced()] },
     ];
   }

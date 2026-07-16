@@ -1,5 +1,6 @@
 import app from 'flarum/admin/app';
 import ExtensionPage from 'flarum/admin/components/ExtensionPage';
+import extractText from 'flarum/common/utils/extractText';
 
 import AdminNav from './AdminNav';
 import { hiddenAdminTabs } from '../hiddenTabs';
@@ -190,11 +191,16 @@ export default class MarketplaceAdminPage extends ExtensionPage {
         {AdminNav(tab, { onNavigate: () => this.toggleNav(false) })}
         <div className="MpAdminMain">
           <header className="MpAdminTopbar">
-            <button type="button" className="MpAdminTopbar-burger" aria-label="Menu" onclick={() => this.toggleNav()}>
+            <button
+              type="button"
+              className="MpAdminTopbar-burger"
+              aria-label={extractText(app.translator.trans('ramon-marketplace.admin.nav.menu'))}
+              onclick={() => this.toggleNav()}
+            >
               <i className="fas fa-bars" />
             </button>
             <div className="MpAdminTopbar-crumb">
-              <span>Marketplace</span>
+              <span>{app.translator.trans('ramon-marketplace.admin.nav.brand')}</span>
               <i className="fas fa-chevron-right" />
               <b>{crumb}</b>
             </div>

@@ -100,6 +100,7 @@ class RelatedProductsController implements RequestHandlerInterface
             }
         }
 
+        /** @var \Illuminate\Support\Collection<int, Product> $result */
         $items = $result->map(fn (Product $p) => ProductCardPresenter::present($p, isset($owned[$p->id])))->all();
 
         return new JsonResponse(['data' => $items]);
