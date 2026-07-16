@@ -274,11 +274,13 @@
     align-self: flex-start;
   }
 
-  // Nota explicativa — só texto, sem fundo nem ícone. Discreto, quebra
-  // em qualquer largura (não estoura o priceBlock).
+  // Nota explicativa — só texto, sem fundo nem ícone. Discreto. Fica numa
+  // linha só (width: max-content) e só quebra quando a largura disponível
+  // aperta de verdade (ex.: mobile), nunca por um cap artificial.
   &-msg {
     display: block;
-    max-width: 220px;
+    width: max-content;
+    max-width: 100%;
     font-size: var(--mp-fs-xs);
     color: var(--mp-muted);
     line-height: 1.4;
