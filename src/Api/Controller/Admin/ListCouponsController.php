@@ -24,6 +24,8 @@ class ListCouponsController extends AbstractAdminController
             'code'             => $c->code,
             'discount_type'    => $c->discount_type,
             'discount_value'   => (float) $c->discount_value,
+            'product_scope'    => $c->product_scope ?: 'all',
+            'product_ids'      => is_array($c->product_ids) ? array_map('intval', $c->product_ids) : [],
             'max_redemptions'  => $c->max_redemptions,
             'times_redeemed'   => $c->times_redeemed,
             'new_users_only'   => (bool) $c->new_users_only,

@@ -104,6 +104,9 @@ final class CheckoutPreparerTest extends TestCase
         $coupon = Mockery::mock(Coupon::class);
         $coupon->shouldReceive('calculateDiscount')->andReturn(5.0);
         $coupon->shouldReceive('isSellerScoped')->andReturn(false);
+        // couponBase() passou a testar isScoped() (vendedor OU produto). Cupom de
+        // plataforma sem escopo de produto = não escopado → subtotal cheio (legado).
+        $coupon->shouldReceive('isScoped')->andReturn(false);
 
         $coupons = Mockery::mock(CouponService::class);
         $coupons->shouldReceive('resolve')->andReturn($coupon);

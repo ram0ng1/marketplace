@@ -15,7 +15,7 @@
   flex-wrap: wrap;
 
   > h1 {
-    font-size: 38px;
+    font-size: var(--mp-fs-4xl);
     font-weight: 900;
     letter-spacing: -0.5px;
     margin: 0;
@@ -26,7 +26,7 @@
 }
 
 .MpSubs-count {
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   font-weight: 700;
   color: var(--mp-muted);
 }
@@ -56,7 +56,7 @@
   gap: 4px;
   padding: 4px;
   background: var(--mp-surface-2);
-  border-radius: 999px;
+  border-radius: var(--mp-radius-full);
   flex-shrink: 0;
 }
 
@@ -77,8 +77,8 @@
   border: 0;
   background: transparent;
   padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 13px;
+  border-radius: var(--mp-radius-full);
+  font-size: var(--mp-fs-sm);
   font-weight: 700;
   color: var(--mp-muted);
   cursor: pointer;
@@ -123,7 +123,7 @@
   width: 52px;
   height: 52px;
   border-radius: var(--mp-radius);
-  font-size: 20px;
+  font-size: var(--mp-fs-xl);
 }
 
 .MpSubs-cardMain {
@@ -132,7 +132,7 @@
 }
 
 .MpSubs-cardTitle {
-  font-size: 18px;
+  font-size: var(--mp-fs-lg);
   font-weight: 800;
   color: var(--mp-title);
   margin: 0 0 6px;
@@ -151,14 +151,14 @@
 .MpSubs-cardPrice {
   flex-shrink: 0;
   text-align: right;
-  font-size: 18px;
+  font-size: var(--mp-fs-lg);
   font-weight: 900;
   color: var(--mp-title);
   letter-spacing: -0.2px;
 
   small {
     display: block;
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 600;
     color: var(--mp-muted);
     letter-spacing: 0;
@@ -213,12 +213,12 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     font-weight: 600;
     color: var(--mp-danger);
     min-width: 0;
 
-    i { font-size: 14px; flex-shrink: 0; }
+    i { font-size: var(--mp-fs-base); flex-shrink: 0; }
   }
 }
 
@@ -237,7 +237,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     color: var(--mp-muted);
     min-width: 0;
 
@@ -246,7 +246,7 @@
       align-items: center;
       gap: 6px;
 
-      i { font-size: 11px; }
+      i { font-size: var(--mp-fs-2xs); }
     }
   }
 }

@@ -194,7 +194,7 @@ html.avocado-theme {
     min-width: 240px;
     background: var(--mp-surface-raised);
     border: 1px solid var(--mp-border, #eaeaf0);
-    border-radius: 14px;
+    border-radius: var(--mp-radius);
     box-shadow: 0 12px 32px rgba(22, 22, 33, 0.12), 0 4px 10px rgba(22, 22, 33, 0.06);
     padding: 6px;
     margin: 0;
@@ -236,12 +236,12 @@ html.avocado-theme {
       width: 100%;
       height: auto !important;
       padding: 8px 12px !important;
-      border-radius: 8px !important;
+      border-radius: var(--mp-radius-sm) !important;
       background: transparent !important;
       color: var(--mp-title, #202126) !important;
       text-decoration: none !important;
       font-weight: 600 !important;
-      font-size: 14px !important;
+      font-size: var(--mp-fs-base) !important;
       white-space: nowrap;
 
       &:hover, &:focus {
@@ -250,7 +250,7 @@ html.avocado-theme {
         text-decoration: none !important;
       }
 
-      .Button-icon { font-size: 13px !important; width: 18px; text-align: center; margin: 0 !important; }
+      .Button-icon { font-size: var(--mp-fs-sm) !important; width: 18px; text-align: center; margin: 0 !important; }
     }
   }
 
@@ -309,19 +309,19 @@ html.avocado-theme {
     gap: 6px;
     height: 34px;
     padding: 0 14px !important;
-    border-radius: 999px !important;
+    border-radius: var(--mp-radius-full) !important;
     border: none !important;
     background: var(--avocado-surface-1, var(--mp-surface-2)) !important;
     box-shadow: none !important;
     font-family: inherit !important;
-    font-size: 13px !important;
+    font-size: var(--mp-fs-sm) !important;
     font-weight: 700 !important;
     color: var(--avocado-text-dark, var(--mp-title)) !important;
     text-decoration: none !important;
     white-space: nowrap;
     transition: background 0.16s, color 0.16s;
 
-    .Button-icon { font-size: 12px; margin: 0; }
+    .Button-icon { font-size: var(--mp-fs-xs); margin: 0; }
     .Button-label { display: flex; }
 
     &:hover, &:focus {
@@ -354,9 +354,9 @@ html.avocado-theme {
   gap: 8px;
   height: 40px;
   padding: 0 18px;
-  border-radius: 999px;
+  border-radius: var(--mp-radius-full);
   border: 0;
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
@@ -369,10 +369,10 @@ html.avocado-theme {
   // Ícone herda a cor do botão. O Flarum core/temas tendem a forçar cor
   // primária em `.icon`; sem inherit aqui o ícone de botões coloridos
   // (primary, dark, success) "some" no fundo da mesma cor.
-  i { font-size: 12px; color: inherit; }
+  i { font-size: var(--mp-fs-xs); color: inherit; }
 
-  &--small { height: 34px; padding: 0 14px; font-size: 13px; }
-  &--tiny  { height: 28px; padding: 0 10px; font-size: 12px; }
+  &--small { height: 34px; padding: 0 14px; font-size: var(--mp-fs-sm); }
+  &--tiny  { height: 28px; padding: 0 10px; font-size: var(--mp-fs-xs); }
 
   &--dark {
     background: var(--mp-dark);
@@ -447,14 +447,14 @@ html.avocado-theme {
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--mp-radius-full);
+  font-size: var(--mp-fs-xs);
   font-weight: 700;
   background: var(--mp-surface-2);
   color: var(--mp-muted);
   white-space: nowrap;
 
-  i { font-size: 11px; }
+  i { font-size: var(--mp-fs-2xs); }
 
   // --sub usa o primary do Flarum — respeita o tema do fórum
   &--sub {
@@ -498,11 +498,11 @@ html.avocado-theme {
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--mp-radius-full);
   border: 1px solid var(--mp-border);
   background: var(--mp-surface);
   color: var(--mp-muted);
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
@@ -516,7 +516,7 @@ html.avocado-theme {
   }
 
   &-count {
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 700;
     opacity: 0.7;
   }
@@ -527,8 +527,8 @@ html.avocado-theme {
   align-items: center;
   gap: 4px;
   padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--mp-radius-full);
+  font-size: var(--mp-fs-xs);
   font-weight: 700;
 
   &--disabled { background: var(--mp-neutral-soft); color: var(--mp-muted); }
@@ -544,18 +544,18 @@ html.avocado-theme {
     left: 14px; top: 50%;
     transform: translateY(-50%);
     color: var(--mp-muted);
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
   }
 
   > input {
     width: 100%;
     border: 0; outline: 0;
     height: 42px;
-    border-radius: 999px;
+    border-radius: var(--mp-radius-full);
     background: var(--mp-surface);
     padding: 0 18px 0 38px;
     color: var(--mp-text);
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     font-weight: 500;
 
     &::placeholder { color: var(--mp-muted); font-weight: 500; }
@@ -587,7 +587,7 @@ html.avocado-theme {
   flex-wrap: wrap;
 
   > h1 {
-    font-size: 38px;
+    font-size: var(--mp-fs-4xl);
     font-weight: 900;
     letter-spacing: -0.5px;
     margin: 0;
@@ -611,7 +611,7 @@ html.avocado-theme {
   // diferenciado por peso/cor — não por tamanho gigante (antes 37px/900,
   // colado no h1 de 38px). Ver references/hierarchy.md §4.
   > h2 {
-    font-size: 22px;
+    font-size: var(--mp-fs-xl);
     font-weight: 700;
     letter-spacing: -0.2px;
     color: var(--mp-text);
@@ -620,7 +620,7 @@ html.avocado-theme {
 }
 
 .MpSectionCount() {
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   font-weight: 700;
   color: var(--mp-muted);
 }
@@ -644,12 +644,12 @@ html.avocado-theme {
 .MpCardIcon() {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: var(--mp-radius);
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: var(--mp-fs-lg);
   background: var(--mp-icon-bg, var(--mp-surface-2));
   color: var(--mp-icon-fg, var(--mp-muted));
   overflow: hidden;
@@ -663,7 +663,7 @@ html.avocado-theme {
 }
 
 .MpCardTitle() {
-  font-size: 18px;
+  font-size: var(--mp-fs-lg);
   font-weight: 800;
   color: var(--mp-title);
   margin: 0 0 4px;
@@ -679,13 +679,13 @@ html.avocado-theme {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   font-weight: 600;
   color: var(--mp-muted);
   gap: 10px;
   flex-wrap: wrap;
 
-  i { font-size: 11px; }
+  i { font-size: var(--mp-fs-2xs); }
 }
 
 // ── Grid responsivo ──────────────────────────────────────────────────
@@ -718,14 +718,14 @@ html.avocado-theme {
 
   > i {
     grid-area: icon;
-    font-size: 22px;
+    font-size: var(--mp-fs-xl);
     color: var(--mp-muted);
   }
 
   > p {
     grid-area: text;
     margin: 0;
-    font-size: 15px;
+    font-size: var(--mp-fs-base);
     font-weight: 600;
     max-width: 520px;
     line-height: 1.5;
@@ -758,7 +758,7 @@ html.avocado-theme {
 
 // ── Skeleton line ───────────────────────────────────────────────────
 .MpSkelLine() {
-  border-radius: 6px;
+  border-radius: var(--mp-radius-xs);
 
   &--sm { height: 10px; width: 40%; }
   &--md { height: 12px; width: 70%; }
@@ -773,7 +773,7 @@ html.avocado-theme {
   // Título de seção encolhe levemente no mobile (corpo do passo de leitura
   // mais curto). Mantém-se subordinado ao h1 da página.
   .MpShop-sectionHead > h2,
-  .MpProduct-section > h2 { font-size: 20px; }
+  .MpProduct-section > h2 { font-size: var(--mp-fs-xl); }
 }
 
 @media (max-width: 767px) {
@@ -797,20 +797,20 @@ html.avocado-theme {
   gap: 12px;
 
   &-icon {
-    font-size: 48px;
+    font-size: var(--mp-fs-display);
     color: var(--mp-accent, var(--primary));
     margin-bottom: 8px;
   }
 
   &-title {
-    font-size: 22px;
+    font-size: var(--mp-fs-xl);
     font-weight: 700;
     color: var(--mp-text, var(--body-color));
     margin: 0;
   }
 
   &-desc {
-    font-size: 15px;
+    font-size: var(--mp-fs-base);
     color: var(--mp-muted, var(--muted-more));
     margin: 0 0 8px;
     max-width: 400px;

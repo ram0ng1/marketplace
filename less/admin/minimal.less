@@ -24,7 +24,7 @@
 
     > label {
       display: block;
-      font-size: 13px;
+      font-size: var(--mp-fs-sm);
       font-weight: 600;
       color: var(--mp-title);
       margin-bottom: 6px;
@@ -36,7 +36,7 @@
     > small {
       display: block;
       margin-top: 6px;
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
       // Muted-strong (não muted) — legibilidade vem antes da hierarquia
       // visual. Se o texto explica algo importante, não pode ser invisível.
       color: var(--mp-muted-strong);
@@ -49,9 +49,9 @@
   // inputs soltos no admin (filtros, search, etc).
   .FormControl {
     border: 1px solid var(--mp-input-border);
-    border-radius: 8px;
+    border-radius: var(--mp-radius-sm);
     padding: 8px 12px;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     background: var(--mp-surface-raised);
     color: var(--mp-text);
     transition: border-color 0.15s, box-shadow 0.15s;
@@ -150,7 +150,7 @@
 
   > h4 {
     margin: 0 0 6px;
-    font-size: 16px;
+    font-size: var(--mp-fs-md);
     font-weight: 700;
     color: var(--mp-title);
     letter-spacing: -0.01em;
@@ -158,7 +158,7 @@
   > p.helpText,
   > .helpText {
     margin: 0 0 @mp-admin-gap;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     color: var(--mp-muted);
     line-height: 1.5;
   }
@@ -184,7 +184,7 @@
 
     h3 {
       margin: 0;
-      font-size: 18px;
+      font-size: var(--mp-fs-lg);
       font-weight: 700;
       letter-spacing: -0.015em;
       color: var(--mp-title);
@@ -218,13 +218,13 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
 
   thead th {
     padding: @mp-admin-gap-sm @mp-admin-gap;
     background: var(--mp-surface-alt);
     border-bottom: 1px solid var(--mp-border);
-    font-size: 11.5px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -251,7 +251,7 @@
   // Botões inline na última coluna ficam compactos e sem fundo
   .Button--text {
     padding: 4px 8px;
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
   }
 }
 
@@ -269,7 +269,7 @@
 
   h2 {
     margin: 0;
-    font-size: 20px;
+    font-size: var(--mp-fs-xl);
     font-weight: 700;
     letter-spacing: -0.015em;
     color: var(--mp-title);
@@ -303,8 +303,8 @@
   > button {
     height: 34px;
     padding: 0 14px;
-    font-size: 13px;
-    border-radius: 8px;
+    font-size: var(--mp-fs-sm);
+    border-radius: var(--mp-radius-sm);
     flex: 0 0 auto; // botões nunca esticam nem encolhem
     white-space: nowrap;
   }
@@ -312,7 +312,7 @@
   > input,
   > select {
     height: 34px;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     // ANULA o `width: 100%` do .FormControl global do Flarum core
     // (sem isso, o input ocupa 100% e empurra todo o resto pra próxima linha).
     width: auto;
@@ -430,7 +430,7 @@
 
   &-label {
     flex: 1;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     font-weight: 600;
     color: var(--mp-text);
     line-height: 1.45;
@@ -438,7 +438,7 @@
     small {
       display: block;
       margin-top: 2px;
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
       font-weight: 400;
       color: var(--mp-muted);
       line-height: 1.5;
@@ -464,12 +464,12 @@
   padding: 48px 24px;
   gap: 10px;
   border: 1px dashed var(--mp-border);
-  border-radius: 12px;
+  border-radius: var(--mp-radius);
   background: var(--mp-surface-alt);
   min-height: 200px;
 
   > i {
-    font-size: 32px;
+    font-size: var(--mp-fs-3xl);
     color: var(--mp-muted);
     opacity: 0.55;
     line-height: 1;
@@ -479,7 +479,7 @@
   > h3,
   > p:first-of-type:not(.helpText) {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--mp-fs-base);
     font-weight: 700;
     color: var(--mp-title);
   }
@@ -489,7 +489,7 @@
   > small {
     margin: 0;
     max-width: 420px;
-    font-size: 13px;
+    font-size: var(--mp-fs-sm);
     color: var(--mp-muted);
     line-height: 1.5;
     font-weight: 400;
@@ -509,7 +509,7 @@
     border-style: solid;
     background: transparent;
 
-    > i { font-size: 24px; }
+    > i { font-size: var(--mp-fs-2xl); }
   }
 }
 
@@ -528,7 +528,7 @@
     gap: @mp-admin-gap-sm;
 
     > i {
-      font-size: 18px;
+      font-size: var(--mp-fs-lg);
       margin-top: 2px;
       flex-shrink: 0;
     }
@@ -539,7 +539,7 @@
 
       strong {
         display: block;
-        font-size: 13px;
+        font-size: var(--mp-fs-sm);
         font-weight: 700;
         color: var(--mp-title);
         margin-bottom: 4px;
@@ -547,15 +547,15 @@
       code {
         display: inline-block;
         padding: 2px 6px;
-        border-radius: 4px;
+        border-radius: var(--mp-radius-xs);
         background: rgba(0, 0, 0, 0.05);
-        font-size: 11.5px;
+        font-size: var(--mp-fs-2xs);
         word-break: break-all;
       }
       .helpText {
         display: block;
         margin-top: 6px;
-        font-size: 12px;
+        font-size: var(--mp-fs-xs);
         color: var(--mp-muted);
         line-height: 1.5;
       }
@@ -572,7 +572,7 @@
 
     summary {
       cursor: pointer;
-      font-size: 12px;
+      font-size: var(--mp-fs-xs);
       font-weight: 600;
       color: var(--mp-muted);
       padding: 4px 0;
@@ -583,7 +583,7 @@
         content: '\f054'; /* fa-chevron-right */
         font-family: 'Font Awesome 6 Free';
         font-weight: 900;
-        font-size: 9px;
+        font-size: var(--mp-fs-2xs);
         margin-right: 8px;
         transition: transform 0.15s;
         display: inline-block;
@@ -629,13 +629,13 @@
   &-icon {
     width: 36px;
     height: 36px;
-    border-radius: 8px;
+    border-radius: var(--mp-radius-sm);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     background: var(--mp-surface-alt);
     color: var(--mp-muted);
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
     flex-shrink: 0;
   }
 
@@ -650,7 +650,7 @@
 
     strong {
       display: block;
-      font-size: 14px;
+      font-size: var(--mp-fs-base);
       font-weight: 600;
       color: var(--mp-title);
       line-height: 1.2;
@@ -658,7 +658,7 @@
     }
     small {
       display: block;
-      font-size: 11.5px;
+      font-size: var(--mp-fs-2xs);
       color: var(--mp-muted);
       line-height: 1.4;
     }
@@ -675,7 +675,7 @@
     color: var(--mp-title);
   }
   small {
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 500;
     color: var(--mp-muted);
   }
@@ -703,7 +703,7 @@ hr,
   margin-top: @mp-admin-gap;
   padding: @mp-admin-gap;
   border: 1px solid var(--mp-border-soft, var(--mp-border));
-  border-radius: 12px;
+  border-radius: var(--mp-radius);
   background: var(--mp-surface-alt);
 }
 
@@ -722,14 +722,14 @@ hr,
     flex-direction: column-reverse; // label em cima, número embaixo
     align-items: flex-start;
     gap: 2px;
-    font-size: 10.5px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--mp-muted);
 
     > strong {
-      font-size: 22px;
+      font-size: var(--mp-fs-xl);
       font-weight: 800;
       color: var(--mp-title);
       letter-spacing: -0.02em;
@@ -748,10 +748,10 @@ hr,
   gap: @mp-admin-gap;
   padding: @mp-admin-gap-sm @mp-admin-gap;
   margin-top: @mp-admin-gap-sm;
-  border-radius: 8px;
+  border-radius: var(--mp-radius-sm);
   background: color-mix(in srgb, var(--primary-color) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--primary-color) 18%, transparent);
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   font-weight: 600;
   color: var(--mp-text);
 }
@@ -760,7 +760,7 @@ hr,
   text-align: center;
   padding: @mp-admin-gap-lg;
   color: var(--mp-muted);
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
 }
 
 .MpAdmin-poolHint {
@@ -769,7 +769,7 @@ hr,
   background: color-mix(in srgb, var(--mp-info, #3f88f6) 6%, var(--mp-surface-alt));
   border: 1px solid color-mix(in srgb, var(--mp-info, #3f88f6) 18%, transparent);
   color: var(--mp-text);
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
 
   > i { color: var(--mp-info, #3f88f6); margin-right: 6px; }
 }
@@ -779,7 +779,7 @@ hr,
   border-collapse: separate;
   border-spacing: 0;
   margin-top: @mp-admin-gap-sm;
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   background: var(--mp-surface-raised);
   border: 1px solid var(--mp-border-soft, var(--mp-border));
   border-radius: var(--sc-radius-sm);
@@ -789,7 +789,7 @@ hr,
     padding: @mp-admin-gap-xs @mp-admin-gap-sm;
     background: var(--mp-surface-alt);
     border-bottom: 1px solid var(--mp-border-soft, var(--mp-border));
-    font-size: 10.5px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -829,7 +829,7 @@ hr,
   gap: 5px;
   padding: 2px 8px;
   border-radius: var(--mp-radius-full);
-  font-size: 11px;
+  font-size: var(--mp-fs-2xs);
   font-weight: 700;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -867,20 +867,20 @@ hr,
   align-items: flex-start;
   gap: 4px;
   padding: @mp-admin-gap @mp-admin-gap;
-  border-radius: 12px;
+  border-radius: var(--mp-radius);
   background: var(--mp-surface-raised);
   border: 1px solid var(--mp-border-soft, var(--mp-border));
   transition: border-color 0.15s;
 
   > .label {
-    font-size: 10.5px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--mp-muted);
   }
   > strong {
-    font-size: 26px;
+    font-size: var(--mp-fs-2xl);
     font-weight: 800;
     color: var(--mp-title);
     letter-spacing: -0.02em;
@@ -906,7 +906,7 @@ hr,
   > img,
   > .MpAdmin-poolRowProduct-placeholder {
     width: 40px; height: 40px;
-    border-radius: 8px;
+    border-radius: var(--mp-radius-sm);
     object-fit: cover;
     background: var(--mp-surface-alt);
     flex-shrink: 0;
@@ -916,29 +916,29 @@ hr,
     align-items: center;
     justify-content: center;
     color: var(--mp-muted);
-    font-size: 16px;
+    font-size: var(--mp-fs-md);
   }
   > div {
     min-width: 0;
     > strong { display: block; font-weight: 700; color: var(--mp-title); }
     > small  {
       display: block;
-      font-size: 11.5px;
+      font-size: var(--mp-fs-2xs);
       color: var(--mp-muted);
       margin-top: 2px;
-      > code { font-size: 11px; }
+      > code { font-size: var(--mp-fs-2xs); }
     }
   }
 }
 
 .MpAdmin-poolStockNum {
   > strong {
-    font-size: 18px;
+    font-size: var(--mp-fs-lg);
     font-weight: 800;
     color: var(--mp-title);
   }
   > small {
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     color: var(--mp-muted);
   }
 }
@@ -965,7 +965,7 @@ hr,
 // ── Detail view: gerenciar assets de um pool ─────────────────────────
 .MpAdmin-poolBackBtn {
   padding: 4px 8px !important;
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   color: var(--mp-muted) !important;
 
   &:hover { color: var(--mp-title) !important; }
@@ -992,8 +992,8 @@ hr,
   border: 0;
   background: transparent;
   padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: var(--mp-radius-sm);
+  font-size: var(--mp-fs-xs);
   font-weight: 700;
   color: var(--mp-muted);
   cursor: pointer;
@@ -1018,7 +1018,7 @@ hr,
   height: 18px;
   border-radius: var(--sc-radius-pill);
   background: rgba(0, 0, 0, 0.06);
-  font-size: 11px;
+  font-size: var(--mp-fs-2xs);
   font-weight: 800;
   color: inherit;
 }

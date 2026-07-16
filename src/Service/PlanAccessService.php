@@ -44,8 +44,8 @@ class PlanAccessService
 
     // Eventos válidos do webhook de plano. `activated`/`cancelled` são as
     // transições de posse; `renewed`/`payment_failed` vêm da Stripe;
-    // `expiring_soon` é reservado para uma fase futura (agendado) mas já é
-    // selecionável na allowlist para o admin pré-habilitar.
+    // `expiring_soon` é disparado pelo PlanExpiryReminderCommand (agendado
+    // diariamente) quando a assinatura entra na janela de lembrete do plano.
     public const WEBHOOK_EVENTS = [
         'activated',
         'cancelled',

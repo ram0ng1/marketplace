@@ -77,17 +77,17 @@
   gap: 8px;
   height: 42px;
   padding: 0 16px;
-  border-radius: 8px;
+  border-radius: var(--mp-radius-sm);
   border: 1px solid var(--mp-border, #e8e9f0);
   background: var(--mp-surface-raised, #fff);
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   font-weight: 700;
   color: var(--mp-text, #3a3b44);
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
   i {
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     color: var(--mp-muted, #8f9097);
     transition: transform 0.15s ease;
   }
@@ -123,11 +123,11 @@
   padding: 8px 12px;
   border: 0;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   font-weight: 500;
   color: var(--mp-text, #3a3b44);
   text-align: left;
-  border-radius: 8px;
+  border-radius: var(--mp-radius-sm);
   cursor: pointer;
   transition: background 0.1s ease;
 
@@ -144,7 +144,7 @@
 .MpShop-sortOption-check {
   width: 20px;
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   color: var(--primary-color, #3f88f6);
 }
 
@@ -214,12 +214,12 @@
 .MpShop-cardIcon {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: var(--mp-radius);
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: var(--mp-fs-lg);
   background: var(--mp-icon-bg, var(--mp-surface-2));
   color: var(--mp-icon-fg, var(--mp-muted));
   overflow: hidden;
@@ -233,7 +233,7 @@
 }
 
 .MpShop-cardTitle {
-  font-size: 18px;
+  font-size: var(--mp-fs-lg);
   font-weight: 800;
   color: var(--mp-title);
   margin: 0 0 6px;
@@ -257,19 +257,19 @@
   flex-shrink: 0;
   height: 34px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--mp-radius-full);
   border: 1px solid var(--mp-border);
   background: var(--mp-surface-raised);
   color: var(--mp-text);
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
   gap: 2px;
   box-shadow: var(--mp-shadow-sm);
 
-  small { font-weight: 600; color: var(--mp-muted); font-size: 11px; margin-left: 1px; }
+  small { font-weight: 600; color: var(--mp-muted); font-size: var(--mp-fs-2xs); margin-left: 1px; }
 
   // Dual-billing: empilha mensal e anual em duas linhas. Sai do pill
   // arredondado fixo (que só caberia um valor) e vira um cartão clean.
@@ -281,7 +281,7 @@
     border-radius: var(--mp-radius);
     gap: 2px;
     line-height: 1.25;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
 
     > div {
       display: inline-flex;
@@ -296,16 +296,16 @@
   flex-shrink: 0;
   height: 34px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--mp-radius-full);
   background: var(--mp-success-soft);
   color: var(--mp-success-strong);
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   display: inline-flex;
   align-items: center;
   gap: 6px;
 
-  i { font-size: 14px; }
+  i { font-size: var(--mp-fs-base); }
 }
 
 // Badge "Já possui" — canto superior esquerdo do card, sobre o ícone.
@@ -330,7 +330,7 @@
   z-index: 3;
   cursor: help;
 
-  i { font-size: 12px; color: inherit; }
+  i { font-size: var(--mp-fs-xs); color: inherit; }
 
   // Tooltip CSS-only — usa o atributo data-tooltip pra evitar duplicar
   // com o tooltip nativo do title. aria-label cuida da acessibilidade.
@@ -342,7 +342,7 @@
     transform: translateX(-50%) translateY(-4px);
     background: var(--mp-tooltip-bg);
     color: var(--mp-tooltip-fg);
-    font-size: 11px;
+    font-size: var(--mp-fs-2xs);
     font-weight: 600;
     padding: 5px 8px;
     border-radius: var(--mp-radius-xs);
@@ -376,7 +376,7 @@
 }
 
 .MpShop-cardDesc {
-  font-size: 15px;
+  font-size: var(--mp-fs-base);
   font-weight: 400;
   color: var(--mp-body);
   line-height: 1.45;
@@ -393,7 +393,7 @@
   &--muted {
     color: var(--mp-muted);
     font-style: italic;
-    font-size: 14px;
+    font-size: var(--mp-fs-base);
   }
 }
 
@@ -408,7 +408,7 @@
 }
 
 .MpShop-cardCategory {
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   font-weight: 600;
   color: var(--mp-muted);
   overflow: hidden;
@@ -419,7 +419,7 @@
 }
 
 .MpShop-cardDetails {
-  font-size: 14px;
+  font-size: var(--mp-fs-base);
   font-weight: 700;
   color: var(--primary-color);
   display: inline-flex;
@@ -432,7 +432,7 @@
     text-decoration: underline;
   }
 
-  i { font-size: 10px; }
+  i { font-size: var(--mp-fs-2xs); }
 }
 
 // ── Empty state ──────────────────────────────────────────────────────
@@ -531,7 +531,7 @@
   }
 
   > i {
-    font-size: 48px;
+    font-size: var(--mp-fs-display);
     opacity: 0.85;
   }
 }
@@ -541,10 +541,10 @@
   top: 12px;
   right: 12px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--mp-radius-full);
   background: var(--mp-success);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   font-weight: 800;
   letter-spacing: 0.3px;
   box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
@@ -559,7 +559,7 @@
 }
 
 .MpBundle-cardTitle {
-  font-size: 16px;
+  font-size: var(--mp-fs-md);
   font-weight: 800;
   margin: 0;
   color: var(--mp-title);
@@ -568,7 +568,7 @@
 
 .MpBundle-cardDesc {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--mp-fs-sm);
   color: var(--mp-body);
   line-height: 1.4;
   display: -webkit-box;
@@ -584,7 +584,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--mp-fs-xs);
   color: var(--mp-muted);
 
   > li {
@@ -595,7 +595,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
 
-    i { font-size: 11px; color: var(--mp-muted-2); flex-shrink: 0; }
+    i { font-size: var(--mp-fs-2xs); color: var(--mp-muted-2); flex-shrink: 0; }
   }
 
   .MpBundle-more {
@@ -613,13 +613,13 @@
   border-top: 1px solid var(--mp-surface-3);
 
   &-list {
-    font-size: 12px;
+    font-size: var(--mp-fs-xs);
     color: var(--mp-muted);
     text-decoration: line-through;
   }
 
   > strong {
-    font-size: 20px;
+    font-size: var(--mp-fs-xl);
     font-weight: 900;
     color: var(--mp-title);
     font-variant-numeric: tabular-nums;

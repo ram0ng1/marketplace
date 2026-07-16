@@ -88,6 +88,23 @@ class SaveMyCouponController implements RequestHandlerInterface
         $coupon->active          = (bool) ($body['active'] ?? true);
         $coupon->starts_at       = $startsAt;
         $coupon->expires_at      = $expiresAt;
+
+        // Escopo de produto: o vendedor só pode restringir aos PRÓPRIOS produtos
+        // (o cupom já incide só nos itens dele; aqui refina para alguns deles).
+        $scope = Coupon::normalizeProductScope($body['product_scope'] ?? 'all', $body['product_ids'] ?? null);
+        if ($scope['product_scope'] !== 'all' && $scope['product_ids'] !== null) {
+            $own = \Ramon\Marketplace\Product::query()
+                ->where('seller_id', (int) $seller->id)
+                ->whereIn('id', $scope['product_ids'])
+                ->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
+            $scope['product_ids'] = $own === [] ? null : $own;
+            if ($scope['product_ids'] === null) {
+                $scope['product_scope'] = 'all';
+            }
+        }
+        $coupon->product_scope = $scope['product_scope'];
+        $coupon->product_ids   = $scope['product_ids'];
+
         $coupon->save();
 
         return new JsonResponse(['data' => [
@@ -95,6 +112,8 @@ class SaveMyCouponController implements RequestHandlerInterface
             'code'            => $coupon->code,
             'discount_type'   => $coupon->discount_type,
             'discount_value'  => (float) $coupon->discount_value,
+            'product_scope'   => $coupon->product_scope ?: 'all',
+            'product_ids'     => is_array($coupon->product_ids) ? array_map('intval', $coupon->product_ids) : [],
             'max_redemptions' => (int) $coupon->max_redemptions,
             'times_redeemed'  => (int) $coupon->times_redeemed,
             'active'          => (bool) $coupon->active,

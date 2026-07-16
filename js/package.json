@@ -22,8 +22,9 @@
         "format": "prettier --write src",
         "format-check": "prettier --check src",
         "lint": "eslint \"src/**/*.{ts,tsx}\"",
+        "lint:less": "node scripts/less-scale-lint.mjs",
         "check-typings": "tsc --noEmit --emitDeclarationOnly false",
-        "verify": "npm run format-check && npm run lint && npm run check-typings && npm run build"
+        "verify": "npm run format-check && npm run lint && npm run lint:less && npm run check-typings && npm run build"
     },
     "dependencies": {
         "qrcode": "^1.5.4"

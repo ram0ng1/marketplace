@@ -189,7 +189,7 @@ class CheckoutPreparer
 
         $base = $this->couponBase($request, $coupon);
 
-        if ($coupon->isSellerScoped() && $base <= 0) {
+        if ($coupon->isScoped() && $base <= 0) {
             $this->coupons->releaseReservation($coupon);
             throw CheckoutValidationException::badRequest('coupon_not_applicable');
         }
@@ -199,24 +199,32 @@ class CheckoutPreparer
     }
 
     /**
-     * Base de cálculo do desconto. Cupom da plataforma incide no subtotal
-     * inteiro do carrinho (comportamento legado); cupom do vendedor incide só
-     * na soma dos itens daquele vendedor — bundles (multi-vendedor por
+     * Base de cálculo do desconto. Sem escopo (cupom da plataforma sem
+     * restrição de produto): subtotal inteiro do carrinho (legado). Com escopo:
+     * soma só os itens ELEGÍVEIS — passam pelo escopo do vendedor (quando houver)
+     * E pelo escopo de produto (include/exclude). Bundles (multi-vendedor por
      * natureza) ficam de fora do escopo do vendedor.
      */
     protected function couponBase(ServerRequestInterface $request, Coupon $coupon): float
     {
-        if (! $coupon->isSellerScoped()) {
+        if (! $coupon->isScoped()) {
             $rawTotals = $this->cart->totals($request);
             return (float) $rawTotals['subtotal'];
         }
 
         $base = 0.0;
         foreach ($this->cart->items($request) as $it) {
-            if ($it->product && (int) $it->product->seller_id === (int) $coupon->seller_id) {
-                $unit = (float) $it->product->priceForLicense($it->selected_cycle, $it->license_type);
-                $base = round($base + $unit * (int) $it->quantity, 2);
+            if (! $it->product) {
+                continue;
             }
+            if ($coupon->isSellerScoped() && (int) $it->product->seller_id !== (int) $coupon->seller_id) {
+                continue;
+            }
+            if (! $coupon->appliesToProduct((int) $it->product->id)) {
+                continue;
+            }
+            $unit = (float) $it->product->priceForLicense($it->selected_cycle, $it->license_type);
+            $base = round($base + $unit * (int) $it->quantity, 2);
         }
         return $base;
     }
