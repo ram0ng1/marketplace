@@ -48,7 +48,7 @@ if (violations.length) {
   console.error(`\n✖ ${violations.length} tamanho(s) em px cru fora de tokens.less:\n`);
   console.error(violations.join('\n'));
   console.error('\nUse os tokens --mp-fs-* / --mp-radius-* (less/common/tokens.less).');
-  console.error('Se o valor for legítimo, adicione um degrau novo lá — não reintroduza o literal.\n');
+  console.error('Se o valor for legítimo, adicione um degrau novo lá. Não reintroduza o literal.\n');
   process.exit(1);
 }
 console.log('✓ escala do DS: nenhum font-size/border-radius em px cru fora de tokens.less');
