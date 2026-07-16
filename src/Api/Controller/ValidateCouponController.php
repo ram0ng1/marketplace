@@ -72,12 +72,16 @@ class ValidateCouponController implements RequestHandlerInterface
             }
             $line = (float) $it->product->price * (int) $it->quantity;
             $fullSubtotal += $line;
-            if ($sellerScope === null || (int) $it->product->seller_id === $sellerScope) {
+            $sellerOk  = $sellerScope === null || (int) $it->product->seller_id === $sellerScope;
+            $productOk = $coupon->appliesToProduct((int) $it->product->id);
+            if ($sellerOk && $productOk) {
                 $scopedSubtotal += $line;
             }
         }
 
-        if ($sellerScope !== null && $scopedSubtotal <= 0) {
+        // Cupom com escopo (vendedor OU produto) que não pega nenhum item do
+        // carrinho é inaplicável.
+        if ($coupon->isScoped() && $scopedSubtotal <= 0) {
             return new JsonResponse(['error' => 'invalid_or_inapplicable'], 422);
         }
 
@@ -91,6 +95,7 @@ class ValidateCouponController implements RequestHandlerInterface
             'new_total'         => max(0, round($fullSubtotal - $discount, 2)),
             'new_users_only'    => $coupon->new_users_only,
             'seller_scoped'     => $sellerScope !== null,
+            'product_scoped'    => $coupon->isProductScoped(),
         ]]);
     }
 }

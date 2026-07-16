@@ -11,11 +11,15 @@ import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
 
+type Scope = 'all' | 'include' | 'exclude';
+
 type Coupon = {
   id: number;
   code: string;
   discount_type: 'percent' | 'fixed';
   discount_value: number;
+  product_scope: Scope;
+  product_ids: number[];
   max_redemptions: number;
   times_redeemed: number;
   active: boolean;
@@ -28,6 +32,8 @@ type Draft = {
   code: string;
   discount_type: 'percent' | 'fixed';
   discount_value: string;
+  product_scope: Scope;
+  product_ids: number[];
   max_redemptions: string;
   active: boolean;
 };
@@ -43,6 +49,10 @@ export default class MyCouponsPage extends Page {
   coupons: Coupon[] = [];
   saving = false;
   draft: Draft | null = null;
+  // Produtos da própria loja para o escopo do cupom.
+  products: Array<{ id: number; name: string }> = [];
+  productsLoaded = false;
+  productFilter = '';
 
   oninit(vnode: any) {
     super.oninit(vnode);
@@ -50,6 +60,27 @@ export default class MyCouponsPage extends Page {
     app.setTitle(extractText(this.t('title')));
     if (!loginGuard()) return;
     this.load();
+    this.loadProducts();
+  }
+
+  async loadProducts() {
+    try {
+      const r = await api('GET', '/marketplace/my/products');
+      this.products = (r.data ?? []).map((p: any) => ({ id: Number(p.id), name: String(p.name) }));
+    } catch {
+      this.products = [];
+    }
+    this.productsLoaded = true;
+    m.redraw();
+  }
+
+  toggleProduct(id: number, on: boolean) {
+    if (!this.draft) return;
+    if (on) {
+      if (!this.draft.product_ids.includes(id)) this.draft.product_ids.push(id);
+    } else {
+      this.draft.product_ids = this.draft.product_ids.filter((x) => x !== id);
+    }
   }
 
   t(k: string, vars?: any) {
@@ -72,7 +103,7 @@ export default class MyCouponsPage extends Page {
   }
 
   newDraft(): Draft {
-    return { id: null, code: '', discount_type: 'percent', discount_value: '', max_redemptions: '0', active: true };
+    return { id: null, code: '', discount_type: 'percent', discount_value: '', product_scope: 'all', product_ids: [], max_redemptions: '0', active: true };
   }
 
   editDraft(c: Coupon): Draft {
@@ -81,6 +112,8 @@ export default class MyCouponsPage extends Page {
       code: c.code,
       discount_type: c.discount_type,
       discount_value: String(c.discount_value),
+      product_scope: c.product_scope || 'all',
+      product_ids: Array.isArray(c.product_ids) ? c.product_ids.slice() : [],
       max_redemptions: String(c.max_redemptions),
       active: c.active,
     };
@@ -93,6 +126,8 @@ export default class MyCouponsPage extends Page {
       code: d.code.trim().toUpperCase(),
       discount_type: d.discount_type,
       discount_value: parseFloat(d.discount_value || '0'),
+      product_scope: d.product_scope,
+      product_ids: d.product_ids,
       max_redemptions: parseInt(d.max_redemptions || '0', 10),
       active: d.active,
     };
@@ -165,6 +200,48 @@ export default class MyCouponsPage extends Page {
     );
   }
 
+  /** Escopo de produto: seletor + lista filtrável dos produtos da loja. */
+  renderProductScope(d: Draft) {
+    const q = this.productFilter.trim().toLowerCase();
+    const filtered = q ? this.products.filter((p) => p.name.toLowerCase().includes(q)) : this.products;
+    return (
+      <div className="MpCoupons-scope">
+        <label>
+          {this.t('field_scope') || 'Onde o cupom vale'}
+          <select className="FormControl" value={d.product_scope} onchange={(e: any) => (d.product_scope = e.target.value)}>
+            <option value="all">{this.t('scope_all') || 'Todos os meus produtos'}</option>
+            <option value="include">{this.t('scope_include') || 'Apenas os selecionados'}</option>
+            <option value="exclude">{this.t('scope_exclude') || 'Todos, exceto os selecionados'}</option>
+          </select>
+        </label>
+        {d.product_scope !== 'all' && (
+          <div className="MpCoupons-products">
+            <input
+              className="FormControl"
+              placeholder={(extractText(this.t('filter_products')) as string) || 'Filtrar produtos…'}
+              value={this.productFilter}
+              oninput={(e: any) => (this.productFilter = e.target.value)}
+            />
+            <div className="MpCouponProducts">
+              {!this.productsLoaded ? (
+                <p className="MpCoupons-hint">{this.t('loading') || 'Carregando…'}</p>
+              ) : filtered.length === 0 ? (
+                <p className="MpCoupons-hint">{this.t('no_products') || 'Nenhum produto.'}</p>
+              ) : (
+                filtered.map((p) => (
+                  <label className="MpCouponProducts-item" key={p.id}>
+                    <input type="checkbox" checked={d.product_ids.includes(p.id)} onchange={(e: any) => this.toggleProduct(p.id, e.target.checked)} />
+                    <span>{p.name}</span>
+                  </label>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   renderForm() {
     const d = this.draft!;
     return (
@@ -213,6 +290,7 @@ export default class MyCouponsPage extends Page {
           </label>
         </div>
         <p className="MpCoupons-hint">{this.t('scope_hint')}</p>
+        {this.renderProductScope(d)}
         <div className="MpCoupons-formActions">
           <Button className="Button Button--primary" loading={this.saving} onclick={() => this.save()}>
             {this.t('save')}

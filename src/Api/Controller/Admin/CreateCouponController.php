@@ -33,10 +33,14 @@ class CreateCouponController extends AbstractAdminController
             return new JsonResponse(['error' => 'duplicate_code'], 422);
         }
 
+        $scope = Coupon::normalizeProductScope($body['product_scope'] ?? 'all', $body['product_ids'] ?? null);
+
         $coupon = new Coupon([
             'code'            => $code,
             'discount_type'   => $type,
             'discount_value'  => $val,
+            'product_scope'   => $scope['product_scope'],
+            'product_ids'     => $scope['product_ids'],
             'max_redemptions' => (int) ($body['max_redemptions'] ?? 0),
             'new_users_only'  => (bool) ($body['new_users_only'] ?? false),
             'active'          => (bool) ($body['active'] ?? true),
