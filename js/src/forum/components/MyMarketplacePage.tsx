@@ -63,11 +63,50 @@ export default class MyMarketplacePage extends Page {
     this.bodyClass = 'MarketplacePage App--index MpAccount-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.account.title')));
     if (!loginGuard()) return;
+    // Preload server-side (Content PreloadAccountStats) → números no 1º paint,
+    // sem o flash de "-". Popula ANTES do load async, que apenas refresca.
+    this.applyPreload();
     this.load();
   }
 
+  /**
+   * Lê os contadores embutidos no boot (app.data.marketplaceAccountStats) de
+   * forma SÍNCRONA, antes do 1º render. Se existirem, o hub já pinta os valores
+   * reais e nunca mostra "-". Ausente (fallback) → segue só com o load async.
+   */
+  private applyPreload() {
+    try {
+      const pre = (app as any).data?.marketplaceAccountStats;
+      if (pre && typeof pre === 'object') {
+        this.stats = this.mapStats(pre);
+        this.loading = false;
+      }
+    } catch {}
+  }
+
+  private mapStats(d: any): Stats {
+    return {
+      orders_count: d.orders_count ?? 0,
+      products_count: d.products_count ?? 0,
+      downloads_count: d.downloads_count ?? 0,
+      packages_count: d.packages_count ?? 0,
+      courses_count: d.courses_count ?? 0,
+      subscriptions_count: d.subscriptions_count ?? 0,
+      subscriptions_active: d.subscriptions_active ?? 0,
+      refund_requests_count: d.refund_requests_count ?? 0,
+      refund_requests_pending: d.refund_requests_pending ?? 0,
+      last_order_total: d.last_order_total ?? null,
+      last_order_date: d.last_order_date ?? null,
+      last_order_reference: d.last_order_reference ?? null,
+    };
+  }
+
   async load() {
-    this.loading = true;
+    // Com preload já temos números — NÃO voltar ao estado "carregando" (evita o
+    // flash de "-"): mantemos os valores e refrescamos em silêncio. Sem preload
+    // (orders_count ainda null), mostra o loading normal.
+    const hasData = this.stats.orders_count !== null;
+    this.loading = !hasData;
     this.sectionErrors = { orders: false, downloads: false, packages: false, subscriptions: false, refunds: false };
     m.redraw();
     try {
@@ -75,20 +114,7 @@ export default class MyMarketplacePage extends Page {
       // cada uma baixando a lista inteira só pra contar (lento).
       const r = await api('GET', '/marketplace/my/stats');
       const d = r.data ?? {};
-      this.stats = {
-        orders_count: d.orders_count ?? 0,
-        products_count: d.products_count ?? 0,
-        downloads_count: d.downloads_count ?? 0,
-        packages_count: d.packages_count ?? 0,
-        courses_count: d.courses_count ?? 0,
-        subscriptions_count: d.subscriptions_count ?? 0,
-        subscriptions_active: d.subscriptions_active ?? 0,
-        refund_requests_count: d.refund_requests_count ?? 0,
-        refund_requests_pending: d.refund_requests_pending ?? 0,
-        last_order_total: d.last_order_total ?? null,
-        last_order_date: d.last_order_date ?? null,
-        last_order_reference: d.last_order_reference ?? null,
-      };
+      this.stats = this.mapStats(d);
     } catch (e) {
       const msg = app.translator.trans('ramon-marketplace.forum.account.partial_load_error') as unknown as string;
       app.alerts.show({ type: 'error', dismissible: true } as any, msg || 'Não foi possível carregar o painel. Tente recarregar a página.');
