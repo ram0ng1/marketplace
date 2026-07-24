@@ -16,6 +16,8 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Conversation;
 use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Service\ConversationService;
+use Ramon\Marketplace\Support\ImageUploadGuard;
+use Ramon\Marketplace\Support\ValidatedUpload;
 
 /**
  * Posta uma mensagem no chat de suporte. O alvo é uma conversa existente
@@ -29,17 +31,12 @@ class SendMessageController implements RequestHandlerInterface
     protected const MAX_PER_WINDOW = 30;
     /** Janela em segundos. */
     protected const WINDOW_SECONDS = 60;
-    /** Tamanho máximo do anexo. */
-    protected const MAX_IMG_BYTES = 5 * 1024 * 1024;
-    /** @var list<string> */
-    protected const ALLOWED_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-    /** @var list<string> */
-    protected const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
     public function __construct(
         protected ConversationService $conversations,
         protected CacheRepository $cache,
         protected FilesystemFactory $filesystem,
+        protected ImageUploadGuard $imageGuard,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -79,10 +76,11 @@ class SendMessageController implements RequestHandlerInterface
 
         $attachment = null;
         if ($file !== null) {
-            [$attachment, $err] = $this->storeImage($file, (int) $conversation->id);
-            if ($err !== null) {
-                return new JsonResponse(['error' => $err], $err === 'file_too_large' ? 413 : 422);
+            $check = $this->imageGuard->validate($file);
+            if ($check instanceof JsonResponse) {
+                return $check;
             }
+            $attachment = $this->storeImage($check, (int) $conversation->id);
         }
 
         $message = $this->conversations->postMessage($conversation, $actor, $text, $attachment);
@@ -95,37 +93,16 @@ class SendMessageController implements RequestHandlerInterface
     }
 
     /**
-     * Valida e armazena a imagem no disco privado sob `chat/`. Devolve
-     * [filename, null] em sucesso ou [null, codigoDeErro] em falha.
-     *
-     * @return array{0: ?string, 1: ?string}
+     * Armazena a imagem já validada no disco privado sob `chat/`. A validação
+     * (tamanho, extensão, MIME) vive no {@see ImageUploadGuard}; aqui só geramos
+     * o nome server-side e persistimos. Devolve o filename armazenado.
      */
-    protected function storeImage(UploadedFileInterface $file, int $conversationId): array
+    protected function storeImage(ValidatedUpload $upload, int $conversationId): string
     {
-        if ($file->getError() !== UPLOAD_ERR_OK) {
-            return [null, 'upload_error'];
-        }
-        $size = $file->getSize();
-        if ($size === null || $size <= 0 || $size > self::MAX_IMG_BYTES) {
-            return [null, 'file_too_large'];
-        }
-        $ext = strtolower(pathinfo($file->getClientFilename() ?? '', PATHINFO_EXTENSION) ?: 'jpg');
-        if (! in_array($ext, self::ALLOWED_EXTS, true)) {
-            return [null, 'invalid_extension'];
-        }
-        $stream = $file->getStream();
-        $stream->rewind();
-        $head = $stream->read(8192);
-        $stream->rewind();
-        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($head) ?: '';
-        if (! in_array($mime, self::ALLOWED_MIMES, true)) {
-            return [null, 'invalid_mime'];
-        }
+        $filename = 'chat_' . $conversationId . '_' . bin2hex(random_bytes(8)) . '.' . $upload->ext;
+        $this->filesystem->disk('marketplace-private')->put('chat/' . $filename, $upload->file->getStream());
 
-        $filename = 'chat_' . $conversationId . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
-        $this->filesystem->disk('marketplace-private')->put('chat/' . $filename, $file->getStream());
-
-        return [$filename, null];
+        return $filename;
     }
 
     /**
