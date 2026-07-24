@@ -1,4 +1,5 @@
 import app from 'flarum/admin/app';
+import Switch from 'flarum/common/components/Switch';
 import { api } from '../../../common/utils/api';
 import ConfirmModal from '../../../common/components/ConfirmModal';
 import SigningKeyCard from '../SigningKeyCard';
@@ -431,7 +432,39 @@ export default class SettingsView {
       { key: 'group_comms', icon: 'fas fa-bullhorn', cards: () => [this.cardEmails(), this.cardNav()] },
       { key: 'group_security', icon: 'fas fa-shield-alt', cards: () => [this.cardSecurity(), this.cardSigning()] },
       { key: 'group_integrations', icon: 'fas fa-plug', cards: () => [this.cardAdvanced()] },
+      { key: 'group_system', icon: 'fas fa-power-off', cards: () => [this.cardExtensionState()] },
     ];
+  }
+
+  /**
+   * Estado da extensão: reexpõe o liga/desliga NATIVO do Flarum (o mesmo da
+   * página "Extensões"), que o takeover do admin esconde junto com o
+   * `.ExtensionPage-header` (ver shell.less). Sem isto, não há como desativar o
+   * marketplace pelo painel. Reusa page.toggle()/isEnabled()/changingState — a
+   * `page` É a ExtensionPage. toggle() faz PATCH /extensions/{id} e recarrega.
+   */
+  cardExtensionState() {
+    const page = this.attrs.page;
+    const enabled = typeof page.isEnabled === 'function' ? page.isEnabled() : true;
+    const changing = !!page.changingState;
+    return this.card({
+      icon: 'fas fa-power-off',
+      title: this.t('ext_state_title') || 'Estado da extensão',
+      hint:
+        this.t('ext_state_hint') ||
+        'Desativar desliga o marketplace inteiro no fórum (menu, loja, checkout, área /my/*) até você reativar. É o mesmo liga/desliga da página Extensões do Flarum; os dados são preservados.',
+      children: (
+        <div className="MpForm-field">
+          <Switch state={changing ? !enabled : enabled} loading={changing} onchange={() => page.toggle()}>
+            {enabled ? this.t('ext_state_on') || 'Marketplace ativado' : this.t('ext_state_off') || 'Marketplace desativado'}
+          </Switch>
+          <p className="MpForm-hint">
+            {this.t('ext_state_note') ||
+              'Ao desativar, a página recarrega e a extensão é desligada na hora. Para reativar, use a página Extensões do Flarum.'}
+          </p>
+        </div>
+      ),
+    });
   }
 
   /**

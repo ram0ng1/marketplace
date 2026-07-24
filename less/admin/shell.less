@@ -18,9 +18,10 @@ body.MarketplaceAdmin--takeover {
   .App-content .sideNavOffset { margin-left: 0 !important; }
 
   // Chrome da ExtensionPage (título/versão da extensão, toggle de ativar,
-  // grade de permissões) some no takeover para a área ficar limpa. O on/off
-  // da extensão continua em "Extensões" e as permissões em
-  // "Administração → Permissões".
+  // grade de permissões) some no takeover para a área ficar limpa. O liga/
+  // desliga da extensão foi reexposto em "Configurações → Sistema → Estado da
+  // extensão" (cardExtensionState reusa o Switch nativo da ExtensionPage), e as
+  // permissões ficam em "Administração → Permissões".
   .ExtensionPage-header,
   .ExtensionPage-permissions {
     display: none !important;
