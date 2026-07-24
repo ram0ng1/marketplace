@@ -161,6 +161,13 @@ class SubscriptionSyncService
         }
     }
 
+    /**
+     * Cria/atualiza a Subscription local a partir do objeto Stripe (webhook
+     * assinado ou API retrieveSubscription). O array `$data` é uma allowlist
+     * server-side de colunas — derivada do objeto Stripe e da resolução de
+     * user/product, NUNCA do corpo da request — aplicada via setAttribute. Não
+     * usa fill()/create() com input do cliente (§7).
+     */
     public function upsertFromObject($obj, ?Order $order = null): ?Subscription
     {
         $stripeSubId = $obj->id ?? null;
@@ -228,16 +235,19 @@ class SubscriptionSyncService
         ];
         if ($data['status'] === 'canceled') $data['status'] = 'cancelled';
 
-        if ($local) {
-            $local->fill($data)->save();
-        } else {
+        if (! $local) {
+            $local = new Subscription();
             $product = Product::find($productId);
             $needsLicense = $product && $product->type !== 'service';
             if ($needsLicense) {
                 $data['license_key'] = Subscription::generateLicenseKey();
             }
-            $local = Subscription::create($data);
         }
+        foreach ($data as $column => $value) {
+            $local->setAttribute($column, $value);
+        }
+        $local->save();
+
         return $local;
     }
 }
