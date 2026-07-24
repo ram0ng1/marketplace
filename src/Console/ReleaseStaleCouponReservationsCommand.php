@@ -15,7 +15,7 @@ use Symfony\Component\Console\Input\InputOption;
  * pendente. O `CouponService::tryReserve()` incrementa `pending_reservations`
  * no início do checkout; normalmente esse contador só é liberado quando a
  * Stripe envia `checkout.session.expired` (tratado em
- * {@see \Ramon\Marketplace\Service\Stripe\EventProcessor::handleSessionFailed}).
+ * {@see \Ramon\Marketplace\Service\Stripe\Handler\CheckoutFulfillmentHandler::handleFailed}).
  *
  * Se esse webhook nunca chega (sessão abandonada, webhook perdido), a reserva
  * fica presa para sempre e encolhe a disponibilidade de um cupom limitado.

@@ -149,8 +149,10 @@ final class Review2026_07_04_SecurityFixesTest extends TestCase
 
     public function test_i002_gift_card_activation_cross_checks_amount(): void
     {
-        $c = $this->src('Service/Stripe/EventProcessor.php');
-        $block = substr($c, (int) strpos($c, 'function activateGiftCardFromSession'));
+        // Pós-refactor (2026-07-24): a ativação de gift card migrou do
+        // EventProcessor para o GiftCardActivator (método activateFromSession).
+        $c = $this->src('Service/Stripe/Handler/GiftCardActivator.php');
+        $block = substr($c, (int) strpos($c, 'function activateFromSession'));
         $block = substr($block, 0, 2200);
         $this->assertStringContainsString('toStripeAmount((float) $card->initial_amount)', $block);
         $this->assertStringContainsString('recuso ativar', $block);

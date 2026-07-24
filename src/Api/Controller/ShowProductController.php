@@ -56,6 +56,9 @@ class ShowProductController implements RequestHandlerInterface
         $slug   = trim((string) ($q['slug']   ?? ''));
 
         $query = Product::with(['category', 'reviews.user', 'digital', 'linkedCourse.lessons', 'seller.user', 'linkedBook'])
+            // Média das notas como agregado no próprio SELECT (Product::averageRating()
+            // lê `rating_avg` sem uma query extra por página de detalhe).
+            ->withAvg(['reviews as rating_avg' => fn ($r) => $r->where('approved', true)], 'rating')
             ->where('active', true);
 
         if ($vendor !== '' && $name !== '') {

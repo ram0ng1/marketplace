@@ -591,8 +591,15 @@ function gate(array $extenders): array
     $recheck      = buildRecheckRoute();
     $recheckCsrf  = buildRecheckCsrfExempt();
 
-    $uri = $_SERVER['REQUEST_URI'] ?? '';
-    if (is_string($uri) && strpos($uri, '/marketplace/license/check') !== false) {
+    // Anti-loop robusto: casa o PATH da requisição (sem query string) contra a
+    // rota de verificação. strpos() no REQUEST_URI cru era forjável — bastava
+    // acrescentar `?x=/marketplace/license/check` a QUALQUER URL para cair no
+    // branch de self-call e carregar a extensão SEM validar a licença. parse_url
+    // descarta a query; parse_url malformado → path vazio → licença é validada
+    // (fail-closed).
+    $uri  = $_SERVER['REQUEST_URI'] ?? '';
+    $path = is_string($uri) ? ((string) (parse_url($uri, PHP_URL_PATH) ?? '')) : '';
+    if ($path !== '' && str_ends_with($path, '/marketplace/license/check')) {
         $extenders[] = $revoke;
         $extenders[] = $revokeCsrf;
         $extenders[] = $recheck;
