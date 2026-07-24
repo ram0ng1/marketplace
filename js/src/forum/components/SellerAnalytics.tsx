@@ -27,7 +27,25 @@ export default class SellerAnalytics extends Component {
 
   oninit(vnode: any) {
     super.oninit(vnode);
+    // Preload server-side (Content PreloadSellerStats) → números no 1º paint,
+    // sem o spinner. Popula ANTES do load async, que apenas refresca.
+    this.applyPreload();
     this.load();
+  }
+
+  /**
+   * Lê os analytics embutidos no boot (app.data.marketplaceSellerStats) de forma
+   * SÍNCRONA, antes do 1º render. Presente → o painel já pinta os valores reais e
+   * pula o spinner. Ausente (fallback / navegação SPA) → segue só com o load async.
+   */
+  private applyPreload() {
+    try {
+      const pre = (app as any).data?.marketplaceSellerStats;
+      if (pre && typeof pre === 'object' && pre.totals) {
+        this.stats = pre as Stats;
+        this.loading = false;
+      }
+    } catch {}
   }
 
   t(k: string, vars?: any) {
@@ -35,13 +53,17 @@ export default class SellerAnalytics extends Component {
   }
 
   async load() {
-    this.loading = true;
+    // Com preload já temos números — NÃO voltar ao spinner (evita o flash):
+    // mantemos os valores e refrescamos em silêncio. Sem preload, mostra o loading.
+    this.loading = !this.stats;
     m.redraw();
     try {
       const r = await api('GET', '/marketplace/my/seller-stats');
       this.stats = r.data ?? null;
     } catch {
-      this.stats = null;
+      // Preserva o que veio do preload em caso de erro de refresh; só zera se
+      // não tínhamos nada (mantém a UX de "sem analytics" original).
+      if (!this.stats) this.stats = null;
     } finally {
       this.loading = false;
       m.redraw();
