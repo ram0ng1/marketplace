@@ -55,7 +55,20 @@ class GithubWebhookController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'no_repo'], 400);
         }
 
-        // Produtos composer com este repo (collation do MySQL casa case-insensitive).
+        // Gate barato ANTES de tocar o DB: a rota é isenta de CSRF e não
+        // autenticada, então um POST anônimo com um `github_repo` qualquer não
+        // pode disparar a query em `marketplace_products` repetidamente. Uma
+        // assinatura ausente ou fora do formato `sha256=<64 hex>` nunca poderia
+        // ser válida (hash_equals a rejeitaria), então recusamos aqui sem SELECT.
+        // A verificação HMAC de fato (constant-time) continua em verify().
+        $received = $request->getHeaderLine('X-Hub-Signature-256');
+        if (! preg_match('/^sha256=[0-9a-f]{64}$/i', $received)) {
+            $this->logger->warning('[marketplace] github webhook: assinatura ausente/malformada', ['repo' => $repo]);
+            return new JsonResponse(['error' => 'invalid_signature'], 401);
+        }
+
+        // Produtos composer com este repo (github_repo é indexado → lookup barato;
+        // collation do MySQL casa case-insensitive).
         /** @var list<Product> $products */
         $products = Product::query()
             ->where('github_repo', $repo)
@@ -63,7 +76,6 @@ class GithubWebhookController implements RequestHandlerInterface
             ->filter(fn (Product $p) => $p->isComposer())
             ->all();
 
-        $received = $request->getHeaderLine('X-Hub-Signature-256');
         [$valid, $matchedIds] = $this->verify($raw, $received, $products);
         if (! $valid) {
             $this->logger->warning('[marketplace] github webhook: assinatura inválida', ['repo' => $repo]);

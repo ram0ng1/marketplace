@@ -21,14 +21,18 @@ class OgMetaContent
 
         $product = null;
         $isExtensionRoute = false;
+        // withAvg → Product::averageRating() lê `rating_avg` do agregado, sem uma
+        // query extra por render de OG/JSON-LD (crawler ou preview de link).
+        $avg = fn ($q) => $q->withAvg(['reviews as rating_avg' => fn ($r) => $r->where('approved', true)], 'rating');
+
         if (preg_match('#^/extension/([^/]+)/([^/]+)/?$#', $path, $m)) {
             $isExtensionRoute = true;
-            $product = Product::with('category', 'digital')
+            $product = $avg(Product::with('category', 'digital'))
                 ->where('package_name', $m[1] . '/' . $m[2])
                 ->where('active', true)
                 ->first();
         } elseif (preg_match('#^/item/([^/]+)/?$#', $path, $m)) {
-            $product = Product::with('category', 'digital')
+            $product = $avg(Product::with('category', 'digital'))
                 ->where('slug', $m[1])
                 ->where('active', true)
                 ->first();

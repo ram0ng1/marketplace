@@ -360,6 +360,16 @@ class Product extends AbstractModel
 
     public function averageRating(): float
     {
+        // Prefere o agregado eager-loaded (`withAvg([... 'rating_avg'], 'rating')`),
+        // presente na listagem e — após a correção nos controllers — também na
+        // página de detalhe e no OgMeta. array_key_exists distingue "carregado
+        // como null (sem reviews aprovadas → 0)" de "não carregado", evitando a
+        // query ao vivo por página. Sem o eager-load, cai no COUNT/AVG original.
+        $attributes = $this->getAttributes();
+        if (array_key_exists('rating_avg', $attributes)) {
+            return (float) $attributes['rating_avg'];
+        }
+
         return (float) $this->reviews()->where('approved', true)->avg('rating');
     }
 }

@@ -114,22 +114,32 @@ final class Review2026_05_17_RegressionTest extends TestCase
             'CartManager deve abrir transação via conexão do model — padrão Flarum core'
         );
 
+        // Pós-refactor (2026-07-24): o fulfillment Stripe — com a transação —
+        // migrou do EventProcessor (agora router fino) para o
+        // CheckoutFulfillmentHandler. O ban de ConnectionInterface/DB facade vale
+        // para os dois; a transação via conexão do model vive no handler.
         $eventFile = file_get_contents(__DIR__ . '/../../src/Service/Stripe/EventProcessor.php');
         $this->assertNotFalse($eventFile);
-        $this->assertStringNotContainsString(
-            'ConnectionInterface',
-            $eventFile,
-            'EventProcessor não deve depender de ConnectionInterface'
-        );
-        $this->assertStringNotContainsString(
-            'Illuminate\\Support\\Facades\\DB',
-            $eventFile,
-            'EventProcessor não deve usar o facade DB'
-        );
+        $checkoutFile = file_get_contents(__DIR__ . '/../../src/Service/Stripe/Handler/CheckoutFulfillmentHandler.php');
+        $this->assertNotFalse($checkoutFile);
+
+        foreach (['EventProcessor' => $eventFile, 'CheckoutFulfillmentHandler' => $checkoutFile] as $label => $src) {
+            $this->assertStringNotContainsString(
+                'ConnectionInterface',
+                (string) $src,
+                "$label não deve depender de ConnectionInterface"
+            );
+            $this->assertStringNotContainsString(
+                'Illuminate\\Support\\Facades\\DB',
+                (string) $src,
+                "$label não deve usar o facade DB"
+            );
+        }
+
         $this->assertStringContainsString(
             '->getConnection()->transaction(',
-            $eventFile,
-            'EventProcessor deve abrir transação via conexão do model'
+            (string) $checkoutFile,
+            'CheckoutFulfillmentHandler deve abrir transação via conexão do model'
         );
     }
 
