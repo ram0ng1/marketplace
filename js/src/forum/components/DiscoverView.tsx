@@ -76,6 +76,7 @@ export default class DiscoverView {
   sort: 'newest' | 'trending' | 'price_asc' | 'price_desc' | 'name' = 'newest';
   selectedCategory: number | null = null;
   tags: Array<{ name: string; slug: string; count: number }> = [];
+  tagsLoading = false;
   selectedTag: string | null = null;
   hasMore = false;
   loadingMore = false;
@@ -164,12 +165,15 @@ export default class DiscoverView {
   }
 
   async loadTags() {
+    this.tagsLoading = true;
     try {
       const r = await api('GET', '/marketplace/tags');
       this.tags = r.data ?? [];
-      m.redraw();
     } catch {
       /* silent */
+    } finally {
+      this.tagsLoading = false;
+      m.redraw();
     }
   }
 
@@ -179,7 +183,19 @@ export default class DiscoverView {
   }
 
   renderTagFacet() {
-    if (!this.tags.length) return null;
+    // Enquanto as tags não chegam, a fileira fica reservada com chips vazios:
+    // sem isso ela nasce depois e empurra a grade inteira para baixo. Some se
+    // a loja não tiver tag nenhuma (aí não há fileira no conteúdo real).
+    if (!this.tags.length) {
+      if (!this.tagsLoading) return null;
+      return (
+        <div className="MpShop-tags MpSkel-mirror" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <div className={'MpSkel MpSkel--chip MpSkel--' + (i === 1 ? 'chip-md' : 'chip-sm')} key={String(i)} />
+          ))}
+        </div>
+      );
+    }
     return (
       <div className="MpShop-tags">
         {this.tags.map((t) => (

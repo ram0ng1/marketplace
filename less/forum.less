@@ -1,4 +1,4 @@
-// asset-rev: 2026-08-31a (bump p/ forcar nova revisao do forum.css; mudancas em
+// asset-rev: 2026-09-01a (bump p/ forcar nova revisao do forum.css; mudancas em
 // arquivos @import nao alteram o filemtime do entry, entao o Flarum reusa a
 // mesma URL e o CDN serve cache antigo). Atualize a data ao mexer so em @imports.
 @import "common/tokens.less";
@@ -26,5 +26,9 @@
 @import "forum/invite.less";
 @import "forum/courses.less";
 @import "forum/avocado-compat.less";
+// Hover: linguagem única (sem sublinhado em bloco clicável). Depois dos
+// componentes para vencer as regras locais, antes do dark-mode.
+@import "forum/hover.less";
+
 // Dark mode polish — sempre por último (vence specificity por ordem)
 @import "forum/dark-mode.less";

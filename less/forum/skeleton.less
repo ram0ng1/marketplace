@@ -60,7 +60,7 @@
   &--back      { height: 14px; width: 140px; margin-bottom: var(--mp-space-6); }
 
   // ── Chips, abas, campos de formulário ────────────────────────────────
-  &--chip     { height: 22px; border-radius: var(--mp-radius-full); margin-bottom: 0; }
+  &--chip     { height: 26px; border-radius: var(--mp-radius-full); margin-bottom: 0; }
   &--chip-sm  { width: 64px; }
   &--chip-md  { width: 92px; }
   &--tab      { height: 16px; margin-bottom: 0; }
@@ -70,6 +70,8 @@
   &--stat     { height: 62px; width: 100%; margin-bottom: 0; }
   &--progress { height: 6px;  width: 100%; border-radius: var(--mp-radius-full); margin-bottom: 0; }
   &--cover    { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--mp-radius); }
+  &--command  { height: 34px; width: 320px; border-radius: var(--mp-radius); flex: none; margin-bottom: 0; }
+  &--gallery  { height: 180px; width: 100%; border-radius: var(--mp-radius-lg); margin-bottom: 0; }
 
   // ── Superfícies grandes (capa do bundle, player do curso) ────────────
   &--bundleIcon { width: 220px; height: 220px; border-radius: var(--mp-radius-lg); flex: none; margin-bottom: 0; }
@@ -124,6 +126,12 @@
 
   // (c) Bloco empilhado: mantém o respiro entre linhas, tira só o do fim.
   .MpProduct-section,
+  .MpProduct-composerHint,
+  .MpProduct-related,
+  .MpRelated-body,
+  .MpRelated-foot,
+  .MpRelated-thumb,
+  .MpShop-tags,
   .MpProduct-card,
   .MpCollections-card,
   .MpWishlist-cardBody,
@@ -202,6 +210,19 @@
   padding-bottom: var(--mp-space-3h);
   border-bottom: 1px solid var(--mp-border);
   margin-bottom: var(--mp-space-5);
+}
+
+// Banda do composer: texto à esquerda, comando à direita (igual à real).
+.MpSkel-composerText {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-space-2h);
+}
+
+.MpSkel-composerLines {
+  min-width: 180px;
+
+  > .MpSkel:last-child { margin-bottom: 0; }
 }
 
 // ── Carrinho / itens de pedido ────────────────────────────────────────
