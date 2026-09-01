@@ -282,7 +282,9 @@ export default class ProductPage extends Page {
       return (
         <div className="MpProduct">
           {MpNavHelper()}
-          <MpSkeleton variant="product" />
+          {/* A rota /extension/{vendor}/{name} só resolve produto de pacote, então
+              o skeleton já reserva a banda do `composer require`. */}
+          <MpSkeleton variant="product" composer={!!m.route.param('vendor')} />
         </div>
       );
     }
@@ -1273,9 +1275,37 @@ export default class ProductPage extends Page {
       });
   }
 
-  /** Seção "Você também pode gostar" — só renderiza quando há recomendações. */
+  /**
+   * Seção "Você também pode gostar". Enquanto a recomendação não volta, a
+   * seção fica reservada com o mesmo card em skeleton: ela é buscada DEPOIS do
+   * produto, e sem isso nascia pronta no fim do carregamento, empurrando a
+   * página. Sem recomendação nenhuma, some (não há seção no conteúdo real).
+   */
   renderRelated() {
-    if (!this.relatedLoaded || this.related.length === 0) return null;
+    if (!this.relatedLoaded) {
+      return (
+        <section className="MpProduct-related MpSkel-mirror" aria-hidden="true">
+          <div className="MpSkel MpSkel--title MpSkel--w-30" />
+          <div className="MpRelated-grid">
+            {[0, 1, 2, 3].map((i) => (
+              <div className="MpRelated-card" key={String(i)}>
+                <div className="MpRelated-thumb">
+                  <div className="MpSkel MpSkel--fill" />
+                </div>
+                <div className="MpRelated-body">
+                  <div className="MpSkel MpSkel--line MpSkel--w-70" />
+                  <div className="MpSkel MpSkel--line MpSkel--w-40" />
+                  <div className="MpRelated-foot">
+                    <div className="MpSkel MpSkel--line MpSkel--tx-sm" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      );
+    }
+    if (this.related.length === 0) return null;
     return (
       <section className="MpProduct-related">
         <h2>{this.t('product.related_title') || 'Você também pode gostar'}</h2>

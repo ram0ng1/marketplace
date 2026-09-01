@@ -79,6 +79,15 @@ body.MarketplaceAdmin--takeover {
     font-size: var(--mp-fs-md);
     box-shadow: var(--mp-shadow-sm);
   }
+  // Com o ícone real da extensão, o fundo vem do proprio icon (backgroundColor
+  // + backgroundImage inline); o gradiente do monograma sairia por cima dele.
+  &-brandMark--icon {
+    background: none;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    border: 1px solid var(--mp-border);
+  }
   &-brandText {
     font-weight: 700;
     letter-spacing: -0.2px;

@@ -9,6 +9,12 @@ interface Attrs {
   count?: number;
   /** `false` quando o skeleton já está dentro de um card — evita moldura dupla. */
   frame?: boolean;
+  /**
+   * Produto entregue via Composer: a página real mostra a banda com o
+   * `composer require` entre o hero e as abas. Só marque quando a ROTA garante
+   * o pacote (`/extension/{vendor}/{name}`); em `/item/{slug}` não dá para saber.
+   */
+  composer?: boolean;
 }
 
 /**
@@ -37,12 +43,13 @@ export default class MpSkeleton {
     const variant = vnode.attrs.variant || 'list';
     const count = vnode.attrs.count ?? this.defaultCount(variant);
     const frame = vnode.attrs.frame !== false;
+    const composer = vnode.attrs.composer === true;
 
     // aria-hidden: é placeholder visual; quem usa leitor de tela ouve o estado
     // de carregamento da página, não a árvore de blocos vazios.
     return (
       <div className={'MpSkel-wrap MpSkel-wrap--' + variant} aria-hidden="true">
-        {this.renderVariant(variant, count, frame)}
+        {this.renderVariant(variant, count, frame, composer)}
       </div>
     );
   }
@@ -55,10 +62,10 @@ export default class MpSkeleton {
     return 1;
   }
 
-  private renderVariant(variant: Variant, count: number, frame: boolean) {
+  private renderVariant(variant: Variant, count: number, frame: boolean, composer: boolean) {
     switch (variant) {
       case 'product':
-        return this.product();
+        return this.product(composer);
       case 'cart':
         return this.cart(count);
       case 'checkout':
@@ -115,7 +122,7 @@ export default class MpSkeleton {
   }
 
   // ── Produto: hero (ícone 88 + título + chips | preço + CTA) + 2 colunas ──
-  private product() {
+  private product(composer: boolean) {
     return this.stack(
       this.b('back'),
 
@@ -135,15 +142,36 @@ export default class MpSkeleton {
         </div>
       </section>,
 
+      // Banda do `composer require`: fica entre o hero e as abas nos produtos
+      // entregues por pacote.
+      composer ? (
+        <div className="MpProduct-composerHint">
+          <div className="MpSkel-composerText">
+            {this.b('cardIcon')}
+            <div className="MpSkel-composerLines">
+              {this.b('line', 'tx-md')}
+              {this.b('line', 'w-70')}
+            </div>
+          </div>
+          {this.b('command')}
+        </div>
+      ) : null,
+
       <div className="MpProduct-cols">
         <main className="MpProduct-main">
-          <div className="MpSkel-tabs">{this.repeat(3, (i) => this.b('tab', i === 2 ? 'w-30' : 'w-20'))}</div>
+          <div className="MpSkel-tabs">{this.repeat(4, (i) => this.b('tab', i === 3 ? 'w-30' : 'w-20'))}</div>
           {/* A aba aberta é uma .MpProduct-section: texto na página, sem moldura. */}
           <div className="MpProduct-section">
             {this.b('title', 'w-30')}
             {this.b('line')}
             {this.b('line')}
             {this.b('line', 'w-60')}
+          </div>
+          {/* A visão geral sempre termina na seção de screenshots (galeria ou
+              a caixa "sem screenshots"), que ocupa a maior parte da dobra. */}
+          <div className="MpProduct-section">
+            {this.b('title', 'w-20')}
+            {this.b('gallery')}
           </div>
         </main>
         <aside className="MpProduct-sidebar">
