@@ -14,6 +14,7 @@ use Ramon\Marketplace\Service\Book\BookLinker;
 use Ramon\Marketplace\Service\PriceDropNotifier;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Service\TagSyncer;
+use Ramon\Marketplace\Support\PackageName;
 
 class UpdateProductController extends AbstractAdminController
 {
@@ -86,8 +87,17 @@ class UpdateProductController extends AbstractAdminController
         if (array_key_exists('manual_activation', $body)) {
             $product->manual_activation = filter_var($body['manual_activation'], FILTER_VALIDATE_BOOLEAN);
         }
+        // Mesmo motivo do create: o valor termina num comando copiável.
         if (array_key_exists('package_name', $body)) {
-            $product->package_name = !empty($body['package_name']) ? trim((string) $body['package_name']) : null;
+            if (empty($body['package_name'])) {
+                $product->package_name = null;
+            } else {
+                $packageName = PackageName::normalize($body['package_name']);
+                if ($packageName === null) {
+                    return new JsonResponse(['error' => 'invalid_package_name'], 422);
+                }
+                $product->package_name = $packageName;
+            }
         }
         if (array_key_exists('course_id', $body)) {
             $product->course_id = !empty($body['course_id']) ? (int) $body['course_id'] : null;

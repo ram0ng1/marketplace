@@ -162,7 +162,7 @@ export default class OrderDetailPage extends Page {
       return (
         <div className="MpOrderDetail">
           {MpNavHelper()}
-          <MpSkeleton variant="detail" />
+          <MpSkeleton variant="order" />
         </div>
       );
     if (!this.order) {

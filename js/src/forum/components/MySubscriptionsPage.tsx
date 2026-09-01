@@ -4,6 +4,7 @@ import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { formatMoney } from '../../common/utils/currency';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
@@ -44,6 +45,11 @@ export default class MySubscriptionsPage extends Page {
     this.bodyClass = 'MarketplacePage App--index MpSubs-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.subscriptions.title')));
     if (!loginGuard()) return;
+    // Marca ANTES de carregar: sem isso o gate de `view()` dispara um 2º
+    // load idêntico no 1º render (dois requests para a mesma tela). O gate
+    // continua servindo ao caso que ele existe para: usuário que loga no
+    // modal e precisa carregar a página depois.
+    this._loadStarted = true;
     this.load();
   }
 
@@ -51,7 +57,7 @@ export default class MySubscriptionsPage extends Page {
     this.loading = true;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/my/subscriptions');
+      const r = await apiPreload('subscriptions', '/marketplace/my/subscriptions');
       this.subs = r.data ?? [];
     } catch {
       this.subs = [];
@@ -373,19 +379,29 @@ export default class MySubscriptionsPage extends Page {
     );
   }
 
+  /** Espelha o .MpSubs-card real: head (ícone + título/chips + preço) + rodapé. */
   renderSkeleton() {
     return (
-      <div className="MpSubs-grid">
+      <div className="MpSubs-grid MpSkel-mirror" aria-hidden="true">
         {[0, 1].map((i) => (
-          <div key={String(i)} className="MpSubs-cardSkel">
-            <div className="MpSubs-skelHead">
-              <div className="MpSubs-skelAvatar shimmer" />
-              <div className="MpSubs-skelBody">
-                <div className="MpSubs-skelLine MpSubs-skelLine--lg shimmer" />
-                <div className="MpSubs-skelLine MpSubs-skelLine--sm shimmer" />
+          <div key={String(i)} className="MpSubs-card">
+            <div className="MpSubs-cardHead">
+              <div className="MpSkel MpSkel--cardIcon" />
+              <div className="MpSubs-cardMain">
+                <div className="MpSkel MpSkel--line MpSkel--w-70" />
+                <div className="MpSkel-chips">
+                  <div className="MpSkel MpSkel--chip MpSkel--chip-md" />
+                  <div className="MpSkel MpSkel--chip MpSkel--chip-sm" />
+                </div>
+              </div>
+              <div className="MpSubs-cardPrice">
+                <div className="MpSkel MpSkel--amount" />
               </div>
             </div>
-            <div className="MpSubs-skelLine MpSubs-skelLine--md shimmer" />
+            <div className="MpSubs-cardFoot">
+              <div className="MpSkel MpSkel--line MpSkel--tx-md" />
+              <div className="MpSkel MpSkel--cta MpSkel--tx-md" />
+            </div>
           </div>
         ))}
       </div>

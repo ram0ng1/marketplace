@@ -1,11 +1,11 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import Button from 'flarum/common/components/Button';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
 import humanTime from 'flarum/common/helpers/humanTime';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { maskSensitive } from '../../common/utils/maskSensitive';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
@@ -52,7 +52,7 @@ export default class MyMessagesPage extends Page {
     this.loading = true;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/my/conversations');
+      const r = await apiPreload('conversations', '/marketplace/my/conversations');
       this.conversations = r.data ?? [];
     } catch (e) {
       this.conversations = [];
@@ -94,8 +94,21 @@ export default class MyMessagesPage extends Page {
           {this.sellerParam > 0 && this.renderCompose()}
 
           {this.loading ? (
-            <div className="MpWishlist-loading">
-              <LoadingIndicator />
+            <div className="MpMessages-list MpSkel-mirror" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <div className="MpMessages-row" key={String(i)}>
+                  <div className="MpMessages-rowIcon">
+                    <div className="MpSkel MpSkel--fill" />
+                  </div>
+                  <div className="MpMessages-rowBody">
+                    <div className="MpMessages-rowTop">
+                      <div className="MpSkel MpSkel--line MpSkel--tx-md" />
+                      <div className="MpSkel MpSkel--line MpSkel--tx-sm MpSkel--pushRight" />
+                    </div>
+                    <div className="MpSkel MpSkel--line MpSkel--w-70" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : this.conversations.length === 0 ? (
             <p className="MpWishlist-empty">{this.t('empty')}</p>

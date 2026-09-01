@@ -1,7 +1,14 @@
 import { api } from './api';
+import { apiPreload } from './preload';
 
 type Totals = { subtotal: number; shipping: number; total: number; count: number; stripe_fee?: number; discount?: number };
 type Listener = (s: CartState) => void;
+
+/** Load em voo: colapsa pedidos concorrentes do mesmo carrinho. */
+let inflight: Promise<void> | null = null;
+
+/** Quando o estado atual foi obtido (preload do boot conta). 0 = nunca. */
+let loadedAt = 0;
 
 export type CartItem = {
   id: number;
@@ -122,22 +129,55 @@ export const cartStore = {
       if (i > -1) listeners.splice(i, 1);
     };
   },
-  async load() {
-    state.loading = true;
-    emit();
-    try {
-      const r = await api('GET', '/marketplace/cart');
-      state.items = r.data ?? [];
-      state.totals = r.totals ?? state.totals;
-      writeTotals(state.totals);
-      if ((state.totals.count || 0) === 0 && unread !== 0) {
-        unread = 0;
-        writeUnread(0);
-      }
-    } finally {
-      state.loading = false;
+  /**
+   * Carrega o carrinho. Serve o preload do boot quando ele existe (rotas do
+   * marketplace embutem o cart no HTML) e, fora isso, deduplica chamadas
+   * concorrentes: no boot da loja, o initializer e o DiscoverView pedem o
+   * carrinho no mesmo tick — sem isso são dois requests idênticos.
+   *
+   * `force` pula a deduplicação: mutações (add/update/remove) precisam do
+   * estado DEPOIS da escrita, nunca de um fetch que começou antes dela.
+   */
+  async load(force = false) {
+    if (!force && inflight) return inflight;
+
+    const run = async () => {
+      state.loading = true;
       emit();
-    }
+      try {
+        const r = await apiPreload('cart', '/marketplace/cart');
+        state.items = r.data ?? [];
+        state.totals = r.totals ?? state.totals;
+        writeTotals(state.totals);
+        if ((state.totals.count || 0) === 0 && unread !== 0) {
+          unread = 0;
+          writeUnread(0);
+        }
+        loadedAt = Date.now();
+      } finally {
+        state.loading = false;
+        emit();
+      }
+    };
+
+    if (force) return run();
+
+    inflight = run().finally(() => {
+      inflight = null;
+    });
+
+    return inflight;
+  },
+  /**
+   * Carrega só se o estado atual já estiver velho. Existe porque o carrinho é
+   * pedido em dois pontos no mesmo carregamento de página (initializer do boot
+   * e a página do marketplace que monta em seguida) — com o preload do boot o
+   * segundo pedido seria um round-trip para reconfirmar o que acabou de chegar.
+   * Navegação SPA depois da janela continua buscando estado fresco.
+   */
+  async ensureFresh(maxAgeMs = 15_000) {
+    if (loadedAt && Date.now() - loadedAt < maxAgeMs) return;
+    return this.load();
   },
   async add(productId: number, quantity = 1, cycle?: 'monthly' | 'yearly', licenseType?: 'extended') {
     // cycle só importa pra produtos com dual-billing — backend ignora
@@ -150,7 +190,7 @@ export const cartStore = {
     writeTotals(state.totals);
     unread = unread + quantity;
     writeUnread(unread);
-    await this.load();
+    await this.load(true);
     return r;
   },
   async addBundle(bundleId: number, quantity = 1) {
@@ -159,7 +199,7 @@ export const cartStore = {
     writeTotals(state.totals);
     unread = unread + quantity;
     writeUnread(unread);
-    await this.load();
+    await this.load(true);
     return r;
   },
   async update(itemId: number, quantity: number) {
@@ -187,7 +227,7 @@ export const cartStore = {
     try {
       await api('DELETE', `/marketplace/cart/items/${itemId}`);
       state.items = state.items.filter((i) => i.id !== itemId);
-      await this.load();
+      await this.load(true);
     } catch (e) {
       // Não removeu nada do state ainda, só relança pra caller tratar
       throw e;

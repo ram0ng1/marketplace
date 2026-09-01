@@ -54,11 +54,24 @@ class SaveCollectionController extends AbstractAdminController
         $collection->save();
 
         if (array_key_exists('product_ids', $body) && is_array($body['product_ids'])) {
-            $sync = [];
-            $pos = 0;
+            $requested = [];
             foreach (array_slice($body['product_ids'], 0, 200) as $pidRaw) {
                 $pid = (int) $pidRaw;
-                if ($pid > 0 && ! isset($sync[$pid]) && Product::query()->whereKey($pid)->exists()) {
+                if ($pid > 0 && ! in_array($pid, $requested, true)) {
+                    $requested[] = $pid;
+                }
+            }
+
+            // Uma query para checar os até 200 ids de uma vez (era um
+            // `exists()` por id — 200 round-trips no salvamento da coleção).
+            $existing = $requested
+                ? Product::query()->whereIn('id', $requested)->pluck('id')->map(fn ($v) => (int) $v)->all()
+                : [];
+
+            $sync = [];
+            $pos = 0;
+            foreach ($requested as $pid) {
+                if (in_array($pid, $existing, true)) {
                     $sync[$pid] = ['position' => $pos++];
                 }
             }

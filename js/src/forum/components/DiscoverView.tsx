@@ -1,5 +1,7 @@
 import app from 'flarum/forum/app';
+import MpSkeleton from './MpSkeleton';
 import { api } from '../../common/utils/api';
+import { takePreload } from '../../common/utils/preload';
 import { cartStore } from '../../common/utils/cartStore';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
@@ -83,12 +85,38 @@ export default class DiscoverView {
   addingBundleId: number | null = null;
 
   oninit() {
-    this.loadCategories();
-    this.loadTags();
-    this.loadBundles();
-    this.fetch(true);
+    // Preload do boot (PreloadPageData): grade, categorias, tags e bundles já
+    // chegam no HTML da própria página. A loja pinta completa no 1º paint e
+    // não gasta os 4 round-trips (cada um custa um boot inteiro do Flarum).
+    // Sem preload — navegação SPA, ou falha no servidor — cai no load normal.
+    const cats = takePreload<{ data?: Category[] }>('shop_categories');
+    if (cats) this.categories = cats.data ?? [];
+    else this.loadCategories();
+
+    const tags = takePreload<{ data?: Array<{ name: string; slug: string; count: number }> }>('shop_tags');
+    if (tags) this.tags = tags.data ?? [];
+    else this.loadTags();
+
+    const bundles = takePreload<{ data?: Bundle[] }>('shop_bundles');
+    if (bundles) this.bundles = bundles.data ?? [];
+    else this.loadBundles();
+
+    // O preload usa os MESMOS params do 1º fetch (sort=newest, offset=0,
+    // limit=perPage), então `hasMore`/`offset` continuam consistentes com a
+    // paginação de "carregar mais".
+    const products = takePreload<{ data?: Product[] }>('shop_products');
+    if (products) {
+      const items = products.data ?? [];
+      this.products = items;
+      this.hasMore = items.length >= this.perPage;
+      this.offset = items.length;
+      this.loading = false;
+    } else {
+      this.fetch(true);
+    }
+
     this.cartUnsub = cartStore.subscribe(() => m.redraw());
-    cartStore.load().catch((e: any) => console.warn('[marketplace discover cart load]', e));
+    cartStore.ensureFresh().catch((e: any) => console.warn('[marketplace discover cart load]', e));
   }
 
   async loadBundles() {
@@ -521,23 +549,7 @@ export default class DiscoverView {
   }
 
   renderSkeleton() {
-    return (
-      <div className="MpShop-grid">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={String(i)} className="MpShop-cardSkel">
-            <div className="MpShop-skelHead">
-              <div className="MpShop-skelAvatar shimmer" />
-              <div className="MpShop-skelBody">
-                <div className="MpShop-skelLine MpShop-skelLine--lg shimmer" />
-                <div className="MpShop-skelLine MpShop-skelLine--sm shimmer" />
-              </div>
-            </div>
-            <div className="MpShop-skelLine MpShop-skelLine--full shimmer" />
-            <div className="MpShop-skelLine MpShop-skelLine--md shimmer" />
-          </div>
-        ))}
-      </div>
-    );
+    return <MpSkeleton variant="cards" count={this.perPage > 6 ? 6 : this.perPage} />;
   }
 
   /**

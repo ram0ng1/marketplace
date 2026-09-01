@@ -1,7 +1,6 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import LinkButton from 'flarum/common/components/LinkButton';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
 import humanTime from 'flarum/common/helpers/humanTime';
 import { MpNavHelper } from './MpNavHelper';
@@ -150,8 +149,13 @@ export default class ConversationPage extends Page {
       <div className="MpAccount MpConversation">
         {MpNavHelper()}
         {this.loading ? (
-          <div className="MpWishlist-loading">
-            <LoadingIndicator />
+          <div className="MpSkel-thread MpSkel-mirror" aria-hidden="true">
+            {[0, 1, 2, 3].map((i) => (
+              <div className={'MpSkel-bubble' + (i % 2 ? ' MpSkel-bubble--mine' : '')} key={String(i)}>
+                <div className="MpSkel MpSkel--line MpSkel--w-70" />
+                <div className="MpSkel MpSkel--line MpSkel--w-40" />
+              </div>
+            ))}
           </div>
         ) : this.notFound || !this.thread ? (
           <section className="MpAccount-section">

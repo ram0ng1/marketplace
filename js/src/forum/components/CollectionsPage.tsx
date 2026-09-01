@@ -1,9 +1,9 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 
 declare const m: any;
 
@@ -29,7 +29,7 @@ export default class CollectionsPage extends Page {
     this.loading = true;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/collections');
+      const r = await apiPreload('collections', '/marketplace/collections');
       this.items = r.data ?? [];
     } catch {
       this.items = [];
@@ -50,7 +50,16 @@ export default class CollectionsPage extends Page {
         </header>
         <section className="MpAccount-section">
           {this.loading ? (
-            <LoadingIndicator />
+            <div className="MpCollections-grid MpSkel-mirror" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <div className="MpCollections-card" key={String(i)}>
+                  <div className="MpSkel MpSkel--title" />
+                  <div className="MpSkel MpSkel--line" />
+                  <div className="MpSkel MpSkel--line MpSkel--w-60" />
+                  <div className="MpSkel MpSkel--chip MpSkel--chip-sm" />
+                </div>
+              ))}
+            </div>
           ) : this.items.length === 0 ? (
             <p className="MpWishlist-empty">{this.t('empty')}</p>
           ) : (

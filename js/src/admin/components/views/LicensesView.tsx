@@ -1,4 +1,5 @@
 import app from 'flarum/admin/app';
+import { copyValue } from '../../../common/utils/clipboard';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import Skeleton from '../../../common/components/Skeleton';
 import EmptyState from '../../../common/components/EmptyState';
@@ -288,9 +289,13 @@ export default class LicensesView {
     }
   }
 
-  copy(text: string) {
-    navigator.clipboard?.writeText(text);
-    app.alerts.show({ type: 'success' }, this.t('copied') || 'Copiado');
+  /** ClickFix: chave é valor opaco — uma linha, sem caractere de controle. */
+  async copy(text: string) {
+    const ok = await copyValue(text);
+    app.alerts.show(
+      { type: ok ? 'success' : 'error' },
+      ok ? this.t('copied') || 'Copiado' : this.t('copy_refused') || 'Nada copiado: conteúdo suspeito.'
+    );
   }
 
   view() {

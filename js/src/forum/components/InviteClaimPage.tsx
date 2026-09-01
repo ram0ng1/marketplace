@@ -55,7 +55,7 @@ export default class InviteClaimPage extends Page {
     return (
       <div className="container MpInvitePage">
         {MpNavHelper()}
-        <div className="MpInvitePage-card">{this.loading ? <MpSkeleton variant="detail" /> : this.renderContent()}</div>
+        <div className="MpInvitePage-card">{this.loading ? <MpSkeleton variant="detail" frame={false} /> : this.renderContent()}</div>
       </div>
     );
   }

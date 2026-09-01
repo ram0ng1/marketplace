@@ -63,17 +63,34 @@ class SellersGateMiddleware implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        if ((bool) $this->settings->get('marketplace.sellers_enabled', '0')) {
-            return $handler->handle($request);
-        }
-
-        $path = $request->getUri()->getPath();
-        foreach (self::SELLER_PATTERNS as $pattern) {
-            if (preg_match($pattern, $path)) {
-                throw new RouteNotFoundException();
-            }
+        if ($this->blocks($request->getUri()->getPath())) {
+            throw new RouteNotFoundException();
         }
 
         return $handler->handle($request);
+    }
+
+    /**
+     * O kill-switch aplicado a um path de API, sem passar pelo pipeline HTTP.
+     *
+     * Existe porque nem toda execução de um controller de API chega por uma
+     * requisição a `/api/...`: o preload do documento (PreloadPageData) roda os
+     * mesmos controllers dentro do request do fórum, cujo path é o da PÁGINA.
+     * Sem consultar o gate aqui, esse caminho serviria dados de uma superfície
+     * que o operador desligou. Fonte única dos padrões.
+     */
+    public function blocks(string $apiPath): bool
+    {
+        if ((bool) $this->settings->get('marketplace.sellers_enabled', '0')) {
+            return false;
+        }
+
+        foreach (self::SELLER_PATTERNS as $pattern) {
+            if (preg_match($pattern, $apiPath)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

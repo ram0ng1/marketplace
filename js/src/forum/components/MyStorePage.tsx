@@ -7,6 +7,7 @@ import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import SellerAnalytics from './SellerAnalytics';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
@@ -63,7 +64,7 @@ export default class MyStorePage extends Page {
     this.errored = false;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/my/store');
+      const r = await apiPreload('store', '/marketplace/my/store');
       this.store = r.data ?? null;
       this.meta = r.meta ?? { enabled: false, can_sell: false };
       if (this.store) {
@@ -156,7 +157,7 @@ export default class MyStorePage extends Page {
   }
 
   renderBody() {
-    if (this.loading) return <MpSkeleton variant="detail" />;
+    if (this.loading) return <MpSkeleton variant="store" />;
 
     if (this.errored) {
       return (

@@ -1,4 +1,5 @@
 import app from 'flarum/admin/app';
+import { composerRequire, copyCommand, copyValue } from '../../../common/utils/clipboard';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import Skeleton from '../../../common/components/Skeleton';
 import EmptyState from '../../../common/components/EmptyState';
@@ -63,9 +64,21 @@ export default class PackagesView {
     return (app.forum.attribute('baseUrl') as string).replace(/\/$/, '') + '/api/marketplace/composer';
   }
 
-  copy(text: string) {
-    navigator.clipboard?.writeText(text);
-    app.alerts.show({ type: 'success' }, this.t('copied') || 'Copiado');
+  /** ClickFix: URL do endpoint é valor opaco de uma linha; `require` é comando. */
+  async copy(text: string) {
+    const ok = await copyValue(text);
+    app.alerts.show(
+      { type: ok ? 'success' : 'error' },
+      ok ? this.t('copied') || 'Copiado' : this.t('copy_refused') || 'Nada copiado: conteúdo suspeito.'
+    );
+  }
+
+  async copyRequire(packageName: string) {
+    const ok = await copyCommand(composerRequire(packageName));
+    app.alerts.show(
+      { type: ok ? 'success' : 'error' },
+      ok ? this.t('copied') || 'Copiado' : this.t('copy_refused') || 'Nada copiado: nome de pacote inválido.'
+    );
   }
 
   switchSubTab(sub: 'packages' | 'licenses') {
@@ -246,7 +259,7 @@ export default class PackagesView {
                     <button
                       type="button"
                       className="Button Button--text"
-                      onclick={() => this.copy(`composer require ${p.package_name}`)}
+                      onclick={() => this.copyRequire(p.package_name)}
                       title={this.t('copy_require') as unknown as string}
                     >
                       <i className="fas fa-terminal" />

@@ -7,6 +7,7 @@ import extractText from 'flarum/common/utils/extractText';
 import humanTime from 'flarum/common/helpers/humanTime';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { formatMoney } from '../../common/utils/currency';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 import SellerProductModal, { SellerProduct } from './SellerProductModal';
@@ -48,7 +49,7 @@ export default class MyProductsPage extends Page {
     this.loading = true;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/my/products');
+      const r = await apiPreload('my_products', '/marketplace/my/products');
       this.products = r.data ?? [];
       this.hasStore = !!r.meta?.has_store;
       this.storeActive = !!r.meta?.store_active;

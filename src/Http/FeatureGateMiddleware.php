@@ -67,19 +67,32 @@ class FeatureGateMiddleware implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $path = $request->getUri()->getPath();
+        if ($this->blocks($request->getUri()->getPath())) {
+            throw new RouteNotFoundException();
+        }
 
+        return $handler->handle($request);
+    }
+
+    /**
+     * O kill-switch aplicado a um path de API, sem passar pelo pipeline HTTP —
+     * mesmo motivo do SellersGateMiddleware::blocks(): o preload do documento
+     * executa controllers de API a partir do request da página, então precisa
+     * consultar o gate explicitamente para não servir feature desligada.
+     */
+    public function blocks(string $apiPath): bool
+    {
         foreach (self::GATES as $setting => $patterns) {
             if ((bool) $this->settings->get($setting, '1')) {
                 continue;
             }
             foreach ($patterns as $pattern) {
-                if (preg_match($pattern, $path)) {
-                    throw new RouteNotFoundException();
+                if (preg_match($pattern, $apiPath)) {
+                    return true;
                 }
             }
         }
 
-        return $handler->handle($request);
+        return false;
     }
 }
