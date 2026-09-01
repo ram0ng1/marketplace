@@ -2,6 +2,7 @@ import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { MpNavHelper, coursesEnabled, renderCoursesUnavailable } from './MpNavHelper';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
@@ -28,6 +29,11 @@ export default class MyCoursesPage extends Page {
     this.bodyClass = 'MarketplacePage App--index MpCourses-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.courses.title')));
     if (!loginGuard()) return;
+    // Marca ANTES de carregar: sem isso o gate de `view()` dispara um 2º
+    // load idêntico no 1º render (dois requests para a mesma tela). O gate
+    // continua servindo ao caso que ele existe para: usuário que loga no
+    // modal e precisa carregar a página depois.
+    this._loadStarted = true;
     this.load();
   }
 
@@ -36,7 +42,7 @@ export default class MyCoursesPage extends Page {
     this.error = null;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/my/courses');
+      const r = await apiPreload('my_courses', '/marketplace/my/courses');
       this.courses = r.data ?? [];
     } catch (e: any) {
       this.courses = [];
@@ -68,7 +74,11 @@ export default class MyCoursesPage extends Page {
           {this.loading ? (
             <div className="MpCourses-grid">
               {[0, 1, 2].map((i) => (
-                <div className="MpCourses-card MpCourses-card--skeleton" key={i} />
+                <div className="MpCourses-card MpCourses-card--skeleton MpSkel-mirror" key={i} aria-hidden="true">
+                  <div className="MpSkel MpSkel--cover" />
+                  <div className="MpSkel MpSkel--line MpSkel--w-70" />
+                  <div className="MpSkel MpSkel--line MpSkel--w-40" />
+                </div>
               ))}
             </div>
           ) : this.error ? (

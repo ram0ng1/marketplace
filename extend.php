@@ -118,8 +118,7 @@ return array_merge($gdprExtenders, [
         ->route('/my/marketplace', 'marketplace.account')
         ->route('/bundle/{slug}', 'marketplace.bundle')
         ->content(Frontend\OgMetaContent::class)
-        ->content(Frontend\PreloadAccountStats::class)
-        ->content(Frontend\PreloadSellerStats::class),
+        ->content(Frontend\PreloadPageData::class),
 
     (new Extend\Frontend('admin'))
         ->js(__DIR__.'/js/dist/admin.js')

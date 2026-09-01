@@ -6,6 +6,7 @@ import MpSkeleton from './MpSkeleton';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { formatMoney } from '../../common/utils/currency';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
@@ -65,7 +66,7 @@ export default class MyCouponsPage extends Page {
 
   async loadProducts() {
     try {
-      const r = await api('GET', '/marketplace/my/products');
+      const r = await apiPreload('my_products', '/marketplace/my/products');
       this.products = (r.data ?? []).map((p: any) => ({ id: Number(p.id), name: String(p.name) }));
     } catch {
       this.products = [];
@@ -91,7 +92,7 @@ export default class MyCouponsPage extends Page {
     this.loading = true;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/my/coupons');
+      const r = await apiPreload('my_coupons', '/marketplace/my/coupons');
       this.coupons = r.data ?? [];
       this.hasStore = !!r.meta?.has_store;
     } catch (e) {

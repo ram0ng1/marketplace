@@ -2,6 +2,7 @@ import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { MpNavHelper } from './MpNavHelper';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
@@ -35,6 +36,11 @@ export default class DownloadsPage extends Page {
     this.bodyClass = 'MarketplacePage App--index MpDownloads-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.downloads.title')));
     if (!loginGuard()) return;
+    // Marca ANTES de carregar: sem isso o gate de `view()` dispara um 2º
+    // load idêntico no 1º render (dois requests para a mesma tela). O gate
+    // continua servindo ao caso que ele existe para: usuário que loga no
+    // modal e precisa carregar a página depois.
+    this._loadStarted = true;
     this.load();
   }
 
@@ -43,7 +49,7 @@ export default class DownloadsPage extends Page {
     this.error = null;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/my/downloads');
+      const r = await apiPreload('downloads', '/marketplace/my/downloads');
       this.items = (r.data ?? []).filter((it: any) => it.product_type === 'digital');
     } catch (e: any) {
       this.items = [];
@@ -219,16 +225,29 @@ export default class DownloadsPage extends Page {
     );
   }
 
+  /** Espelha o .MpDownloads-card real: ícone + título/chips + botão de ação. */
   renderSkeleton() {
     return (
-      <div className="MpDownloads-grid">
+      <div className="MpDownloads-grid MpSkel-mirror" aria-hidden="true">
         {[0, 1, 2].map((i) => (
-          <div key={String(i)} className="MpDownloads-cardSkel">
-            <div className="MpDownloads-skelAvatar shimmer" />
-            <div className="MpDownloads-skelBody">
-              <div className="MpDownloads-skelLine MpDownloads-skelLine--lg shimmer" />
-              <div className="MpDownloads-skelLine MpDownloads-skelLine--sm shimmer" />
-              <div className="MpDownloads-skelLine MpDownloads-skelLine--md shimmer" />
+          <div key={String(i)} className="MpDownloads-card">
+            <div className="MpDownloads-cardHead">
+              <div className="MpSkel MpSkel--cardIcon" />
+              <div className="MpDownloads-cardMain">
+                <div className="MpSkel MpSkel--line MpSkel--w-70" />
+                <div className="MpSkel-chips">
+                  <div className="MpSkel MpSkel--chip MpSkel--chip-sm" />
+                  <div className="MpSkel MpSkel--chip MpSkel--chip-md" />
+                </div>
+              </div>
+              <div className="MpSkel MpSkel--qty" />
+            </div>
+            <div className="MpDownloads-counter">
+              <div className="MpSkel MpSkel--line MpSkel--tx-md" />
+              <div className="MpSkel MpSkel--progress" />
+            </div>
+            <div className="MpDownloads-cardFoot">
+              <div className="MpSkel MpSkel--line MpSkel--tx-lg" />
             </div>
           </div>
         ))}

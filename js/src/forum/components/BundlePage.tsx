@@ -3,6 +3,7 @@ import Page from 'flarum/common/components/Page';
 import MpSkeleton from './MpSkeleton';
 import extractText from 'flarum/common/utils/extractText';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { cartStore } from '../../common/utils/cartStore';
 import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
 import { formatMoney } from '../../common/utils/currency';
@@ -60,7 +61,7 @@ export default class BundlePage extends Page {
     m.redraw();
     const slug = m.route.param('slug');
     try {
-      const r = await api('GET', `/marketplace/bundles/${encodeURIComponent(slug)}`);
+      const r = await apiPreload('bundle', `/marketplace/bundles/${encodeURIComponent(slug)}`);
       this.bundle = r.data;
       if (this.bundle?.name) app.setTitle(this.bundle.name);
     } catch {
@@ -120,7 +121,7 @@ export default class BundlePage extends Page {
       return (
         <div className="MpBundle">
           {MpNavHelper()}
-          <MpSkeleton variant="detail" />
+          <MpSkeleton variant="bundle" />
         </div>
       );
     }

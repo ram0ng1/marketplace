@@ -2,6 +2,7 @@ import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { api } from '../../common/utils/api';
+import { copyValue } from '../../common/utils/clipboard';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 import { MpNavHelper, coursesEnabled, renderCoursesUnavailable } from './MpNavHelper';
 import MpSkeleton from './MpSkeleton';
@@ -68,6 +69,11 @@ export default class CoursePlayerPage extends Page {
     this.courseId = Number(m.route.param('id'));
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.courses.title')));
     if (!loginGuard()) return;
+    // Marca ANTES de carregar: sem isso o gate de `view()` dispara um 2º
+    // load idêntico no 1º render (dois requests para a mesma tela). O gate
+    // continua servindo ao caso que ele existe para: usuário que loga no
+    // modal e precisa carregar a página depois.
+    this._loadStarted = true;
     this.load();
   }
 
@@ -131,18 +137,17 @@ export default class CoursePlayerPage extends Page {
     }
   }
 
-  copyCode(code: string) {
-    try {
-      navigator.clipboard.writeText(code);
-      this.copied = true;
+  /** ClickFix: código é valor opaco — uma linha, sem caractere de controle. */
+  async copyCode(code: string) {
+    // Permissão negada ou conteúdo recusado: o código segue visível na tela
+    // para cópia manual, então não há o que avisar aqui.
+    if (!(await copyValue(code))) return;
+    this.copied = true;
+    m.redraw();
+    setTimeout(() => {
+      this.copied = false;
       m.redraw();
-      setTimeout(() => {
-        this.copied = false;
-        m.redraw();
-      }, 1600);
-    } catch {
-      /* clipboard pode falhar por permissão — código fica visível para cópia manual */
-    }
+    }, 1600);
   }
 
   /* ---- rastreio de progresso ---- */
@@ -318,7 +323,7 @@ export default class CoursePlayerPage extends Page {
       return (
         <div className="MarketplacePage MpCoursePlayer">
           <div className="container">
-            <MpSkeleton variant="detail" />
+            <MpSkeleton variant="course" />
           </div>
         </div>
       );

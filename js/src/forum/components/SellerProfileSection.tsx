@@ -215,7 +215,7 @@ export default class SellerProfileSection extends Component {
     if (!this.data && this.loading && !this.notSeller) {
       return (
         <section className="MpSellerProfile">
-          <MpSkeleton variant="detail" />
+          <MpSkeleton variant="seller" />
         </section>
       );
     }

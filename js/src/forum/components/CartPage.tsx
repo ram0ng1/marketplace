@@ -18,7 +18,7 @@ export default class CartPage extends Page {
     this.bodyClass = 'MarketplacePage App--index MpCart-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.cart.title')));
     this.unsub = cartStore.subscribe(() => m.redraw());
-    cartStore.load();
+    cartStore.ensureFresh();
   }
 
   onremove(vnode: any) {
@@ -98,7 +98,7 @@ export default class CartPage extends Page {
           )}
 
           {state.loading ? (
-            <MpSkeleton variant="list" />
+            <MpSkeleton variant="cart" />
           ) : state.items.length === 0 ? (
             <div className="MpCart-empty">
               <i className="fas fa-shopping-cart" />

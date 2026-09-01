@@ -6,6 +6,7 @@ import extractText from 'flarum/common/utils/extractText';
 import type Mithril from 'mithril';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { formatMoneyParts } from '../../common/utils/currency';
 import { cartStore } from '../../common/utils/cartStore';
 
@@ -53,7 +54,7 @@ export default class PlansPage extends Page {
     this.error = false;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/plans');
+      const r = await apiPreload('plans', '/marketplace/plans');
       this.plans = (r.data ?? []) as Plan[];
     } catch (e) {
       this.error = true;
@@ -161,15 +162,17 @@ export default class PlansPage extends Page {
 
           {this.loading ? (
             <div className="MpPlans-grid">
+              {/* Mesma ordem do card real: nome, tagline, preço, nota, CTA, features. */}
               {[0, 1, 2].map((i) => (
-                <div className="MpPlan MpPlan--skeleton" key={i}>
+                <div className="MpPlan MpPlan--skeleton MpSkel-mirror" key={i} aria-hidden="true">
                   <div className="MpSkel MpSkel--title" />
-                  <div className="MpSkel MpSkel--line MpSkel--short" />
+                  <div className="MpSkel MpSkel--line MpSkel--w-60" />
                   <div className="MpSkel MpSkel--price" />
+                  <div className="MpSkel MpSkel--line MpSkel--w-40" />
                   <div className="MpSkel MpSkel--cta" />
                   <div className="MpSkel MpSkel--line" />
                   <div className="MpSkel MpSkel--line" />
-                  <div className="MpSkel MpSkel--line MpSkel--short" />
+                  <div className="MpSkel MpSkel--line MpSkel--w-60" />
                 </div>
               ))}
             </div>

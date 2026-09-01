@@ -2,6 +2,7 @@ import app from 'flarum/forum/app';
 import Button from 'flarum/common/components/Button';
 import MpSkeleton from './MpSkeleton';
 import { api } from '../../common/utils/api';
+import { composerRequire, copyCommand } from '../../common/utils/clipboard';
 import { cartStore } from '../../common/utils/cartStore';
 import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
 import { formatMoney } from '../../common/utils/currency';
@@ -126,12 +127,12 @@ export default class DiscoverProductView {
             >
               {isRecurring ? this.t('discover.subscribe_now') : this.t('discover.add_to_cart')}
             </Button>
-            {p.package_name && (
+            {composerRequire(p.package_name) && (
               <button
                 type="button"
                 className="Button MarketplaceDiscoverProduct-copyBtn"
                 title={this.t('discover.copy_require') as unknown as string}
-                onclick={() => this.copy(`composer require ${p.package_name}`)}
+                onclick={() => this.copy(composerRequire(p.package_name)!)}
               >
                 <i className="fas fa-terminal" />
                 <code>{p.package_name}</code>
@@ -308,9 +309,10 @@ export default class DiscoverProductView {
     );
   }
 
-  copy(text: string) {
-    navigator.clipboard?.writeText(text);
-    app.alerts.show({ type: 'success' }, this.t('discover.copied'));
+  async copy(text: string) {
+    // ClickFix: comando validado antes de encostar no clipboard.
+    const ok = await copyCommand(text);
+    app.alerts.show({ type: ok ? 'success' : 'error' }, ok ? this.t('discover.copied') : this.t('discover.copy_refused'));
   }
 
   iconStyle(p: any) {

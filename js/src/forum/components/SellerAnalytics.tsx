@@ -1,6 +1,7 @@
 import app from 'flarum/forum/app';
 import Component from 'flarum/common/Component';
 import { api } from '../../common/utils/api';
+import { takePreload } from '../../common/utils/preload';
 
 declare const m: any;
 
@@ -24,28 +25,29 @@ type Stats = { totals: Totals; top_products: TopProduct[] };
 export default class SellerAnalytics extends Component {
   loading = true;
   stats: Stats | null = null;
+  /** Veio pronto do boot: não gasta um round-trip refazendo a mesma query. */
+  private preloaded = false;
 
   oninit(vnode: any) {
     super.oninit(vnode);
-    // Preload server-side (Content PreloadSellerStats) → números no 1º paint,
-    // sem o spinner. Popula ANTES do load async, que apenas refresca.
+    // Preload server-side (PreloadPageData) → números no 1º paint, sem o
+    // spinner. Popula ANTES do load async, que só refresca se não veio nada.
     this.applyPreload();
     this.load();
   }
 
   /**
-   * Lê os analytics embutidos no boot (app.data.marketplaceSellerStats) de forma
-   * SÍNCRONA, antes do 1º render. Presente → o painel já pinta os valores reais e
-   * pula o spinner. Ausente (fallback / navegação SPA) → segue só com o load async.
+   * Lê os analytics embutidos no boot de forma SÍNCRONA, antes do 1º render.
+   * Presente → o painel já pinta os valores reais e pula o spinner. Ausente
+   * (navegação SPA, falha no servidor) → segue só com o load async.
    */
   private applyPreload() {
-    try {
-      const pre = (app as any).data?.marketplaceSellerStats;
-      if (pre && typeof pre === 'object' && pre.totals) {
-        this.stats = pre as Stats;
-        this.loading = false;
-      }
-    } catch {}
+    const pre = takePreload<{ data?: Stats | null }>('seller_stats');
+    if (pre?.data?.totals) {
+      this.stats = pre.data;
+      this.loading = false;
+      this.preloaded = true;
+    }
   }
 
   t(k: string, vars?: any) {
@@ -53,8 +55,13 @@ export default class SellerAnalytics extends Component {
   }
 
   async load() {
-    // Com preload já temos números — NÃO voltar ao spinner (evita o flash):
-    // mantemos os valores e refrescamos em silêncio. Sem preload, mostra o loading.
+    // O preload já trouxe exatamente o que este endpoint devolveria (mesmo
+    // controller, mesmo cache de 300s) — refetch aqui seria round-trip puro.
+    if (this.preloaded) {
+      this.preloaded = false;
+      return;
+    }
+    // Sem preload: mostra o loading normalmente.
     this.loading = !this.stats;
     m.redraw();
     try {

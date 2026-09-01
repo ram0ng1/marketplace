@@ -40,9 +40,15 @@ class NotifyProductVersionJob implements ShouldQueue
         }
 
         $name = (string) $product->name;
+
+        // Um SELECT para todos os destinatários (era 1 por id): a lista cresce
+        // com as vendas do produto e a fila `sync` roda isto dentro do request.
+        $recipientIds = $this->recipientIds();
+        $users = $recipientIds ? User::query()->findMany($recipientIds)->keyBy('id') : collect();
+
         $sent = 0;
-        foreach ($this->recipientIds() as $id) {
-            $user = User::query()->find($id);
+        foreach ($recipientIds as $id) {
+            $user = $users->get($id);
             if ($user === null) {
                 continue;
             }

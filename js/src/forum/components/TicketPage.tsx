@@ -4,6 +4,7 @@ import MpSkeleton from './MpSkeleton';
 import Button from 'flarum/common/components/Button';
 import QRCode from 'qrcode';
 import { api } from '../../common/utils/api';
+import { copyValue } from '../../common/utils/clipboard';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
@@ -122,20 +123,21 @@ export default class TicketPage extends Page {
 
   async copyLink() {
     if (!this.ticket?.asset?.download_url) return;
-    try {
-      await navigator.clipboard.writeText(this.ticket.asset.download_url);
-      this.copied = true;
-      m.redraw();
-      setTimeout(() => {
-        this.copied = false;
-        m.redraw();
-      }, 1600);
-    } catch (e) {
-      // Clipboard pode falhar por permissão (HTTP, iframe sandbox, etc).
-      // Loga pra debug e mostra alerta dizendo pra cliente copiar manualmente.
-      console.warn('[marketplace] clipboard copy failed:', e);
+
+    // ClickFix: URL é valor opaco de UMA linha. Recusa (quebra de linha,
+    // caractere de controle) e falha de permissão caem no mesmo aviso — em
+    // ambos o link continua na tela para cópia manual.
+    if (!(await copyValue(this.ticket.asset.download_url))) {
       app.alerts.show({ type: 'warning' }, app.translator.trans('ramon-marketplace.forum.ticket.copy_failed'));
+      return;
     }
+
+    this.copied = true;
+    m.redraw();
+    setTimeout(() => {
+      this.copied = false;
+      m.redraw();
+    }, 1600);
   }
 
   formatSize(bytes: number): string {

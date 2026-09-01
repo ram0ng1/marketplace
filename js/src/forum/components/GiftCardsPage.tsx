@@ -1,10 +1,10 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import Button from 'flarum/common/components/Button';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { formatMoney } from '../../common/utils/currency';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
@@ -69,7 +69,7 @@ export default class GiftCardsPage extends Page {
     this.loading = true;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/gift-cards/mine');
+      const r = await apiPreload('gift_cards', '/marketplace/gift-cards/mine');
       this.cards = r.data ?? [];
     } catch (e) {
       this.cards = [];
@@ -122,8 +122,19 @@ export default class GiftCardsPage extends Page {
 
           <h3 className="MpGiftCards-listTitle">{this.t('mine_title')}</h3>
           {this.loading ? (
-            <div className="MpWishlist-loading">
-              <LoadingIndicator />
+            <div className="MpGiftCards-list MpSkel-mirror" aria-hidden="true">
+              {[0, 1].map((i) => (
+                <div className="MpGiftCards-card" key={String(i)}>
+                  <div className="MpGiftCards-cardTop">
+                    <div className="MpSkel MpSkel--line MpSkel--tx-md" />
+                    <div className="MpSkel MpSkel--chip MpSkel--chip-sm MpSkel--pushRight" />
+                  </div>
+                  <div className="MpGiftCards-cardBody">
+                    <div className="MpSkel MpSkel--price" />
+                    <div className="MpSkel MpSkel--line MpSkel--tx-sm" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : this.cards.length === 0 ? (
             <p className="MpWishlist-empty">{this.t('mine_empty')}</p>

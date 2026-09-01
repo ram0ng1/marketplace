@@ -5,6 +5,8 @@ import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
+import { composerRequire, copyCommand, copyCommandLines, copySnippet, copyValue } from '../../common/utils/clipboard';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
 declare const m: any;
@@ -65,6 +67,11 @@ export default class PackagesPage extends Page {
 
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.packages.title')));
     if (!loginGuard()) return;
+    // Marca ANTES de carregar: sem isso o gate de `view()` dispara um 2º
+    // load idêntico no 1º render (dois requests para a mesma tela). O gate
+    // continua servindo ao caso que ele existe para: usuário que loga no
+    // modal e precisa carregar a página depois.
+    this._loadStarted = true;
     this.load();
   }
 
@@ -72,7 +79,7 @@ export default class PackagesPage extends Page {
     this.loading = true;
     m.redraw();
     try {
-      const [p, t] = await Promise.all([api('GET', '/marketplace/my/packages'), api('GET', '/marketplace/my/tokens')]);
+      const [p, t] = await Promise.all([apiPreload('packages', '/marketplace/my/packages'), apiPreload('tokens', '/marketplace/my/tokens')]);
       this.packages = p.data ?? [];
       this.tokens = t.data ?? [];
     } catch {
@@ -158,10 +165,34 @@ export default class PackagesPage extends Page {
     }
   }
 
-  copy(text: string) {
-    navigator.clipboard?.writeText(text).then(() => {
-      app.alerts.show({ type: 'success' }, this.t('copied'));
-    });
+  /**
+   * ClickFix: tudo que sai daqui para a área de transferência passa pelos
+   * validadores de `utils/clipboard`. Comando é comando (sem quebra de linha,
+   * sem metacaractere de shell), valor é uma linha só, e snippet de arquivo
+   * mantém as quebras mas perde caracteres de controle. Recusa avisa o
+   * usuário em vez de copiar algo diferente do que a tela mostra.
+   */
+  private announce(ok: boolean) {
+    app.alerts.show(
+      { type: ok ? 'success' : 'error' },
+      ok ? this.t('copied') : this.t('copy_refused') || 'Nada foi copiado: o conteúdo não parece seguro.'
+    );
+  }
+
+  async copyCommandText(text: string | null) {
+    this.announce(await copyCommand(text));
+  }
+
+  async copyLines(text: string) {
+    this.announce(await copyCommandLines(text));
+  }
+
+  async copyOpaque(text: string) {
+    this.announce(await copyValue(text));
+  }
+
+  async copyFile(text: string) {
+    this.announce(await copySnippet(text));
   }
 
   colorFor(name: string): string {
@@ -260,24 +291,28 @@ export default class PackagesPage extends Page {
               )}
             </div>
           </div>
-          <button
-            type="button"
-            className="MpBtn MpBtn--ghost MpBtn--small"
-            onclick={() => this.copy(`composer require ${p.package_name}`)}
-            title={this.t('copy_require') as unknown as string}
-          >
-            {/* eslint-disable-next-line i18n/no-hardcoded-text -- "require" é palavra-chave do comando composer */}
-            <i className="fas fa-copy" /> require
-          </button>
+          {/* Sem nome de pacote válido não há comando para colar: o botão some
+              em vez de oferecer uma cópia que o validador recusaria. */}
+          {composerRequire(p.package_name) && (
+            <button
+              type="button"
+              className="MpBtn MpBtn--ghost MpBtn--small"
+              onclick={() => this.copyCommandText(composerRequire(p.package_name))}
+              title={this.t('copy_require') as unknown as string}
+            >
+              {/* eslint-disable-next-line i18n/no-hardcoded-text -- "require" é palavra-chave do comando composer */}
+              <i className="fas fa-copy" /> require
+            </button>
+          )}
         </div>
 
         {p.license_key && !revoked && (
           <div className="MpComposer-license">
             <i className="fas fa-key" />
-            <code onclick={() => this.copy(p.license_key!)} title={this.t('copy_license') as unknown as string}>
+            <code onclick={() => this.copyOpaque(p.license_key!)} title={this.t('copy_license') as unknown as string}>
               {p.license_key}
             </code>
-            <button type="button" className="MpBtn MpBtn--ghost MpBtn--tiny" onclick={() => this.copy(p.license_key!)}>
+            <button type="button" className="MpBtn MpBtn--ghost MpBtn--tiny" onclick={() => this.copyOpaque(p.license_key!)}>
               <i className="fas fa-copy" />
             </button>
           </div>
@@ -381,7 +416,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
             <strong>
               <span className="MpComposer-stepNum">1</span> {this.t('setup_step1') || 'Registre o repositório (CLI)'}
             </strong>
-            <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(composerCli)}>
+            <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copyLines(composerCli)}>
               <i className="fas fa-copy" /> {this.t('copy') || 'Copiar'}
             </button>
           </div>
@@ -400,7 +435,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
               {/* eslint-disable-next-line i18n/no-hardcoded-text -- nome de arquivo */}
               <div className="MpComposer-setupSubhead">composer.json</div>
               <pre>{composerJson}</pre>
-              <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(composerJson)}>
+              <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copyFile(composerJson)}>
                 <i className="fas fa-copy" /> {this.t('copy') || 'Copiar'}
               </button>
             </div>
@@ -408,7 +443,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
               {/* eslint-disable-next-line i18n/no-hardcoded-text -- nome de arquivo */}
               <div className="MpComposer-setupSubhead">auth.json</div>
               <pre>{authJson}</pre>
-              <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(authJson)}>
+              <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copyFile(authJson)}>
                 <i className="fas fa-copy" /> {this.t('copy') || 'Copiar'}
               </button>
             </div>
@@ -448,7 +483,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
               <small>{this.t('new_token_hint')}</small>
             </div>
             <code>{this.lastToken}</code>
-            <button type="button" className="MpBtn MpBtn--primary MpBtn--small" onclick={() => this.copy(this.lastToken!)}>
+            <button type="button" className="MpBtn MpBtn--primary MpBtn--small" onclick={() => this.copyOpaque(this.lastToken!)}>
               <i className="fas fa-copy" /> {this.t('copy')}
             </button>
             <button
@@ -522,16 +557,25 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
     );
   }
 
+  /** Espelha o .MpComposer-card real: ícone + nome/chips + ação + rodapé. */
   renderSkeleton() {
     return (
-      <div className="MpComposer-grid">
+      <div className="MpComposer-grid MpSkel-mirror" aria-hidden="true">
         {[0, 1, 2].map((i) => (
-          <div key={String(i)} className="MpComposer-cardSkel">
-            <div className="MpComposer-skelAvatar shimmer" />
-            <div className="MpComposer-skelBody">
-              <div className="MpComposer-skelLine MpComposer-skelLine--lg shimmer" />
-              <div className="MpComposer-skelLine MpComposer-skelLine--sm shimmer" />
-              <div className="MpComposer-skelLine MpComposer-skelLine--md shimmer" />
+          <div key={String(i)} className="MpComposer-card">
+            <div className="MpComposer-cardHead">
+              <div className="MpSkel MpSkel--cardIcon" />
+              <div className="MpComposer-cardMain">
+                <div className="MpSkel MpSkel--line MpSkel--w-60" />
+                <div className="MpSkel-chips">
+                  <div className="MpSkel MpSkel--chip MpSkel--chip-md" />
+                  <div className="MpSkel MpSkel--chip MpSkel--chip-sm" />
+                </div>
+              </div>
+              <div className="MpSkel MpSkel--qty" />
+            </div>
+            <div className="MpComposer-cardFoot">
+              <div className="MpSkel MpSkel--line MpSkel--tx-lg" />
             </div>
           </div>
         ))}

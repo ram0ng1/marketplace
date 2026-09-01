@@ -3,6 +3,7 @@ import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
@@ -49,6 +50,11 @@ export default class MyOrdersPage extends Page {
     // sob admin, causando fallback pro forum title ("Avocado").
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.my_orders.title')));
     if (!loginGuard()) return;
+    // Marca ANTES de carregar: sem isso o gate de `view()` dispara um 2º
+    // load idêntico no 1º render (dois requests para a mesma tela). O gate
+    // continua servindo ao caso que ele existe para: usuário que loga no
+    // modal e precisa carregar a página depois.
+    this._loadStarted = true;
     this.load();
   }
 
@@ -56,7 +62,7 @@ export default class MyOrdersPage extends Page {
     this.loading = true;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/my/orders');
+      const r = await apiPreload('orders', '/marketplace/my/orders');
       this.orders = r.data ?? [];
     } catch {
       this.orders = [];
@@ -269,14 +275,35 @@ export default class MyOrdersPage extends Page {
     );
   }
 
+  /** Espelha o .MpOrders-card real: head (ref/data | status/total), itens, rodapé. */
   renderSkeleton() {
     return (
-      <div className="MpOrders-list">
+      <div className="MpOrders-list MpSkel-mirror" aria-hidden="true">
         {[0, 1].map((i) => (
-          <div key={String(i)} className="MpOrders-cardSkel">
-            <div className="MpOrders-skelLine MpOrders-skelLine--md shimmer" />
-            <div className="MpOrders-skelLine MpOrders-skelLine--full shimmer" />
-            <div className="MpOrders-skelLine MpOrders-skelLine--lg shimmer" />
+          <div key={String(i)} className="MpOrders-card">
+            <div className="MpOrders-cardHead">
+              <div className="MpOrders-cardHead-left">
+                <div className="MpSkel MpSkel--line MpSkel--tx-md" />
+                <div className="MpSkel MpSkel--line MpSkel--tx-sm" />
+              </div>
+              <div className="MpOrders-cardHead-right">
+                <div className="MpSkel MpSkel--chip MpSkel--chip-md" />
+                <div className="MpSkel MpSkel--amount" />
+              </div>
+            </div>
+            <div className="MpOrders-items">
+              {[0, 1].map((j) => (
+                <div key={String(j)} className="MpOrders-item">
+                  <div className="MpSkel MpSkel--cardIcon" />
+                  <div className="MpSkel MpSkel--line MpSkel--tx-lg" />
+                  <div className="MpSkel MpSkel--amount MpSkel--pushRight" />
+                </div>
+              ))}
+            </div>
+            <div className="MpOrders-cardFoot">
+              <div className="MpSkel MpSkel--line MpSkel--tx-sm" />
+              <div className="MpSkel MpSkel--line MpSkel--tx-sm" />
+            </div>
           </div>
         ))}
       </div>
