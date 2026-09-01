@@ -836,7 +836,10 @@ export default class ProductFormModal extends Modal<Attrs> {
           url: app.forum.attribute('apiUrl') + `/marketplace/admin/products/${productId}/screenshots`,
           serialize: (x: unknown) => x,
           body: fd,
-        })) as { data: { screenshots: string[] } };
+          // Upload não passa pelo wrapper (precisa de FormData cru), então
+          // desliga aqui o alert padrão do core — ver common/utils/api.ts.
+          errorHandler: () => true,
+        } as any)) as { data: { screenshots: string[] } };
         this.form.screenshots = r.data.screenshots;
       } catch {
         app.alerts.show({ type: 'error' }, (this.t('screenshot_upload_error') as unknown as string) || 'Falha no upload');
@@ -856,11 +859,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     });
     if (!ok) return;
     try {
-      const r = (await app.request({
-        method: 'DELETE',
-        url: app.forum.attribute('apiUrl') + `/marketplace/admin/products/${productId}/screenshots`,
-        body: { filename },
-      })) as { data: { screenshots: string[] } };
+      const r = (await api('DELETE', `/marketplace/admin/products/${productId}/screenshots`, { filename })) as { data: { screenshots: string[] } };
       this.form.screenshots = r.data.screenshots;
       m.redraw();
     } catch {
