@@ -3,6 +3,7 @@ import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { formatMoney } from '../../common/utils/currency';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
@@ -67,7 +68,7 @@ export default class MyRefundRequestsPage extends Page {
     this.loading = true;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/my/refund-requests');
+      const r = await apiPreload('refund_requests', '/marketplace/my/refund-requests');
       this.items = r.data || [];
     } catch {
       this.items = [];
@@ -246,14 +247,26 @@ export default class MyRefundRequestsPage extends Page {
     );
   }
 
+  /** Espelha o .MpRefundRequests-card real: head (pedido | data/valor) + produto. */
   renderSkeleton() {
     return (
-      <div className="MpRefundRequests-list">
+      <div className="MpRefundRequests-list MpSkel-mirror" aria-hidden="true">
         {[0, 1].map((i) => (
-          <div key={String(i)} className="MpRefundRequests-cardSkel">
-            <div className="MpRefundRequests-skelLine MpRefundRequests-skelLine--md shimmer" />
-            <div className="MpRefundRequests-skelLine MpRefundRequests-skelLine--full shimmer" />
-            <div className="MpRefundRequests-skelLine MpRefundRequests-skelLine--lg shimmer" />
+          <div key={String(i)} className="MpRefundRequests-card">
+            <div className="MpRefundRequests-cardHead">
+              <div className="MpRefundRequests-cardHeadLeft">
+                <div className="MpSkel MpSkel--chip MpSkel--chip-md" />
+                <div className="MpSkel MpSkel--line MpSkel--tx-md" />
+              </div>
+              <div className="MpRefundRequests-cardHeadRight">
+                <div className="MpSkel MpSkel--line MpSkel--tx-sm" />
+                <div className="MpSkel MpSkel--amount" />
+              </div>
+            </div>
+            <div className="MpRefundRequests-cardBody">
+              <div className="MpSkel MpSkel--line MpSkel--w-60" />
+              <div className="MpSkel MpSkel--line MpSkel--w-30" />
+            </div>
           </div>
         ))}
       </div>

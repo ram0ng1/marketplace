@@ -1,5 +1,6 @@
 import app from 'flarum/forum/app';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 
 declare const m: any;
 
@@ -23,7 +24,7 @@ class WishlistStore {
   ensureLoaded(): void {
     if (this.ids !== null || this.loading || !app.session.user) return;
     this.loading = true;
-    api('GET', '/marketplace/my/wishlist')
+    apiPreload('wishlist', '/marketplace/my/wishlist')
       .then((res: any) => {
         this.ids = new Set((res?.data ?? []).map((d: any) => Number(d.id)));
       })

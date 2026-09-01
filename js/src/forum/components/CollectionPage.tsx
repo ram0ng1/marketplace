@@ -1,9 +1,10 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import MpSkeleton from './MpSkeleton';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { formatMoney } from '../../common/utils/currency';
 
 declare const m: any;
@@ -35,7 +36,7 @@ export default class CollectionPage extends Page {
     this.notFound = false;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/collections/' + encodeURIComponent(this.slug));
+      const r = await apiPreload('collection', '/marketplace/collections/' + encodeURIComponent(this.slug));
       this.data = r.data ?? null;
       app.setTitle(extractText(this.data?.name ?? this.t('title')));
     } catch (e: any) {
@@ -51,9 +52,7 @@ export default class CollectionPage extends Page {
       <div className="MpAccount MpCollection">
         {MpNavHelper()}
         {this.loading ? (
-          <div className="MpWishlist-loading">
-            <LoadingIndicator />
-          </div>
+          <MpSkeleton variant="cards" count={3} />
         ) : this.notFound || !this.data ? (
           <section className="MpAccount-section">
             <p className="MpWishlist-empty">{this.t('not_found')}</p>

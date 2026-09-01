@@ -2,6 +2,7 @@ import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { MpNavHelper, coursesEnabled, renderCoursesUnavailable } from './MpNavHelper';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
@@ -45,7 +46,8 @@ export default class CoursesStorePage extends Page {
     m.redraw();
     try {
       const qs = this.search.trim() ? '?search=' + encodeURIComponent(this.search.trim()) : '';
-      const r = await api('GET', '/marketplace/courses-store' + qs);
+      // Sem busca, a listagem já veio embutida no boot (PreloadPageData).
+      const r = qs ? await api('GET', '/marketplace/courses-store' + qs) : await apiPreload('courses_store', '/marketplace/courses-store');
       this.products = r.data ?? [];
     } catch (e: any) {
       this.products = [];
@@ -97,7 +99,12 @@ export default class CoursesStorePage extends Page {
             {this.loading ? (
               <div className="MpCourseCard-grid">
                 {[0, 1, 2].map((i) => (
-                  <div className="MpCourseCard MpCourseCard--skeleton" key={i} />
+                  <div className="MpCourseCard MpCourseCard--skeleton MpSkel-mirror" key={i} aria-hidden="true">
+                    <div className="MpSkel MpSkel--cover" />
+                    <div className="MpSkel MpSkel--line MpSkel--w-70" />
+                    <div className="MpSkel MpSkel--line MpSkel--w-40" />
+                    <div className="MpSkel MpSkel--pricePill" />
+                  </div>
                 ))}
               </div>
             ) : this.error ? (

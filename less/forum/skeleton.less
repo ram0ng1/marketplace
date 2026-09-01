@@ -1,0 +1,365 @@
+// ═══════════════════════════════════════════════════════════════════════
+// Skeletons do marketplace (componente js/src/forum/components/MpSkeleton).
+//
+// Regra do arquivo: o skeleton mora DENTRO dos containers reais da página
+// (.MpProduct-hero, .MpCart-grid, .MpOrderDetail-grid…), então grid, gap e
+// padding já vêm do CSS do conteúdo. Aqui só existem (1) o bloco de shimmer,
+// (2) as medidas de cada bloco e (3) os poucos wrappers que o conteúdo real
+// resolve com markup que não faz sentido reproduzir vazio.
+// ═══════════════════════════════════════════════════════════════════════
+
+@keyframes mp-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.MpSkel {
+  border-radius: var(--mp-radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--mp-border) 25%,
+    color-mix(in srgb, var(--mp-border) 45%, transparent) 50%,
+    var(--mp-border) 75%
+  );
+  background-size: 200% 100%;
+  animation: mp-shimmer 1.3s ease-in-out infinite;
+  margin-bottom: var(--mp-space-3);
+
+  // ── Texto ────────────────────────────────────────────────────────────
+  &--title    { height: 20px; width: 55%; }
+  &--line     { height: 14px; width: 100%; margin-bottom: var(--mp-space-2h); }
+
+  // Larguras em %: para blocos dentro de container com largura definida
+  // (grid item, flex:1, bloco). Aproximam o comprimento do texto real.
+  &--w-20 { width: 20%; }
+  &--w-30 { width: 30%; }
+  &--w-40 { width: 40%; }
+  &--w-50 { width: 50%; }
+  &--w-60 { width: 60%; }
+  &--w-70 { width: 70%; }
+
+  // Larguras fixas: dentro de flex row shrink-to-fit, % resolve para zero.
+  &--tx-sm { width: 80px; }
+  &--tx-md { width: 140px; }
+  &--tx-lg { width: 220px; }
+
+  // ── Mídia / ícones (mesma caixa do conteúdo real) ────────────────────
+  &--avatar      { width: 44px;  height: 44px;  border-radius: var(--mp-radius-full); flex: none; margin-bottom: 0; }
+  &--cardIcon    { width: 44px;  height: 44px;  border-radius: var(--mp-radius-sm);   flex: none; margin-bottom: 0; }
+  &--cartIcon    { width: 64px;  height: 64px;  border-radius: var(--mp-radius);      flex: none; margin-bottom: 0; }
+  &--productIcon { width: 88px;  height: 88px;  border-radius: var(--mp-radius-lg);   flex: none; margin-bottom: 0; }
+  &--logo        { width: 56px;  height: 56px;  border-radius: var(--mp-radius-sm);   flex: none; margin-bottom: 0; }
+
+  // ── Blocos de valor / ação ───────────────────────────────────────────
+  &--price     { height: 30px; width: 40%;   margin-bottom: var(--mp-space-4h); }
+  &--pricePill { height: 32px; width: 84px;  border-radius: var(--mp-radius-full); flex: none; margin-bottom: 0; }
+  &--amount    { height: 18px; width: 72px;  flex: none; margin-bottom: 0; }
+  &--qty       { height: 34px; width: 96px;  flex: none; margin-bottom: 0; }
+  &--total     { height: 22px; width: 100%;  margin-top: var(--mp-space-2); }
+  &--cta       { height: 40px; width: 100%;  margin-top: var(--mp-space-2); margin-bottom: 0; }
+  &--back      { height: 14px; width: 140px; margin-bottom: var(--mp-space-6); }
+
+  // ── Chips, abas, campos de formulário ────────────────────────────────
+  &--chip     { height: 22px; border-radius: var(--mp-radius-full); margin-bottom: 0; }
+  &--chip-sm  { width: 64px; }
+  &--chip-md  { width: 92px; }
+  &--tab      { height: 16px; margin-bottom: 0; }
+  &--num      { width: 26px; height: 26px; border-radius: var(--mp-radius-full); flex: none; margin-bottom: 0; }
+  &--field    { height: 38px; width: 100%; }
+  &--textarea { height: 84px; width: 100%; }
+  &--stat     { height: 62px; width: 100%; margin-bottom: 0; }
+  &--progress { height: 6px;  width: 100%; border-radius: var(--mp-radius-full); margin-bottom: 0; }
+  &--cover    { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--mp-radius); }
+
+  // ── Superfícies grandes (capa do bundle, player do curso) ────────────
+  &--bundleIcon { width: 220px; height: 220px; border-radius: var(--mp-radius-lg); flex: none; margin-bottom: 0; }
+  &--video      { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--mp-radius-lg); margin-bottom: 0; }
+
+  // Identidade da loja é centralizada no conteúdo real.
+  &--centered { margin-inline: auto; }
+
+  // Empurra para a borda direita da linha (valor no fim do item).
+  &--pushRight { margin-left: auto; }
+
+  // Preenche a caixa do container real (capa de produto, thumb com altura fixa).
+  &--fill { width: 100%; height: 100%; border-radius: inherit; margin-bottom: 0; }
+}
+
+// Ajustes que valem SÓ dentro de um skeleton. As regras abaixo tocam classes
+// do conteúdo real (`.MpOrders-cardHead-left`…), então ficam escopadas em
+// `.MpSkel-wrap` (variantes do MpSkeleton) e `.MpSkel-mirror` (skeleton que a
+// própria página desenha) — o card de verdade não é afetado.
+.MpSkel-wrap,
+.MpSkel-mirror {
+  // (a) Container que separa filhos por `gap`: o bloco não soma margem.
+  .MpCart-items,
+  .MpCheckout-main,
+  .MpProduct-sidebar,
+  .MpCoursePlayer-left,
+  .MpCoursePlayer-right,
+  .MpBundle-heroBody,
+  .MpOrders-card,
+  .MpOrders-items {
+    > .MpSkel,
+    > .MpSkel-card { margin-bottom: 0; }
+  }
+
+  // (b) Linha (flex row): margem vertical só aumentaria a altura da linha.
+  .MpOrders-item,
+  .MpOrders-cardFoot,
+  .MpOrders-cardHead-left,
+  .MpOrders-cardHead-right,
+  .MpMessages-rowTop,
+  .MpGiftCards-cardTop,
+  .MpSubs-cardFoot,
+  .MpSubs-cardPrice,
+  .MpComposer-cardFoot,
+  .MpDownloads-counter,
+  .MpDownloads-cardFoot,
+  .MpWishlist-cardActions,
+  .MpRefundRequests-cardHeadLeft,
+  .MpRefundRequests-cardHeadRight {
+    > .MpSkel { margin-bottom: 0; }
+  }
+
+  // (c) Bloco empilhado: mantém o respiro entre linhas, tira só o do fim.
+  .MpProduct-section,
+  .MpProduct-card,
+  .MpCollections-card,
+  .MpWishlist-cardBody,
+  .MpMessages-rowBody,
+  .MpGiftCards-cardBody,
+  .MpDownloads-cardMain,
+  .MpSubs-cardMain,
+  .MpComposer-cardMain,
+  .MpCourses-card,
+  .MpCourseCard,
+  .MpRefundRequests-cardBody {
+    > .MpSkel:last-child { margin-bottom: 0; }
+  }
+
+  // Colunas do head são divs simples: no conteúdo real o texto define a
+  // altura; aqui os blocos precisam da linha explícita para não empilhar.
+  .MpOrders-cardHead-left,
+  .MpOrders-cardHead-right,
+  .MpMessages-rowTop,
+  .MpRefundRequests-cardHeadLeft,
+  .MpRefundRequests-cardHeadRight {
+    display: flex;
+    align-items: center;
+    gap: var(--mp-space-2h);
+  }
+}
+
+// Espaço externo igual ao do conteúdo que entra no lugar.
+.MpSkel-wrap { margin: 0; }
+.MpSkel-wrap--list,
+.MpSkel-wrap--detail { margin: var(--mp-space-4) 0; }
+
+// ── Agrupadores ────────────────────────────────────────────────────────
+.MpSkel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mp-space-2);
+  margin-top: var(--mp-space-2);
+}
+
+.MpSkel-pair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mp-space-3);
+  margin-bottom: var(--mp-space-3);
+
+  > .MpSkel { margin-bottom: 0; }
+}
+
+// Cartão neutro com a mesma moldura dos cards reais (borda, raio, fundo).
+.MpSkel-card {
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-lg);
+  background: var(--mp-surface-raised);
+  padding: var(--mp-space-6);
+
+  > .MpSkel:last-child { margin-bottom: 0; }
+
+  &--band { padding: var(--mp-space-4) var(--mp-space-6); }
+}
+
+.MpSkel-sectionHead {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-space-3);
+  margin-bottom: var(--mp-space-4);
+
+  > .MpSkel { margin-bottom: 0; }
+}
+
+// ── Produto ────────────────────────────────────────────────────────────
+.MpSkel-tabs {
+  display: flex;
+  gap: var(--mp-space-6);
+  padding-bottom: var(--mp-space-3h);
+  border-bottom: 1px solid var(--mp-border);
+  margin-bottom: var(--mp-space-5);
+}
+
+// ── Carrinho / itens de pedido ────────────────────────────────────────
+.MpSkel-cartItem,
+.MpSkel-orderItem {
+  display: grid;
+  grid-template-columns: 64px 1fr auto auto;
+  gap: var(--mp-space-4);
+  align-items: center;
+  padding: var(--mp-space-4) var(--mp-space-4h);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface-raised);
+}
+
+.MpSkel-orderItem {
+  grid-template-columns: 64px 1fr auto;
+  margin-top: var(--mp-space-3);
+}
+
+.MpSkel-cartBody {
+  min-width: 0;
+
+  > .MpSkel:last-child { margin-bottom: 0; }
+}
+
+// ── Detalhe do pedido: hero ───────────────────────────────────────────
+.MpSkel-orderHero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--mp-space-6);
+  padding: var(--mp-space-6);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-lg);
+  background: var(--mp-surface-raised);
+  box-shadow: var(--mp-shadow);
+  margin-bottom: var(--mp-space-6);
+}
+
+.MpSkel-orderHeroMain {
+  flex: 1;
+  min-width: 240px;
+
+  > .MpSkel:last-child { margin-bottom: 0; }
+}
+
+.MpSkel-orderHeroSide {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-space-4);
+
+  > .MpSkel { margin-bottom: 0; }
+}
+
+// ── Checkout ──────────────────────────────────────────────────────────
+.MpSkel-fieldRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--mp-space-3);
+}
+
+// ── Painel do vendedor ────────────────────────────────────────────────
+.MpSkel-statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--mp-space-3);
+}
+
+.MpSkel-logoRow {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-space-4);
+  margin-bottom: var(--mp-space-4);
+}
+
+// ── Grade da loja: o card é o .MpShop-card REAL; só neutraliza o clique. ──
+.MpShop-card--skel {
+  cursor: default;
+  pointer-events: none;
+}
+
+// ── Lista genérica ────────────────────────────────────────────────────
+.MpSkel-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-space-3h);
+}
+
+.MpSkel-row {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-space-3h);
+  padding: var(--mp-space-3h) var(--mp-space-4);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface-raised);
+}
+
+.MpSkel-rowText {
+  flex: 1;
+  min-width: 0;
+
+  > .MpSkel:last-child { margin-bottom: 0; }
+}
+
+.MpSkel-detail { max-width: 860px; margin-inline: auto; }
+
+// ── Conversa: bolhas alternadas, como a thread real ──────────────────
+.MpSkel-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-space-3);
+  padding: var(--mp-space-4) 0;
+}
+
+.MpSkel-bubble {
+  align-self: flex-start;
+  max-width: 60%;
+  min-width: 220px;
+  padding: var(--mp-space-3) var(--mp-space-4);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-lg);
+  background: var(--mp-surface-raised);
+
+  > .MpSkel:last-child { margin-bottom: 0; }
+
+  &--mine {
+    align-self: flex-end;
+    background: var(--mp-surface-2);
+  }
+}
+
+// ── Perfil da loja: identidade centralizada, igual ao .MpSellerProfile-id ──
+.MpSkel-sellerId {
+  text-align: center;
+  padding-bottom: var(--mp-space-7);
+  border-bottom: 1px solid var(--mp-border);
+  margin-bottom: var(--mp-space-6);
+
+  > .MpSkel { margin-bottom: var(--mp-space-3); }
+}
+
+.MpSkel-chips--centered { justify-content: center; }
+
+// ── Curso: banner acima do workspace ──────────────────────────────────
+.MpSkel-courseBanner {
+  padding: var(--mp-space-6);
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius-lg);
+  background: var(--mp-surface-raised);
+  margin-bottom: var(--mp-space-6);
+
+  > .MpSkel:last-child { margin-bottom: 0; }
+}
+
+// A capa do bundle é grande: em telas estreitas ela encolhe junto com o hero.
+@media (max-width: 720px) {
+  .MpSkel--bundleIcon { width: 100%; height: 180px; }
+}

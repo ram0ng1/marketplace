@@ -49,9 +49,16 @@ class NotifyPriceDropJob implements ShouldQueue
                 ->orWhere('alert_price', '>', $this->newPrice))
             ->get();
 
+        // Um único SELECT para todos os destinatários: com a fila `sync` este
+        // job roda dentro do request que salvou o preço, e um produto popular
+        // tem a wishlist na casa das centenas (era 1 query por linha).
+        $userIds = $rows->pluck('user_id')->map(fn ($id) => (int) $id)->filter()->unique()->values()->all();
+        $users = $userIds ? User::query()->findMany($userIds)->keyBy('id') : collect();
+
         $sent = 0;
+        $notifiedIds = [];
         foreach ($rows as $row) {
-            $user = User::query()->find((int) $row->user_id);
+            $user = $users->get((int) $row->user_id);
             if ($user === null) {
                 continue;
             }
@@ -59,10 +66,17 @@ class NotifyPriceDropJob implements ShouldQueue
                 new PriceDropBlueprint($user, $this->productId, $name, $this->oldPrice, $this->newPrice),
                 [$user]
             );
-            $row->alert_price = (string) $this->newPrice;
-            $row->alerted_at  = Carbon::now();
-            $row->save();
+            $notifiedIds[] = (int) $row->id;
             $sent++;
+        }
+
+        // Baseline novo em UM UPDATE — todas as linhas notificadas recebem
+        // exatamente os mesmos valores, então não há motivo para um save cada.
+        if ($notifiedIds !== []) {
+            Wishlist::query()->whereIn('id', $notifiedIds)->update([
+                'alert_price' => (string) $this->newPrice,
+                'alerted_at'  => Carbon::now(),
+            ]);
         }
 
         $logger->info('[marketplace] price drop notified', [

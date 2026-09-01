@@ -19,6 +19,7 @@ use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Service\Book\BookLinker;
 use Ramon\Marketplace\Service\PriceDropNotifier;
 use Ramon\Marketplace\Service\SellerGate;
+use Ramon\Marketplace\Support\PackageName;
 
 /**
  * Cria (POST) ou edita (PATCH /{id}) um produto do próprio vendedor. O vendedor
@@ -132,8 +133,19 @@ class SaveMyProductController implements RequestHandlerInterface
         $composerEnabled = (bool) $this->settings->get('marketplace.composer_enabled', '1');
         if ($effectiveType === 'digital') {
             if ($composerEnabled && array_key_exists('package_name', $body)) {
-                $pkg = preg_replace('/[^a-z0-9._\-\/]/', '', strtolower(trim((string) $body['package_name']))) ?? '';
-                $attrs['package_name'] = $pkg !== '' ? mb_substr($pkg, 0, 120) : null;
+                // Vendedor é ator não confiável e o valor termina dentro de um
+                // `composer require` que o comprador copia para o terminal:
+                // exige a forma oficial `vendor/nome` em vez de só filtrar
+                // caracteres (§ClickFix). Vazio limpa o campo.
+                if (empty($body['package_name'])) {
+                    $attrs['package_name'] = null;
+                } else {
+                    $pkg = PackageName::normalize($body['package_name']);
+                    if ($pkg === null) {
+                        return new JsonResponse(['error' => 'invalid_package_name'], 422);
+                    }
+                    $attrs['package_name'] = $pkg;
+                }
             }
             // Vínculo com GitHub (importa releases como versões). Aceito quando o
             // composer está ligado E a app OAuth do GitHub está configurada; a

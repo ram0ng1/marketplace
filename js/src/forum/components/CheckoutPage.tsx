@@ -287,7 +287,7 @@ export default class CheckoutPage extends Page {
         </header>
 
         {state.loading ? (
-          <MpSkeleton variant="detail" />
+          <MpSkeleton variant="checkout" />
         ) : state.items.length === 0 ? (
           <div className="MpCheckout-empty">
             <i className="fas fa-shopping-cart" />

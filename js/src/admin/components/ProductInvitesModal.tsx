@@ -1,4 +1,5 @@
 import app from 'flarum/admin/app';
+import { copyValue } from '../../common/utils/clipboard';
 import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
@@ -243,9 +244,12 @@ export default class ProductInvitesModal extends Modal<Attrs> {
               className="Button Button--icon"
               icon="fas fa-copy"
               title={(this.t('copy') as unknown as string) || 'Copiar URL'}
-              onclick={() => {
-                navigator.clipboard?.writeText(i.url);
-                app.alerts.show({ type: 'success' }, this.t('copied') || 'URL copiada');
+              onclick={async () => {
+                const ok = await copyValue(i.url);
+                app.alerts.show(
+                  { type: ok ? 'success' : 'error' },
+                  ok ? this.t('copied') || 'URL copiada' : this.t('copy_refused') || 'Nada copiado: URL inválida.'
+                );
               }}
             />
           )}
@@ -342,7 +346,7 @@ export default class ProductInvitesModal extends Modal<Attrs> {
       this.formTrialDays = 0;
       // Copia automático na criação — UX padrão de "share link" deixa o
       // admin pronto pra colar no canal de comunicação dele.
-      navigator.clipboard?.writeText(r.data.url);
+      await copyValue(r.data.url);
       app.alerts.show({ type: 'success' }, this.t('created_copied') || 'Convite gerado e URL copiada');
     } catch (e: any) {
       app.alerts.show({ type: 'error' }, e?.response?.error || 'Erro');

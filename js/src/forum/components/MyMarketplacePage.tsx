@@ -3,6 +3,7 @@ import Page from 'flarum/common/components/Page';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { takePreload } from '../../common/utils/preload';
 import { formatMoney } from '../../common/utils/currency';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 
@@ -57,31 +58,36 @@ export default class MyMarketplacePage extends Page {
     refunds: false,
   };
   private _loadStarted = false;
+  /** Contadores vieram prontos do boot: refetch imediato seria round-trip puro. */
+  private preloaded = false;
 
   oninit(vnode: any) {
     super.oninit(vnode);
     this.bodyClass = 'MarketplacePage App--index MpAccount-body';
     app.setTitle(extractText(app.translator.trans('ramon-marketplace.forum.account.title')));
     if (!loginGuard()) return;
-    // Preload server-side (Content PreloadAccountStats) → números no 1º paint,
-    // sem o flash de "-". Popula ANTES do load async, que apenas refresca.
+    // Marca ANTES de carregar: sem isso o gate de `view()` dispara um 2º
+    // load idêntico no 1º render (dois requests para a mesma tela).
+    this._loadStarted = true;
+    // Preload server-side (PreloadPageData) → números no 1º paint, sem o
+    // flash de "-". Popula ANTES do load async, que nem chega a rodar quando
+    // o boot já trouxe os contadores.
     this.applyPreload();
     this.load();
   }
 
   /**
-   * Lê os contadores embutidos no boot (app.data.marketplaceAccountStats) de
-   * forma SÍNCRONA, antes do 1º render. Se existirem, o hub já pinta os valores
-   * reais e nunca mostra "-". Ausente (fallback) → segue só com o load async.
+   * Lê os contadores embutidos no boot de forma SÍNCRONA, antes do 1º render.
+   * Se existirem, o hub já pinta os valores reais e nunca mostra "-". Ausente
+   * (navegação SPA, falha no servidor) → segue só com o load async.
    */
   private applyPreload() {
-    try {
-      const pre = (app as any).data?.marketplaceAccountStats;
-      if (pre && typeof pre === 'object') {
-        this.stats = this.mapStats(pre);
-        this.loading = false;
-      }
-    } catch {}
+    const pre = takePreload<{ data?: Record<string, unknown> }>('account_stats');
+    if (pre?.data) {
+      this.stats = this.mapStats(pre.data);
+      this.loading = false;
+      this.preloaded = true;
+    }
   }
 
   private mapStats(d: any): Stats {
@@ -102,9 +108,13 @@ export default class MyMarketplacePage extends Page {
   }
 
   async load() {
-    // Com preload já temos números — NÃO voltar ao estado "carregando" (evita o
-    // flash de "-"): mantemos os valores e refrescamos em silêncio. Sem preload
-    // (orders_count ainda null), mostra o loading normal.
+    // O preload trouxe exatamente o que /my/stats devolveria (mesmo controller,
+    // mesmo ator) — buscar de novo agora seria só round-trip.
+    if (this.preloaded) {
+      this.preloaded = false;
+      return;
+    }
+    // Sem preload (orders_count ainda null), mostra o loading normal.
     const hasData = this.stats.orders_count !== null;
     this.loading = !hasData;
     this.sectionErrors = { orders: false, downloads: false, packages: false, subscriptions: false, refunds: false };

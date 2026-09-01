@@ -1,4 +1,5 @@
 import app from 'flarum/admin/app';
+import { copySnippet } from '../../common/utils/clipboard';
 import Modal, { IInternalModalAttrs } from 'flarum/common/components/Modal';
 import Button from 'flarum/common/components/Button';
 
@@ -110,20 +111,17 @@ export default class SigningKeyRevealModal extends Modal<Attrs> {
     );
   }
 
-  copy(snippet: string) {
-    if (!snippet || !navigator.clipboard) return;
-    navigator.clipboard.writeText(snippet).then(
-      () => {
-        this.copied = true;
-        m.redraw();
-        setTimeout(() => {
-          this.copied = false;
-          m.redraw();
-        }, 2000);
-      },
-      () => {
-        /* clipboard negado — o usuário ainda pode selecionar o texto manualmente */
-      }
-    );
+  /** ClickFix: snippet vai para um arquivo de config, não para o shell. */
+  async copy(snippet: string) {
+    if (!(await copySnippet(snippet))) {
+      /* clipboard negado ou conteúdo recusado — o texto segue na tela para cópia manual */
+      return;
+    }
+    this.copied = true;
+    m.redraw();
+    setTimeout(() => {
+      this.copied = false;
+      m.redraw();
+    }, 2000);
   }
 }

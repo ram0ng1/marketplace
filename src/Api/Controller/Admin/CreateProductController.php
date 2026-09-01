@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Category;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Support\PackageName;
 use Ramon\Marketplace\Service\Book\BookLinker;
 use Ramon\Marketplace\Service\StripeCheckout;
 use Ramon\Marketplace\Service\TagSyncer;
@@ -45,6 +46,17 @@ class CreateProductController extends AbstractAdminController
         $planWebhook   = self::sanitizeWebhookUrl($body['plan_webhook_url'] ?? null);
         $planSecret    = self::sanitizeWebhookSecret($body['plan_webhook_secret'] ?? null);
         $planEvents    = self::sanitizeWebhookEvents($body['plan_webhook_events'] ?? null);
+
+        // O nome do pacote volta para a loja DENTRO de um `composer require`
+        // que o comprador copia para o terminal — formato inválido aqui vira
+        // comando extra colado lá (ClickFix). Rejeita em vez de gravar.
+        $packageName = null;
+        if (! empty($body['package_name'])) {
+            $packageName = PackageName::normalize($body['package_name']);
+            if ($packageName === null) {
+                return new JsonResponse(['error' => 'invalid_package_name'], 422);
+            }
+        }
 
         $categoryId = (int) ($body['category_id'] ?? 0);
         if ($categoryId <= 0 || ! Category::query()->whereKey($categoryId)->exists()) {
@@ -89,7 +101,7 @@ class CreateProductController extends AbstractAdminController
             'is_saas'         => (bool) ($body['is_saas'] ?? false),
             'unique_per_buyer'=> (bool) ($body['unique_per_buyer'] ?? false),
             'manual_activation' => filter_var($body['manual_activation'] ?? false, FILTER_VALIDATE_BOOLEAN),
-            'package_name'    => !empty($body['package_name']) ? trim((string) $body['package_name']) : null,
+            'package_name'    => $packageName,
             'course_id'       => !empty($body['course_id']) ? (int) $body['course_id'] : null,
             'discussion_id'   => (isset($body['discussion_id']) && (int) $body['discussion_id'] > 0
                 && \Flarum\Discussion\Discussion::query()->whereKey((int) $body['discussion_id'])->exists())

@@ -6,6 +6,8 @@ import { MpNavHelper } from './MpNavHelper';
 import MpSkeleton from './MpSkeleton';
 import Button from 'flarum/common/components/Button';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
+import { composerRequire, copyCommand } from '../../common/utils/clipboard';
 import { formatMoney } from '../../common/utils/currency';
 import { cartStore } from '../../common/utils/cartStore';
 import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
@@ -181,7 +183,7 @@ export default class ProductPage extends Page {
     else endpoint = `/marketplace/products/${id}`;
 
     try {
-      const r = await api('GET', endpoint);
+      const r = await apiPreload('product', endpoint);
       this.product = r.data;
       (app as any).mpProductType = this.product?.type ?? null;
 
@@ -206,7 +208,7 @@ export default class ProductPage extends Page {
       }
 
       if (this.product?.id) {
-        const rv = await api('GET', `/marketplace/products/${this.product.id}/reviews`);
+        const rv = await apiPreload('product_reviews', `/marketplace/products/${this.product.id}/reviews`);
         this.reviews = rv.data ?? [];
         this.reviewMeta = rv.meta ?? this.reviewMeta;
         // Recomendações: best-effort, não bloqueia o render do produto.
@@ -280,7 +282,7 @@ export default class ProductPage extends Page {
       return (
         <div className="MpProduct">
           {MpNavHelper()}
-          <MpSkeleton variant="detail" />
+          <MpSkeleton variant="product" />
         </div>
       );
     }
@@ -554,10 +556,17 @@ export default class ProductPage extends Page {
                 <small>{this.t('product.composer_hint') || 'Entregue via composer require - sem download ZIP direto.'}</small>
               </div>
             </div>
-            <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(`composer require ${p.package_name}`)}>
-              <code>composer require {p.package_name}</code>
-              <i className="fas fa-copy" />
-            </button>
+            {/* ClickFix: só existe botão de copiar quando o nome do pacote é um
+                nome de pacote de verdade — o comando vai para o terminal do
+                usuário, e `package_name` é dado de banco (admin/vendedor/import). */}
+            {composerRequire(p.package_name) ? (
+              <button type="button" className="MpBtn MpBtn--ghost MpBtn--small" onclick={() => this.copy(composerRequire(p.package_name)!)}>
+                <code>composer require {p.package_name}</code>
+                <i className="fas fa-copy" />
+              </button>
+            ) : (
+              <code className="MpProduct-composerCmd">composer require {p.package_name}</code>
+            )}
           </div>
         )}
 
@@ -1456,8 +1465,11 @@ export default class ProductPage extends Page {
     );
   }
 
-  copy(text: string) {
-    navigator.clipboard?.writeText(text);
-    app.alerts.show({ type: 'success' }, this.t('packages.copied') || 'Copiado');
+  async copy(text: string) {
+    const ok = await copyCommand(text);
+    app.alerts.show(
+      { type: ok ? 'success' : 'error' },
+      ok ? this.t('packages.copied') || 'Copiado' : this.t('packages.copy_refused') || 'Nada foi copiado: o comando não parece seguro.'
+    );
   }
 }

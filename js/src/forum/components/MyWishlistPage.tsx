@@ -1,9 +1,9 @@
 import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
-import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
 import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
+import { apiPreload } from '../../common/utils/preload';
 import { formatMoney } from '../../common/utils/currency';
 import { renderLoginRequired } from '../utils/loginGuard';
 import { wishlistStore } from '../utils/wishlist';
@@ -40,7 +40,7 @@ export default class MyWishlistPage extends Page {
     this.errored = false;
     m.redraw();
     try {
-      const r = await api('GET', '/marketplace/my/wishlist');
+      const r = await apiPreload('wishlist', '/marketplace/my/wishlist');
       this.items = r.data ?? [];
     } catch (e) {
       this.errored = true;
@@ -82,9 +82,24 @@ export default class MyWishlistPage extends Page {
 
   renderBody() {
     if (this.loading) {
+      // Mesmo card da lista: imagem, nome/loja/preço e a coluna de ações.
       return (
-        <div className="MpWishlist-loading">
-          <LoadingIndicator />
+        <div className="MpWishlist-grid MpSkel-mirror" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <div className="MpWishlist-card" key={String(i)}>
+              <div className="MpWishlist-cardImg">
+                <div className="MpSkel MpSkel--fill" />
+              </div>
+              <div className="MpWishlist-cardBody">
+                <div className="MpSkel MpSkel--line MpSkel--w-70" />
+                <div className="MpSkel MpSkel--line MpSkel--w-40" />
+                <div className="MpSkel MpSkel--line MpSkel--tx-sm" />
+              </div>
+              <div className="MpWishlist-cardActions">
+                <div className="MpSkel MpSkel--cta MpSkel--tx-md" />
+              </div>
+            </div>
+          ))}
         </div>
       );
     }
