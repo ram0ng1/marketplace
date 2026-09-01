@@ -126,7 +126,15 @@ export default class ConversationPage extends Page {
         fd.append('conversation_id', String(this.id));
         fd.append('body', body);
         fd.append('image', this.attachment);
-        await app.request({ method: 'POST', url: this.apiUrl() + '/marketplace/my/conversations', body: fd, serialize: (d: any) => d } as any);
+        // FormData: não passa pelo wrapper, então desliga aqui o alert padrão
+        // do core (que sairia vazio nos nossos 4xx) — ver common/utils/api.ts.
+        await app.request({
+          method: 'POST',
+          url: this.apiUrl() + '/marketplace/my/conversations',
+          body: fd,
+          serialize: (d: any) => d,
+          errorHandler: () => true,
+        } as any);
       } else {
         await api('POST', '/marketplace/my/conversations', { conversation_id: this.id, body });
       }

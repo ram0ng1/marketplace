@@ -475,10 +475,7 @@ export default class CourseFormModal extends Modal<Attrs> {
     this.removingVideoFor = lesson.id;
     m.redraw();
     try {
-      await app.request({
-        method: 'DELETE',
-        url: app.forum.attribute('apiUrl') + `/marketplace/admin/courses/${this.course.id}/lessons/${lesson.id}/video`,
-      });
+      await api('DELETE', `/marketplace/admin/courses/${this.course.id}/lessons/${lesson.id}/video`);
       lesson.has_file = false;
       lesson.original_filename = null;
       app.alerts.show({ type: 'success' }, this.t('video_removed'));
