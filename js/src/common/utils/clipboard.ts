@@ -39,7 +39,7 @@ export function isComposerPackage(name: unknown): name is string {
 }
 
 /**
- * Comando `composer require <pacote>` — ou `null` se o nome do pacote não for
+ * Comando `composer require <pacote>`, ou `null` se o nome do pacote não for
  * um nome de pacote de verdade. Chamadores devem esconder o botão de copiar
  * quando vier `null`: sem comando válido, não há o que colar no terminal.
  */
