@@ -1,0 +1,88 @@
+// ═══════════════════════════════════════════════════════════════════════
+// Linguagem de hover do marketplace (arquivo importado por ÚLTIMO, antes do
+// dark-mode, para vencer as regras por componente).
+//
+// Problema que resolve: card do marketplace é um `<a>` inteiro, e o default do
+// Flarum (`a:hover { text-decoration: underline }`) sublinhava TODO o texto de
+// dentro — título, categoria e preço ao mesmo tempo. Em outros lugares o hover
+// era só isso, sem nenhuma resposta visual do card. Ficava inconsistente: cada
+// tela com um comportamento.
+//
+// Regra única:
+//   1. Bloco clicável (card, linha, item, tile): NUNCA sublinha. Responde com
+//      borda mais forte + sombra sutil.
+//   2. Link de texto da UI (título dentro do card, meta, breadcrumb): NUNCA
+//      sublinha. Responde com a cor primária.
+//   3. Link dentro de TEXTO CORRIDO (descrição, README, mensagem): mantém o
+//      sublinhado — ali ele é o que distingue link de texto, e tirar prejudica
+//      acessibilidade.
+// ═══════════════════════════════════════════════════════════════════════
+
+// Superfícies do marketplace no fórum. Tudo abaixo é escopado nelas para não
+// vazar para o resto do fórum (discussões, perfil, admin do Flarum).
+#content {
+  .MpShop, .MpProduct, .MpCart, .MpCheckout, .MpSuccess,
+  .MpOrders, .MpOrderDetail, .MpDownloads, .MpAccount, .MpSubs,
+  .MpComposer, .MpCourses, .MpCoursePlayer, .MpPlans, .MpBundle,
+  .MpMessages, .MpGiftCards, .MpWishlist, .MpCollections,
+  .MpRefundRequests, .MpInvitePage, .MpTicket, .MpNav-helper {
+    a,
+    a:hover,
+    a:focus,
+    a:active {
+      text-decoration: none;
+    }
+
+    // Exceção: link dentro de texto corrido continua sublinhando.
+    .MpProduct-prose a:hover,
+    .MpProse a:hover,
+    .MpMessages-bubbleText a:hover,
+    .MpOrderDetail-note a:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// Perfil da loja e seções injetadas na página de usuário ficam fora do #content
+// do marketplace, mas seguem a mesma regra.
+.MpSellerProfile,
+.MpReviewsProfile {
+  a,
+  a:hover,
+  a:focus {
+    text-decoration: none;
+  }
+}
+
+// ── 1. Bloco clicável: borda + sombra ─────────────────────────────────
+// Casa qualquer <a> que seja card/linha/item/tile das telas do MP. O seletor
+// por atributo evita ter que listar (e manter) 20 nomes de classe.
+a[class*="Mp"][class*="-card"],
+a[class*="Mp"][class*="-item"],
+a[class*="Mp"][class*="-row"],
+a[class*="Mp"][class*="-tile"] {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--mp-border-strong);
+    box-shadow: var(--mp-shadow-sm);
+  }
+}
+
+// ── 2. Link de texto da UI: cor primária, sem sublinhado ──────────────
+#content {
+  .MpShop, .MpProduct, .MpCart, .MpOrders, .MpOrderDetail, .MpDownloads,
+  .MpAccount, .MpSubs, .MpComposer, .MpCourses, .MpPlans, .MpBundle,
+  .MpMessages, .MpGiftCards, .MpWishlist, .MpCollections, .MpRefundRequests {
+    a[class*="-cardTitle"]:hover,
+    a[class*="-cardName"]:hover,
+    a[class*="-title"]:hover,
+    a[class*="-name"]:hover,
+    a[class*="-link"]:hover,
+    a[class*="-back"]:hover,
+    a[class*="-seller"]:hover {
+      color: var(--primary-color);
+    }
+  }
+}

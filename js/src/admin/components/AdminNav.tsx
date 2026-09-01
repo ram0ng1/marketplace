@@ -12,6 +12,23 @@ type Group = { title: string; items: Item[] };
  * vertical no lugar da barra horizontal antiga. Recursos desligados nas
  * Configurações somem daqui (hiddenAdminTabs) — mesmo kill-switch da API.
  */
+/**
+ * Selo da marca: usa o ícone da própria extensão (composer.json →
+ * `extra.flarum-extension.icon`), que o Flarum entrega no payload do admin já
+ * como data URI em `icon.backgroundImage`, com as cores configuradas. O objeto
+ * inteiro vira `style` (mesmo padrão do ExtensionPage do core). Sem ícone
+ * declarado, cai no monograma antigo.
+ */
+function brandMark() {
+  const icon = (app.data as any)?.extensions?.['ramon-marketplace']?.icon;
+
+  if (icon?.backgroundImage) {
+    return <span className="MpAdminSidebar-brandMark MpAdminSidebar-brandMark--icon" style={icon} />;
+  }
+
+  return <span className="MpAdminSidebar-brandMark">M</span>;
+}
+
 const GROUPS: Group[] = [
   { title: 'overview', items: [{ tab: 'dashboard', icon: 'fas fa-chart-line', key: 'dashboard' }] },
   {
@@ -93,7 +110,7 @@ export default function AdminNav(current: string, opts: SidebarOpts = {}) {
   return (
     <aside className="MpAdminSidebar">
       <a className="MpAdminSidebar-brand" href={base} onclick={nav(base)}>
-        <span className="MpAdminSidebar-brandMark">M</span>
+        {brandMark()}
         <span className="MpAdminSidebar-brandText">{t('brand')}</span>
       </a>
 
