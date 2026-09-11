@@ -10,8 +10,10 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Ramon\Marketplace\Service\CartManager;
+use Ramon\Marketplace\Service\Checkout\CartQuoter;
 use Ramon\Marketplace\Service\ClientIp;
 use Ramon\Marketplace\Service\CouponService;
+use Ramon\Marketplace\Service\GiftCardService;
 
 class ValidateCouponController implements RequestHandlerInterface
 {
@@ -26,6 +28,8 @@ class ValidateCouponController implements RequestHandlerInterface
         protected CacheRepository $cache,
         protected LoggerInterface $logger,
         protected ClientIp $clientIp,
+        protected CartQuoter $quoter,
+        protected GiftCardService $giftCards,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -59,42 +63,39 @@ class ValidateCouponController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'invalid_or_inapplicable'], 422);
         }
 
-        // Cupom do vendedor incide só nos itens daquele vendedor; cupom da
-        // plataforma, no carrinho inteiro. A base do desconto segue essa regra,
-        // mas o total exibido é sempre sobre o carrinho cheio.
-        $sellerScope = $coupon->isSellerScoped() ? (int) $coupon->seller_id : null;
-        $cartItems = $this->cart->items($request);
-        $fullSubtotal = 0.0;
-        $scopedSubtotal = 0.0;
-        foreach ($cartItems as $it) {
-            if (! $it->product) {
-                continue;
-            }
-            $line = (float) $it->product->price * (int) $it->quantity;
-            $fullSubtotal += $line;
-            $sellerOk  = $sellerScope === null || (int) $it->product->seller_id === $sellerScope;
-            $productOk = $coupon->appliesToProduct((int) $it->product->id);
-            if ($sellerOk && $productOk) {
-                $scopedSubtotal += $line;
-            }
-        }
-
-        // Cupom com escopo (vendedor OU produto) que não pega nenhum item do
-        // carrinho é inaplicável.
-        if ($coupon->isScoped() && $scopedSubtotal <= 0) {
+        // Cupom escopado (vendedor OU produto) que não pega nenhum item do
+        // carrinho é inaplicável. A base segue a regra única do CartQuoter
+        // (priceForLicense: promoção + licença), a mesma do checkout.
+        if ($coupon->isScoped() && $this->quoter->couponBase($request, $coupon) <= 0) {
             return new JsonResponse(['error' => 'invalid_or_inapplicable'], 422);
         }
 
-        $discount = $coupon->calculateDiscount($scopedSubtotal);
+        // Gift card já aplicado no checkout: entra na cotação para que a taxa
+        // de processamento e o total reflitam os dois abatimentos juntos. Um
+        // gift inválido aqui é simplesmente ignorado — ele tem o próprio
+        // endpoint de validação e mensagem de erro.
+        $gift = null;
+        $giftCode = strtoupper(trim((string) ($body['gift_card_code'] ?? '')));
+        if ($giftCode !== '') {
+            try {
+                $gift = $this->giftCards->resolve($giftCode);
+            } catch (\DomainException) {
+                $gift = null;
+            }
+        }
+
+        $quote = $this->quoter->quote($request, $coupon, $gift);
 
         return new JsonResponse(['data' => [
             'code'              => $coupon->code,
             'discount_type'     => $coupon->discount_type,
             'discount_value'    => (float) $coupon->discount_value,
-            'discount_amount'   => $discount,
-            'new_total'         => max(0, round($fullSubtotal - $discount, 2)),
+            'discount_amount'   => $quote['discount'],
+            'gift_applied'      => $quote['gift_applied'],
+            'totals'            => $quote['totals'],
+            'new_total'         => (float) $quote['totals']['total'],
             'new_users_only'    => $coupon->new_users_only,
-            'seller_scoped'     => $sellerScope !== null,
+            'seller_scoped'     => $coupon->isSellerScoped(),
             'product_scoped'    => $coupon->isProductScoped(),
         ]]);
     }

@@ -136,13 +136,13 @@ class CreateCheckoutController implements RequestHandlerInterface
                 // o gift é float pré-pago da plataforma.
                 $stripeCouponId = $this->coupons->ensureFixedAmountCoupon($prep->discountAmount + $prep->giftApplied);
             } elseif ($prep->coupon) {
-                // Cupom escopado (vendedor OU produto): converte o desconto
-                // escopado num amount_off fixo, para não aplicar percentual na
-                // sessão inteira (descontaria itens fora do escopo). Cupom da
-                // plataforma sem restrição segue o cupom Stripe persistente.
-                $stripeCouponId = $prep->coupon->isScoped()
-                    ? $this->coupons->ensureFixedAmountCoupon($prep->discountAmount)
-                    : $this->coupons->ensureStripeCoupon($prep->coupon);
+                // Sempre amount_off fixo igual ao desconto calculado server-side.
+                // Um percent_off do Stripe incidiria sobre TODAS as linhas da
+                // sessão (frete e taxa de processamento inclusos) e sobre itens
+                // fora do escopo do cupom, cobrando menos do que o total do
+                // pedido. O desconto do marketplace incide só nos itens; a taxa
+                // já foi recalculada sobre o líquido em totalsWith().
+                $stripeCouponId = $this->coupons->ensureFixedAmountCoupon($prep->discountAmount);
             }
         } catch (\Throwable $e) {
             // Sem sessão Stripe criada, o `checkout.session.expired` nunca chega

@@ -54,9 +54,12 @@ class UpdateProductController extends AbstractAdminController
                 ? null
                 : max(0.0, (float) $body['sale_price']);
         }
+        if (array_key_exists('sale_active', $body)) {
+            $product->sale_active = filter_var($body['sale_active'], FILTER_VALIDATE_BOOLEAN);
+        }
         foreach (['sale_starts_at', 'sale_ends_at'] as $saleDate) {
             if (array_key_exists($saleDate, $body)) {
-                $product->$saleDate = !empty($body[$saleDate]) ? $body[$saleDate] : null;
+                $product->$saleDate = Product::parseSaleDate($body[$saleDate]);
             }
         }
         if (array_key_exists('stripe_price_id_yearly', $body)) {

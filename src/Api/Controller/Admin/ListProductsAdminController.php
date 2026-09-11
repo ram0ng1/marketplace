@@ -12,6 +12,11 @@ class ListProductsAdminController extends AbstractAdminController
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
         $q = $request->getQueryParams();
+
+        // Promoções cuja janela terminou: desliga o toggle antes de listar, para
+        // o admin ver o estado real mesmo sem o comando agendado ter rodado.
+        Product::deactivateExpiredSales();
+
         $query = Product::with('category', 'digital', 'seller', 'linkedBook', 'tags')
             ->withCount([
                 'digitalAssets as pool_total',
@@ -45,8 +50,10 @@ class ListProductsAdminController extends AbstractAdminController
             'price'         => (float) $p->price,
             'extended_price' => $p->extended_price !== null ? (float) $p->extended_price : null,
             'sale_price'    => $p->sale_price !== null ? (float) $p->sale_price : null,
-            'sale_starts_at' => $p->sale_starts_at?->format('Y-m-d\TH:i'),
-            'sale_ends_at'  => $p->sale_ends_at?->format('Y-m-d\TH:i'),
+            'sale_active'   => (bool) $p->sale_active,
+            'sale_status'   => $p->saleStatus(),
+            'sale_starts_at' => $p->sale_starts_at?->toIso8601String(),
+            'sale_ends_at'  => $p->sale_ends_at?->toIso8601String(),
             'shipping_cost' => (float) $p->shipping_cost,
             'stock'         => $p->stock,
             'type'          => $p->type,

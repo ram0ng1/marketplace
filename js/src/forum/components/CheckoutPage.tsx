@@ -35,6 +35,11 @@ export default class CheckoutPage extends Page {
   giftApplied: { code: string; applicable: number } | null = null;
   giftError = '';
   giftLoading = false;
+  // Totais cotados pelo backend com cupom/gift aplicados. A taxa de
+  // processamento incide sobre o líquido (subtotal - abatimentos), então o
+  // valor exibido aqui é o que o Stripe vai cobrar de fato. Sem cupom/gift,
+  // caímos em state.totals.
+  quote: (CartState['totals'] & { stripe_fee?: number }) | null = null;
   // Order bump: add-ons de 1 clique sugeridos no checkout (curados no admin).
   bumps: any[] = [];
   bumpsLoaded = false;
@@ -53,7 +58,8 @@ export default class CheckoutPage extends Page {
     this.couponError = '';
     m.redraw();
     try {
-      const r = await api('POST', '/marketplace/coupons/validate', { code });
+      const r = await api('POST', '/marketplace/coupons/validate', { code, gift_card_code: this.giftApplied?.code });
+      this.applyQuote(r.data);
       this.couponApplied = {
         code: r.data.code,
         discount_amount: Number(r.data.discount_amount) || 0,
@@ -73,6 +79,7 @@ export default class CheckoutPage extends Page {
     this.couponApplied = null;
     this.couponInput = '';
     this.couponError = '';
+    void this.requote();
   }
 
   // Gift card ligado no admin? Mesmo flag que gateia a nav, a rota /gift-cards
@@ -88,7 +95,8 @@ export default class CheckoutPage extends Page {
     this.giftError = '';
     m.redraw();
     try {
-      const r = await api('POST', '/marketplace/gift-cards/check', { code });
+      const r = await api('POST', '/marketplace/gift-cards/check', { code, coupon_code: this.couponApplied?.code });
+      this.applyQuote(r.data);
       this.giftApplied = {
         code: r.data.code,
         applicable: Number(r.data.applicable) || 0,
@@ -108,6 +116,44 @@ export default class CheckoutPage extends Page {
     this.giftApplied = null;
     this.giftInput = '';
     this.giftError = '';
+    void this.requote();
+  }
+
+  /** Absorve a cotação devolvida por validate/check (totais + abatimentos recalculados). */
+  applyQuote(data: any) {
+    this.quote = data?.totals ?? null;
+    if (this.giftApplied && typeof data?.gift_applied === 'number') this.giftApplied.applicable = data.gift_applied;
+    if (this.couponApplied && typeof data?.discount_amount === 'number') this.couponApplied.discount_amount = data.discount_amount;
+  }
+
+  /** Recota quando o carrinho muda (bump) ou um dos abatimentos sai. */
+  async requote() {
+    try {
+      if (this.couponApplied) {
+        const r = await api('POST', '/marketplace/coupons/validate', {
+          code: this.couponApplied.code,
+          gift_card_code: this.giftApplied?.code,
+        });
+        this.applyQuote(r.data);
+      } else if (this.giftApplied) {
+        const r = await api('POST', '/marketplace/gift-cards/check', { code: this.giftApplied.code });
+        this.applyQuote(r.data);
+      } else {
+        this.quote = null;
+      }
+    } catch {
+      // Cotação falhou (ex.: cupom expirou no meio): cai no total local. O
+      // checkout revalida tudo server-side antes de cobrar.
+      this.quote = null;
+    } finally {
+      m.redraw();
+    }
+  }
+
+  /** Total a pagar: cotação do backend quando há cupom/gift, senão o total do carrinho. */
+  finalTotal(state: CartState): number {
+    if (this.quote) return Math.max(0, Number(this.quote.total) || 0);
+    return Math.max(0, state.totals.total - (this.couponApplied?.discount_amount ?? 0) - (this.giftApplied?.applicable ?? 0));
   }
 
   loadBumps() {
@@ -137,6 +183,7 @@ export default class CheckoutPage extends Page {
       await cartStore.add(id, 1);
       // O item entra no carrinho; some da lista de bumps no próximo render
       // (filtramos pelos ids do carrinho em renderOrderBumps).
+      if (this.couponApplied || this.giftApplied) await this.requote();
     } catch (e: any) {
       const code = e?.response?.error ?? '';
       if (code === 'already_owned') {
@@ -492,7 +539,7 @@ export default class CheckoutPage extends Page {
                       stripe_fee_passthrough=1 no admin). Lê via cast tipado
                       em vez de `as any` pra documentar a shape. */}
                   {(() => {
-                    const fee = (state.totals as { stripe_fee?: number }).stripe_fee ?? 0;
+                    const fee = (this.quote ?? (state.totals as { stripe_fee?: number })).stripe_fee ?? 0;
                     if (fee <= 0) return null;
                     return (
                       <div className="MpCheckout-summary-row">
@@ -506,11 +553,7 @@ export default class CheckoutPage extends Page {
                   })()}
                   <div className="MpCheckout-summary-row MpCheckout-summary-row--total">
                     <span>{this.t('cart.total')}</span>
-                    <strong>
-                      {formatMoney(
-                        Math.max(0, state.totals.total - (this.couponApplied?.discount_amount ?? 0) - (this.giftApplied?.applicable ?? 0))
-                      )}
-                    </strong>
+                    <strong>{formatMoney(this.finalTotal(state))}</strong>
                   </div>
                 </div>
 
@@ -538,10 +581,7 @@ export default class CheckoutPage extends Page {
                   {(() => {
                     const allFree =
                       state.items.length > 0 && state.items.every((i: any) => i.product?.is_open_source || (i.product?.price ?? 0) === 0);
-                    const finalTotal = Math.max(
-                      0,
-                      state.totals.total - (this.couponApplied?.discount_amount ?? 0) - (this.giftApplied?.applicable ?? 0)
-                    );
+                    const finalTotal = this.finalTotal(state);
                     const isFree = allFree || finalTotal <= 0;
                     if (isFree) {
                       return (

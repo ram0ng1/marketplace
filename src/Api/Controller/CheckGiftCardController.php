@@ -9,7 +9,9 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Service\CartManager;
+use Ramon\Marketplace\Service\Checkout\CartQuoter;
 use Ramon\Marketplace\Service\ClientIp;
+use Ramon\Marketplace\Service\CouponService;
 use Ramon\Marketplace\Service\GiftCardService;
 
 /**
@@ -26,6 +28,8 @@ class CheckGiftCardController implements RequestHandlerInterface
         protected GiftCardService $giftCards,
         protected CacheRepository $cache,
         protected ClientIp $clientIp,
+        protected CartQuoter $quoter,
+        protected CouponService $coupons,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -53,15 +57,31 @@ class CheckGiftCardController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'invalid_or_inapplicable'], 422);
         }
 
-        $totals = $this->cart->totals($request);
-        $total = (float) ($totals['total'] ?? 0);
-        $applicable = $this->giftCards->applicable($card, $total);
+        // Cupom já aplicado no checkout: o gift abate o total DEPOIS do cupom
+        // e a taxa de processamento incide só sobre o que sobra para o cartão.
+        // Cupom inválido aqui é ignorado (tem endpoint/erro próprios).
+        $coupon = null;
+        $couponCode = strtoupper(trim((string) ($body['coupon_code'] ?? '')));
+        if ($couponCode !== '') {
+            try {
+                $coupon = $this->coupons->resolve($couponCode, $actor->isGuest() ? null : $actor);
+                if ($coupon->isScoped() && $this->quoter->couponBase($request, $coupon) <= 0) {
+                    $coupon = null;
+                }
+            } catch (\DomainException) {
+                $coupon = null;
+            }
+        }
+
+        $quote = $this->quoter->quote($request, $coupon, $card);
 
         return new JsonResponse(['data' => [
-            'code'       => $card->code,
-            'balance'    => (float) $card->balance,
-            'applicable' => $applicable,
-            'new_total'  => max(0, round($total - $applicable, 2)),
+            'code'            => $card->code,
+            'balance'         => (float) $card->balance,
+            'applicable'      => $quote['gift_applied'],
+            'discount_amount' => $quote['discount'],
+            'totals'          => $quote['totals'],
+            'new_total'       => (float) $quote['totals']['total'],
         ]]);
     }
 }
