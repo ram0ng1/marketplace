@@ -148,9 +148,23 @@ class Product extends AbstractModel
             && (float) $this->price > 0;
     }
 
+    /**
+     * Ciclo efetivo de um item: em dual-billing, o ciclo escolhido pelo
+     * cliente quando válido, senão o billing_cycle do produto (um produto
+     * anual sem ciclo explícito é anual, nunca mensal). Fora de dual-billing
+     * devolve sempre o billing_cycle.
+     */
+    public function resolveCycle(?string $cycle): ?string
+    {
+        if ($this->hasDualBilling() && in_array($cycle, ['monthly', 'yearly'], true)) {
+            return $cycle;
+        }
+        return $this->billing_cycle;
+    }
+
     public function priceFor(?string $cycle): float
     {
-        if ($this->hasDualBilling() && $cycle === 'yearly') {
+        if ($this->hasDualBilling() && $this->resolveCycle($cycle) === 'yearly') {
             return (float) $this->price_yearly;
         }
         if ($this->isOnSale()) {
@@ -266,7 +280,7 @@ class Product extends AbstractModel
 
     public function stripePriceIdFor(?string $cycle): ?string
     {
-        if ($this->hasDualBilling() && $cycle === 'yearly') {
+        if ($this->hasDualBilling() && $this->resolveCycle($cycle) === 'yearly') {
             return $this->stripe_price_id_yearly ?: null;
         }
         return $this->stripe_price_id ?: null;
