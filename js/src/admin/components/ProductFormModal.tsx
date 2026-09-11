@@ -5,6 +5,26 @@ import type Mithril from 'mithril';
 import { api } from '../../common/utils/api';
 import { confirmAsync } from '../../common/components/confirmAsync';
 
+/** ISO 8601 (UTC, do backend) → valor de <input type="datetime-local"> no fuso do navegador. */
+function isoToLocalInput(iso: unknown): string | null {
+  if (!iso || typeof iso !== 'string') return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/**
+ * datetime-local (fuso do navegador) → ISO 8601 em UTC. O servidor roda em
+ * UTC; mandar o valor cru fazia uma promoção "começando agora" só valer horas
+ * depois (diferença de fuso).
+ */
+function localInputToIso(local: string | null): string | null {
+  if (!local) return null;
+  const d = new Date(local);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
 /** Categoria mínima necessária no select; campos extras vêm livres do backend. */
 export type CategoryRef = { id: number; name: string };
 
@@ -69,6 +89,7 @@ type ProductForm = {
   price_yearly: number | null;
   extended_price: number | null;
   sale_price: number | null;
+  sale_active: boolean;
   sale_starts_at: string | null;
   sale_ends_at: string | null;
   stripe_price_id_yearly: string;
@@ -154,6 +175,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     price_yearly: null,
     extended_price: null,
     sale_price: null,
+    sale_active: false,
     sale_starts_at: null,
     sale_ends_at: null,
     stripe_price_id_yearly: '',
@@ -196,6 +218,9 @@ export default class ProductFormModal extends Modal<Attrs> {
     if (this.attrs.product) {
       Object.assign(this.form, this.attrs.product);
       this.form.tags = ((this.attrs.product as any).tags_text as string) ?? '';
+      this.form.sale_active = !!(this.attrs.product as any).sale_active;
+      this.form.sale_starts_at = isoToLocalInput(this.attrs.product.sale_starts_at);
+      this.form.sale_ends_at = isoToLocalInput(this.attrs.product.sale_ends_at);
       this.downloadLimit = Number(this.attrs.product.download_limit) || 5;
       this.composerEnabled = !!this.attrs.product.package_name;
       // Produto com book_id é, na UI, do tipo "Livro" (digital por baixo).
@@ -247,6 +272,21 @@ export default class ProductFormModal extends Modal<Attrs> {
 
   t(k: string, vars?: any) {
     return app.translator.trans('ramon-marketplace.admin.products.' + k, vars);
+  }
+
+  /** Estado da promoção calculado a partir do form (espelha Product::saleStatus). */
+  saleStatusText() {
+    if (!this.form.sale_active) return this.t('sale_active_hint');
+    const sale = this.form.sale_price;
+    if (sale == null || sale <= 0 || sale >= Number(this.form.price)) return this.t('sale_status_missing_price');
+    const now = Date.now();
+    const fmt = (v: string) => new Date(v).toLocaleString();
+    const starts = this.form.sale_starts_at ? new Date(this.form.sale_starts_at).getTime() : null;
+    const ends = this.form.sale_ends_at ? new Date(this.form.sale_ends_at).getTime() : null;
+    if (ends != null && now > ends) return this.t('sale_status_ended', { date: fmt(this.form.sale_ends_at as string) });
+    if (starts != null && now < starts) return this.t('sale_status_scheduled', { date: fmt(this.form.sale_starts_at as string) });
+    if (ends != null) return this.t('sale_status_active_until', { date: fmt(this.form.sale_ends_at as string) });
+    return this.t('sale_status_active');
   }
 
   /**
@@ -412,6 +452,20 @@ export default class ProductFormModal extends Modal<Attrs> {
               }}
             />
             <small className="helpText">{this.t('extended_price_hint')}</small>
+          </div>
+          <div className="Form-group">
+            <label className="MarketplaceToggle">
+              <input
+                type="checkbox"
+                checked={this.form.sale_active}
+                onchange={(e: Event) => (this.form.sale_active = (e.target as HTMLInputElement).checked)}
+              />
+              <span className="MarketplaceToggle-track" />
+              <span className="MarketplaceToggle-label">
+                {this.t('sale_active')}
+                <small>{this.saleStatusText()}</small>
+              </span>
+            </label>
           </div>
           <div className="Form-group">
             <label>{this.t('sale_price')}</label>
@@ -2062,6 +2116,8 @@ export default class ProductFormModal extends Modal<Attrs> {
         ...this.form,
         type: isBook ? 'digital' : this.form.type,
         download_limit: this.downloadLimit,
+        sale_starts_at: localInputToIso(this.form.sale_starts_at),
+        sale_ends_at: localInputToIso(this.form.sale_ends_at),
       };
       if (isBook) {
         payload.book = {
