@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property float $price
  * @property ?float $extended_price
  * @property ?float $sale_price
+ * @property bool $sale_active
  * @property ?\Carbon\Carbon $sale_starts_at
  * @property ?\Carbon\Carbon $sale_ends_at
  * @property float $shipping_cost
@@ -62,7 +63,7 @@ class Product extends AbstractModel
 
     protected $fillable = [
         'category_id', 'seller_id', 'name', 'slug', 'price', 'price_yearly', 'extended_price',
-        'sale_price', 'sale_starts_at', 'sale_ends_at', 'shipping_cost', 'stock',
+        'sale_price', 'sale_active', 'sale_starts_at', 'sale_ends_at', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active', 'visibility',
         'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation', 'featured', 'order_bump',
         'package_name', 'course_id', 'book_id', 'github_repo', 'github_permission',
@@ -81,6 +82,7 @@ class Product extends AbstractModel
         'price_yearly'     => 'decimal:2',
         'extended_price'   => 'decimal:2',
         'sale_price'       => 'decimal:2',
+        'sale_active'      => 'bool',
         'sale_starts_at'   => 'datetime',
         'sale_ends_at'     => 'datetime',
         'shipping_cost'    => 'decimal:2',
@@ -158,12 +160,14 @@ class Product extends AbstractModel
     }
 
     /**
-     * Promoção ativa: preço promocional menor que o normal, dentro da janela
-     * configurada (start/end opcionais). Só em produto de compra única.
+     * Promoção ativa: toggle `sale_active` ligado, preço promocional menor que
+     * o normal, dentro da janela configurada (start/end opcionais). Só em
+     * produto de compra única. O toggle é a chave mestra: sem ele, preço e
+     * datas ficam salvos mas não valem.
      */
     public function isOnSale(): bool
     {
-        if ($this->isSubscription() || $this->sale_price === null) {
+        if (! $this->sale_active || $this->isSubscription() || $this->sale_price === null) {
             return false;
         }
         $sale = (float) $this->sale_price;
@@ -178,6 +182,62 @@ class Product extends AbstractModel
             return false;
         }
         return true;
+    }
+
+    /**
+     * Estado da promoção para a UI: off (toggle desligado ou sem preço),
+     * scheduled (começa no futuro), active, ended (janela passou).
+     */
+    public function saleStatus(): string
+    {
+        if (! $this->sale_active || $this->sale_price === null) {
+            return 'off';
+        }
+        $now = \Carbon\Carbon::now();
+        if ($this->sale_ends_at !== null && $now->gt($this->sale_ends_at)) {
+            return 'ended';
+        }
+        if ($this->sale_starts_at !== null && $now->lt($this->sale_starts_at)) {
+            return 'scheduled';
+        }
+        return 'active';
+    }
+
+    /**
+     * Desliga o toggle das promoções cuja data de término já passou. Chamado
+     * pelo comando agendado e, de forma preguiçosa, pela listagem do admin —
+     * assim o toggle aparece desligado mesmo sem cron. Idempotente: só afeta
+     * linhas ainda ligadas. Devolve quantas desligou.
+     */
+    public static function deactivateExpiredSales(): int
+    {
+        return static::query()
+            ->where('sale_active', true)
+            ->whereNotNull('sale_ends_at')
+            ->where('sale_ends_at', '<', \Carbon\Carbon::now())
+            ->update(['sale_active' => false]);
+    }
+
+    /**
+     * Normaliza a data de janela vinda do form. O front manda ISO 8601 em UTC
+     * (`toISOString()`), mas aceitamos também `Y-m-d\TH:i` legado (tratado
+     * como UTC). Vazio/inválido vira null. O servidor roda em UTC (Flarum fixa
+     * o timezone no boot), então guardar em UTC evita o deslocamento que fazia
+     * uma promoção "começando agora" só valer horas depois.
+     */
+    public static function parseSaleDate(mixed $value): ?\Carbon\Carbon
+    {
+        if ($value === null || $value === '' || $value === false) {
+            return null;
+        }
+        if ($value instanceof \DateTimeInterface) {
+            return \Carbon\Carbon::instance($value)->setTimezone('UTC');
+        }
+        try {
+            return \Carbon\Carbon::parse((string) $value, 'UTC')->setTimezone('UTC');
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

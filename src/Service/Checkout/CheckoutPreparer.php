@@ -36,7 +36,14 @@ class CheckoutPreparer
         protected GiftCardService $giftCards,
         protected SettingsRepositoryInterface $settings,
         protected LoggerInterface $logger,
-    ) {}
+        ?CartQuoter $quoter = null,
+    ) {
+        // Opcional só para os testes unitários que constroem o preparer à mão;
+        // no container o CartQuoter é resolvido normalmente.
+        $this->quoter = $quoter ?? new CartQuoter($cart, $giftCards);
+    }
+
+    protected CartQuoter $quoter;
 
     public function prepare(ServerRequestInterface $request, Collection $items): CheckoutPreparation
     {
@@ -199,34 +206,12 @@ class CheckoutPreparer
     }
 
     /**
-     * Base de cálculo do desconto. Sem escopo (cupom da plataforma sem
-     * restrição de produto): subtotal inteiro do carrinho (legado). Com escopo:
-     * soma só os itens ELEGÍVEIS — passam pelo escopo do vendedor (quando houver)
-     * E pelo escopo de produto (include/exclude). Bundles (multi-vendedor por
-     * natureza) ficam de fora do escopo do vendedor.
+     * Base de cálculo do desconto — regra única em {@see CartQuoter::couponBase()},
+     * compartilhada com a cotação que o cliente vê no checkout.
      */
     protected function couponBase(ServerRequestInterface $request, Coupon $coupon): float
     {
-        if (! $coupon->isScoped()) {
-            $rawTotals = $this->cart->totals($request);
-            return (float) $rawTotals['subtotal'];
-        }
-
-        $base = 0.0;
-        foreach ($this->cart->items($request) as $it) {
-            if (! $it->product) {
-                continue;
-            }
-            if ($coupon->isSellerScoped() && (int) $it->product->seller_id !== (int) $coupon->seller_id) {
-                continue;
-            }
-            if (! $coupon->appliesToProduct((int) $it->product->id)) {
-                continue;
-            }
-            $unit = (float) $it->product->priceForLicense($it->selected_cycle, $it->license_type);
-            $base = round($base + $unit * (int) $it->quantity, 2);
-        }
-        return $base;
+        return $this->quoter->couponBase($request, $coupon);
     }
 
     protected function guardSubscription(Collection $items, $actor): void

@@ -568,7 +568,8 @@ return array_merge($gdprExtenders, [
             ->command(Console\EncryptCourseVideosCommand::class)
             ->command(Console\ReleaseStaleCouponReservationsCommand::class)
             ->command(Console\ReleaseHeldPayoutsCommand::class)
-            ->command(Console\NotifyAbandonedCartsCommand::class);
+            ->command(Console\NotifyAbandonedCartsCommand::class)
+            ->command(Console\ExpireSalesCommand::class);
 
         if ($debugMode) {
             $console = $console
@@ -607,5 +608,8 @@ return array_merge($gdprExtenders, [
         })
         ->schedule(Console\ReleaseHeldPayoutsCommand::class, function ($event) {
             $event->hourly()->withoutOverlapping();
+        })
+        ->schedule(Console\ExpireSalesCommand::class, function ($event) {
+            $event->everyFifteenMinutes()->withoutOverlapping();
         }),
 ]);

@@ -86,8 +86,9 @@ class CreateProductController extends AbstractAdminController
             'sale_price'    => isset($body['sale_price']) && $body['sale_price'] !== ''
                 ? max(0.0, (float) $body['sale_price'])
                 : null,
-            'sale_starts_at' => !empty($body['sale_starts_at']) ? $body['sale_starts_at'] : null,
-            'sale_ends_at'   => !empty($body['sale_ends_at']) ? $body['sale_ends_at'] : null,
+            'sale_active'    => filter_var($body['sale_active'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'sale_starts_at' => Product::parseSaleDate($body['sale_starts_at'] ?? null),
+            'sale_ends_at'   => Product::parseSaleDate($body['sale_ends_at'] ?? null),
             'shipping_cost' => (float) ($body['shipping_cost'] ?? 0),
             'stock'         => (int) ($body['stock'] ?? 0),
             'type'          => in_array($type, ['physical', 'digital', 'service', 'course'], true) ? $type : 'physical',
