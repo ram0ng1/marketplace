@@ -84,7 +84,7 @@ class OrderObserver
             foreach ($order->items as $it) {
                 $product = $it->product;
                 if (! $product) continue;
-                $cycle = $product->billing_cycle ?? 'one_time';
+                $cycle = $product->resolveCycle($it->selected_cycle) ?? 'one_time';
                 if ($cycle === 'one_time') continue;
 
                 $exists = Subscription::where('order_id', $order->id)

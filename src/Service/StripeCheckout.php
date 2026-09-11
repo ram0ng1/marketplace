@@ -337,7 +337,7 @@ class StripeCheckout
             }
             $lineItems[] = ['price' => $priceId, 'quantity' => $it->quantity];
 
-            $cycle = $it->selected_cycle ?? $it->product?->billing_cycle;
+            $cycle = $it->product ? $it->product->resolveCycle($it->selected_cycle) : null;
             if ($cycle === 'yearly') {
                 $primaryInterval = 'year';
             }
