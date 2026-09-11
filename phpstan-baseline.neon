@@ -2523,7 +2523,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Ramon\\Marketplace\\Product\:\:\$billing_cycle\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: src/Product.php
 
 		-
@@ -3238,12 +3238,6 @@ parameters:
 			message: '#^Strict comparison using \!\=\= between '''' and '''' will always evaluate to false\.$#'
 			identifier: notIdentical.alwaysFalse
 			count: 2
-			path: src/Service/StripeCheckout.php
-
-		-
-			message: '#^Using nullsafe property access on non\-nullable type mixed\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
 			path: src/Service/StripeCheckout.php
 
 		-

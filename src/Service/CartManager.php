@@ -192,8 +192,11 @@ class CartManager
             throw new \RuntimeException('already_owned');
         }
 
-        $effectiveCycle = ($product->hasDualBilling() && in_array($cycle, ['monthly', 'yearly'], true))
-            ? $cycle
+        // Em dual-billing o ciclo fica explícito no item: o escolhido pelo
+        // cliente ou, sem escolha, o billing_cycle do produto (produto anual
+        // adicionado sem ciclo continua anual no checkout/Stripe).
+        $effectiveCycle = $product->hasDualBilling()
+            ? $product->resolveCycle($cycle)
             : null;
 
         $effectiveLicense = ($product->hasExtendedLicense() && $licenseType === 'extended')
