@@ -34,8 +34,11 @@ class FeatureGateMiddleware implements MiddlewareInterface
             '#/marketplace/gift-cards(/|$)#',
             '#/marketplace/admin/gift-cards(/|$)#',
         ],
+        // `marketplace-plans` é a rota JSON:API do PlanResource; sem o padrão
+        // aqui o kill-switch de planos seria contornável por ela.
         'marketplace.plans_enabled' => [
             '#/marketplace/plans(/|$)#',
+            '#/marketplace-plans(/|$)#',
             '#/marketplace/admin/plans(/|$)#',
         ],
         // Cursos: vitrine, player, vídeo da aula e o CRUD admin. `courses` casa

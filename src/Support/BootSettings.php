@@ -4,6 +4,7 @@ namespace Ramon\Marketplace\Support;
 
 use Flarum\Foundation\Config;
 use Flarum\Settings\SettingsRepositoryInterface;
+use Illuminate\Contracts\Container\Container;
 
 /**
  * Snapshot das settings consumidas em tempo de build dos extenders.
@@ -12,11 +13,34 @@ use Flarum\Settings\SettingsRepositoryInterface;
  * múltiplos acessos ao container ao longo da cadeia de extenders.
  *
  * Registrado como singleton em {@see \Ramon\Marketplace\MarketplaceServiceProvider}.
- * O extend.php obtém a instância via container (não via helper global).
+ * O extend.php obtém a instância via {@see fromGlobalContainer()}: é o ÚNICO
+ * ponto da extensão autorizado a tocar a classe concreta
+ * `Illuminate\Container\Container` (guard em tests/Unit/Support). Todo o
+ * resto do código recebe o contrato `Illuminate\Contracts\Container\Container`
+ * por injeção.
  */
 class BootSettings
 {
     private array $cache;
+
+    /**
+     * Constrói o snapshot em parse-time do extend.php, quando o container já
+     * existe mas os service providers ainda não rodaram (o helper global
+     * resolve()/app() é proibido pela convenção Flarum e `$shopPath` precisa
+     * estar disponível antes de registrar as rotas do frontend). Cada
+     * dependência é opcional: sem settings/config o snapshot cai nos defaults.
+     */
+    public static function fromGlobalContainer(): self
+    {
+        /** @var Container $container */
+        $container = \Illuminate\Container\Container::getInstance();
+        $settings = null;
+        $config = null;
+        try { $settings = $container->make(SettingsRepositoryInterface::class); } catch (\Throwable) {}
+        try { $config = $container->make(Config::class); } catch (\Throwable) {}
+
+        return new self($settings, $config);
+    }
 
     public function __construct(?SettingsRepositoryInterface $settings = null, ?Config $config = null)
     {
