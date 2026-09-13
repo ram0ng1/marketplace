@@ -21,7 +21,9 @@ final class BootSettingsIsolationTest extends TestCase
         $files = array_merge($this->phpFiles(self::ROOT . '/src'), [self::ROOT . '/extend.php']);
 
         foreach ($files as $file) {
-            $src = $this->codeWithoutComments((string) file_get_contents($file));
+            // Docblocks podem citar getInstance() ao explicar o tradeoff; só
+            // código executável conta (php_strip_whitespace remove comentários).
+            $src = php_strip_whitespace($file);
             if (! preg_match('/Container::getInstance\s*\(/', $src)) {
                 continue;
             }
@@ -58,27 +60,6 @@ final class BootSettingsIsolationTest extends TestCase
         $this->assertTrue($boot->composerEnabled());
         $this->assertTrue($boot->plansEnabled());
         $this->assertFalse($boot->debugMode());
-    }
-
-    /**
-     * Docblocks podem citar getInstance() ao explicar o tradeoff; só código
-     * executável conta.
-     */
-    private function codeWithoutComments(string $src): string
-    {
-        $out = '';
-        foreach (token_get_all($src) as $token) {
-            if (is_array($token)) {
-                if ($token[0] === T_COMMENT || $token[0] === T_DOC_COMMENT) {
-                    continue;
-                }
-                $out .= $token[1];
-            } else {
-                $out .= $token;
-            }
-        }
-
-        return $out;
     }
 
     /**
