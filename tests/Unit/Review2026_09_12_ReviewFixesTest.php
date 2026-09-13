@@ -146,6 +146,27 @@ final class Review2026_09_12_ReviewFixesTest extends TestCase
         if ($conn === null) {
             $this->markTestSkipped('pdo_sqlite indisponível');
         }
+        $this->assertTrendingRefresherOn($conn);
+    }
+
+    /**
+     * Regressão do CI: com prefixo de tabela (`flarum_`) o Laravel prefixa
+     * aliases (`flarum_oi`) mas não referências em selectRaw; a query só pode
+     * usar colunas qualificadas pelo nome real da tabela.
+     */
+    public function test_trending_refresher_works_with_table_prefix(): void
+    {
+        if (! extension_loaded('pdo_sqlite')) {
+            $this->markTestSkipped('pdo_sqlite indisponível');
+        }
+        $conn = new \Illuminate\Database\SQLiteConnection(new \PDO('sqlite::memory:'), '', 'flarum_');
+        $this->assertTrendingRefresherOn($conn);
+        $this->assertTrue($conn->getSchemaBuilder()->hasTable('marketplace_products'));
+        $this->assertNotEmpty($conn->select("select name from sqlite_master where type = 'table' and name = 'flarum_marketplace_products'"), 'tabelas físicas com prefixo');
+    }
+
+    private function assertTrendingRefresherOn(\Illuminate\Database\Connection $conn): void
+    {
         $schema = $conn->getSchemaBuilder();
         $schema->dropIfExists('marketplace_order_items');
         $schema->dropIfExists('marketplace_orders');

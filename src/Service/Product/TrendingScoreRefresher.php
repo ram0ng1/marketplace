@@ -30,13 +30,17 @@ class TrendingScoreRefresher
     {
         $cutoff = Carbon::now()->subDays($windowDays)->toDateTimeString();
 
-        $counts = $this->db->table('marketplace_order_items as oi')
-            ->join('marketplace_orders as mo', 'mo.id', '=', 'oi.order_id')
-            ->where('mo.payment_status', 'paid')
-            ->where('oi.created_at', '>=', $cutoff)
-            ->whereNotNull('oi.product_id')
-            ->groupBy('oi.product_id')
-            ->selectRaw('oi.product_id as product_id, count(*) as sales')
+        // Sem alias de tabela: com prefixo (ex.: `flarum_`) o Laravel prefixa o
+        // alias (`flarum_oi`) mas não o que aparece em selectRaw — só colunas
+        // qualificadas pelo nome real da tabela passam pela gramática.
+        $counts = $this->db->table('marketplace_order_items')
+            ->join('marketplace_orders', 'marketplace_orders.id', '=', 'marketplace_order_items.order_id')
+            ->where('marketplace_orders.payment_status', 'paid')
+            ->where('marketplace_order_items.created_at', '>=', $cutoff)
+            ->whereNotNull('marketplace_order_items.product_id')
+            ->groupBy('marketplace_order_items.product_id')
+            ->select('marketplace_order_items.product_id')
+            ->selectRaw('count(*) as sales')
             ->pluck('sales', 'product_id');
 
         $changed = 0;
