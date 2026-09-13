@@ -4,6 +4,7 @@ namespace Ramon\Marketplace;
 
 use Flarum\Database\AbstractModel;
 use Flarum\Discussion\Discussion;
+use Flarum\Group\Group;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -110,6 +111,7 @@ class Product extends AbstractModel
         'bumped_at'        => 'datetime',
         'discussion_id'    => 'int',
         'plan_premium_bump' => 'bool',
+        'trending_score'   => 'int',
     ];
 
     /**
@@ -314,6 +316,17 @@ class Product extends AbstractModel
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    /**
+     * Grupo do Flarum concedido por um plano (is_plan). Exposto como
+     * relacionamento JSON:API `grantsGroup` no PlanResource.
+     *
+     * @return BelongsTo<Group, $this>
+     */
+    public function grantsGroup(): BelongsTo
+    {
+        return $this->belongsTo(Group::class, 'grants_group_id');
     }
 
     /**

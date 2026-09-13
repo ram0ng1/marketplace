@@ -376,6 +376,23 @@ Acesso em `/my/ticket/{order_item_id}` (auth required, ownership checada).
   `recurring.interval`) alinhado ao ciclo dominante. Antes só funcionava
   em one-time orders.
 
+### API JSON:API (resources do Flarum 2.x)
+
+Além dos endpoints `/api/marketplace/*` (JSON simples, contrato do frontend e do
+`PreloadPageData`), as entidades públicas de maior tráfego expõem resources
+`Flarum\Api\Resource\AbstractDatabaseResource`, registrados com
+`Extend\ApiResource` em `extend.php` — o ponto de extensão para terceiros
+(`->fields()`, `->endpoint()`, `->sorts()`), com sparse fieldsets, `include`,
+`sort` e `page[limit|offset]` negociados pelo core. Todos somente leitura.
+
+| Rota | Resource | Notas |
+| --- | --- | --- |
+| `GET /api/marketplace-products[/{id}]` | `ProductResource` | mesmo escopo da loja (toggles, kill-switch multivendedor, visibilidade pública); `filter[q\|category\|type\|tag\|featured\|book\|pool]`; sorts `price`, `name`, `createdAt`, `bumpedAt`, `trending`; `include=category` |
+| `GET /api/marketplace-categories[/{id}]` | `CategoryResource` | esconde tipos desligados; `productsCount` agregado em lote; `include=parent` |
+| `GET /api/marketplace-plans[/{id}]` | `PlanResource` | só `is_plan` do admin, ativo e público; `isCurrent` por ator; `include=grantsGroup`; sujeito ao kill-switch `marketplace.plans_enabled` (FeatureGateMiddleware) |
+| `GET /api/marketplace-orders[/{id}]` | `OrderResource` | exige login; escopo duro por `user_id` do ator (outro usuário recebe 404); `include=items,items.product` |
+| (só via include) | `OrderItemResource` | sem endpoints próprios; escopo repete a posse do pedido |
+
 ### Painel admin
 - Tabs: **Dashboard**, **Produtos**, **Pool**, **Pacotes Composer**,
   **Licenças**, **Categorias**, **Pedidos**, **Assinaturas**, **Cupons**,
@@ -423,7 +440,9 @@ marketplace_products              produtos do catálogo
                                   (com price_yearly + stripe_price_id_yearly
                                    pra ciclo dual; is_saas pra TTL menor;
                                    unique_per_buyer pro modo pool;
-                                   screenshots json pra galeria)
+                                   screenshots json pra galeria;
+                                   trending_score materializado pelo
+                                   marketplace:refresh-trending)
 marketplace_categories            árvore de categorias
 marketplace_digital_products      arquivo digital atual + version corrente
                                   (modo digital regular)
@@ -465,6 +484,8 @@ php flarum marketplace:cleanup-zips                   # apaga ZIPs personalizado
 php flarum marketplace:cleanup-zips --days=14         # idade mínima customizada
 php flarum marketplace:cleanup-zips --dry-run         # lista o que seria apagado
 
+php flarum marketplace:refresh-trending               # recalcula products.trending_score (vendas pagas 30d)
+
 php flarum marketplace:debug-packages                 # dump packages.json
 php flarum marketplace:debug-shop-path                # mostra rotas geradas
 ```
@@ -473,6 +494,8 @@ Schedule automático (via `php flarum schedule:run` no cron):
 - `marketplace:sync-licenses` — a cada minuto (sync Stripe + revogações + push)
 - `marketplace:send-reminders` — diariamente às 09:00 UTC
 - `marketplace:cleanup-zips` — diariamente às 03:00 (cache de downloads >7d)
+- `marketplace:refresh-trending` — a cada 15 minutos (materializa a ordenação "em alta";
+  a listagem lê a coluna indexada `trending_score` em vez de uma subquery por linha)
 
 ---
 

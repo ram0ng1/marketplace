@@ -8,38 +8,23 @@
 namespace Ramon\Marketplace;
 
 use Flarum\Extend;
-use Flarum\Foundation\Config;
-use Flarum\Settings\SettingsRepositoryInterface;
-use Illuminate\Contracts\Container\Container;
 use Ramon\Marketplace\Api\Controller as C;
 use Ramon\Marketplace\Api\Controller\Admin as A;
 
 /**
  * extend.php é o manifesto parseado uma vez no boot do Flarum. Como o
  * container já existe nessa fase, mas service providers ainda não rodaram,
- * resolvemos SettingsRepositoryInterface e Config diretamente do container
- * (sem o helper global resolve()/app(), proibidos pela convenção Flarum).
+ * as settings usadas para registrar rotas (`$shopPath` precisa existir em
+ * parse-time) vêm de um snapshot construído por BootSettings.
  *
- * Importamos a INTERFACE `Illuminate\Contracts\Container\Container` para tipo;
- * a chamada estática `\Illuminate\Container\Container::getInstance()` na classe
- * concreta é inevitável aqui (parse-time, antes do DI cycle), mas o tipo
- * exposto no escopo é o contrato — alinhando com a convenção Flarum.
- *
- * TODO: tradeoff conhecido — o boot acopla-se à classe concreta do container.
- * Resolução tardia dentro das closures dos extenders não é viável: `$shopPath`
- * precisa estar disponível em parse-time para registrar as rotas do frontend.
- * Aceito como risco baixo; revisar se Flarum expuser um acesso ao container
- * via contrato em parse-time.
+ * Tradeoff conhecido: esse snapshot acopla-se à classe concreta do container
+ * (`Illuminate\Container\Container::getInstance()`), inevitável antes do DI
+ * cycle. O acesso concreto fica ISOLADO em BootSettings::fromGlobalContainer();
+ * nenhum outro arquivo da extensão (este incluído) pode chamar getInstance()
+ * — há um teste de guarda para isso. Revisar se o Flarum expuser um acesso ao
+ * container via contrato em parse-time.
  */
-$boot = (function (): Support\BootSettings {
-    /** @var Container $container */
-    $container = \Illuminate\Container\Container::getInstance();
-    $settings = null;
-    $config = null;
-    try { $settings = $container->make(SettingsRepositoryInterface::class); } catch (\Throwable) {}
-    try { $config = $container->make(Config::class); } catch (\Throwable) {}
-    return new Support\BootSettings($settings, $config);
-})();
+$boot = Support\BootSettings::fromGlobalContainer();
 $shopPath        = $boot->shopPath();
 $refundsEnabled  = $boot->refundsEnabled();
 $composerEnabled = $boot->composerEnabled();
@@ -556,6 +541,21 @@ return array_merge($gdprExtenders, [
     (new Extend\ApiResource(\Flarum\Api\Resource\UserResource::class))
         ->fields(Api\UserResourceFields::class),
 
+    /*
+     * Superfície JSON:API (Flarum 2.x AbstractResource) das entidades públicas
+     * de maior tráfego: catálogo, categorias, planos e pedidos do próprio
+     * comprador. Extensões de terceiros estendem via
+     * `(new Extend\ApiResource(ProductResource::class))->fields(...)/->endpoint(...)`,
+     * com sparse fieldsets, include e sort negociados pelo core. Os
+     * controllers JsonResponse legados em /api/marketplace/* continuam servindo
+     * o frontend (contrato do PreloadPageData) e os endpoints internos/admin.
+     */
+    (new Extend\ApiResource(Api\Resource\ProductResource::class)),
+    (new Extend\ApiResource(Api\Resource\CategoryResource::class)),
+    (new Extend\ApiResource(Api\Resource\PlanResource::class)),
+    (new Extend\ApiResource(Api\Resource\OrderResource::class)),
+    (new Extend\ApiResource(Api\Resource\OrderItemResource::class)),
+
     (function () use ($debugMode) {
         $console = (new Extend\Console())
             ->command(Console\SyncLicensesCommand::class)
@@ -569,7 +569,8 @@ return array_merge($gdprExtenders, [
             ->command(Console\ReleaseStaleCouponReservationsCommand::class)
             ->command(Console\ReleaseHeldPayoutsCommand::class)
             ->command(Console\NotifyAbandonedCartsCommand::class)
-            ->command(Console\ExpireSalesCommand::class);
+            ->command(Console\ExpireSalesCommand::class)
+            ->command(Console\RefreshTrendingScoresCommand::class);
 
         if ($debugMode) {
             $console = $console
@@ -610,6 +611,9 @@ return array_merge($gdprExtenders, [
             $event->hourly()->withoutOverlapping();
         })
         ->schedule(Console\ExpireSalesCommand::class, function ($event) {
+            $event->everyFifteenMinutes()->withoutOverlapping();
+        })
+        ->schedule(Console\RefreshTrendingScoresCommand::class, function ($event) {
             $event->everyFifteenMinutes()->withoutOverlapping();
         }),
 ]);
