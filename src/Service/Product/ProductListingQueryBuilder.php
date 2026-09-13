@@ -2,11 +2,9 @@
 
 namespace Ramon\Marketplace\Service\Product;
 
-use Carbon\Carbon;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Builder;
-use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
 
 /**
@@ -26,6 +24,23 @@ class ProductListingQueryBuilder
      * @return Builder<Product>
      */
     public function build(?User $actor, array $params): Builder
+    {
+        $query = $this->buildWithoutSort($actor, $params);
+
+        $this->applySort($query, (string) ($params['sort'] ?? 'newest'));
+
+        return $query;
+    }
+
+    /**
+     * Mesmo escopo e filtros de {@see build()}, sem ORDER BY. Usado pelo
+     * ProductResource (JSON:API), onde a ordenação vem dos sorts declarados.
+     *
+     * @param array<string,mixed> $params
+     *
+     * @return Builder<Product>
+     */
+    public function buildWithoutSort(?User $actor, array $params): Builder
     {
         $query = Product::with('category', 'seller.user', 'linkedBook', 'tags')
             ->withCount(['reviews as reviews_count' => fn ($r) => $r->where('approved', true)])
@@ -54,7 +69,6 @@ class ProductListingQueryBuilder
 
         $this->applyTypeToggles($query);
         $this->applyFilters($query, $params);
-        $this->applySort($query, (string) ($params['sort'] ?? 'newest'));
 
         return $query;
     }
@@ -138,22 +152,17 @@ class ProductListingQueryBuilder
         }
     }
 
-    protected function applySort(Builder $query, string $sort): void
+    /**
+     * Ordenação por sort whitelistado. "Em alta" lê a coluna materializada
+     * `trending_score` (vendas pagas em 30 dias, mantida por
+     * {@see TrendingScoreRefresher}); empate cai no mais recente.
+     *
+     * @param Builder<Product> $query
+     */
+    public function applySort(Builder $query, string $sort): void
     {
-        // "Em alta": ordena pelo número de vendas pagas nos últimos 30 dias
-        // (subquery correlacionada por produto). Empate cai no mais recente.
         if ($sort === 'trending') {
-            $cutoff = Carbon::now()->subDays(30)->toDateTimeString();
-            $query
-                ->orderByDesc(
-                    OrderItem::query()
-                        ->selectRaw('count(*)')
-                        ->join('marketplace_orders as mo', 'mo.id', '=', 'marketplace_order_items.order_id')
-                        ->whereColumn('marketplace_order_items.product_id', 'marketplace_products.id')
-                        ->where('mo.payment_status', 'paid')
-                        ->where('marketplace_order_items.created_at', '>=', $cutoff)
-                )
-                ->orderBy('created_at', 'desc');
+            $query->orderByDesc('trending_score')->orderByDesc('created_at');
 
             return;
         }
