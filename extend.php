@@ -562,6 +562,7 @@ return array_merge($gdprExtenders, [
             ->command(Console\SendRemindersCommand::class)
             ->command(Console\PlanExpiryReminderCommand::class)
             ->command(Console\CleanupZipsCommand::class)
+            ->command(Console\RepairIntegrityCommand::class)
             ->command(Console\PurgeTelemetryCommand::class)
             ->command(Console\PurgeStripeEventsCommand::class)
             ->command(Console\SyncGithubReleasesCommand::class)

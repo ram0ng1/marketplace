@@ -484,6 +484,9 @@ php flarum marketplace:cleanup-zips                   # apaga ZIPs personalizado
 php flarum marketplace:cleanup-zips --days=14         # idade mínima customizada
 php flarum marketplace:cleanup-zips --dry-run         # lista o que seria apagado
 
+php flarum marketplace:repair-integrity --dry-run     # lista ZIPs cujo mapa de integridade diverge dos bytes
+php flarum marketplace:repair-integrity               # refaz o mapa (rodar 1x após atualizar de <= 0.5.12)
+
 php flarum marketplace:refresh-trending               # recalcula products.trending_score (vendas pagas 30d)
 
 php flarum marketplace:debug-packages                 # dump packages.json

@@ -49,7 +49,7 @@ class PurgeStripeEventsCommand extends AbstractCommand
 
         if ($dryRun) {
             $count = (clone $query)->count();
-            $this->line(sprintf(
+            $this->output->writeln(sprintf(
                 '[dry-run] %d eventos Stripe (status=done) mais velhos que %d dias seriam apagados (cutoff: %s).',
                 $count, $days, $cutoff->toIso8601String()
             ));
