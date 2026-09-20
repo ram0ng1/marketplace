@@ -89,19 +89,46 @@ function cacheFile(): string
 }
 
 /**
- * Domínio do servidor onde a extensão está instalada. Cobre HTTP via
- * HTTP_HOST/SERVER_NAME e CLI via gethostname() — `composer require`
- * em CLI não tem HTTP_HOST, mas precisamos identificar a máquina.
+ * Host da `url` do config.php do Flarum — o domínio canônico do fórum.
+ * Sobe a partir de vendor/<vendor>/<pacote>/.marketplace até achar o config.
+ */
+function configUrlHost(): string
+{
+    static $host = null;
+    if ($host !== null) return $host;
+
+    $dir = __DIR__;
+    for ($i = 0; $i < 8 && $dir !== '/' && $dir !== ''; $i++) {
+        $cfg = $dir . '/config.php';
+        if (is_file($cfg)) {
+            $config = include $cfg;
+            $url = is_array($config) ? (string) ($config['url'] ?? '') : '';
+            return $host = (string) (parse_url($url, PHP_URL_HOST) ?: '');
+        }
+        $dir = dirname($dir);
+    }
+    return $host = '';
+}
+
+/**
+ * Domínio do fórum onde a extensão está instalada. HTTP usa
+ * HTTP_HOST/SERVER_NAME; CLI (`flarum schedule:run`, `cache:clear`) não tem
+ * nenhum dos dois e cai na `url` do config.php — o MESMO domínio que o acesso
+ * web envia. Antes caía direto em gethostname(): o nome da máquina ou era
+ * rejeitado pelo servidor (`domain_invalid_domain`, cacheado 24h e derrubando
+ * também o web, que lê o mesmo cache) ou gastava um slot de domínio à toa.
+ * A porta é descartada: o servidor valida hostname, não authority.
  */
 function detectDomain(): string
 {
     $candidates = [
         $_SERVER['HTTP_HOST']   ?? '',
         $_SERVER['SERVER_NAME'] ?? '',
+        configUrlHost(),
         function_exists('gethostname') ? (gethostname() ?: '') : '',
     ];
     foreach ($candidates as $d) {
-        if (is_string($d) && $d !== '') return $d;
+        if (is_string($d) && $d !== '') return preg_replace('/:\d+$/', '', $d) ?? $d;
     }
     return '';
 }
@@ -166,7 +193,8 @@ function callRemote(string $key): ?array
 
     $resp = curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+    // Sem curl_close(): é no-op desde o PHP 8.0 e virou Deprecated no 8.5 —
+    // o aviso vazaria em toda requisição do comprador com display_errors.
 
     if ($code !== 200 || ! is_string($resp)) return null;
     $envelope = json_decode($resp, true);

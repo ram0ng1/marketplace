@@ -16,15 +16,19 @@ class IntegrityInjector
         protected LoggerInterface $logger,
     ) {}
 
-    public function inject(string $extensionRoot): array
+    /**
+     * @param bool $compactManifest aplica `php_strip_whitespace` no manifesto
+     *                              gerado. Seguro: ele fica fora do próprio mapa.
+     */
+    public function inject(string $extensionRoot, bool $compactManifest = false): array
     {
         if (! is_dir($extensionRoot)) {
-            return ['hashed' => 0, 'injected' => 0, 'namespace' => null];
+            return ['hashed' => 0, 'injected' => 0, 'namespace' => null, 'file' => null];
         }
 
         $phpFiles = $this->collectPhpFiles($extensionRoot);
         if (empty($phpFiles)) {
-            return ['hashed' => 0, 'injected' => 0, 'namespace' => null];
+            return ['hashed' => 0, 'injected' => 0, 'namespace' => null, 'file' => null];
         }
 
         $nsHash    = bin2hex(random_bytes(6));
@@ -53,6 +57,115 @@ class IntegrityInjector
             }
         }
 
+        $hashes = $this->hashTree($extensionRoot, $phpFiles);
+        [$mapB64, $aggregateSalt] = $this->encodeMap($hashes, basename($integrityFile), $namespace);
+
+        $stub = $this->buildIntegrityStub($namespace, $checkFn, $mapB64, $aggregateSalt);
+        @file_put_contents($integrityFile, $stub);
+
+        if ($compactManifest) {
+            $stripped = @php_strip_whitespace($integrityFile);
+            if ($stripped !== '' && str_starts_with(ltrim($stripped), '<?php')) {
+                @file_put_contents($integrityFile, $stripped);
+            }
+        }
+
+        return [
+            'hashed'    => count($hashes),
+            'injected'  => $injected,
+            'namespace' => $namespace,
+            'file'      => $integrityFile,
+        ];
+    }
+
+    /**
+     * Recalcula o mapa de hashes de uma árvore que JÁ passou por `inject()`.
+     *
+     * O mapa precisa refletir os bytes exatos que o comprador recebe. Qualquer
+     * etapa que reescreva PHP depois do `inject()` (marca d'água por download,
+     * reparo de ZIPs antigos) deixa o mapa velho, e o primeiro arquivo com
+     * loader que carregar seta `__mp_integrity_violated` — a extensão morre
+     * em silêncio sem nem consultar a licença. Quem muta depois, chama isto.
+     *
+     * @return array{hashed:int, file:?string}
+     */
+    public function rehash(string $extensionRoot): array
+    {
+        $found = glob($extensionRoot . '/.marketplace/integrity_*.php') ?: [];
+        $integrityFile = $found[0] ?? null;
+        if ($integrityFile === null
+            || ! preg_match('/^integrity_([a-f0-9]+)\.php$/', basename($integrityFile), $m)) {
+            return ['hashed' => 0, 'file' => null];
+        }
+
+        $stub = @file_get_contents($integrityFile);
+        if (! is_string($stub) || $stub === '') {
+            return ['hashed' => 0, 'file' => null];
+        }
+
+        $hashes = $this->hashTree($extensionRoot, $this->collectPhpFiles($extensionRoot));
+        [$mapB64, $aggregateSalt] = $this->encodeMap($hashes, basename($integrityFile), 'MpIntegrity_' . $m[1]);
+
+        $replaced = 0;
+        $stub = preg_replace("/const\s+ENC\s*=\s*'[^']*'/", "const ENC = '$mapB64'", $stub, 1, $replaced);
+        if (! is_string($stub) || $replaced !== 1) {
+            return ['hashed' => 0, 'file' => null];
+        }
+        $stub = preg_replace("/const\s+SALT_FP\s*=\s*'[^']*'/", "const SALT_FP = '$aggregateSalt'", $stub, 1) ?? $stub;
+
+        if (@file_put_contents($integrityFile, $stub) === false) {
+            return ['hashed' => 0, 'file' => null];
+        }
+
+        return ['hashed' => count($hashes), 'file' => $integrityFile];
+    }
+
+    /**
+     * Compara o mapa embutido com os bytes atuais da árvore, sem alterar nada.
+     *
+     * @return list<string>|null caminhos relativos divergentes (vazio = íntegro);
+     *                           null quando não há manifesto legível
+     */
+    public function stale(string $extensionRoot): ?array
+    {
+        $found = glob($extensionRoot . '/.marketplace/integrity_*.php') ?: [];
+        $integrityFile = $found[0] ?? null;
+        if ($integrityFile === null
+            || ! preg_match('/^integrity_([a-f0-9]+)\.php$/', basename($integrityFile), $m)) {
+            return null;
+        }
+
+        $stub = @file_get_contents($integrityFile);
+        if (! is_string($stub) || ! preg_match("/const\s+ENC\s*=\s*'([^']*)'/", $stub, $enc)) {
+            return null;
+        }
+
+        $raw = base64_decode($enc[1], true);
+        if (! is_string($raw) || $raw === '') return null;
+
+        $key = hash('sha256', basename($integrityFile) . '|MpIntegrity_' . $m[1], true);
+        $embedded = json_decode($this->xor($raw, $key), true);
+        if (! is_array($embedded)) return null;
+
+        $actual = $this->hashTree($extensionRoot, $this->collectPhpFiles($extensionRoot));
+
+        $stale = [];
+        foreach ($actual + $embedded as $rel => $_) {
+            if (($actual[$rel] ?? null) !== ($embedded[$rel] ?? null)) {
+                $stale[] = (string) $rel;
+            }
+        }
+        sort($stale);
+
+        return $stale;
+    }
+
+    /**
+     * @param  list<string> $phpFiles caminhos absolutos
+     * @return array<string,string> caminho relativo → sha256 truncado em 32 chars
+     */
+    protected function hashTree(string $extensionRoot, array $phpFiles): array
+    {
         $hashes = [];
         foreach ($phpFiles as $abs) {
             $rel = $this->relativePath($extensionRoot, $abs);
@@ -62,23 +175,23 @@ class IntegrityInjector
                 $hashes[$rel] = substr($hash, 0, 32);
             }
         }
+        return $hashes;
+    }
 
-        $mapJson = json_encode($hashes, JSON_UNESCAPED_SLASHES);
-        $derivedKey = hash('sha256', basename($integrityFile) . '|' . $namespace, true);
-        $mapEnc = $this->xor($mapJson, $derivedKey);
-        $mapB64 = base64_encode($mapEnc);
+    /**
+     * @param  array<string,string> $hashes
+     * @return array{0:string,1:string} [mapa XOR+base64, salt agregado]
+     */
+    protected function encodeMap(array $hashes, string $integrityBasename, string $namespace): array
+    {
+        $mapJson = (string) json_encode($hashes, JSON_UNESCAPED_SLASHES);
+        $derivedKey = hash('sha256', $integrityBasename . '|' . $namespace, true);
+        $mapB64 = base64_encode($this->xor($mapJson, $derivedKey));
 
         ksort($hashes);
         $aggregateSalt = hash('sha256', implode('|', $hashes));
 
-        $stub = $this->buildIntegrityStub($namespace, $checkFn, $mapB64, $aggregateSalt);
-        @file_put_contents($integrityFile, $stub);
-
-        return [
-            'hashed'    => count($hashes),
-            'injected'  => $injected,
-            'namespace' => $namespace,
-        ];
+        return [$mapB64, $aggregateSalt];
     }
 
     /**

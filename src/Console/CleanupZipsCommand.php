@@ -49,7 +49,7 @@ class CleanupZipsCommand extends AbstractCommand
                 if ($mtime <= 0 || $mtime > $cutoff) continue;
                 $size = (int) @filesize($real);
                 if ($dryRun) {
-                    $this->line(sprintf(
+                    $this->output->writeln(sprintf(
                         '[dry-run] %s/%s (%s, %d days old)',
                         basename($dir),
                         basename($real),
