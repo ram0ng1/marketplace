@@ -47,8 +47,9 @@ export default class ProductPage extends Page {
   clLoading = false;
   clLoaded = false;
   lightboxIndex: number | null = null;
-  // Estado pulse após "Adicionar ao carrinho": muda label/ícone por
-  // ~1.4s então volta — feedback de que a ação foi confirmada.
+  // Estado pulse após "Adicionar ao carrinho": muda label/ícone por 2s,
+  // então dá lugar ao estado persistente "Já no carrinho" (isInCart) —
+  // evita que o cliente clique de novo e duplique o item sem perceber.
   justAddedToCart = false;
   justAddedTimer: any = null;
   reactivating = false;
@@ -107,26 +108,36 @@ export default class ProductPage extends Page {
 
   async addToCart(productId: number) {
     if (this.justAddedTimer) clearTimeout(this.justAddedTimer);
+    // Feedback otimista: dispara NO CLIQUE, antes do round-trip de rede —
+    // senão a "batida" verde do botão atrasa uns cento e poucos ms e o
+    // clique parece não ter sido captado. Erro reverte abaixo.
+    cartAddFeedback.success(null);
+    this.justAddedToCart = true;
+    m.redraw();
+    // 2s: tempo suficiente pro cliente perceber a confirmação visual
+    // antes do botão trocar pro estado persistente "Já no carrinho"
+    // (isInCart). Aplica-se a todos os tipos (one-time, assinaturas,
+    // serviços) — feedback consistente.
+    this.justAddedTimer = setTimeout(() => {
+      this.justAddedToCart = false;
+      this.justAddedTimer = null;
+      m.redraw();
+    }, 2000);
     try {
       // Só passa cycle se o produto suporta dual-billing — caso contrário
       // o backend usa billing_cycle do produto como default.
       const cycle = this.product?.has_dual_billing ? this.selectedCycle : undefined;
       const licenseType = this.product?.has_extended_license && this.selectedLicense === 'extended' ? 'extended' : undefined;
       await cartStore.add(productId, this.qty, cycle, licenseType);
-      // Cart-icon bump no header — sinaliza "o item chegou aqui".
-      // O feedback no botão em si é tratado pelo justAddedToCart abaixo.
-      cartAddFeedback.success(null);
-      this.justAddedToCart = true;
-      m.redraw();
-      // 700ms: tempo suficiente pro cliente perceber a confirmação visual
-      // antes do botão voltar ao estado normal. Aplica-se a todos os tipos
-      // (one-time, assinaturas, serviços) — feedback consistente.
-      this.justAddedTimer = setTimeout(() => {
-        this.justAddedToCart = false;
-        this.justAddedTimer = null;
-        m.redraw();
-      }, 700);
     } catch (e: any) {
+      // Reverte o feedback otimista — a request falhou, o item não foi
+      // pro carrinho de verdade.
+      if (this.justAddedTimer) {
+        clearTimeout(this.justAddedTimer);
+        this.justAddedTimer = null;
+      }
+      this.justAddedToCart = false;
+      m.redraw();
       const code = e?.response?.error ?? '';
       // Backend rejeita compra duplicada com error="already_owned" (ou
       // "bundle_already_owns:Nome" pra bundles). Recarregamos o produto
@@ -139,6 +150,11 @@ export default class ProductPage extends Page {
       }
       app.alerts.show({ type: 'error' }, this.t('shop.add_error') || 'Erro ao adicionar');
     }
+  }
+
+  /** Produto já tem item correspondente no carrinho (persiste entre navegações). */
+  isInCart(productId: number): boolean {
+    return cartStore.get().items.some((i) => i.product_id === productId);
   }
 
   /** Ciclo efetivo: dual-billing usa selectedCycle, senão cai no billing_cycle. */
@@ -675,6 +691,24 @@ export default class ProductPage extends Page {
     }
 
     const added = this.justAddedToCart;
+
+    // Depois da janela de confirmação (added), se o item segue no carrinho
+    // o botão vira link pra /cart em vez de permitir adicionar de novo —
+    // sem isso é fácil duplicar o mesmo item clicando duas vezes.
+    if (!added && this.isInCart(p.id)) {
+      return (
+        <a
+          href={app.route('marketplace.cart')}
+          config={m.route.link}
+          className="MpBtn MpProduct-buyBtn MpProduct-ownedBtn"
+          title={(this.t('shop.already_in_cart') as unknown as string) || 'Já no carrinho'}
+        >
+          <i className="fas fa-check-circle" />
+          {this.t('shop.already_in_cart') || 'Já no carrinho'}
+        </a>
+      );
+    }
+
     return (
       <Button
         className={'MpBtn MpProduct-buyBtn ' + (added ? 'MpBtn--success MpProduct-buyBtn--added' : 'MpBtn--primary')}

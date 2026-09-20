@@ -402,6 +402,11 @@ html.avocado-theme {
     &:hover { background: var(--mp-success); opacity: 0.9; color: #fff; }
     &:disabled { opacity: 1; cursor: default; }
   }
+  &--danger {
+    background: var(--mp-danger);
+    color: #fff;
+    &:hover { background: var(--mp-danger); opacity: 0.9; color: #fff; }
+  }
   // Info: usa a cor primária do Flarum/tema — pra que botões de
   // download/ticket/visualizar combinem com o resto do fórum em vez de
   // azul fixo que destoa de temas com palette própria.
@@ -417,6 +422,19 @@ html.avocado-theme {
     width: 100%;
     justify-content: center;
   }
+}
+
+// ConfirmModal (common/ui-kit.less) é compartilhado com o admin, que não
+// carrega este arquivo e por isso estiliza seus botões com border-radius
+// pequeno (`.MarketplaceConfirmModal-actions .Button`). No forum,
+// sobrescrevemos de volta pro pill padrão do design system — mesma
+// especificidade do seletor do ui-kit (duas classes), mas carregado depois
+// no @import de forum.less, então vence por ordem sem precisar de !important.
+.MarketplaceConfirmModal-actions .MpBtn {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: var(--mp-radius-full);
+  font-weight: 700;
 }
 
 // ── Pulse "Adicionado ao carrinho" ──────────────────────────────
