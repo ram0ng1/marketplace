@@ -51,6 +51,7 @@ export default class PackagesPage extends Page {
 
   private _loadStarted = false;
   private _disabled = false;
+  private _pendingScrollToSetup = false;
 
   oninit(vnode: any) {
     super.oninit(vnode);
@@ -73,6 +74,25 @@ export default class PackagesPage extends Page {
     // modal e precisa carregar a página depois.
     this._loadStarted = true;
     this.load();
+
+    // Link direto pra seção de setup — aceita tanto /my/packages?setup=1
+    // quanto /my/packages#composer-setup — pra poder mandar um link pronto
+    // (site de marketing, e-mail) que já abre as instruções do Composer sem
+    // o cliente precisar achar o botão sozinho.
+    if (m.route.param('setup') || window.location.hash === '#composer-setup') {
+      this.showSetup = true;
+      this._pendingScrollToSetup = true;
+    }
+  }
+
+  oncreate(vnode: any) {
+    super.oncreate(vnode);
+    if (this._pendingScrollToSetup) {
+      this._pendingScrollToSetup = false;
+      requestAnimationFrame(() => {
+        document.getElementById('composer-setup')?.scrollIntoView({ block: 'start' });
+      });
+    }
   }
 
   async load() {
@@ -373,7 +393,9 @@ export default class PackagesPage extends Page {
   }
 
   renderSetup(activeToken: TokenRow | undefined) {
-    const tokenSample = this.lastToken || (activeToken ? '<seu-token>' : '<crie-um-token-abaixo>');
+    const tokenSample =
+      this.lastToken ||
+      (activeToken ? (this.t('setup_token_placeholder') as unknown as string) : (this.t('setup_token_create_hint') as unknown as string));
     const composerCli = `composer config repositories.${this.authHost.split('.')[0]} composer ${this.repositoryUrl}
 composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
     const composerJson = `"repositories": [
@@ -392,7 +414,7 @@ composer config --auth http-basic.${this.authHost} token ${tokenSample}`;
 }`;
 
     return (
-      <section className="MpComposer-setup">
+      <section className="MpComposer-setup" id="composer-setup">
         <div className="MpComposer-setupHead">
           <div>
             <h2>{this.t('setup') || 'Configuração do Composer'}</h2>
