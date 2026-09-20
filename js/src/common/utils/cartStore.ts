@@ -203,19 +203,24 @@ export const cartStore = {
     return r;
   },
   async update(itemId: number, quantity: number) {
-    // Mutação otimista — UI responde imediato. Em caso de falha, reverte
-    // pro valor anterior e re-emite pra view voltar ao estado correto.
+    // Mutação otimista — UI responde imediato, antes do round-trip de rede.
+    // Em caso de falha, reverte pro valor anterior e re-emite pra view
+    // voltar ao estado correto.
     const found = state.items.find((i) => i.id === itemId);
     const previousQty = found?.quantity;
+    const previousTotals = { ...state.totals };
+    if (found) found.quantity = quantity;
+    emit();
     try {
       const r = await api('PATCH', `/marketplace/cart/items/${itemId}`, { quantity });
       state.totals = r.totals ?? state.totals;
       writeTotals(state.totals);
-      if (found) found.quantity = quantity;
       emit();
       return r;
     } catch (e) {
       if (found && previousQty !== undefined) found.quantity = previousQty;
+      state.totals = previousTotals;
+      writeTotals(state.totals);
       emit();
       throw e;
     }

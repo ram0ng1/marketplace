@@ -49,12 +49,16 @@ export default class ConfirmModal extends Modal<Attrs> {
       <div className="Modal-body">
         <p className="MarketplaceConfirmModal-message">{this.attrs.message}</p>
         <div className="MarketplaceConfirmModal-actions">
-          <Button className="Button" onclick={() => this.hide()}>
+          {/* Mantém a classe `Button` core junto de `.MpBtn`: este modal é
+              compartilhado com o admin (via confirmAsync), que não importa
+              o design system de pills do forum (mp-design.less) — sem o
+              `Button` core os botões ficariam sem chrome nenhum lá. */}
+          <Button className="Button MpBtn MpBtn--ghost" onclick={() => this.hide()}>
             {cancelLabel}
           </Button>
           {this.attrs.secondaryLabel && (
             <Button
-              className="Button"
+              className="Button MpBtn MpBtn--outline"
               onclick={() => {
                 this.attrs.onSecondary?.();
                 this.hide();
@@ -64,7 +68,7 @@ export default class ConfirmModal extends Modal<Attrs> {
             </Button>
           )}
           <Button
-            className={'Button ' + (danger ? 'Button--danger' : 'Button--primary')}
+            className={'Button MpBtn ' + (danger ? 'Button--danger MpBtn--danger' : 'Button--primary MpBtn--primary')}
             data-confirm-action="confirm"
             onclick={() => {
               this.attrs.onConfirm();

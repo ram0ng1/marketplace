@@ -131,7 +131,7 @@ export default class CartDropdown extends Dropdown {
           <div className="MarketplaceCartDropdown-empty">
             <i className="fas fa-shopping-cart" />
             <p>{this.t('cart.empty')}</p>
-            <a href={app.route('marketplace.shop')} config={m.route.link} className="Button Button--primary Button--block">
+            <a href={app.route('marketplace.shop')} config={m.route.link} className="MpBtn MpBtn--primary MpBtn--block">
               {this.t('cart.go_shop')}
             </a>
           </div>
@@ -200,10 +200,10 @@ export default class CartDropdown extends Dropdown {
                 <strong>{formatMoney(totals.subtotal)}</strong>
               </div>
               <div className="actions">
-                <a href={app.route('marketplace.cart')} config={m.route.link} className="Button Button--block">
+                <a href={app.route('marketplace.cart')} config={m.route.link} className="MpBtn MpBtn--outline MpBtn--small MpBtn--block">
                   {this.t('cart.view')}
                 </a>
-                <a href={app.route('marketplace.checkout')} config={m.route.link} className="Button Button--primary Button--block">
+                <a href={app.route('marketplace.checkout')} config={m.route.link} className="MpBtn MpBtn--primary MpBtn--small MpBtn--block">
                   <i className="fas fa-lock" /> {this.t('cart.checkout')}
                 </a>
               </div>
