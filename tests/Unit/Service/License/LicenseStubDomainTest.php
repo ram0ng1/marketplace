@@ -15,16 +15,21 @@ use Ramon\Marketplace\Service\LicenseObfuscator;
  * web também lê. A licença válida "morria" sozinha após o primeiro cron.
  *
  * O stub roda aqui como é entregue: template renderizado -> LicenseObfuscator
- * -> eval, num processo PHP limpo e num layout vendor/ real de Flarum.
+ * -> eval, dentro de um layout vendor/ real de Flarum. Cada teste renderiza o
+ * stub num namespace próprio, então ele carrega no processo do PHPUnit sem
+ * colidir funções/constantes — nada de shell-out (playbook §36).
  */
 final class LicenseStubDomainTest extends TestCase
 {
-    private const NS = 'testns000000';
-
     private string $base;
+
+    /** @var array<string, mixed> */
+    private array $serverBackup;
 
     protected function setUp(): void
     {
+        $this->serverBackup = $_SERVER;
+
         $base = sys_get_temp_dir() . '/mp_stub_test_' . bin2hex(random_bytes(6));
         mkdir($base . '/vendor/acme/ext/.marketplace', 0777, true);
         $this->base = (string) realpath($base);
@@ -33,37 +38,12 @@ final class LicenseStubDomainTest extends TestCase
             $this->base . '/config.php',
             "<?php return ['url' => 'https://forum.example.com:8443/community'];\n"
         );
-
-        $tpl = (string) file_get_contents(__DIR__ . '/../../../../src/Service/templates/license-stub.php.tpl');
-        $rendered = strtr($tpl, [
-            '{{MARKETPLACE_URL}}'      => 'https://marketplace.test',
-            '{{PACKAGE_NAME}}'         => 'acme/ext',
-            '{{GENERATED_AT}}'         => '2026-09-20T00:00:00Z',
-            '{{NAMESPACE_HASH}}'       => self::NS,
-            '{{IS_SAAS}}'              => '0',
-            '{{SIGNATURE_PUBLIC_KEY}}' => base64_encode(str_repeat("\x01", 32)),
-            '{{CACHE_HMAC_SALT}}'      => 'deadbeefdeadbeef',
-            '{{LICENSE_KEY}}'          => 'mp_lic_' . str_repeat('ab', 20),
-        ]);
-
-        $paths = new Paths(['base' => $this->base, 'public' => $this->base, 'storage' => $this->base]);
-        file_put_contents(
-            $this->base . '/vendor/acme/ext/.marketplace/license.php',
-            (new LicenseObfuscator($paths))->obfuscate($rendered)
-        );
-
-        file_put_contents($this->base . '/probe.php', <<<'PHP'
-<?php
-require $argv[1];
-unset($_SERVER['HTTP_HOST'], $_SERVER['SERVER_NAME']);
-if ($argv[3] !== '-') $_SERVER['HTTP_HOST'] = $argv[3];
-require $argv[2];
-echo 'DOMAIN=' . \MpLicense_testns000000\detectDomain();
-PHP);
     }
 
     protected function tearDown(): void
     {
+        $_SERVER = $this->serverBackup;
+
         $it = new \RecursiveIteratorIterator(
             new \RecursiveDirectoryIterator($this->base, \FilesystemIterator::SKIP_DOTS),
             \RecursiveIteratorIterator::CHILD_FIRST
@@ -76,32 +56,54 @@ PHP);
 
     public function test_cli_context_reports_the_forum_domain_not_the_machine_hostname(): void
     {
-        $this->assertSame('forum.example.com', $this->detectDomain('-'));
+        unset($_SERVER['HTTP_HOST'], $_SERVER['SERVER_NAME']);
+
+        $this->assertSame('forum.example.com', $this->detectDomain());
     }
 
     public function test_web_context_keeps_using_the_request_host(): void
     {
-        $this->assertSame('shop.example.com', $this->detectDomain('shop.example.com'));
+        $_SERVER['HTTP_HOST'] = 'shop.example.com';
+
+        $this->assertSame('shop.example.com', $this->detectDomain());
     }
 
     public function test_port_is_dropped_so_the_server_accepts_the_hostname(): void
     {
-        $this->assertSame('shop.example.com', $this->detectDomain('shop.example.com:8080'));
+        $_SERVER['HTTP_HOST'] = 'shop.example.com:8080';
+
+        $this->assertSame('shop.example.com', $this->detectDomain());
     }
 
-    private function detectDomain(string $httpHost): string
+    /** Renderiza + ofusca + carrega o stub num namespace único e chama o detectDomain() dele. */
+    private function detectDomain(): string
     {
-        $cmd = implode(' ', array_map('escapeshellarg', [
-            PHP_BINARY,
-            $this->base . '/probe.php',
-            (string) realpath(__DIR__ . '/../../../../vendor/autoload.php'),
-            $this->base . '/vendor/acme/ext/.marketplace/license.php',
-            $httpHost,
-        ]));
-        $out = (string) shell_exec($cmd . ' 2>&1');
+        $ns = bin2hex(random_bytes(6));
 
-        $this->assertMatchesRegularExpression('/DOMAIN=/', $out, 'o stub entregue não executou: ' . $out);
+        $tpl = (string) file_get_contents(__DIR__ . '/../../../../src/Service/templates/license-stub.php.tpl');
+        $rendered = strtr($tpl, [
+            '{{MARKETPLACE_URL}}'      => 'https://marketplace.test',
+            '{{PACKAGE_NAME}}'         => 'acme/ext',
+            '{{GENERATED_AT}}'         => '2026-09-20T00:00:00Z',
+            '{{NAMESPACE_HASH}}'       => $ns,
+            '{{IS_SAAS}}'              => '0',
+            '{{SIGNATURE_PUBLIC_KEY}}' => base64_encode(str_repeat("\x01", 32)),
+            '{{CACHE_HMAC_SALT}}'      => 'deadbeefdeadbeef',
+            '{{LICENSE_KEY}}'          => 'mp_lic_' . str_repeat('ab', 20),
+        ]);
 
-        return (string) substr((string) strrchr($out, '='), 1);
+        $paths = new Paths(['base' => $this->base, 'public' => $this->base, 'storage' => $this->base]);
+        $stubFile = $this->base . '/vendor/acme/ext/.marketplace/license.php';
+        file_put_contents($stubFile, (new LicenseObfuscator($paths))->obfuscate($rendered));
+
+        // Closure estática: as variáveis do loader ofuscado não vazam para o teste.
+        (static function (string $file): void {
+            require $file;
+        })($stubFile);
+
+        $fn = '\\MpLicense_' . $ns . '\\detectDomain';
+        $this->assertTrue(function_exists($fn), 'o stub entregue não definiu detectDomain()');
+
+        return (string) $fn();
     }
 }

@@ -165,9 +165,11 @@ final class IntegrityPipelineTest extends TestCase
         $out = [];
         $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
         foreach ($it as $f) {
-            if ($f->isFile() && $f->getExtension() === 'php'
-                && str_contains((string) file_get_contents($f->getPathname()), $needle)) {
-                $out[] = $f->getPathname();
+            if (! $f->isFile() || $f->getExtension() !== 'php') continue;
+            $path = $f->getPathname();
+            // nosemgrep: flarum-v2-server-side-fetch -- $path vem do iterador sobre o diretório temporário do próprio teste, nunca URL/input.
+            if (str_contains((string) file_get_contents($path), $needle)) {
+                $out[] = $path;
             }
         }
         sort($out);

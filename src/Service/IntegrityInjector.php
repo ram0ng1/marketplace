@@ -91,20 +91,14 @@ class IntegrityInjector
      */
     public function rehash(string $extensionRoot): array
     {
-        $found = glob($extensionRoot . '/.marketplace/integrity_*.php') ?: [];
-        $integrityFile = $found[0] ?? null;
-        if ($integrityFile === null
-            || ! preg_match('/^integrity_([a-f0-9]+)\.php$/', basename($integrityFile), $m)) {
+        $manifest = $this->readManifest($extensionRoot);
+        if ($manifest === null) {
             return ['hashed' => 0, 'file' => null];
         }
-
-        $stub = @file_get_contents($integrityFile);
-        if (! is_string($stub) || $stub === '') {
-            return ['hashed' => 0, 'file' => null];
-        }
+        [$integrityFile, $namespace, $stub] = $manifest;
 
         $hashes = $this->hashTree($extensionRoot, $this->collectPhpFiles($extensionRoot));
-        [$mapB64, $aggregateSalt] = $this->encodeMap($hashes, basename($integrityFile), 'MpIntegrity_' . $m[1]);
+        [$mapB64, $aggregateSalt] = $this->encodeMap($hashes, basename($integrityFile), $namespace);
 
         $replaced = 0;
         $stub = preg_replace("/const\s+ENC\s*=\s*'[^']*'/", "const ENC = '$mapB64'", $stub, 1, $replaced);
@@ -128,22 +122,18 @@ class IntegrityInjector
      */
     public function stale(string $extensionRoot): ?array
     {
-        $found = glob($extensionRoot . '/.marketplace/integrity_*.php') ?: [];
-        $integrityFile = $found[0] ?? null;
-        if ($integrityFile === null
-            || ! preg_match('/^integrity_([a-f0-9]+)\.php$/', basename($integrityFile), $m)) {
-            return null;
-        }
+        $manifest = $this->readManifest($extensionRoot);
+        if ($manifest === null) return null;
+        [$integrityFile, $namespace, $stub] = $manifest;
 
-        $stub = @file_get_contents($integrityFile);
-        if (! is_string($stub) || ! preg_match("/const\s+ENC\s*=\s*'([^']*)'/", $stub, $enc)) {
+        if (! preg_match("/const\s+ENC\s*=\s*'([^']*)'/", $stub, $enc)) {
             return null;
         }
 
         $raw = base64_decode($enc[1], true);
         if (! is_string($raw) || $raw === '') return null;
 
-        $key = hash('sha256', basename($integrityFile) . '|MpIntegrity_' . $m[1], true);
+        $key = hash('sha256', basename($integrityFile) . '|' . $namespace, true);
         $embedded = json_decode($this->xor($raw, $key), true);
         if (! is_array($embedded)) return null;
 
@@ -158,6 +148,29 @@ class IntegrityInjector
         sort($stale);
 
         return $stale;
+    }
+
+    /**
+     * Localiza e lê o manifesto `.marketplace/integrity_<hash>.php` da árvore.
+     *
+     * @return array{0:string,1:string,2:string}|null [caminho, namespace, conteúdo]
+     */
+    protected function readManifest(string $extensionRoot): ?array
+    {
+        $found = glob($extensionRoot . '/.marketplace/integrity_*.php') ?: [];
+        $integrityFile = $found[0] ?? null;
+        if ($integrityFile === null
+            || ! preg_match('/^integrity_([a-f0-9]+)\.php$/', basename($integrityFile), $m)) {
+            return null;
+        }
+
+        // nosemgrep: flarum-v2-server-side-fetch -- $integrityFile é um path local devolvido por glob() (que não resolve URL wrappers) e validado pelo regex acima, nunca URL/input.
+        $stub = @file_get_contents($integrityFile);
+        if (! is_string($stub) || $stub === '') {
+            return null;
+        }
+
+        return [$integrityFile, 'MpIntegrity_' . $m[1], $stub];
     }
 
     /**

@@ -28,7 +28,9 @@ final class CommandHelpersExistTest extends TestCase
         $class = 'Ramon\\Marketplace\\Console\\' . basename($file, '.php');
         $this->assertTrue(class_exists($class), "$class não carregou");
 
-        preg_match_all('/\$this->([A-Za-z_][A-Za-z0-9_]*)\s*\(/', (string) file_get_contents($file), $m);
+        // nosemgrep: flarum-v2-server-side-fetch -- $file é um path local de src/Console vindo de glob(), nunca URL/input.
+        $source = (string) file_get_contents($file);
+        preg_match_all('/\$this->([A-Za-z_][A-Za-z0-9_]*)\s*\(/', $source, $m);
 
         $missing = array_values(array_filter(
             array_unique($m[1]),
