@@ -5,6 +5,7 @@ namespace Ramon\Marketplace\Service\Zip;
 use FilesystemIterator;
 use Flarum\Foundation\Paths;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\Service\IntegrityInjector;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ZipArchive;
@@ -29,6 +30,7 @@ class ZipWatermarker
         protected Paths $paths,
         protected ZipExtractor $extractor,
         protected ZipRepacker $repacker,
+        protected IntegrityInjector $integrity,
     ) {}
 
     /**
@@ -62,6 +64,12 @@ class ZipWatermarker
 
         $picked = $this->pickDeterministicFiles($phpFiles, $licenseKey, $userId, $stableSeed);
         $this->stampFiles($picked, $fp);
+
+        // O carimbo muda bytes de arquivos já cobertos pelo mapa de
+        // integridade; sem recalcular, um arquivo carimbado que também tenha
+        // loader derruba a extensão do comprador. De quebra, o próprio
+        // fingerprint passa a ser protegido contra remoção.
+        $this->integrity->rehash($this->detectExtensionRoot($tmpDir));
 
         $this->repacker->repackOrSkip($zipPath, $tmpDir);
     }

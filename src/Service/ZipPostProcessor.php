@@ -75,9 +75,14 @@ class ZipPostProcessor
             $this->extractor->stripUnwanted($tmpDir);
         }
 
-        $integrityResult = $this->runIntegrityInjection($extensionRoot);
-
         [$obfuscated, $injected, $total] = $this->processPhpFiles($tmpDir, $marketplaceUrl, $obfuscate);
+
+        // A integridade é a ÚLTIMA etapa que toca conteúdo PHP. O mapa de
+        // hashes tem que bater com os bytes que o comprador recebe: quando
+        // rodava ANTES do sweep acima, o `php_strip_whitespace` reescrevia
+        // praticamente todo arquivo já hasheado e o pacote entregue se
+        // auto-invalidava no primeiro arquivo com loader carregado.
+        $integrityResult = $this->runIntegrityInjection($extensionRoot, $obfuscate);
 
         $this->repacker->repack($zipPath, $tmpDir);
 
@@ -101,14 +106,14 @@ class ZipPostProcessor
         $this->watermarker->apply($zipPath, $licenseKey, $userId, $stableSeed);
     }
 
-    /** @return array{hashed:int, injected:int, namespace:?string} */
-    protected function runIntegrityInjection(string $extensionRoot): array
+    /** @return array{hashed:int, injected:int, namespace:?string, file:?string} */
+    protected function runIntegrityInjection(string $extensionRoot, bool $obfuscate): array
     {
         try {
-            return $this->integrity->inject($extensionRoot);
+            return $this->integrity->inject($extensionRoot, $obfuscate);
         } catch (\Throwable $e) {
             $this->logger->warning('[marketplace] integrity injection failed: '.$e->getMessage());
-            return ['hashed' => 0, 'injected' => 0, 'namespace' => null];
+            return ['hashed' => 0, 'injected' => 0, 'namespace' => null, 'file' => null];
         }
     }
 

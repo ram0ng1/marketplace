@@ -38,7 +38,7 @@ class PurgeTelemetryCommand extends AbstractCommand
 
         if ($dryRun) {
             $count = (clone $query)->count();
-            $this->line(sprintf(
+            $this->output->writeln(sprintf(
                 '[dry-run] %d rows mais velhas que %d dias seriam apagadas (cutoff: %s).',
                 $count, $days, $cutoff->toIso8601String()
             ));
