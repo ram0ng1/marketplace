@@ -38,6 +38,7 @@ class LicenseDomainGuard
     {
         $domain = strtolower(trim($domain));
         if ($domain === '') return '';
+        $domain = self::stripPort($domain);
         if (function_exists('idn_to_ascii')) {
             $ascii = @idn_to_ascii(
                 $domain,
@@ -45,6 +46,25 @@ class LicenseDomainGuard
                 INTL_IDNA_VARIANT_UTS46
             );
             if (is_string($ascii) && $ascii !== '') return $ascii;
+        }
+        return $domain;
+    }
+
+    /**
+     * Reduz uma authority (`host:porta`) ao host. O stub até a 0.5.13 mandava
+     * o `HTTP_HOST` cru: um fórum em `localhost:8080` chegava aqui com a porta,
+     * não casava com DEV_DOMAINS e era rejeitado como hostname inválido — uma
+     * recusa assinada que o cliente cacheia por 24h. O binding é por hostname;
+     * a porta nunca fez parte dele. IPv6 sem colchetes tem vários `:` e fica
+     * intacto; `isValidHostname()` segue rejeitando qualquer `:` que sobrar.
+     */
+    protected static function stripPort(string $domain): string
+    {
+        if (preg_match('/^\[([^\]]+)\](?::\d{1,5})?$/', $domain, $m)) {
+            return $m[1];
+        }
+        if (substr_count($domain, ':') === 1) {
+            return preg_replace('/:\d{1,5}$/', '', $domain) ?? $domain;
         }
         return $domain;
     }

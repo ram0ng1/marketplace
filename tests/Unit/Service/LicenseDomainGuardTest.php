@@ -42,6 +42,61 @@ final class LicenseDomainGuardTest extends TestCase
         $this->assertSame('', LicenseDomainGuard::normalizeDomain('   '));
     }
 
+    /**
+     * Chamado de Set/2026: o stub até a 0.5.13 mandava o `HTTP_HOST` cru e um
+     * fórum em `localhost:8080` era recusado como hostname inválido. O binding
+     * é por hostname: a porta some na normalização, antes de qualquer decisão.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    public static function authorities(): array
+    {
+        return [
+            ['localhost:8080', 'localhost'],
+            ['Forum.Example.com:8443', 'forum.example.com'],
+            ['127.0.0.1:8000', '127.0.0.1'],
+            ['[::1]:8080', '::1'],
+            ['[::1]', '::1'],
+            ['::1', '::1'],
+            ['example.com', 'example.com'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('authorities')]
+    public function test_normalize_reduces_authority_to_host(string $sent, string $expected): void
+    {
+        $this->assertSame($expected, LicenseDomainGuard::normalizeDomain($sent));
+    }
+
+    /**
+     * Só uma porta numérica bem formada é descartada. O resto continua com `:`
+     * e morre no `isValidHostname`, então a normalização não abre brecha.
+     *
+     * @return list<array{0: string}>
+     */
+    public static function malformedAuthorities(): array
+    {
+        return [['example.com:80:80'], ['example.com:abc'], ['example.com:'], ['example.com:999999']];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('malformedAuthorities')]
+    public function test_malformed_authority_still_rejected_after_normalize(string $sent): void
+    {
+        $this->assertFalse(LicenseDomainGuard::isValidHostname(LicenseDomainGuard::normalizeDomain($sent)));
+    }
+
+    public function test_dev_domain_with_port_is_authorized_without_binding(): void
+    {
+        $guard = $this->guard();
+
+        $this->assertTrue($guard->isDevDomain('localhost:8080'));
+        $this->assertTrue($guard->isDevDomain('shop.test:8443'));
+        $this->assertSame(
+            ['allowed' => true, 'reason' => 'dev', 'count' => 0],
+            $guard->authorize('MPK-qualquer', 'localhost:8080'),
+        );
+    }
+
     public function test_valid_hostnames_accepted(): void
     {
         $this->assertTrue(LicenseDomainGuard::isValidHostname('example.com'));
