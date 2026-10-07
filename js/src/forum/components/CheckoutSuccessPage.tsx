@@ -17,6 +17,7 @@ export default class CheckoutSuccessPage extends Page {
   redirectTimer: any = null;
   countdown = REDIRECT_SECONDS;
   redirectCancelled = false;
+  removed = false;
 
   oninit(vnode: any) {
     super.oninit(vnode);
@@ -27,10 +28,12 @@ export default class CheckoutSuccessPage extends Page {
 
   onremove(vnode: any) {
     super.onremove(vnode);
+    this.removed = true;
     this.stopCountdown();
   }
 
   async poll() {
+    if (this.removed) return;
     const id = m.route.param('id');
     // Stripe redireciona com ?session_id={CHECKOUT_SESSION_ID}; o backend
     // exige um destes (session_id, reference, ou ator dono) para liberar

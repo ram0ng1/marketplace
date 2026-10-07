@@ -56,7 +56,11 @@ export default class ConversationPage extends Page {
     app.setTitle(extractText(this.t('title')));
     if (!loginGuard()) return;
     this.load();
-    this.timer = setInterval(() => this.load(true), 8000);
+    // Aba em segundo plano não faz poll: cada tick custa um boot do Flarum no
+    // servidor, e o listener de foco já recarrega quando o usuário volta.
+    this.timer = setInterval(() => {
+      if (document.visibilityState !== 'hidden') this.load(true);
+    }, 8000);
     window.addEventListener('focus', this.onFocus);
   }
 

@@ -8,6 +8,7 @@ import { productUrl } from '../../common/utils/productUrl';
 import { cartPulse } from '../../common/utils/cartPulse';
 import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
 import MpSortDropdown from './MpSortDropdown';
+import { mpImage } from '../../common/utils/mpImage';
 
 declare const m: any;
 
@@ -273,7 +274,7 @@ export default class DiscoverView {
       <a href={app.route('marketplace.bundle', { slug: b.slug })} config={m.route.link} className="MpShop-card MpShop-card--bundle" key={b.id}>
         <div className="MpShop-cardHead">
           <div className="MpShop-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as unknown as Record<string, string>}>
-            {b.image ? <img src={`/assets/marketplace/${b.image}`} alt="" loading="lazy" /> : <i className="fas fa-boxes" />}
+            {b.image ? <img {...mpImage(b.image)} alt="" loading="lazy" /> : <i className="fas fa-boxes" />}
           </div>
           <div className="MpShop-cardMain">
             <h3 className="MpShop-cardTitle">{b.name}</h3>
@@ -421,7 +422,7 @@ export default class DiscoverView {
       <a href={productUrl(p)} config={m.route.link} className="MpShop-card" key={p.id}>
         <div className="MpShop-cardHead">
           <div className="MpShop-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as unknown as Record<string, string>}>
-            {p.image ? <img src={`/assets/marketplace/${p.image}`} alt="" loading="lazy" /> : <i className={this.iconFor(p)} />}
+            {p.image ? <img {...mpImage(p.image)} alt="" loading="lazy" /> : <i className={this.iconFor(p)} />}
           </div>
           <div className="MpShop-cardMain">
             <h3 className="MpShop-cardTitle">{p.name}</h3>

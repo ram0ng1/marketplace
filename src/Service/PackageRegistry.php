@@ -7,6 +7,7 @@ use Flarum\Foundation\Paths;
 use Flarum\User\User;
 use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
 use Ramon\Marketplace\DigitalVersion;
+use Ramon\Marketplace\Order;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Subscription;
 
@@ -54,6 +55,45 @@ class PackageRegistry
             ->groupBy(fn ($it) => $it->product->package_name)
             ->map(fn ($group) => $group->sortByDesc('id')->first())
             ->values();
+    }
+
+    /**
+     * Mesma regra de `itemsForUser()` (pacotes distintos por `package_name`),
+     * mas contada direto no banco: o card do hub só precisa do número, sem
+     * hidratar pedidos, produtos e versões.
+     */
+    public function countForUser(User $user): int
+    {
+        $purchased = OrderItem::query()->toBase()
+            ->join('marketplace_products', 'marketplace_products.id', '=', 'marketplace_order_items.product_id')
+            ->select('marketplace_products.package_name')
+            ->whereNotNull('marketplace_products.package_name')
+            ->where(fn ($b) => $b
+                ->where('marketplace_products.billing_cycle', 'one_time')
+                ->orWhereNull('marketplace_products.billing_cycle'))
+            ->whereNull('marketplace_order_items.license_revoked_at')
+            ->where('marketplace_order_items.product_type', 'digital')
+            ->whereIn('marketplace_order_items.order_id', Order::query()->toBase()
+                ->select('id')
+                ->where('user_id', $user->id)
+                ->where('payment_status', 'paid')
+                ->whereNotIn('status', ['Cancelled', 'Refunded']));
+
+        $subscribed = Subscription::query()->toBase()
+            ->join('marketplace_products', 'marketplace_products.id', '=', 'marketplace_subscriptions.product_id')
+            ->select('marketplace_products.package_name')
+            ->whereNotNull('marketplace_products.package_name')
+            ->where('marketplace_subscriptions.user_id', $user->id)
+            ->whereIn('marketplace_subscriptions.status', [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES])
+            ->whereExists(fn ($q) => $q
+                ->selectRaw('1')
+                ->from('marketplace_order_items')
+                ->whereColumn('marketplace_order_items.order_id', 'marketplace_subscriptions.order_id')
+                ->whereColumn('marketplace_order_items.product_id', 'marketplace_subscriptions.product_id'));
+
+        return $purchased->newQuery()
+            ->fromSub($purchased->union($subscribed), 'packages')
+            ->count();
     }
 
     /**

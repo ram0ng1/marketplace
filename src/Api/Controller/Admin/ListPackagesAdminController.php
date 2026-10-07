@@ -8,6 +8,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Subscription;
+use Ramon\Marketplace\Support\LikePattern;
 
 class ListPackagesAdminController extends AbstractAdminController
 {
@@ -19,8 +20,8 @@ class ListPackagesAdminController extends AbstractAdminController
             ->whereNotNull('package_name')
             ->orderBy('package_name');
 
-        if (! empty($q['search'])) {
-            $s = '%' . $q['search'] . '%';
+        if (($search = LikePattern::param($q)) !== '') {
+            $s = LikePattern::contains($search);
             $query->where(fn ($w) => $w
                 ->where('package_name', 'like', $s)
                 ->orWhere('name', 'like', $s));

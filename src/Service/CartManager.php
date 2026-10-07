@@ -387,18 +387,24 @@ class CartManager
         return $item;
     }
 
-    public function totals(ServerRequestInterface $request): array
+    /**
+     * @param \Illuminate\Support\Collection<int, CartItem>|null $items itens já carregados
+     *        neste request (evita recarregar o carrinho com todos os eager loads)
+     */
+    public function totals(ServerRequestInterface $request, $items = null): array
     {
-        return $this->totalsWith($request, 0.0);
+        return $this->totalsWith($request, 0.0, $items);
     }
 
     /**
      * Totals já com o desconto do carrinho aplicado. A fee do Stripe incide
      * sobre o líquido (subtotal - desconto + frete).
+     *
+     * @param \Illuminate\Support\Collection<int, CartItem>|null $items
      */
-    public function totalsWith(ServerRequestInterface $request, float $discount = 0.0): array
+    public function totalsWith(ServerRequestInterface $request, float $discount = 0.0, $items = null): array
     {
-        $items = $this->items($request);
+        $items ??= $this->items($request);
         $subtotal = 0.0;
         $shipping = 0.0;
         $hasPhysical = false;

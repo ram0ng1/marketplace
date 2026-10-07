@@ -226,102 +226,6 @@
 // ==========================================================================
 
 .MpBooks {
-  &-filters {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 18px;
-    flex-wrap: wrap;
-
-    .FormControl {
-      max-width: 240px;
-    }
-  }
-
-  &-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 18px;
-  }
-
-  &-card {
-    display: flex;
-    flex-direction: column;
-    border-radius: var(--mp-radius);
-    border: 1px solid var(--mp-border);
-    background: var(--mp-surface);
-    overflow: hidden;
-    text-decoration: none;
-    color: var(--mp-text);
-    transition: transform var(--mp-t-fast), box-shadow var(--mp-t-fast);
-
-    &:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--mp-shadow-hover);
-      text-decoration: none;
-    }
-  }
-
-  &-cover {
-    position: relative;
-    aspect-ratio: 3 / 4;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--mp-surface-alt);
-    color: var(--mp-muted);
-    font-size: var(--mp-fs-3xl);
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-  }
-
-  &-format {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    background: rgba(0, 0, 0, 0.6);
-    color: #fff;
-    font-size: var(--mp-fs-2xs);
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: var(--mp-radius-full);
-    text-transform: uppercase;
-  }
-
-  &-body {
-    padding: 10px 12px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: 1;
-  }
-
-  &-title {
-    margin: 0;
-    font-size: var(--mp-fs-base);
-    font-weight: 700;
-    line-height: 1.3;
-  }
-
-  &-authors {
-    margin: 0;
-    font-size: var(--mp-fs-xs);
-    color: var(--mp-muted);
-  }
-
-  &-foot {
-    margin-top: auto;
-    padding-top: 6px;
-  }
-
-  &-price {
-    font-size: var(--mp-fs-base);
-    color: var(--mp-accent, var(--primary-color));
-    font-variant-numeric: tabular-nums;
-  }
 }
 
 // ==========================================================================
@@ -1053,16 +957,6 @@
     color: var(--mp-success-strong);
     font-weight: 700;
   }
-
-  &-form {
-    margin-bottom: 16px;
-  }
-
-  &-formActions {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
 }
 
 // Botão dentro do flex .MpStore-sellerLinks — o espaçamento vem do gap do
@@ -1357,23 +1251,6 @@
     }
   }
 
-  &-imageEmpty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 28px;
-    font-size: var(--mp-fs-xs);
-    border-radius: var(--mp-radius);
-    border: 2px dashed var(--mp-border);
-    background: var(--mp-surface-alt, var(--mp-surface));
-    color: var(--mp-muted);
-
-    i {
-      font-size: var(--mp-fs-2xl);
-    }
-  }
-
   &-dropzone {
     display: flex;
     flex-direction: column;
@@ -1588,17 +1465,6 @@
   }
 }
 
-// ==========================================================================
-// Loja: filtro Tudo/Livros, atribuição do vendedor no card, cards de livro
-// ==========================================================================
-
-.MpShop-filters {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-
 .MpShop-cardSeller {
   display: inline-flex;
   align-items: center;
@@ -1625,90 +1491,6 @@
     gap: 3px;
     color: var(--mp-warning);
     font-weight: 700;
-  }
-}
-
-.MpShop-grid--books {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-}
-
-.MpBookCard {
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--mp-radius);
-  border: 1px solid var(--mp-border);
-  background: var(--mp-surface);
-  overflow: hidden;
-  text-decoration: none;
-  color: var(--mp-text);
-  transition: transform var(--mp-t-fast), box-shadow var(--mp-t-fast);
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--mp-shadow-hover);
-    text-decoration: none;
-  }
-
-  &-cover {
-    position: relative;
-    aspect-ratio: 3 / 4;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--mp-surface-alt, var(--mp-surface));
-    color: var(--mp-muted);
-    font-size: var(--mp-fs-3xl);
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-  }
-
-  &-format {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    background: rgba(0, 0, 0, 0.6);
-    color: #fff;
-    font-size: var(--mp-fs-2xs);
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: var(--mp-radius-full);
-    text-transform: uppercase;
-  }
-
-  &-body {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 10px 12px 12px;
-  }
-
-  &-title {
-    margin: 0;
-    font-size: var(--mp-fs-base);
-    font-weight: 700;
-    line-height: 1.3;
-  }
-
-  &-author {
-    margin: 0;
-    font-size: var(--mp-fs-xs);
-    color: var(--mp-muted);
-  }
-
-  &-foot {
-    margin-top: auto;
-    padding-top: 6px;
-  }
-
-  &-price {
-    font-size: var(--mp-fs-base);
-    color: var(--mp-accent, var(--primary-color));
-    font-variant-numeric: tabular-nums;
   }
 }
 

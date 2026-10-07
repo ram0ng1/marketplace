@@ -6,6 +6,7 @@ import { api } from '../../common/utils/api';
 import { formatMoney } from '../../common/utils/currency';
 import MpSkeleton from './MpSkeleton';
 import StoreVerifiedBadge from './StoreVerifiedBadge';
+import { mpImage } from '../../common/utils/mpImage';
 
 declare const m: any;
 
@@ -317,7 +318,7 @@ export default class SellerProfileSection extends Component {
           {featured && <span className="MpSellerProfile-coverTag">{this.t('featured')}</span>}
           {p.image && !this.brokenImages.has(p.id) ? (
             <img
-              src={`/assets/marketplace/${p.image}`}
+              {...mpImage(p.image)}
               alt={p.name}
               onerror={() => {
                 this.brokenImages.add(p.id);
