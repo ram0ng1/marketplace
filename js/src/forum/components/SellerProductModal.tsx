@@ -636,8 +636,17 @@ export default class SellerProductModal extends Modal<Attrs> {
         package_name: this.form.package_name,
         github_repo: this.form.github_repo,
       });
-      const r = await api('POST', `/marketplace/my/products/${id}/github/import`, { force: false });
-      app.alerts.show({ type: 'success' }, this.t('github_imported', { n: r?.data?.imported ?? 0 }));
+      // Import inline em lotes (teto de releases e de tempo por chamada):
+      // repete a partir do `cursor` enquanto o backend sinalizar `truncated`.
+      let imported = 0;
+      let after: string | null = null;
+      for (let i = 0; i < 50; i++) {
+        const r = await api('POST', `/marketplace/my/products/${id}/github/import`, { force: false, after });
+        imported += r?.data?.imported ?? 0;
+        if (!r?.data?.truncated) break;
+        after = r.data.cursor ?? null;
+      }
+      app.alerts.show({ type: 'success' }, this.t('github_imported', { n: imported }));
     } catch (e: any) {
       const code = e?.response?.error || 'github_import_failed';
       app.alerts.show({ type: 'error' }, this.t(code, { fallback: this.t('github_import_failed') }));
