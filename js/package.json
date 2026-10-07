@@ -10,10 +10,10 @@
         "eslint-plugin-react": "^7.37.5",
         "flarum-tsconfig": "^2.0.0",
         "flarum-webpack-config": "^3.0.3",
-        "prettier": "^3.9.6",
+        "prettier": "^3.9.8",
         "terser-webpack-plugin": "^5.6.1",
         "typescript": "^6.0.3",
-        "webpack": "^5.110.3",
+        "webpack": "^5.111.0",
         "webpack-cli": "^7.2.3"
     },
     "scripts": {
