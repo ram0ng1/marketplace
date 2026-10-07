@@ -60,7 +60,13 @@ class ListMyStatsController implements RequestHandlerInterface
         $subs = Subscription::query()->toBase()
             ->where('user_id', $uid)
             ->selectRaw('COUNT(*) as total')
-            ->selectRaw('COALESCE(SUM(CASE WHEN status IN (' . implode(', ', array_fill(0, count($activeStatuses), '?')) . ') THEN 1 ELSE 0 END), 0) as active', $activeStatuses)
+            ->selectSub(
+                Subscription::query()->toBase()
+                    ->selectRaw('COUNT(*)')
+                    ->where('user_id', $uid)
+                    ->whereIn('status', $activeStatuses),
+                'active'
+            )
             ->first();
 
         $refunds = $refundsEnabled
