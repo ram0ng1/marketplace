@@ -65,9 +65,10 @@ class ImportMyProductGithubReleasesController implements RequestHandlerInterface
 
         $body = (array) $request->getParsedBody();
         $force = filter_var($body['force'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $after = isset($body['after']) && is_scalar($body['after']) && (string) $body['after'] !== '' ? (string) $body['after'] : null;
 
         try {
-            $summary = $this->bus->dispatchSync(new SyncGithubReleasesJob((int) $product->id, $force));
+            $summary = $this->bus->dispatchSync(new SyncGithubReleasesJob((int) $product->id, $force, SyncGithubReleasesJob::INLINE_BUDGET_SECONDS, $after));
         } catch (\Throwable $e) {
             $this->logger->error('[marketplace] seller github sync failed: '.$e->getMessage(), [
                 'product_id' => (int) $product->id,
@@ -80,6 +81,7 @@ class ImportMyProductGithubReleasesController implements RequestHandlerInterface
             'synced'    => true,
             'imported'  => (int) ($summary['imported'] ?? 0),
             'truncated' => (bool) ($summary['truncated'] ?? false),
+            'cursor'    => $summary['cursor'] ?? null,
         ]], 200);
     }
 }
