@@ -8,6 +8,7 @@ import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
 import MpRefundRequestModal from './MpRefundRequestModal';
+import { mpImage } from '../../common/utils/mpImage';
 
 declare const m: any;
 
@@ -357,7 +358,7 @@ export default class OrderDetailPage extends Page {
         <a href={href} config={m.route.link} className="MpOrderDetail-item-head">
           <div className="MpOrderDetail-item-icon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
             {it.product_image ? (
-              <img src={`/assets/marketplace/${it.product_image}`} alt="" loading="lazy" />
+              <img {...mpImage(it.product_image)} alt="" loading="lazy" />
             ) : (
               <i
                 className={

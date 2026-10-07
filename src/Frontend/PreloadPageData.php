@@ -9,6 +9,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Api\Controller as C;
 use Ramon\Marketplace\Http\FeatureGateMiddleware;
 use Ramon\Marketplace\Http\SellersGateMiddleware;
+use Ramon\Marketplace\Service\Image\ProductImageVariants;
 
 /**
  * Embute o CONTEÚDO REAL de cada página do marketplace no payload do boot
@@ -121,6 +122,9 @@ class PreloadPageData
      * Só a imagem do detalhe: os cards da grade são ícones pequenos e já
      * nascem `loading="lazy"` — preload ali só competiria com o forum.js.
      *
+     * Aponta a mesma variante WebP que o `<img>` vai pedir (capa `lg` nos
+     * cursos, ícone `sm` nos demais), ou o original quando ela não existe.
+     *
      * @param array<string, mixed> $out
      */
     protected function hintHeroImage(Document $document, array $out): void
@@ -133,9 +137,14 @@ class PreloadPageData
             return;
         }
 
+        $size = ! empty($out['product']['data']['course']) ? 'lg' : 'sm';
+        $variants = $this->container->make(ProductImageVariants::class);
+        $href = $variants->has($image, $size) ? ProductImageVariants::path($image, $size) : $image;
+
         $document->preloads[] = [
-            'href' => '/assets/marketplace/'.$image,
-            'as'   => 'image',
+            'href'          => '/assets/marketplace/'.$href,
+            'as'            => 'image',
+            'fetchpriority' => 'high',
         ];
     }
 

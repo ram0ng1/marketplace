@@ -685,15 +685,6 @@
     small  { color: var(--mp-muted); }
   }
 
-  /* Bloco de observação dentro do card ativado: suaviza o card
-     branco-genérico pra combinar com o tom verde do header. */
-  .MpOrderDetail-activation-value {
-    background: var(--mp-success-soft);
-    border-color: var(--mp-success-soft);
-
-    &-label { color: var(--mp-success-strong); }
-  }
-
   /* Bloco .MpActNote (Observação) — paleta verde do card ativado. */
   .MpActNote {
     background: var(--mp-success-soft);
@@ -763,77 +754,5 @@
     &-body {
       font-size: var(--mp-fs-base);
     }
-  }
-}
-
-/* ── Activation values + manual visual ────────────────────── */
-.MpOrderDetail-activation-values {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.MpOrderDetail-activation-value {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  background: var(--mp-surface-2);
-  border: 1px solid var(--mp-border);
-  border-radius: var(--mp-radius-sm);
-
-  &-label {
-    font-size: var(--mp-fs-xs);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--mp-muted);
-  }
-
-  &-text {
-    font-size: var(--mp-fs-base);
-    color: var(--mp-title);
-    word-break: break-word;
-  }
-}
-
-.MpOrderDetail-activation-manual {
-  display: block;
-  margin-top: 10px;
-  padding: 8px;
-  background: var(--mp-surface-raised);
-  border: 1px dashed var(--mp-border);
-  border-radius: var(--mp-radius-sm);
-  text-decoration: none;
-  position: relative;
-  transition: border-color 0.15s, background 0.15s;
-
-  &:hover {
-    border-color: var(--primary-color);
-    background: var(--mp-surface-alt);
-    text-decoration: none;
-  }
-
-  img {
-    display: block;
-    max-width: 320px;
-    max-height: 220px;
-    border-radius: var(--mp-radius-xs);
-    object-fit: contain;
-  }
-
-  &-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 6px;
-    font-size: var(--mp-fs-2xs);
-    font-weight: 600;
-    color: var(--primary-color);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-
-    i { font-size: var(--mp-fs-2xs); }
   }
 }

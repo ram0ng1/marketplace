@@ -6,6 +6,7 @@ import { MpNavHelper } from './MpNavHelper';
 import { api } from '../../common/utils/api';
 import { apiPreload } from '../../common/utils/preload';
 import { formatMoney } from '../../common/utils/currency';
+import { mpImage } from '../../common/utils/mpImage';
 
 declare const m: any;
 
@@ -88,7 +89,7 @@ export default class CollectionPage extends Page {
     return (
       <div className="MpWishlist-card" key={p.id}>
         <a href={href} config={m.route.link} className="MpWishlist-cardImg">
-          {p.image ? <img src={`/assets/marketplace/${p.image}`} alt="" loading="lazy" /> : <i className="fas fa-box-open" />}
+          {p.image ? <img {...mpImage(p.image)} alt="" loading="lazy" /> : <i className="fas fa-box-open" />}
         </a>
         <div className="MpWishlist-cardBody">
           <a href={href} config={m.route.link} className="MpWishlist-cardName">

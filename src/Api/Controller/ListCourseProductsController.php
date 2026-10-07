@@ -12,6 +12,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Course;
 use Ramon\Marketplace\Product;
 use Ramon\Marketplace\Service\ProductOwnership;
+use Ramon\Marketplace\Support\LikePattern;
 
 /**
  * Vitrine pública de cursos (área "loja" só para cursos). Lista produtos
@@ -33,7 +34,7 @@ class ListCourseProductsController implements RequestHandlerInterface
 
         $actor = RequestUtil::getActor($request);
 
-        $search = trim((string) ($request->getQueryParams()['search'] ?? ''));
+        $search = LikePattern::param($request->getQueryParams());
 
         $query = Product::query()
             ->where('type', 'course')
@@ -43,7 +44,7 @@ class ListCourseProductsController implements RequestHandlerInterface
             ->orderByDesc('id');
 
         if ($search !== '') {
-            $query->where('name', 'like', '%' . $search . '%');
+            $query->where('name', 'like', LikePattern::contains($search));
         }
 
         $products = $query->get();

@@ -3,30 +3,28 @@ import ExtensionPage from 'flarum/admin/components/ExtensionPage';
 import extractText from 'flarum/common/utils/extractText';
 
 import AdminNav from './AdminNav';
+import LazyView from './LazyView';
 import { hiddenAdminTabs } from '../hiddenTabs';
 import DashboardView from './views/DashboardView';
-import ProductsView from './views/ProductsView';
-import PoolView from './views/PoolView';
-import CategoriesView from './views/CategoriesView';
-import CoursesView from './views/CoursesView';
-import BooksView from './views/BooksView';
-import SellersView from './views/SellersView';
-import SellerReviewsView from './views/SellerReviewsView';
-import PayoutsView from './views/PayoutsView';
-import PlansView from './views/PlansView';
-import OrdersView from './views/OrdersView';
-import OrderDetailView from './views/OrderDetailView';
-import ManualActivationsView from './views/ManualActivationsView';
-import SubscriptionsView from './views/SubscriptionsView';
-import PackagesView from './views/PackagesView';
-import LicensesView from './views/LicensesView';
-import CustomersView from './views/CustomersView';
-import ProductReportsView from './views/ProductReportsView';
-import CollectionsView from './views/CollectionsView';
-import CouponsView from './views/CouponsView';
-import GiftCardsView from './views/GiftCardsView';
-import BundlesView from './views/BundlesView';
-import SettingsView from './views/SettingsView';
+const ProductsView = () => import('./views/ProductsView');
+const CoursesView = () => import('./views/CoursesView');
+const BooksView = () => import('./views/BooksView');
+const SellersView = () => import('./views/SellersView');
+const SellerReviewsView = () => import('./views/SellerReviewsView');
+const PayoutsView = () => import('./views/PayoutsView');
+const PlansView = () => import('./views/PlansView');
+const OrdersView = () => import('./views/OrdersView');
+const OrderDetailView = () => import('./views/OrderDetailView');
+const ManualActivationsView = () => import('./views/ManualActivationsView');
+const SubscriptionsView = () => import('./views/SubscriptionsView');
+const PackagesView = () => import('./views/PackagesView');
+const CustomersView = () => import('./views/CustomersView');
+const ProductReportsView = () => import('./views/ProductReportsView');
+const CollectionsView = () => import('./views/CollectionsView');
+const CouponsView = () => import('./views/CouponsView');
+const GiftCardsView = () => import('./views/GiftCardsView');
+const BundlesView = () => import('./views/BundlesView');
+const SettingsView = () => import('./views/SettingsView');
 
 const THEME_STORAGE_KEY = 'marketplace_admin_theme';
 const THEME_BODY_CLASS = 'MarketplaceAdmin--dark';
@@ -115,67 +113,71 @@ export default class MarketplaceAdminPage extends ExtensionPage {
     let child;
     switch (tab) {
       case 'products':
-        child = <ProductsView page={this} />;
+        child = <LazyView load={ProductsView} props={{ page: this }} />;
         break;
       case 'pool':
-        child = <ProductsView page={this} />;
+        child = <LazyView load={ProductsView} props={{ page: this }} />;
         break;
       case 'packages':
-        child = <PackagesView page={this} />;
+        child = <LazyView load={PackagesView} props={{ page: this }} />;
         break;
       case 'licenses':
-        child = <PackagesView page={this} />;
+        child = <LazyView load={PackagesView} props={{ page: this }} />;
         break;
       case 'categories':
-        child = <ProductsView page={this} />;
+        child = <LazyView load={ProductsView} props={{ page: this }} />;
         break;
       case 'orders':
-        child = m.route.param('order') ? <OrderDetailView page={this} orderId={Number(m.route.param('order'))} /> : <OrdersView page={this} />;
+        child = m.route.param('order') ? (
+          <LazyView load={OrderDetailView} props={{ page: this, orderId: Number(m.route.param('order')) }} />
+        ) : (
+          <LazyView load={OrdersView} props={{ page: this }} />
+        );
         break;
       case 'manual-activations':
-        child = <ManualActivationsView page={this} />;
+        child = <LazyView load={ManualActivationsView} props={{ page: this }} />;
         break;
       case 'subscriptions':
-        child = <SubscriptionsView page={this} />;
+        child = <LazyView load={SubscriptionsView} props={{ page: this }} />;
         break;
       case 'plans':
-        child = <PlansView page={this} />;
+        child = <LazyView load={PlansView} props={{ page: this }} />;
         break;
       case 'customers':
-        child = <CustomersView page={this} />;
+        child = <LazyView load={CustomersView} props={{ page: this }} />;
         break;
       case 'product-reports':
-        child = <ProductReportsView page={this} />;
+        child = <LazyView load={ProductReportsView} props={{ page: this }} />;
         break;
       case 'collections':
-        child = <CollectionsView page={this} />;
+        child = <LazyView load={CollectionsView} props={{ page: this }} />;
         break;
       case 'coupons':
-        child = <CouponsView page={this} />;
+        child = <LazyView load={CouponsView} props={{ page: this }} />;
         break;
       case 'gift-cards':
-        child = <GiftCardsView page={this} />;
+        child = <LazyView load={GiftCardsView} props={{ page: this }} />;
         break;
       case 'bundles':
-        child = <BundlesView page={this} />;
+        child = <LazyView load={BundlesView} props={{ page: this }} />;
         break;
       case 'courses':
-        child = <CoursesView page={this} />;
+        child = <LazyView load={CoursesView} props={{ page: this }} />;
         break;
       case 'books':
-        child = <BooksView page={this} />;
+        child = <LazyView load={BooksView} props={{ page: this }} />;
         break;
       case 'sellers':
-        child = <SellersView page={this} />;
+        child = <LazyView load={SellersView} props={{ page: this }} />;
         break;
       case 'seller-reviews':
-        child = <SellerReviewsView page={this} />;
+        child = <LazyView load={SellerReviewsView} props={{ page: this }} />;
         break;
       case 'payouts':
-        child = <PayoutsView page={this} />;
+        child = <LazyView load={PayoutsView} props={{ page: this }} />;
         break;
       case 'settings':
-        child = <SettingsView page={this} />;
+        child = <LazyView load={SettingsView} props={{ page: this }} />;
         break;
       default:
         child = <DashboardView page={this} />;

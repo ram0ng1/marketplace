@@ -6,6 +6,7 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Subscription;
+use Ramon\Marketplace\Support\LikePattern;
 
 class ListSubscriptionsController extends AbstractAdminController
 {
@@ -17,8 +18,8 @@ class ListSubscriptionsController extends AbstractAdminController
         if (!empty($q['status']))      $query->where('status', $q['status']);
         if (!empty($q['product_id']))  $query->where('product_id', (int) $q['product_id']);
         if (!empty($q['user_id']))     $query->where('user_id', (int) $q['user_id']);
-        if (!empty($q['search'])) {
-            $s = '%' . $q['search'] . '%';
+        if (($search = LikePattern::param($q)) !== '') {
+            $s = LikePattern::contains($search);
             $query->where(fn ($w) => $w
                 ->whereHas('user', fn ($u) => $u->where('username', 'like', $s)->orWhere('email', 'like', $s))
                 ->orWhereHas('product', fn ($p) => $p->where('name', 'like', $s)->orWhere('package_name', 'like', $s)));

@@ -208,10 +208,6 @@
 .MpCourses {
   padding: 24px 0 48px;
 
-  &-header h1 {
-    margin: 0 0 20px;
-  }
-
   &-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -738,181 +734,6 @@
   }
 }
 
-// Galeria de cursos (página /courses) — visual editorial, distinto da loja.
-.MpCourseGallery {
-  padding: 28px 0 56px;
-
-  &-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 14px;
-    margin-bottom: 24px;
-
-    h1 {
-      margin: 0;
-    }
-  }
-
-  &-sub {
-    color: var(--mp-muted);
-    margin: 6px 0 0;
-  }
-
-  &-search {
-    position: relative;
-
-    > i {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--mp-muted);
-    }
-
-    input {
-      width: 260px;
-      max-width: 60vw;
-      padding: 8px 12px 8px 32px;
-      border: 1px solid var(--mp-border);
-      border-radius: var(--mp-radius-full);
-      background: var(--mp-surface-raised);
-    }
-  }
-
-  &-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 24px;
-  }
-
-  &-card {
-    display: flex;
-    flex-direction: column;
-    border-radius: var(--mp-radius-lg);
-    overflow: hidden;
-    background: var(--mp-surface-raised);
-    border: 1px solid var(--mp-border);
-    text-decoration: none;
-    color: inherit;
-    transition: transform 0.18s, box-shadow 0.18s;
-
-    &:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--mp-shadow-hover);
-    }
-
-    &--skeleton {
-      height: 320px;
-      background: linear-gradient(90deg, var(--mp-surface) 25%, var(--mp-surface-alt) 37%, var(--mp-surface) 63%);
-      background-size: 400% 100%;
-      animation: mpCoursesShimmer 1.4s ease infinite;
-    }
-  }
-
-  &-banner {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    color: #fff;
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.45));
-    }
-
-    > * {
-      position: relative;
-      z-index: 1;
-    }
-  }
-
-  &-bannerTop {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  &-lessons {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--mp-fs-xs);
-    font-weight: 600;
-    background: rgba(0, 0, 0, 0.3);
-    padding: 4px 10px;
-    border-radius: var(--mp-radius-full);
-    backdrop-filter: blur(4px);
-  }
-
-  &-pill {
-    font-size: var(--mp-fs-xs);
-    font-weight: 600;
-    background: rgba(255, 255, 255, 0.9);
-    color: #1a1b21;
-    padding: 4px 10px;
-    border-radius: var(--mp-radius-full);
-  }
-
-  &-cardTitle {
-    margin: 0;
-    font-size: var(--mp-fs-xl);
-    font-weight: 700;
-    line-height: 1.25;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-  }
-
-  &-body {
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    flex: 1;
-  }
-
-  &-desc {
-    color: var(--mp-muted);
-    font-size: var(--mp-fs-base);
-    margin: 0;
-    flex: 1;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  &-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  &-price {
-    font-size: var(--mp-fs-lg);
-    font-weight: 800;
-  }
-
-  &-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-    color: var(--mp-accent);
-  }
-
-  &-empty {
-    .MpEmpty();
-  }
-}
-
 // Histórico de releases (aba Histórico do produto Composer)
 .MpProduct-releases {
   list-style: none;
@@ -1066,10 +887,6 @@
     height: 100%;
     color: var(--mp-muted);
     font-size: var(--mp-fs-display);
-  }
-
-  &-head h1 {
-    margin: 0 0 10px;
   }
 
   &-meta {

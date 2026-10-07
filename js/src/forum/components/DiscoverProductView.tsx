@@ -6,6 +6,7 @@ import { composerRequire, copyCommand } from '../../common/utils/clipboard';
 import { cartStore } from '../../common/utils/cartStore';
 import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
 import { formatMoney } from '../../common/utils/currency';
+import { mpImage } from '../../common/utils/mpImage';
 
 interface Attrs {
   product: any;
@@ -64,7 +65,7 @@ export default class DiscoverProductView {
         <header className="MarketplaceDiscoverProduct-header">
           <div className="MarketplaceDiscoverProduct-headerLeft">
             <div className="ExtensionIcon" style={this.iconStyle(p)}>
-              {p.image ? <img src={`/assets/marketplace/${p.image}`} alt="" loading="lazy" /> : <i className={this.iconFor(p)} />}
+              {p.image ? <img {...mpImage(p.image)} alt="" loading="lazy" /> : <i className={this.iconFor(p)} />}
             </div>
             <div className="MarketplaceDiscoverProduct-headerMeta">
               <div className="MarketplaceDiscoverProduct-package">

@@ -2,10 +2,13 @@ import app from 'flarum/forum/app';
 import Page from 'flarum/common/components/Page';
 import MpSkeleton from './MpSkeleton';
 import Button from 'flarum/common/components/Button';
-import QRCode from 'qrcode';
+import { correction, generate } from 'lean-qr';
 import { api } from '../../common/utils/api';
 import { copyValue } from '../../common/utils/clipboard';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
+
+/** Largura mínima do QR em px (o CSS limita a exibição a 320px, sem antialias). */
+const QR_WIDTH = 320;
 
 declare const m: any;
 
@@ -104,14 +107,15 @@ export default class TicketPage extends Page {
     if (!this.ticket?.asset?.download_url) return;
     this.qrLoading = true;
     try {
-      this.qrDataUrl = await QRCode.toDataURL(this.ticket.asset.download_url, {
-        width: 320,
-        margin: 1,
-        color: {
-          dark: '#1a1b21',
-          light: '#ffffff',
-        },
-        errorCorrectionLevel: 'M',
+      const code = generate(this.ticket.asset.download_url, {
+        minCorrectionLevel: correction.M,
+        maxCorrectionLevel: correction.M,
+      });
+      this.qrDataUrl = code.toDataURL({
+        on: [0x1a, 0x1b, 0x21, 255],
+        off: [255, 255, 255, 255],
+        pad: 1,
+        scale: Math.ceil(QR_WIDTH / (code.size + 2)),
       });
     } catch (e) {
       this.qrDataUrl = null;

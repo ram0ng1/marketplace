@@ -9,6 +9,7 @@ import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
 import { MpNavHelper } from './MpNavHelper';
+import { mpImage } from '../../common/utils/mpImage';
 
 declare const m: any;
 
@@ -156,7 +157,7 @@ export default class BundlePage extends Page {
         {/* Hero do pacote */}
         <header className="MpBundle-hero">
           <div className="MpBundle-heroIcon" style={{ '--mp-icon-bg': color + '22', '--mp-icon-fg': color } as any}>
-            {b.image ? <img src={`/assets/marketplace/${b.image}`} alt={b.name} /> : <i className="fas fa-boxes" />}
+            {b.image ? <img {...mpImage(b.image, 'lg')} alt={b.name} /> : <i className="fas fa-boxes" />}
           </div>
           <div className="MpBundle-heroBody">
             <div className="MpBundle-heroChips">
@@ -237,7 +238,7 @@ export default class BundlePage extends Page {
       <a href={productUrl(p as any)} config={m.route.link} className="MpShop-card MpBundle-productCard" key={p.id}>
         <div className="MpShop-cardHead">
           <div className="MpShop-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
-            {p.image ? <img src={`/assets/marketplace/${p.image}`} alt="" loading="lazy" /> : <i className={this.iconFor(p)} />}
+            {p.image ? <img {...mpImage(p.image)} alt="" loading="lazy" /> : <i className={this.iconFor(p)} />}
           </div>
           <div className="MpShop-cardMain">
             <h3 className="MpShop-cardTitle">{p.name}</h3>

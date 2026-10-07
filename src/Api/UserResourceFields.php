@@ -15,9 +15,9 @@ use Ramon\Marketplace\Service\SellerDirectory;
  * molde de flarum/suspend (UserResourceFields) e flarum/likes — CLAUDE.md §6/§44.3.
  *
  * Self-only (sem N+1 em listagens) para status da loja e permissão de vender;
- * SellerDirectory/ReviewDirectory são batched por-request para os campos públicos
- * (selo de loja ativa e contagem de avaliações) — 1-2 queries por request, não
- * por usuário.
+ * SellerDirectory/ReviewDirectory devolvem valores diferidos para os campos
+ * públicos (selo de loja ativa e contagem de avaliações): uma query `whereIn`
+ * por diretório cobre só os usuários da resposta, não a tabela inteira.
  */
 class UserResourceFields
 {
@@ -46,9 +46,9 @@ class UserResourceFields
                 ->get(fn ($user, $context) => (int) $context->getActor()->id === (int) $user->id
                     && $user->hasPermission('marketplace.sell')),
             Schema\Boolean::make('marketplaceSellerActive')
-                ->get(fn ($user) => $this->sellers->isActiveSeller((int) $user->id)),
+                ->get(fn ($user) => $this->sellers->defer((int) $user->id)),
             Schema\Integer::make('marketplaceReviewsCount')
-                ->get(fn ($user) => $this->reviews->reviewsCount((int) $user->id)),
+                ->get(fn ($user) => $this->reviews->defer((int) $user->id)),
         ];
     }
 }

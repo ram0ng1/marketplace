@@ -14,6 +14,7 @@ import { cartAddFeedback } from '../../common/utils/cartAddFeedback';
 import WishlistButton from './WishlistButton';
 import ReportProductModal from './ReportProductModal';
 import LogInModal from 'flarum/forum/components/LogInModal';
+import { mpImage } from '../../common/utils/mpImage';
 
 declare const m: any;
 
@@ -341,7 +342,7 @@ export default class ProductPage extends Page {
               className={'MpProduct-heroIcon' + (p.is_book ? ' MpProduct-heroIcon--book' : '')}
               style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}
             >
-              {p.image ? <img src={`/assets/marketplace/${p.image}`} alt={p.name} /> : <i className={this.iconFor(p)} />}
+              {p.image ? <img {...mpImage(p.image)} alt={p.name} /> : <i className={this.iconFor(p)} />}
             </div>
             <div className="MpProduct-heroMeta">
               <h1 className="MpProduct-title">{p.name}</h1>
@@ -1085,7 +1086,7 @@ export default class ProductPage extends Page {
   }
 
   renderCoursePlayer(p: any, course: any) {
-    const cover = p.image ? `/assets/marketplace/${p.image}` : course.image || null;
+    const cover = p.image ? mpImage(p.image, 'lg') : course.image ? { src: course.image } : null;
     const hasVideo = !!this.coursePreviewUrl;
     return (
       <div className="MpCoursePage-area MpCoursePage-area--player">
@@ -1099,7 +1100,7 @@ export default class ProductPage extends Page {
             />
           ) : cover ? (
             <div className="MpCoursePage-cover">
-              <img src={cover} alt={p.name} />
+              <img {...cover} alt={p.name} />
               {hasVideo && (
                 <button
                   type="button"
@@ -1355,7 +1356,7 @@ export default class ProductPage extends Page {
     return (
       <a key={r.id} href={href} config={m.route.link} className="MpRelated-card">
         <div className="MpRelated-thumb" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
-          {r.image ? <img src={`/assets/marketplace/${r.image}`} alt={r.name} loading="lazy" /> : <i className={this.iconFor(r)} />}
+          {r.image ? <img {...mpImage(r.image)} alt={r.name} loading="lazy" /> : <i className={this.iconFor(r)} />}
         </div>
         <div className="MpRelated-body">
           <div className="MpRelated-name" title={r.name}>

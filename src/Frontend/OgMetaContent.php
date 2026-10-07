@@ -21,18 +21,20 @@ class OgMetaContent
 
         $product = null;
         $isExtensionRoute = false;
-        // withAvg → Product::averageRating() lê `rating_avg` do agregado, sem uma
-        // query extra por render de OG/JSON-LD (crawler ou preview de link).
-        $avg = fn ($q) => $q->withAvg(['reviews as rating_avg' => fn ($r) => $r->where('approved', true)], 'rating');
+        // withAvg/withCount → nota e total de reviews saem no mesmo SELECT do
+        // produto: o OG/JSON-LD inteiro custa uma query (crawler ou preview de link).
+        $avg = fn ($q) => $q
+            ->withAvg(['reviews as rating_avg' => fn ($r) => $r->where('approved', true)], 'rating')
+            ->withCount(['reviews as approved_reviews_count' => fn ($r) => $r->where('approved', true)]);
 
         if (preg_match('#^/extension/([^/]+)/([^/]+)/?$#', $path, $m)) {
             $isExtensionRoute = true;
-            $product = $avg(Product::with('category', 'digital'))
+            $product = $avg(Product::query())
                 ->where('package_name', $m[1] . '/' . $m[2])
                 ->where('active', true)
                 ->first();
         } elseif (preg_match('#^/item/([^/]+)/?$#', $path, $m)) {
-            $product = $avg(Product::with('category', 'digital'))
+            $product = $avg(Product::query())
                 ->where('slug', $m[1])
                 ->where('active', true)
                 ->first();
@@ -122,7 +124,7 @@ class OgMetaContent
             'url'           => $url,
         ];
 
-        $reviewCount = $product->reviews()->where('approved', true)->count();
+        $reviewCount = (int) $product->getAttribute('approved_reviews_count');
         if ($reviewCount > 0) {
             $ld['aggregateRating'] = [
                 '@type'       => 'AggregateRating',

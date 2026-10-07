@@ -12,20 +12,6 @@ import { scanAndEmbed } from './embedScanner';
 import ShopPage from './components/ShopPage';
 import ProductPage from './components/ProductPage';
 import CartPage from './components/CartPage';
-import CheckoutPage from './components/CheckoutPage';
-import CheckoutSuccessPage from './components/CheckoutSuccessPage';
-import MyOrdersPage from './components/MyOrdersPage';
-import BundlePage from './components/BundlePage';
-import OrderDetailPage from './components/OrderDetailPage';
-import DownloadsPage from './components/DownloadsPage';
-import MyCoursesPage from './components/MyCoursesPage';
-import CoursePlayerPage from './components/CoursePlayerPage';
-import CoursesStorePage from './components/CoursesStorePage';
-import MyProductsPage from './components/MyProductsPage';
-import MyCouponsPage from './components/MyCouponsPage';
-import MyMessagesPage from './components/MyMessagesPage';
-import ConversationPage from './components/ConversationPage';
-import GiftCardsPage from './components/GiftCardsPage';
 import MarketplaceMessageNotification from './components/MarketplaceMessageNotification';
 import ProductBumpedPost from './components/ProductBumpedPost';
 import ProductRemovedNotification from './components/ProductRemovedNotification';
@@ -41,19 +27,38 @@ import PlanSubscribedAdminNotification from './components/PlanSubscribedAdminNot
 import ProductVersionNotification from './components/ProductVersionNotification';
 import PriceDropNotification from './components/PriceDropNotification';
 import AbandonedCartNotification from './components/AbandonedCartNotification';
-import MyWishlistPage from './components/MyWishlistPage';
-import CollectionsPage from './components/CollectionsPage';
-import CollectionPage from './components/CollectionPage';
-import TicketPage from './components/TicketPage';
-import PackagesPage from './components/PackagesPage';
-import MySubscriptionsPage from './components/MySubscriptionsPage';
-import MyMarketplacePage from './components/MyMarketplacePage';
-import MyStorePage from './components/MyStorePage';
-import MyRefundRequestsPage from './components/MyRefundRequestsPage';
-import PlansPage from './components/PlansPage';
-import InviteClaimPage from './components/InviteClaimPage';
 import { cartStore } from '../common/utils/cartStore';
 import { cartPulse } from '../common/utils/cartPulse';
+
+// Páginas fora do caminho de entrada (conta, checkout, curso, vendedor...) viram
+// chunks por rota: só baixam quando a rota abre. Loja, produto e carrinho ficam no
+// bundle principal porque são as páginas de entrada mais comuns. Sem webpackPrefetch,
+// pelo mesmo motivo do Avocado: o loader da Flarum resolve a URL do chunk, não o runtime.
+const CheckoutPage = () => import('./components/CheckoutPage');
+const CheckoutSuccessPage = () => import('./components/CheckoutSuccessPage');
+const MyOrdersPage = () => import('./components/MyOrdersPage');
+const BundlePage = () => import('./components/BundlePage');
+const OrderDetailPage = () => import('./components/OrderDetailPage');
+const DownloadsPage = () => import('./components/DownloadsPage');
+const MyCoursesPage = () => import('./components/MyCoursesPage');
+const CoursePlayerPage = () => import('./components/CoursePlayerPage');
+const CoursesStorePage = () => import('./components/CoursesStorePage');
+const MyProductsPage = () => import('./components/MyProductsPage');
+const MyCouponsPage = () => import('./components/MyCouponsPage');
+const MyMessagesPage = () => import('./components/MyMessagesPage');
+const ConversationPage = () => import('./components/ConversationPage');
+const GiftCardsPage = () => import('./components/GiftCardsPage');
+const MyWishlistPage = () => import('./components/MyWishlistPage');
+const CollectionsPage = () => import('./components/CollectionsPage');
+const CollectionPage = () => import('./components/CollectionPage');
+const TicketPage = () => import('./components/TicketPage');
+const PackagesPage = () => import('./components/PackagesPage');
+const MySubscriptionsPage = () => import('./components/MySubscriptionsPage');
+const MyMarketplacePage = () => import('./components/MyMarketplacePage');
+const MyStorePage = () => import('./components/MyStorePage');
+const MyRefundRequestsPage = () => import('./components/MyRefundRequestsPage');
+const PlansPage = () => import('./components/PlansPage');
+const InviteClaimPage = () => import('./components/InviteClaimPage');
 
 /**
  * Safety net global escopado ao marketplace. Só reage a rejections cujo XHR

@@ -14,7 +14,8 @@ class ShowCartController implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $items = $this->cart->items($request)->map(fn($i) => [
+        $cartItems = $this->cart->items($request);
+        $items = $cartItems->map(fn($i) => [
             'id'             => $i->id,
             'product_id'     => $i->product_id,
             'bundle_id'      => $i->bundle_id,
@@ -53,7 +54,7 @@ class ShowCartController implements RequestHandlerInterface
                 ])->values(),
             ] : null,
         ]);
-        $totals = $this->cart->totals($request);
+        $totals = $this->cart->totals($request, $cartItems);
         $scope = $this->cart->getScopeForSave($request);
 
         $response = new JsonResponse([
