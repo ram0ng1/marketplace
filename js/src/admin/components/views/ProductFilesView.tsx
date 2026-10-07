@@ -188,12 +188,15 @@ export default class ProductFilesView {
     m.redraw();
     try {
       await api('PATCH', `/marketplace/admin/products/${this.attrs.productId}`, { github_repo: this.githubRepo });
-      // O import roda INLINE com teto por chamada (anti-timeout). Se o backend
-      // sinalizar `truncated`, repete em lotes rápidos até concluir — assim um
-      // primeiro sync grande termina sem depender de worker de fila.
-      for (let i = 0; i < 20; i++) {
-        const r = await api('POST', `/marketplace/admin/products/${this.attrs.productId}/github/import`, { force });
+      // O import roda INLINE com teto de releases e de tempo por chamada
+      // (anti-timeout). Se o backend sinalizar `truncated`, repete a partir do
+      // `cursor` devolvido até concluir: um primeiro sync grande (ou um force)
+      // termina sem depender de worker de fila.
+      let after: string | null = null;
+      for (let i = 0; i < 50; i++) {
+        const r = await api('POST', `/marketplace/admin/products/${this.attrs.productId}/github/import`, { force, after });
         if (!r?.data?.truncated) break;
+        after = r.data.cursor ?? null;
       }
       await this.load();
       app.alerts.show({ type: 'success' }, this.t('github_synced'));

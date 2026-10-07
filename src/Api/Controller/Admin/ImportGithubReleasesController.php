@@ -17,6 +17,11 @@ use Ramon\Marketplace\Product;
  * request — assim a versão nova já está no banco quando a resposta volta,
  * sem depender de um worker de fila estar rodando no servidor. O
  * pós-processamento pesado de cada ZIP continua despachado pela importadora.
+ *
+ * Cada chamada é um lote limitado (MAX_PER_RUN releases e
+ * SyncGithubReleasesJob::INLINE_BUDGET_SECONDS de download) para não estourar
+ * o timeout do PHP-FPM/nginx; o frontend repete com `after = cursor` enquanto
+ * a resposta vier `truncated`.
  */
 class ImportGithubReleasesController extends AbstractAdminController
 {
@@ -40,9 +45,10 @@ class ImportGithubReleasesController extends AbstractAdminController
 
         $body = (array) $request->getParsedBody();
         $force = filter_var($body['force'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $after = isset($body['after']) && is_scalar($body['after']) && (string) $body['after'] !== '' ? (string) $body['after'] : null;
 
         try {
-            $summary = $this->bus->dispatchSync(new SyncGithubReleasesJob((int) $product->id, $force));
+            $summary = $this->bus->dispatchSync(new SyncGithubReleasesJob((int) $product->id, $force, SyncGithubReleasesJob::INLINE_BUDGET_SECONDS, $after));
         } catch (\Throwable $e) {
             $this->logger->error('[marketplace] github sync failed: ' . $e->getMessage(), [
                 'product_id' => (int) $product->id,
@@ -54,6 +60,7 @@ class ImportGithubReleasesController extends AbstractAdminController
             'synced'    => true,
             'imported'  => (int) ($summary['imported'] ?? 0),
             'truncated' => (bool) ($summary['truncated'] ?? false),
+            'cursor'    => $summary['cursor'] ?? null,
         ]], 200);
     }
 }

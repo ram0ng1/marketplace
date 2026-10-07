@@ -3,7 +3,6 @@
 namespace Ramon\Marketplace\Api\Controller\Admin;
 
 use Flarum\Http\Exception\RouteNotFoundException;
-use Illuminate\Database\ConnectionInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -29,7 +28,6 @@ use Ramon\Marketplace\Subscription;
 class DeleteProductController extends AbstractAdminController
 {
     public function __construct(
-        protected ConnectionInterface $db,
         protected StripeCheckout $stripe,
     ) {}
 
@@ -67,10 +65,9 @@ class DeleteProductController extends AbstractAdminController
         // é logada lá dentro, não bloqueia a remoção local.
         $this->stripe->archiveProduct($product);
 
-        // Filhas com cascade somem sozinhas; delete em transação por segurança.
-        $this->db->transaction(function () use ($product) {
-            $product->delete();
-        });
+        // Filhas com cascade (FK no banco) somem no mesmo DELETE, que já é
+        // atômico; o model não tem hooks de deleting/deleted.
+        $product->delete();
 
         return new JsonResponse(['data' => [
             'id'           => $id,

@@ -8,15 +8,19 @@ namespace Ramon\Marketplace\Service;
  *
  * Fluxo:
  *   1. Extrai e normaliza o host (lowercase, trailing dot, idn_to_ascii).
- *   2. Resolve via `gethostbynamel` — TODOS os A-records precisam estar
- *      fora das faixas privadas/reservadas. Um único IP RFC1918 derruba.
+ *   2. Resolve via `gethostbynamel` + AAAA — TODOS os registros precisam
+ *      estar fora das faixas privadas/reservadas. Um único IP RFC1918 derruba.
+ *      Host que já é IP literal (inclusive `[v6]`) é checado sem DNS. Sem
+ *      nenhum registro resolvido, falha fechado ("dns lookup failed").
  *   3. Devolve o IP escolhido (primeiro do conjunto resolvido) pra ser
  *      usado em `CURLOPT_RESOLVE`, defesa contra DNS rebinding entre
  *      check e request.
  *
  * Aplicar este guard antes de cada `curl_setopt_array` em qualquer caller
  * que aceita domínio do cliente (LicenseNotifier hoje; futuros webhooks
- * outbound depois).
+ * outbound depois). O caller DEVE fixar o IP devolvido via `CURLOPT_RESOLVE`
+ * ({@see curlResolveLine()}) e desligar redirects; checar sem fixar deixa
+ * aberto o DNS rebinding entre o check e a request.
  */
 class OutboundUrlGuard
 {
@@ -38,6 +42,10 @@ class OutboundUrlGuard
         }
 
         $host = rtrim(strtolower(rawurldecode((string) $parts['host'])), '.');
+        // IPv6 literal chega do parse_url entre colchetes (`[::1]`).
+        if (str_starts_with($host, '[') && str_ends_with($host, ']')) {
+            $host = substr($host, 1, -1);
+        }
         if (function_exists('idn_to_ascii')) {
             $ascii = idn_to_ascii($host, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46);
             if (is_string($ascii) && $ascii !== '') {
@@ -51,18 +59,51 @@ class OutboundUrlGuard
 
         $port = (int) ($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
 
-        $ips = self::resolveAll($host);
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : self::resolveAll($host);
         if ($ips === []) {
             throw new \RuntimeException('outbound: dns lookup failed');
         }
 
         foreach ($ips as $ip) {
-            if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            if (! self::isPublicIp($ip)) {
                 throw new \RuntimeException('outbound: ip in blocked range');
             }
         }
 
         return ['host' => $host, 'ip' => $ips[0], 'port' => $port];
+    }
+
+    /**
+     * Fora das faixas privadas/reservadas. O filtro do PHP já cobre loopback,
+     * ULA (fc00::/7), link-local e IPv4-mapped (::ffff:0:0/96), mas não os
+     * prefixos que EMBUTEM um IPv4 roteável pelo gateway: NAT64 (64:ff9b::/96)
+     * e 6to4 (2002::/16). Nesses, o IPv4 embutido também precisa ser público.
+     */
+    private static function isPublicIp(string $ip): bool
+    {
+        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return false;
+        }
+
+        $bin = @inet_pton($ip);
+        if ($bin === false || strlen($bin) !== 16) {
+            return true;
+        }
+
+        $embedded = null;
+        if (substr($bin, 0, 12) === hex2bin('0064ff9b0000000000000000')) {
+            $embedded = substr($bin, 12, 4);
+        } elseif (substr($bin, 0, 2) === hex2bin('2002')) {
+            $embedded = substr($bin, 2, 4);
+        }
+        if ($embedded === null) {
+            return true;
+        }
+
+        $v4 = inet_ntop($embedded);
+
+        return is_string($v4)
+            && (bool) filter_var($v4, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
     }
 
     /**
@@ -95,6 +136,9 @@ class OutboundUrlGuard
      */
     public static function curlResolveLine(array $inspected): string
     {
-        return $inspected['host'].':'.$inspected['port'].':'.$inspected['ip'];
+        // IPv6 vai entre colchetes, como o curl documenta para CURLOPT_RESOLVE.
+        $ip = str_contains($inspected['ip'], ':') ? '['.$inspected['ip'].']' : $inspected['ip'];
+
+        return $inspected['host'].':'.$inspected['port'].':'.$ip;
     }
 }
