@@ -13,6 +13,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Service\Image\ProductImageVariants;
 use Ramon\Marketplace\Service\SellerGate;
 
 /**
@@ -33,6 +34,7 @@ class UploadMyProductImageController implements RequestHandlerInterface
     public function __construct(
         protected SellerGate $gate,
         protected FilesystemFactory $filesystem,
+        protected ProductImageVariants $variants,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -79,6 +81,7 @@ class UploadMyProductImageController implements RequestHandlerInterface
         $filename = 'prod_'.$product->id.'_'.bin2hex(random_bytes(4)).'.'.$ext;
         $disk = $this->filesystem->disk('marketplace-public');
         $disk->put($filename, $file->getStream());
+        $this->variants->generate($filename);
 
         $product->image = $filename;
         $product->save();

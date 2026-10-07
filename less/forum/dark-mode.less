@@ -124,42 +124,6 @@ body.dark-mode {
     color: var(--muted-color);
   }
 
-  // NOTA: success "venda fechada" (linhas --free / couponApplied) não precisa
-  // mais de override — a fonte usa var(--mp-success-strong), que já clareia
-  // pra #86efac no dark via tokens.less.
-
-  // ── Modal / dropdowns (cupom, cycle picker, etc) ─────────────────────────
-  .MpCheckout-couponWrap,
-  .MpProduct-cyclePicker {
-    background: var(--mp-surface-raised);
-    border-color: var(--mp-border);
-  }
-
-  // ── Skeletons / placeholders (shimmer dark) ──────────────────────────────
-  .MpShop-skeleton,
-  .MpDiscover-skeleton,
-  .MpProduct-skeleton,
-  .MpCart-skeleton {
-    background: linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.06) 25%,
-      rgba(255, 255, 255, 0.11) 50%,
-      rgba(255, 255, 255, 0.06) 75%
-    );
-    background-size: 800px 100%;
-  }
-
-  // ── Empty states (sem resultados de busca, etc) ──────────────────────────
-  .MpShop-emptyState,
-  .MpDiscover-emptyState,
-  .MpDownloads-emptyState,
-  .MpOrders-emptyState {
-    border-color: rgba(255, 255, 255, 0.10);
-    color: var(--muted-color);
-
-    > i { color: var(--muted-color); opacity: 0.6; }
-  }
-
   // ── Search bar (pill) ────────────────────────────────────────────────────
   .MpSearch,
   .MpShop-search,

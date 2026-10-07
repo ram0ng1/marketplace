@@ -9,6 +9,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use Ramon\Marketplace\Bundle;
+use Ramon\Marketplace\Service\Image\ProductImageVariants;
 
 class UploadBundleImageController extends AbstractAdminController
 {
@@ -16,7 +17,10 @@ class UploadBundleImageController extends AbstractAdminController
     protected const ALLOWED_EXTS  = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
     protected const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
-    public function __construct(protected FilesystemFactory $filesystem) {}
+    public function __construct(
+        protected FilesystemFactory $filesystem,
+        protected ProductImageVariants $variants,
+    ) {}
 
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
@@ -55,6 +59,7 @@ class UploadBundleImageController extends AbstractAdminController
 
         $disk = $this->filesystem->disk('marketplace-public');
         $disk->put($filename, $file->getStream());
+        $this->variants->generate($filename);
 
         $bundle->image = $filename;
         $bundle->save();

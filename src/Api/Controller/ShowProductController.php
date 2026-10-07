@@ -55,10 +55,11 @@ class ShowProductController implements RequestHandlerInterface
         $name   = trim((string) ($q['name']   ?? ''));
         $slug   = trim((string) ($q['slug']   ?? ''));
 
-        $query = Product::with(['category', 'reviews.user', 'digital', 'linkedCourse.lessons', 'seller.user', 'linkedBook'])
-            // Média das notas como agregado no próprio SELECT (Product::averageRating()
-            // lê `rating_avg` sem uma query extra por página de detalhe).
+        $query = Product::with(['category', 'digital', 'linkedCourse.lessons', 'seller.user', 'linkedBook'])
+            // Média e total das notas como agregados no próprio SELECT: a página
+            // não lista reviews aqui (vêm do ListReviewsController, limitadas).
             ->withAvg(['reviews as rating_avg' => fn ($r) => $r->where('approved', true)], 'rating')
+            ->withCount(['reviews as approved_reviews_count' => fn ($r) => $r->where('approved', true)])
             ->where('active', true);
 
         if ($vendor !== '' && $name !== '') {
@@ -96,7 +97,7 @@ class ShowProductController implements RequestHandlerInterface
                 'type' => $product->category->type,
             ] : null,
             'rating'         => round($product->averageRating(), 2),
-            'reviews_count'  => $product->reviews()->where('approved', true)->count(),
+            'reviews_count'  => (int) $product->getAttribute('approved_reviews_count'),
             'is_open_source' => (bool) $product->is_open_source,
             'billing_cycle'  => $product->billing_cycle ?? 'one_time',
             'price_yearly'   => $product->hasDualBilling() ? (float) $product->price_yearly : null,

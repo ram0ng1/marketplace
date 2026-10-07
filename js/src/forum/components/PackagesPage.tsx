@@ -8,6 +8,7 @@ import { api } from '../../common/utils/api';
 import { apiPreload } from '../../common/utils/preload';
 import { composerRequire, copyCommand, copyCommandLines, copySnippet, copyValue } from '../../common/utils/clipboard';
 import { loginGuard, renderLoginRequired } from '../utils/loginGuard';
+import { mpImage } from '../../common/utils/mpImage';
 
 declare const m: any;
 
@@ -292,7 +293,7 @@ export default class PackagesPage extends Page {
       <div className="MpComposer-card" key={p.id}>
         <div className="MpComposer-cardHead">
           <div className="MpComposer-cardIcon" style={{ '--mp-icon-bg': color + '1f', '--mp-icon-fg': color } as any}>
-            {p.product_image ? <img src={`/assets/marketplace/${p.product_image}`} alt="" loading="lazy" /> : <i className="fab fa-php" />}
+            {p.product_image ? <img {...mpImage(p.product_image)} alt="" loading="lazy" /> : <i className="fab fa-php" />}
           </div>
           <div className="MpComposer-cardMain">
             <h3 className="MpComposer-cardTitle">{p.product_name}</h3>

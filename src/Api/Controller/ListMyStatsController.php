@@ -53,19 +53,34 @@ class ListMyStatsController implements RequestHandlerInterface
 
         // Contagem de produtos do vendedor (0 quando o ator não tem loja) — alimenta
         // o card "Meus produtos" do hub, atalho para a área de vendas.
-        $sellerId = (int) (Seller::query()->where('user_id', $uid)->value('id') ?? 0);
-        $productsCount = $sellerId > 0 ? Product::query()->where('seller_id', $sellerId)->count() : 0;
+        $productsCount = Product::query()
+            ->whereIn('seller_id', Seller::query()->toBase()->select('id')->where('user_id', $uid))
+            ->count();
+
+        $subs = Subscription::query()->toBase()
+            ->where('user_id', $uid)
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('COALESCE(SUM(CASE WHEN status IN (' . implode(', ', array_fill(0, count($activeStatuses), '?')) . ') THEN 1 ELSE 0 END), 0) as active', $activeStatuses)
+            ->first();
+
+        $refunds = $refundsEnabled
+            ? RefundRequest::query()->toBase()
+                ->where('user_id', $uid)
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw("COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) as pending")
+                ->first()
+            : null;
 
         return new JsonResponse(['data' => [
             'products_count'          => $productsCount,
             'orders_count'            => Order::query()->where('user_id', $uid)->count(),
             'downloads_count'         => $downloadsCount,
-            'packages_count'          => $this->packages->itemsForUser($actor)->count(),
+            'packages_count'          => $this->packages->countForUser($actor),
             'courses_count'           => $coursesEnabled ? $this->coursesCount($actor) : 0,
-            'subscriptions_count'     => Subscription::query()->where('user_id', $uid)->count(),
-            'subscriptions_active'    => Subscription::query()->where('user_id', $uid)->whereIn('status', $activeStatuses)->count(),
-            'refund_requests_count'   => $refundsEnabled ? RefundRequest::query()->where('user_id', $uid)->count() : 0,
-            'refund_requests_pending' => $refundsEnabled ? RefundRequest::query()->where('user_id', $uid)->where('status', 'pending')->count() : 0,
+            'subscriptions_count'     => (int) ($subs->total ?? 0),
+            'subscriptions_active'    => (int) ($subs->active ?? 0),
+            'refund_requests_count'   => (int) ($refunds->total ?? 0),
+            'refund_requests_pending' => (int) ($refunds->pending ?? 0),
             'last_order_total'        => $lastOrder?->total !== null ? (float) $lastOrder->total : null,
             'last_order_date'         => $lastOrder?->created_at?->toIso8601String(),
             'last_order_reference'    => $lastOrder?->reference,
@@ -83,8 +98,9 @@ class ListMyStatsController implements RequestHandlerInterface
         )));
         if (empty($accessible)) return 0;
 
-        $courseIds = Product::query()->whereIn('id', $accessible)->whereNotNull('course_id')->pluck('course_id')->unique()->all();
-
-        return Course::query()->whereIn('id', $courseIds)->where('active', true)->count();
+        return Course::query()
+            ->whereIn('id', Product::query()->toBase()->select('course_id')->whereIn('id', $accessible)->whereNotNull('course_id'))
+            ->where('active', true)
+            ->count();
     }
 }

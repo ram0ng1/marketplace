@@ -7,16 +7,17 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Course;
 use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Support\LikePattern;
 
 class ListCoursesController extends AbstractAdminController
 {
     protected function process(ServerRequestInterface $request): ResponseInterface
     {
-        $search = trim((string) ($request->getQueryParams()['search'] ?? ''));
+        $search = LikePattern::param($request->getQueryParams());
 
         $query = Course::query()->orderByDesc('id');
         if ($search !== '') {
-            $query->where('title', 'like', '%' . $search . '%');
+            $query->where('title', 'like', LikePattern::contains($search));
         }
 
         $courses = $query->get();

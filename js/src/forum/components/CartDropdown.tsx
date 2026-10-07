@@ -8,6 +8,7 @@ import type Mithril from 'mithril';
 import { cartStore, CartState } from '../../common/utils/cartStore';
 import { formatMoney } from '../../common/utils/currency';
 import { productUrl } from '../../common/utils/productUrl';
+import { mpImage } from '../../common/utils/mpImage';
 
 export default class CartDropdown extends Dropdown {
   unsub?: () => void;
@@ -142,7 +143,7 @@ export default class CartDropdown extends Dropdown {
                 <li key={it.id}>
                   <div className="thumb">
                     {it.product?.image ? (
-                      <img src={`/assets/marketplace/${it.product.image}`} alt="" loading="lazy" />
+                      <img {...mpImage(it.product.image)} alt="" loading="lazy" />
                     ) : (
                       <i className={`fas ${it.product?.type === 'digital' ? 'fa-cloud-download-alt' : 'fa-box'}`} />
                     )}

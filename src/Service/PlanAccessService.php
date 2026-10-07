@@ -430,47 +430,37 @@ class PlanAccessService
             return [];
         }
 
-        $paidOrderIds = Order::query()
-            ->where('user_id', $userId)
-            ->where('payment_status', 'paid')
-            ->pluck('id')
-            ->all();
-
-        $oneTime = [];
-        if ($paidOrderIds !== []) {
-            $purchasedProductIds = OrderItem::query()
-                ->whereIn('order_id', $paidOrderIds)
-                ->pluck('product_id')
-                ->all();
-
-            $oneTime = Product::query()
-                ->where('active', true)
-                ->where('billing_cycle', 'one_time')
-                ->whereIn('id', $purchasedProductIds)
-                ->where(fn ($w) => $this->scopePlanActions($w))
-                ->pluck('id')
-                ->map(fn ($v) => (int) $v)
-                ->all();
-        }
-
         $activeStatuses = [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES];
-        $subProductIds = Subscription::query()
+
+        $purchased = OrderItem::query()->toBase()
+            ->select('product_id')
+            ->whereIn('order_id', Order::query()->toBase()
+                ->select('id')
+                ->where('user_id', $userId)
+                ->where('payment_status', 'paid'));
+
+        $subscribed = Subscription::query()->toBase()
+            ->select('product_id')
             ->where('user_id', $userId)
-            ->whereIn('status', $activeStatuses)
-            ->pluck('product_id')
+            ->whereIn('status', $activeStatuses);
+
+        $oneTimePlans = Product::query()->toBase()
+            ->select('id')
+            ->where('active', true)
+            ->where('billing_cycle', 'one_time')
+            ->whereIn('id', $purchased)
+            ->where(fn ($w) => $this->scopePlanActions($w));
+
+        $subscribedPlans = Product::query()->toBase()
+            ->select('id')
+            ->where('active', true)
+            ->whereIn('id', $subscribed);
+
+        return $oneTimePlans->union($subscribedPlans)
+            ->pluck('id')
             ->map(fn ($v) => (int) $v)
+            ->sort()
+            ->values()
             ->all();
-
-        $sub = [];
-        if ($subProductIds !== []) {
-            $sub = Product::query()
-                ->where('active', true)
-                ->whereIn('id', array_values(array_unique($subProductIds)))
-                ->pluck('id')
-                ->map(fn ($v) => (int) $v)
-                ->all();
-        }
-
-        return array_values(array_unique([...$oneTime, ...$sub]));
     }
 }

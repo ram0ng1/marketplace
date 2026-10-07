@@ -2,33 +2,65 @@
 
 namespace Ramon\Marketplace\Service;
 
+use Closure;
 use Ramon\Marketplace\Seller;
 
 /**
- * Cache (por request) do conjunto de user_ids com loja ATIVA. Registrado como
- * singleton — em php-fpm o container é por-request, então o set é carregado uma
- * única vez por request e reutilizado, evitando o N+1 do campo
- * `marketplaceSellerActive` do UserResource (que rodava 1 query por usuário em
- * listagens). Carrega preguiçosamente na primeira consulta.
+ * Quais usuários têm loja ATIVA, para o campo `marketplaceSellerActive` do
+ * UserResource. Mesmo molde do ReviewDirectory: `defer()` acumula os ids da
+ * resposta e o primeiro diferido resolvido carrega todos numa query `whereIn`,
+ * em vez de ler a tabela inteira de vendedores a cada página.
  */
 class SellerDirectory
 {
-    /** @var array<int, true>|null */
-    private ?array $activeUserIds = null;
+    private const MAX_CACHED = 5000;
 
-    public function isActiveSeller(int $userId): bool
+    /** @var array<int, true> */
+    private array $pending = [];
+
+    /** @var array<int, bool> */
+    private array $active = [];
+
+    public function defer(int $userId): Closure
     {
-        if ($this->activeUserIds === null) {
-            $ids = Seller::query()
-                ->where('status', Seller::STATUS_ACTIVE)
-                ->pluck('user_id')
-                ->all();
-            $this->activeUserIds = [];
-            foreach ($ids as $id) {
-                $this->activeUserIds[(int) $id] = true;
-            }
+        if (! isset($this->active[$userId])) {
+            $this->pending[$userId] = true;
         }
 
-        return isset($this->activeUserIds[$userId]);
+        return function () use ($userId): bool {
+            if (! isset($this->active[$userId])) {
+                $this->pending[$userId] = true;
+            }
+            $this->flush();
+
+            return $this->active[$userId] ?? false;
+        };
+    }
+
+    private function flush(): void
+    {
+        if ($this->pending === []) {
+            return;
+        }
+
+        $ids = array_keys($this->pending);
+        $this->pending = [];
+
+        if (count($this->active) > self::MAX_CACHED) {
+            $this->active = [];
+        }
+
+        foreach ($ids as $id) {
+            $this->active[$id] = false;
+        }
+
+        $activeIds = Seller::query()
+            ->where('status', Seller::STATUS_ACTIVE)
+            ->whereIn('user_id', $ids)
+            ->pluck('user_id');
+
+        foreach ($activeIds as $id) {
+            $this->active[(int) $id] = true;
+        }
     }
 }

@@ -39,6 +39,7 @@ if (class_exists(\Flarum\Gdpr\Extend\UserData::class)) {
 
 $forumFrontend = (new Extend\Frontend('forum'))
     ->js(__DIR__.'/js/dist/forum.js')
+    ->jsDirectory(__DIR__.'/js/dist/forum')
     ->css(__DIR__.'/less/forum.less')
     ->route($shopPath, 'marketplace.shop')
     ->route($shopPath . '/category/{slug}', 'marketplace.shop.category');
@@ -107,6 +108,7 @@ return array_merge($gdprExtenders, [
 
     (new Extend\Frontend('admin'))
         ->js(__DIR__.'/js/dist/admin.js')
+        ->jsDirectory(__DIR__.'/js/dist/admin')
         ->css(__DIR__.'/less/admin.less'),
 
     new Extend\Locales(__DIR__.'/locale'),
@@ -571,7 +573,8 @@ return array_merge($gdprExtenders, [
             ->command(Console\ReleaseHeldPayoutsCommand::class)
             ->command(Console\NotifyAbandonedCartsCommand::class)
             ->command(Console\ExpireSalesCommand::class)
-            ->command(Console\RefreshTrendingScoresCommand::class);
+            ->command(Console\RefreshTrendingScoresCommand::class)
+            ->command(Console\ImageVariantsCommand::class);
 
         if ($debugMode) {
             $console = $console

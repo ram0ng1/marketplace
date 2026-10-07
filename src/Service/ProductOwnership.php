@@ -22,16 +22,24 @@ class ProductOwnership
     {
         if (! $actor || $actor->isGuest() || empty($productIds)) return [];
 
-        $subIds = Subscription::query()
+        $liveStatuses = [...Subscription::ACTIVE_STATUSES, ...Subscription::GRACE_STATUSES];
+        $subs = Subscription::query()->toBase()
             ->where('user_id', $actor->id)
             ->whereIn('product_id', $productIds)
-            ->whereNull('license_revoked_at')
-            ->whereIn('status', [
-                ...Subscription::ACTIVE_STATUSES,
-                ...Subscription::GRACE_STATUSES,
-            ])
-            ->pluck('product_id')
-            ->all();
+            ->where(fn ($q) => $q
+                ->where(fn ($live) => $live->whereNull('license_revoked_at')->whereIn('status', $liveStatuses))
+                ->orWhere('status', 'cancelled'))
+            ->get(['product_id', 'order_id', 'status']);
+
+        $subIds = [];
+        $cancelledPairs = [];
+        foreach ($subs as $sub) {
+            if ($sub->status === 'cancelled') {
+                $cancelledPairs[$sub->order_id . ':' . $sub->product_id] = true;
+            } else {
+                $subIds[] = $sub->product_id;
+            }
+        }
 
         $itemRows = OrderItem::query()
             ->whereIn('product_id', $productIds)
@@ -42,14 +50,6 @@ class ProductOwnership
                 ->where('payment_status', 'paid')
                 ->whereNotIn('status', ['Cancelled', 'Refunded']))
             ->get(['product_id', 'order_id']);
-
-        $cancelledPairs = Subscription::query()
-            ->where('user_id', $actor->id)
-            ->whereIn('product_id', $productIds)
-            ->where('status', 'cancelled')
-            ->get(['order_id', 'product_id'])
-            ->mapWithKeys(fn ($s) => [$s->order_id . ':' . $s->product_id => true])
-            ->all();
 
         $itemIds = $itemRows
             ->reject(fn ($r) => isset($cancelledPairs[$r->order_id . ':' . $r->product_id]))

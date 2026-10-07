@@ -16,7 +16,9 @@ declare const m: any;
  */
 export function loginGuard(): boolean {
   if (app.session.user) return true;
-  app.modal.show(() => import('flarum/forum/components/LogInModal'));
+  // Chamado do oninit: o show() faz m.redraw.sync(), e um redraw aninhado no
+  // meio do render quebra a árvore do Mithril. O core recomenda adiar.
+  setTimeout(showLoginModal, 0);
   return false;
 }
 

@@ -8,25 +8,8 @@
   .MpHeader();
 }
 
-.MpShop-headerActions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
 .MpShop-section {
   .MpSection();
-}
-
-.MpShop-sectionHead {
-  .MpSectionHead();
-
-  // Sem o h2: alinha o sort na direita
-  &--noTitle {
-    justify-content: flex-end;
-    margin-bottom: 18px;
-  }
 }
 
 // ── Toolbar (search + sort + cart inline) ────────────────────────────
@@ -292,22 +275,6 @@
   }
 }
 
-.MpShop-ownedTag {
-  flex-shrink: 0;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: var(--mp-radius-full);
-  background: var(--mp-success-soft);
-  color: var(--mp-success-strong);
-  font-weight: 700;
-  font-size: var(--mp-fs-base);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-
-  i { font-size: var(--mp-fs-base); }
-}
-
 // Badge "Já possui" — canto superior esquerdo do card, sobre o ícone.
 // Sai de cima do priceBtn (que mora no canto direito do MpShop-cardHead)
 // e ganha tooltip CSS instantâneo em vez de depender só do title nativo
@@ -459,144 +426,6 @@
 .MarketplaceDiscoverProduct {
   // Mantido pra OrderDetailPage/etc que talvez ainda referenciem.
   // Preserva só o essencial.
-}
-
-// ── Bundles ──────────────────────────────────────────────────────
-// Bundles renderizam usando o MESMO MpShop-card que os produtos —
-// ficam misturados no MpShop-grid principal, identificáveis pelos
-// chips "Pacote" + "−X%" + preço de lista. Estilos abaixo são
-// compatibilidade com a versão antiga (página dedicada do bundle
-// /bundle/:slug ainda usa MpBundle-* para o hero).
-
-.MpBundle-card {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--mp-border);
-  border-radius: var(--mp-radius-lg);
-  background: var(--mp-surface-raised);
-  overflow: hidden;
-  transition: transform 0.18s, box-shadow 0.18s;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--mp-shadow-hvr);
-  }
-}
-
-.MpBundle-cardBanner {
-  position: relative;
-  height: 140px;
-  background: var(--mp-icon-bg, var(--mp-surface-2));
-  color: var(--mp-icon-fg, var(--primary-color));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-
-  > img {
-    width: 100%; height: 100%; object-fit: cover;
-  }
-
-  > i {
-    font-size: var(--mp-fs-display);
-    opacity: 0.85;
-  }
-}
-
-.MpBundle-saveBadge {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  padding: 4px 10px;
-  border-radius: var(--mp-radius-full);
-  background: var(--mp-success);
-  color: #fff;
-  font-size: var(--mp-fs-xs);
-  font-weight: 800;
-  letter-spacing: 0.3px;
-  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
-}
-
-.MpBundle-cardBody {
-  padding: 16px 18px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: 1;
-}
-
-.MpBundle-cardTitle {
-  font-size: var(--mp-fs-md);
-  font-weight: 800;
-  margin: 0;
-  color: var(--mp-title);
-  line-height: 1.25;
-}
-
-.MpBundle-cardDesc {
-  margin: 0;
-  font-size: var(--mp-fs-sm);
-  color: var(--mp-body);
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.MpBundle-cardItems {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: var(--mp-fs-xs);
-  color: var(--mp-muted);
-
-  > li {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-    i { font-size: var(--mp-fs-2xs); color: var(--mp-muted-2); flex-shrink: 0; }
-  }
-
-  .MpBundle-more {
-    color: var(--primary-color);
-    font-weight: 700;
-  }
-}
-
-.MpBundle-cardPrice {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 6px;
-  border-top: 1px solid var(--mp-surface-3);
-
-  &-list {
-    font-size: var(--mp-fs-xs);
-    color: var(--mp-muted);
-    text-decoration: line-through;
-  }
-
-  > strong {
-    font-size: var(--mp-fs-xl);
-    font-weight: 900;
-    color: var(--mp-title);
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.MpBundle-cardBtn {
-  width: 100%;
-  justify-content: center;
-  margin-top: 4px;
 }
 
 // Chip "−X%" para bundles (sinaliza economia) ─────────────────────

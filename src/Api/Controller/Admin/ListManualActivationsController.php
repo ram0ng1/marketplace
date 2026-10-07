@@ -50,14 +50,18 @@ class ListManualActivationsController extends AbstractAdminController
         }
 
         if ($search !== '') {
-            $s = '%' . $search . '%';
+            $s = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
             $query->where(fn ($w) => $w
                 ->where('reference', 'like', $s)
                 ->orWhere('full_name', 'like', $s)
                 ->orWhere('email', 'like', $s));
         }
 
-        $total = (clone $query)->count();
+        $total = match (true) {
+            $search !== '' || $status === 'all' => (clone $query)->count(),
+            $status === 'pending'               => $countPending,
+            default                             => $countActivated,
+        };
         $rows  = $query->orderByDesc('created_at')
             ->offset($offset)
             ->limit($limit)
