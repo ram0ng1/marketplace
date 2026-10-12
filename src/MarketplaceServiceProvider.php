@@ -48,6 +48,9 @@ class MarketplaceServiceProvider extends AbstractServiceProvider
     public function register(): void
     {
         $this->container->singleton(CartManager::class);
+        $this->container->singleton(\Ramon\Marketplace\Service\Cart\CartScopeResolver::class);
+        $this->container->singleton(\Ramon\Marketplace\Service\Cart\CartOwnershipChecker::class);
+        $this->container->singleton(\Ramon\Marketplace\Service\Cart\CartTotalsCalculator::class);
         $this->container->singleton(CurrencyFormatter::class);
         $this->container->singleton(StripeCheckout::class);
         $this->container->singleton(PackageRegistry::class);

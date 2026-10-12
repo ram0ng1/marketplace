@@ -76,12 +76,12 @@ class SellerStatsController implements RequestHandlerInterface
         $daily = $base()
             ->where('o.created_at', '>=', $from)
             ->selectRaw(
-                'CAST(o.created_at AS DATE) as d,'
+                'DATE(o.created_at) as d,'
                 . ' SUM(marketplace_order_items.price * marketplace_order_items.quantity) as revenue,'
                 . ' COUNT(DISTINCT marketplace_order_items.order_id) as orders'
             )
-            ->groupByRaw('CAST(o.created_at AS DATE)')
-            ->orderByRaw('CAST(o.created_at AS DATE)')
+            ->groupByRaw('DATE(o.created_at)')
+            ->orderByRaw('DATE(o.created_at)')
             ->get();
 
         $topProducts = $base()

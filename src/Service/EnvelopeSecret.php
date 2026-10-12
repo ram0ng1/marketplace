@@ -100,6 +100,17 @@ class EnvelopeSecret
         return $this->dedicatedSecret() !== null;
     }
 
+    /**
+     * Indica se há um segredo de alta entropia para cifrar material NOVO,
+     * provisionando `marketplace_key` se preciso. `false` significa que só
+     * resta a derivação legada da URL pública — quem guarda chave privada deve
+     * recusar gravar em vez de cifrar sob ela.
+     */
+    public function canProtectNewSecrets(): bool
+    {
+        return $this->resolveDedicatedSecret() !== null;
+    }
+
     protected function aeadAvailable(): bool
     {
         return function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')

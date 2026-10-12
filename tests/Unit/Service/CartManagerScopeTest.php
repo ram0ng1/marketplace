@@ -6,9 +6,12 @@ use Flarum\Settings\SettingsRepositoryInterface;
 use Laminas\Diactoros\ServerRequest;
 use Mockery;
 use PHPUnit\Framework\TestCase;
+use Ramon\Marketplace\Service\Cart\CartOwnershipChecker;
+use Ramon\Marketplace\Service\Cart\CartScopeResolver;
+use Ramon\Marketplace\Service\Cart\CartTotalsCalculator;
 use Ramon\Marketplace\Service\CartManager;
 use Ramon\Marketplace\Service\ProductOwnership;
-use ReflectionMethod;
+use ReflectionProperty;
 
 /**
  * Regressão crítica do bug F1 (carrinho phantom).
@@ -19,9 +22,10 @@ use ReflectionMethod;
  * (de novo) — três session_keys diferentes. O insert ia para a primeira;
  * o `items()` na resposta lia da terceira; resultado: id phantom + count=0.
  *
- * O fix memoiza por `spl_object_id($request)`. Estes testes garantem que
- * múltiplas chamadas com o MESMO request retornam a MESMA session_key, e
- * que requests distintos geram session_keys distintas.
+ * O fix memoiza por request no {@see CartScopeResolver}. Estes testes
+ * garantem que múltiplas chamadas com o MESMO request retornam a MESMA
+ * session_key, que requests distintos geram session_keys distintas e que o
+ * resolver (singleton) não segura requests já descartados.
  */
 final class CartManagerScopeTest extends TestCase
 {
@@ -31,19 +35,30 @@ final class CartManagerScopeTest extends TestCase
         parent::tearDown();
     }
 
+    private CartScopeResolver $resolver;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->resolver = new CartScopeResolver();
+    }
+
     private function makeManager(): CartManager
     {
+        $settings = Mockery::mock(SettingsRepositoryInterface::class);
+
         return new CartManager(
-            Mockery::mock(SettingsRepositoryInterface::class),
+            $settings,
             Mockery::mock(ProductOwnership::class),
+            $this->resolver,
+            new CartOwnershipChecker(),
+            new CartTotalsCalculator($settings),
         );
     }
 
     private function invokeScope(CartManager $manager, ServerRequest $request): array
     {
-        $ref = new ReflectionMethod($manager, 'scope');
-        $ref->setAccessible(true);
-        return $ref->invoke($manager, $request);
+        return $this->resolver->resolve($request);
     }
 
     public function test_guest_request_without_cookie_returns_same_session_key_on_repeated_calls(): void
@@ -93,5 +108,18 @@ final class CartManagerScopeTest extends TestCase
         $viaInternal = $this->invokeScope($manager, $request);
 
         $this->assertSame($viaInternal['session_key'], $viaPublic['session_key']);
+    }
+
+    public function test_resolver_does_not_retain_discarded_requests(): void
+    {
+        $request = new ServerRequest();
+        $this->resolver->resolve($request);
+        $cache = (new ReflectionProperty($this->resolver, 'cache'))->getValue($this->resolver);
+        $this->assertCount(1, $cache);
+
+        unset($request);
+        gc_collect_cycles();
+
+        $this->assertCount(0, $cache, 'a entrada some junto com o request: nada de escopo antigo num object id reaproveitado');
     }
 }
