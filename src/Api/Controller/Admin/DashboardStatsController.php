@@ -50,9 +50,9 @@ class DashboardStatsController extends AbstractAdminController
         $from = Carbon::now()->subDays(30)->startOfDay();
         $daily = Order::where('payment_status', 'paid')
             ->where('created_at', '>=', $from)
-            ->selectRaw('CAST(created_at AS DATE) as d, SUM(total) as revenue, COUNT(*) as orders')
-            ->groupByRaw('CAST(created_at AS DATE)')
-            ->orderByRaw('CAST(created_at AS DATE)')
+            ->selectRaw('DATE(created_at) as d, SUM(total) as revenue, COUNT(*) as orders')
+            ->groupByRaw('DATE(created_at)')
+            ->orderByRaw('DATE(created_at)')
             ->get();
 
         $byStatus = Order::selectRaw('status, COUNT(*) as n')
