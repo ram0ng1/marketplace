@@ -18,7 +18,10 @@ use RuntimeException;
  *
  * Sem `marketplace_key`, o {@see EnvelopeSecret} o provisiona automaticamente
  * em config.php. Só recai no modo legado fraco (derivação determinística da
- * URL pública + base path, com aviso) quando config.php não pode ser escrito.
+ * URL pública + base path, com aviso) quando config.php não pode ser escrito —
+ * e nesse modo NÃO gera par novo: um par já existente continua legível (trocar
+ * a chave invalidaria toda licença vendida), mas uma chave privada nova nunca
+ * é gravada sob uma chave de envelope derivável de informação pública.
  *
  * Blobs cifrados por versões antigas — ou plaintext — continuam sendo lidos
  * via chaves de envelope candidatas e reescritos sob a chave forte no
@@ -35,8 +38,14 @@ class LicenseSigner
     /** Entrada de config.php que guarda o segredo de envelope de alta entropia. */
     public const CONFIG_KEY = EnvelopeSecret::CONFIG_KEY;
 
+    /** Mensagem da exceção quando só resta a chave de envelope fraca para um par novo. */
+    public const WEAK_ENVELOPE_ERROR = 'signing_key_unavailable';
+
     /** Sinaliza que o blob lido foi decifrado por uma chave de envelope legada. */
     private bool $needsReEncrypt = false;
+
+    /** Garante um único erro de "par recusado" por requisição. */
+    private bool $weakMintLogged = false;
 
     public function __construct(
         protected SettingsRepositoryInterface $settings,
@@ -47,6 +56,9 @@ class LicenseSigner
 
     /**
      * Devolve o par Ed25519 de 64 bytes, gerando-o na primeira chamada.
+     *
+     * @throws SecureStorageUnavailableException quando não há par e só resta a
+     *         chave de envelope fraca para proteger um novo
      */
     protected function keypair(): string
     {
@@ -61,9 +73,36 @@ class LicenseSigner
                 return $bin;
             }
         }
+        $this->assertCanMintKeypair();
         $pair = sodium_crypto_sign_keypair();
         $this->settings->set('marketplace.sig_keypair_b64', $this->encode($pair));
         return $pair;
+    }
+
+    /**
+     * Recusa gerar um par NOVO sob a chave de envelope legada: a chave privada
+     * ficaria na tabela settings protegida por um valor derivável da URL
+     * pública, e quem lesse a linha poderia forjar respostas de licença.
+     *
+     * @throws SecureStorageUnavailableException
+     */
+    protected function assertCanMintKeypair(): void
+    {
+        if ($this->envelope->canProtectNewSecrets()) {
+            return;
+        }
+        if (!$this->weakMintLogged) {
+            $this->weakMintLogged = true;
+            $this->logger->error(
+                '[marketplace] par de assinatura de licenças NÃO gerado: `marketplace_key` '
+                .'ausente em config.php e impossível de provisionar (arquivo não gravável '
+                .'ou auto-provisionamento desligado). Defina `marketplace_key` em config.php '
+                .'com um segredo aleatório de alta entropia (ex.: base64 de 32 bytes); até '
+                .'lá as respostas de licença saem sem assinatura e o upload de produtos '
+                .'licenciados falha.'
+            );
+        }
+        throw new SecureStorageUnavailableException(self::WEAK_ENVELOPE_ERROR);
     }
 
     /**
@@ -170,6 +209,13 @@ class LicenseSigner
         return $keys;
     }
 
+    /**
+     * Chave pública embutida no stub de licença do pacote. Propaga a recusa de
+     * {@see keypair()}: um stub sem chave pública nunca validaria, então é
+     * melhor o upload falhar do que publicar um pacote inverificável.
+     *
+     * @throws SecureStorageUnavailableException
+     */
     public function publicKeyBase64(): string
     {
         if (!function_exists('sodium_crypto_sign_keypair')) {
@@ -178,12 +224,22 @@ class LicenseSigner
         return base64_encode(sodium_crypto_sign_publickey($this->keypair()));
     }
 
+    /**
+     * Assina o payload. Devolve '' (resposta sem assinatura, que o cliente
+     * trata como inválida) quando não há como assinar — sem libsodium ou sem
+     * par e sem chave de envelope forte — em vez de derrubar o endpoint
+     * público de verificação com um 500.
+     */
     public function sign(string $payload): string
     {
         if (!function_exists('sodium_crypto_sign_detached')) {
             return '';
         }
-        $sk = sodium_crypto_sign_secretkey($this->keypair());
+        try {
+            $sk = sodium_crypto_sign_secretkey($this->keypair());
+        } catch (SecureStorageUnavailableException) {
+            return '';
+        }
         return base64_encode(sodium_crypto_sign_detached($payload, $sk));
     }
 }

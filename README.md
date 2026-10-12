@@ -59,7 +59,7 @@ Depois cole a saída desse comando (não o texto de exemplo abaixo) em `config.p
 'marketplace_key_autoprovision' => false,
 ```
 
-O valor é um segredo: qualquer texto de exemplo copiado desta página é público e deixa o material cifrado sem proteção. Com `marketplace_key_autoprovision => false` e `marketplace_key` ausente, a extensão cai num modo legado de chave fraca (derivada da URL pública) e registra um aviso; defina `marketplace_key` para evitá-lo.
+O valor é um segredo: qualquer texto de exemplo copiado desta página é público e deixa o material cifrado sem proteção. Com `marketplace_key_autoprovision => false` (ou `config.php` somente-leitura) e `marketplace_key` ausente, a extensão cai num modo legado de chave fraca (derivada da URL pública) e registra um aviso. Nesse modo ela não gera o par de assinatura de licenças: as respostas de `/license/check` saem sem assinatura e o upload de produtos licenciados falha com `signing_key_unavailable` até você definir `marketplace_key`. Uma instalação que já tinha o par gerado sob a chave fraca continua funcionando, mas deve definir `marketplace_key` assim mesmo; o par é recifrado sob a chave forte no primeiro uso.
 
 ## Documentação
 

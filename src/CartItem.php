@@ -11,7 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $user_id
  * @property ?string $session_key
  * @property int $product_id
+ * @property ?int $bundle_id
  * @property int $quantity
+ * @property ?string $selected_cycle
  * @property ?string $license_type
  * @property \Carbon\Carbon|null $reminded_at
  */

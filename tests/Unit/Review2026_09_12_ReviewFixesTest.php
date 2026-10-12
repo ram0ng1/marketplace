@@ -207,17 +207,16 @@ final class Review2026_09_12_ReviewFixesTest extends TestCase
             ['order_id' => 10, 'product_id' => null, 'created_at' => $recent],
         ]);
 
-        $refresher = new TrendingScoreRefresher($conn);
-        $changed = $refresher->refresh();
+        $changed = TrendingScoreRefresher::refreshOn($conn);
 
         $scores = $conn->table('marketplace_products')->orderBy('id')->pluck('trending_score', 'id')->map(fn ($v) => (int) $v)->all();
         $this->assertSame([1 => 0, 2 => 2, 3 => 0], $scores, 'A perde a pontuação antiga; B tem 2 vendas pagas recentes; C só tem venda velha/pendente');
         $this->assertSame(2, $changed, 'A zerado + B atualizado');
 
-        $this->assertSame(0, $refresher->refresh(), 'idempotente: nada muda na segunda passada');
+        $this->assertSame(0, TrendingScoreRefresher::refreshOn($conn), 'idempotente: nada muda na segunda passada');
 
         $conn->table('marketplace_order_items')->where('product_id', 2)->delete();
-        $this->assertSame(1, $refresher->refresh());
+        $this->assertSame(1, TrendingScoreRefresher::refreshOn($conn));
         $this->assertSame(0, (int) $conn->table('marketplace_products')->where('id', 2)->value('trending_score'));
     }
 }

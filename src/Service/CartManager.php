@@ -4,58 +4,39 @@ namespace Ramon\Marketplace\Service;
 
 use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
-use Flarum\User\User;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramon\Marketplace\Bundle;
 use Ramon\Marketplace\CartItem;
-use Ramon\Marketplace\OrderItem;
 use Ramon\Marketplace\Product;
-use Ramon\Marketplace\Subscription;
+use Ramon\Marketplace\Service\Cart\CartOwnershipChecker;
+use Ramon\Marketplace\Service\Cart\CartScopeResolver;
+use Ramon\Marketplace\Service\Cart\CartTotalsCalculator;
 
+/**
+ * Itens do carrinho: leitura e CRUD de linhas (produto ou bundle). O que não é
+ * linha de carrinho fica em colaboradores de `Service\Cart\`:
+ *
+ *   - {@see CartScopeResolver}    — de quem é o carrinho (usuário ou session_key)
+ *   - {@see CartOwnershipChecker} — o ator já possui o produto?
+ *   - {@see CartTotalsCalculator} — subtotal, frete, desconto e fee do Stripe
+ */
 class CartManager
 {
     public function __construct(
         protected SettingsRepositoryInterface $settings,
         protected ProductOwnership $ownership,
+        protected CartScopeResolver $scopes,
+        protected CartOwnershipChecker $owned,
+        protected CartTotalsCalculator $calculator,
     ) {
     }
 
     /**
-     * Memoiza o scope por request. Sem isso, `scope()` gera `random_bytes(16)`
-     * em cada chamada quando o cliente é guest sem cookie — e como o handler
-     * de add chama scope() três vezes (controller, add(), totals()), o item
-     * acaba persistido em uma session_key e os totals/items leem outra,
-     * resultando em row órfã + resposta inconsistente (id phantom + count=0).
-     *
-     * @var array<int, array{user_id: ?int, session_key: ?string}>
+     * @return array{user_id: ?int, session_key: ?string}
      */
-    protected array $scopeCache = [];
-
-    protected function scope(ServerRequestInterface $request): array
-    {
-        $key = spl_object_id($request);
-        if (isset($this->scopeCache[$key])) {
-            return $this->scopeCache[$key];
-        }
-
-        try {
-            $actor = RequestUtil::getActor($request);
-        } catch (\Throwable) {
-            $actor = null;
-        }
-        if ($actor instanceof User && $actor->exists && !$actor->isGuest()) {
-            return $this->scopeCache[$key] = ['user_id' => $actor->id, 'session_key' => null];
-        }
-        $sessionKey = $request->getCookieParams()['marketplace_cart'] ?? null;
-        if (!$sessionKey) {
-            $sessionKey = bin2hex(random_bytes(16));
-        }
-        return $this->scopeCache[$key] = ['user_id' => null, 'session_key' => $sessionKey];
-    }
-
     public function getScopeForSave(ServerRequestInterface $request): array
     {
-        return $this->scope($request);
+        return $this->scopes->resolve($request);
     }
 
     /**
@@ -65,7 +46,6 @@ class CartManager
      */
     public function items(ServerRequestInterface $request)
     {
-        $s = $this->scope($request);
         $q = CartItem::with([
             'product.category',
             'product' => fn ($r) => $r->withCount([
@@ -73,12 +53,7 @@ class CartManager
             ]),
             'bundle.products',
         ]);
-        if ($s['user_id']) {
-            $q->where('user_id', $s['user_id']);
-        } else {
-            $q->where('session_key', $s['session_key']);
-        }
-        return $q->get();
+        return $this->scopes->constrain($q, $request)->get();
     }
 
     /**
@@ -88,105 +63,40 @@ class CartManager
     public function addBundle(ServerRequestInterface $request, int $bundleId, int $qty = 1): CartItem
     {
         $bundle = Bundle::with('products')->findOrFail($bundleId);
-        if (!$bundle->active) {
-            throw new \RuntimeException('bundle_inactive');
-        }
-        if ($bundle->products->isEmpty()) {
-            throw new \RuntimeException('bundle_empty');
-        }
+        $this->assertBundleSellable($bundle);
 
-        $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
-        $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled', '1');
-        $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled', '1');
-        $composerEnabled = (bool) $this->settings->get('marketplace.composer_enabled', '1');
-        foreach ($bundle->products as $bp) {
-            if (!$bp->active) {
-                throw new \RuntimeException('bundle_product_inactive:'.$bp->name);
-            }
-            if ($bp->isPhysical() && !$physicalEnabled) {
-                throw new \RuntimeException('bundle_physical_disabled:'.$bp->name);
-            }
-            if ($bp->isDigital()) {
-                $isPool = (bool) $bp->isUniquePerBuyer();
-                if ($isPool && !$poolEnabled) {
-                    throw new \RuntimeException('bundle_pool_disabled:'.$bp->name);
-                }
-                if (!$isPool && !$digitalEnabled) {
-                    throw new \RuntimeException('bundle_digital_disabled:'.$bp->name);
-                }
-                if ($bp->isComposer() && !$composerEnabled) {
-                    throw new \RuntimeException('bundle_composer_disabled:'.$bp->name);
-                }
-            }
-        }
-
-        foreach ($bundle->products as $bp) {
-            if ($this->ownsProduct($request, $bp)) {
+        $products = $bundle->products;
+        $owned = $this->ownedProductIds($request, $products);
+        foreach ($products as $bp) {
+            if (isset($owned[$bp->id])) {
                 throw new \RuntimeException('bundle_already_owns:'.$bp->name);
             }
         }
 
-        $s = $this->scope($request);
-        $item = CartItem::whereNull('product_id')->where('bundle_id', $bundleId);
-        if ($s['user_id']) {
-            $item->where('user_id', $s['user_id']);
-        } else {
-            $item->where('session_key', $s['session_key']);
-        }
-        $item = $item->first();
+        $item = $this->scopes
+            ->constrain(CartItem::whereNull('product_id')->where('bundle_id', $bundleId), $request)
+            ->first();
 
         if ($item) {
             $item->quantity = min(99, $item->quantity + $qty);
             $item->save();
-        } else {
-            $item = CartItem::create([
-                'user_id'     => $s['user_id'],
-                'session_key' => $s['session_key'],
-                'product_id'  => null,
-                'bundle_id'   => $bundleId,
-                'quantity'    => max(1, $qty),
-            ]);
+            return $item;
         }
-        return $item;
+
+        $s = $this->scopes->resolve($request);
+        return CartItem::create([
+            'user_id'     => $s['user_id'],
+            'session_key' => $s['session_key'],
+            'product_id'  => null,
+            'bundle_id'   => $bundleId,
+            'quantity'    => max(1, $qty),
+        ]);
     }
 
     public function add(ServerRequestInterface $request, int $productId, int $qty = 1, ?string $cycle = null, ?string $licenseType = null): CartItem
     {
         $product = Product::findOrFail($productId);
-        if (!$product->active) {
-            throw new \RuntimeException('product_unavailable');
-        }
-        if ($product->isPrivate()) {
-            $actor = RequestUtil::getActor($request);
-            $isAdmin = $actor && !$actor->isGuest() && $actor->isAdmin();
-            if (!$isAdmin && !$this->ownership->canView($actor, $product)) {
-                throw new \RuntimeException('product_unavailable');
-            }
-        }
-        if ($product->isPhysical() && !(bool) $this->settings->get('marketplace.physical_enabled', '1')) {
-            throw new \RuntimeException('physical_disabled');
-        }
-        if ($product->isDigital()) {
-            $isPool = (bool) $product->isUniquePerBuyer();
-            if ($isPool && !(bool) $this->settings->get('marketplace.pool_enabled', '1')) {
-                throw new \RuntimeException('pool_disabled');
-            }
-            if (!$isPool && !(bool) $this->settings->get('marketplace.digital_enabled', '1')) {
-                throw new \RuntimeException('digital_disabled');
-            }
-            if ($product->isComposer() && !(bool) $this->settings->get('marketplace.composer_enabled', '1')) {
-                throw new \RuntimeException('composer_disabled');
-            }
-        }
-        if ($product->isPhysical() && $product->stock < $qty) {
-            throw new \RuntimeException('insufficient_stock');
-        }
-        if ($product->isUniquePerBuyer()) {
-            $alreadyInCart = (int) $this->cartQuantity($request, $product->id);
-            if ($product->availableAssetsCount() < ($alreadyInCart + $qty)) {
-                throw new \RuntimeException('out_of_stock');
-            }
-        }
+        $this->assertProductSellable($request, $product, $qty);
 
         if ($this->ownsProduct($request, $product)) {
             throw new \RuntimeException('already_owned');
@@ -203,15 +113,10 @@ class CartManager
             ? 'extended'
             : null;
 
-        $s = $this->scope($request);
+        $s = $this->scopes->resolve($request);
 
-        return CartItem::query()->getConnection()->transaction(function () use ($s, $product, $productId, $qty, $effectiveCycle, $effectiveLicense): CartItem {
-            $q = CartItem::where('product_id', $productId);
-            if ($s['user_id']) {
-                $q->where('user_id', $s['user_id']);
-            } else {
-                $q->where('session_key', $s['session_key']);
-            }
+        return CartItem::query()->getConnection()->transaction(function () use ($request, $s, $product, $productId, $qty, $effectiveCycle, $effectiveLicense): CartItem {
+            $q = $this->scopes->constrain(CartItem::where('product_id', $productId), $request);
             if ($effectiveCycle === null) {
                 $q->whereNull('selected_cycle');
             } else {
@@ -222,7 +127,8 @@ class CartManager
             } else {
                 $q->where('license_type', $effectiveLicense);
             }
-            $item = $q->lockForUpdate()->first();
+            $q->lockForUpdate();
+            $item = $q->first();
 
             if ($item) {
                 $item->quantity = min(
@@ -277,14 +183,7 @@ class CartManager
 
     public function clear(ServerRequestInterface $request): void
     {
-        $s = $this->scope($request);
-        $q = CartItem::query();
-        if ($s['user_id']) {
-            $q->where('user_id', $s['user_id']);
-        } else {
-            $q->where('session_key', $s['session_key']);
-        }
-        $q->delete();
+        $this->scopes->constrain(CartItem::query(), $request)->delete();
     }
 
     /**
@@ -297,94 +196,15 @@ class CartManager
     }
 
     /**
-     * Versão batched de {@see ownsProduct()} — mesma semântica, sem N+1.
-     * Físicos e pool são sempre re-compráveis; produtos de assinatura
-     * contam apenas com assinatura ativa/grace; digitais/serviços one-time
-     * contam com order item pago. Resolve o lote inteiro em ≤2 queries.
+     * Versão batched de {@see ownsProduct()} — mesma semântica, sem N+1
+     * ({@see CartOwnershipChecker::ownedProductIds()}).
      *
      * @param  iterable<?Product> $products
      * @return array<int,true>    mapa [product_id => true] dos já possuídos
      */
     public function ownedProductIds(ServerRequestInterface $request, iterable $products): array
     {
-        $actor = RequestUtil::getActor($request);
-        if ($actor->isGuest()) {
-            return [];
-        }
-
-        $subProductIds  = [];
-        $itemProductIds = [];
-        foreach ($products as $product) {
-            if (! $product || $product->isPhysical() || $product->isUniquePerBuyer()) {
-                continue;
-            }
-            if ($product->isSubscription()) {
-                $subProductIds[$product->id] = true;
-            } else {
-                $itemProductIds[$product->id] = true;
-            }
-        }
-
-        $owned = [];
-
-        if ($subProductIds) {
-            $rows = Subscription::query()
-                ->where('user_id', $actor->id)
-                ->whereIn('product_id', array_keys($subProductIds))
-                ->whereNull('license_revoked_at')
-                ->whereIn('status', [
-                    ...Subscription::ACTIVE_STATUSES,
-                    ...Subscription::GRACE_STATUSES,
-                ])
-                ->pluck('product_id');
-            foreach ($rows as $pid) {
-                $owned[(int) $pid] = true;
-            }
-        }
-
-        if ($itemProductIds) {
-            $rows = OrderItem::query()
-                ->whereIn('product_id', array_keys($itemProductIds))
-                ->whereIn('product_type', ['digital', 'service'])
-                ->whereNull('license_revoked_at')
-                ->whereHas('order', fn ($q) => $q
-                    ->where('user_id', $actor->id)
-                    ->where('payment_status', 'paid'))
-                ->pluck('product_id');
-            foreach ($rows as $pid) {
-                $owned[(int) $pid] = true;
-            }
-        }
-
-        return $owned;
-    }
-
-    protected function cartQuantity(ServerRequestInterface $request, int $productId): int
-    {
-        $s = $this->scope($request);
-        $q = CartItem::where('product_id', $productId);
-        if ($s['user_id']) {
-            $q->where('user_id', $s['user_id']);
-        } else {
-            $q->where('session_key', $s['session_key']);
-        }
-        return (int) $q->sum('quantity');
-    }
-
-    protected function findOwnedItem(ServerRequestInterface $request, int $itemId): CartItem
-    {
-        $s = $this->scope($request);
-        $q = CartItem::where('id', $itemId);
-        if ($s['user_id']) {
-            $q->where('user_id', $s['user_id']);
-        } else {
-            $q->where('session_key', $s['session_key']);
-        }
-        $item = $q->first();
-        if (!$item) {
-            throw new \RuntimeException('cart_item_not_found');
-        }
-        return $item;
+        return $this->owned->ownedProductIds(RequestUtil::getActor($request), $products);
     }
 
     /**
@@ -404,57 +224,106 @@ class CartManager
      */
     public function totalsWith(ServerRequestInterface $request, float $discount = 0.0, $items = null): array
     {
-        $items ??= $this->items($request);
-        $subtotal = 0.0;
-        $shipping = 0.0;
-        $hasPhysical = false;
+        return $this->calculator->calculate($items ?? $this->items($request), $discount);
+    }
 
-        foreach ($items as $it) {
-            if ($it->bundle_id && $it->bundle) {
-                $subtotal += (float) $it->bundle->price * $it->quantity;
-                continue;
-            }
-            if (!$it->product) {
-                continue;
-            }
-            $subtotal += (float) $it->product->priceForLicense($it->selected_cycle, $it->license_type) * $it->quantity;
-            if ($it->product->isPhysical()) {
-                $hasPhysical = true;
-                $shipping += (float) $it->product->shipping_cost * $it->quantity;
-            }
+    /**
+     * Recusa bundle inativo, vazio ou com produto filho indisponível / de um
+     * tipo desligado nas configurações. O código de erro carrega o nome do
+     * produto que barrou.
+     */
+    protected function assertBundleSellable(Bundle $bundle): void
+    {
+        if (!$bundle->active) {
+            throw new \RuntimeException('bundle_inactive');
+        }
+        $products = $bundle->products;
+        if ($products->isEmpty()) {
+            throw new \RuntimeException('bundle_empty');
         }
 
-        $freeOver = (float) $this->settings->get('marketplace.free_shipping_over', 0);
-        if ($hasPhysical && $freeOver > 0 && $subtotal >= $freeOver) {
-            $shipping = 0.0;
-        }
-        if (!$hasPhysical) {
-            $shipping = 0.0;
-        }
-
-        $netBefore = max(0.0, $subtotal - $discount + $shipping);
-        $stripeFee = 0.0;
-        if ((bool) $this->settings->get('marketplace.stripe_fee_passthrough', false)
-            && (bool) $this->settings->get('marketplace.stripe_enabled', false)
-            && $netBefore > 0) {
-            $pct   = (float) $this->settings->get('marketplace.stripe_fee_percent', 3.99) / 100;
-            $fixed = (float) $this->settings->get('marketplace.stripe_fee_fixed', 0.40);
-            if ($pct > 0 && $pct < 1) {
-                $stripeFee = round((($netBefore + $fixed) / (1 - $pct)) - $netBefore, 2);
-            } else {
-                $stripeFee = round($fixed, 2);
+        $physicalEnabled = (bool) $this->settings->get('marketplace.physical_enabled', '1');
+        $digitalEnabled  = (bool) $this->settings->get('marketplace.digital_enabled', '1');
+        $poolEnabled     = (bool) $this->settings->get('marketplace.pool_enabled', '1');
+        $composerEnabled = (bool) $this->settings->get('marketplace.composer_enabled', '1');
+        foreach ($products as $bp) {
+            if (!$bp->active) {
+                throw new \RuntimeException('bundle_product_inactive:'.$bp->name);
+            }
+            if ($bp->isPhysical() && !$physicalEnabled) {
+                throw new \RuntimeException('bundle_physical_disabled:'.$bp->name);
+            }
+            if ($bp->isDigital()) {
+                $isPool = (bool) $bp->isUniquePerBuyer();
+                if ($isPool && !$poolEnabled) {
+                    throw new \RuntimeException('bundle_pool_disabled:'.$bp->name);
+                }
+                if (!$isPool && !$digitalEnabled) {
+                    throw new \RuntimeException('bundle_digital_disabled:'.$bp->name);
+                }
+                if ($bp->isComposer() && !$composerEnabled) {
+                    throw new \RuntimeException('bundle_composer_disabled:'.$bp->name);
+                }
             }
         }
+    }
 
-        $total = round($subtotal - $discount + $shipping + $stripeFee, 2);
+    /**
+     * Recusa produto inativo, privado sem acesso, de um tipo desligado nas
+     * configurações ou sem estoque/pool para a quantidade pedida (somada ao
+     * que o carrinho já tem, no caso do pool).
+     */
+    protected function assertProductSellable(ServerRequestInterface $request, Product $product, int $qty): void
+    {
+        if (!$product->active) {
+            throw new \RuntimeException('product_unavailable');
+        }
+        if ($product->isPrivate()) {
+            $actor = RequestUtil::getActor($request);
+            $isAdmin = $actor && !$actor->isGuest() && $actor->isAdmin();
+            if (!$isAdmin && !$this->ownership->canView($actor, $product)) {
+                throw new \RuntimeException('product_unavailable');
+            }
+        }
+        if ($product->isPhysical() && !(bool) $this->settings->get('marketplace.physical_enabled', '1')) {
+            throw new \RuntimeException('physical_disabled');
+        }
+        if ($product->isDigital()) {
+            $isPool = (bool) $product->isUniquePerBuyer();
+            if ($isPool && !(bool) $this->settings->get('marketplace.pool_enabled', '1')) {
+                throw new \RuntimeException('pool_disabled');
+            }
+            if (!$isPool && !(bool) $this->settings->get('marketplace.digital_enabled', '1')) {
+                throw new \RuntimeException('digital_disabled');
+            }
+            if ($product->isComposer() && !(bool) $this->settings->get('marketplace.composer_enabled', '1')) {
+                throw new \RuntimeException('composer_disabled');
+            }
+        }
+        if ($product->isPhysical() && $product->stock < $qty) {
+            throw new \RuntimeException('insufficient_stock');
+        }
+        if ($product->isUniquePerBuyer()) {
+            $alreadyInCart = $this->cartQuantity($request, $product->id);
+            if ($product->availableAssetsCount() < ($alreadyInCart + $qty)) {
+                throw new \RuntimeException('out_of_stock');
+            }
+        }
+    }
 
-        return [
-            'subtotal'   => round($subtotal, 2),
-            'shipping'   => round($shipping, 2),
-            'discount'   => round($discount, 2),
-            'stripe_fee' => round($stripeFee, 2),
-            'total'      => max(0, $total),
-            'count'      => $items->sum('quantity'),
-        ];
+    protected function cartQuantity(ServerRequestInterface $request, int $productId): int
+    {
+        return (int) $this->scopes
+            ->constrain(CartItem::where('product_id', $productId), $request)
+            ->sum('quantity');
+    }
+
+    protected function findOwnedItem(ServerRequestInterface $request, int $itemId): CartItem
+    {
+        $item = $this->scopes->constrain(CartItem::where('id', $itemId), $request)->first();
+        if (!$item) {
+            throw new \RuntimeException('cart_item_not_found');
+        }
+        return $item;
     }
 }

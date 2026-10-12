@@ -23,7 +23,7 @@ return [
             });
         }
         if ($schema->hasTable('marketplace_order_items') && $schema->hasTable('marketplace_orders')) {
-            (new TrendingScoreRefresher($schema->getConnection()))->refresh();
+            TrendingScoreRefresher::refreshOn($schema->getConnection());
         }
     },
     'down' => function (Builder $schema) {
