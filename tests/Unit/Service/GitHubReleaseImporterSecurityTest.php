@@ -12,6 +12,8 @@ use Mockery;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Ramon\Marketplace\Product;
+use Ramon\Marketplace\Seller;
 use Ramon\Marketplace\Service\GitHubReleaseImporter;
 use Ramon\Marketplace\Service\GitHubTokenStore;
 use Ramon\Marketplace\Service\TokenCipher;
@@ -29,6 +31,8 @@ final class GitHubReleaseImporterSecurityTest extends TestCase
 
     private GitHubReleaseImporter $importer;
 
+    private TokenCipher $cipher;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -37,7 +41,8 @@ final class GitHubReleaseImporterSecurityTest extends TestCase
         $logger = Mockery::mock(LoggerInterface::class);
         $logger->shouldReceive('warning')->byDefault();
         $tokenStore = Mockery::mock(GitHubTokenStore::class);
-        $tokenStore->shouldReceive('get')->andReturn('secret-token')->byDefault();
+        $tokenStore->shouldReceive('get')->andReturn('admin-global-token')->byDefault();
+        $this->cipher = Mockery::mock(TokenCipher::class);
 
         $this->importer = new GitHubReleaseImporter(
             $this->http,
@@ -46,7 +51,7 @@ final class GitHubReleaseImporterSecurityTest extends TestCase
             $logger,
             Mockery::mock(SettingsRepositoryInterface::class),
             $tokenStore,
-            Mockery::mock(TokenCipher::class),
+            $this->cipher,
         );
     }
 
@@ -112,5 +117,51 @@ final class GitHubReleaseImporterSecurityTest extends TestCase
         $this->http->shouldReceive('request')->never();
 
         $this->assertNull($this->call('request', 'GET', 'https://evil.example/api', []));
+    }
+
+    private function product(?int $sellerId, ?string $sellerDecryptedToken): Product
+    {
+        $product = new Product();
+        $product->seller_id = $sellerId;
+
+        if ($sellerId === null) {
+            // Produto do admin/legado: relação nula fixada evita lazy-load (sem DB).
+            $product->setRelation('seller', null);
+        } else {
+            $seller = new Seller();
+            $seller->setAttribute('github_token', $sellerDecryptedToken === null ? null : 'cifra');
+            $product->setRelation('seller', $seller);
+            $this->cipher->shouldReceive('decrypt')->andReturn((string) $sellerDecryptedToken);
+        }
+
+        return $product;
+    }
+
+    public function test_seller_product_without_token_does_not_borrow_admin_token(): void
+    {
+        // A1: vendedor sem token -> prepareToken retorna false, e importReleases/
+        // fetchReadme abortam ANTES de qualquer chamada à API (nenhum request é
+        // emitido com o token global do admin).
+        $product = $this->product(42, null);
+
+        $this->http->shouldReceive('request')->never();
+        $this->assertFalse($this->call('prepareToken', $product));
+    }
+
+    public function test_seller_product_with_token_uses_its_own_token(): void
+    {
+        $product = $this->product(42, 'seller-own-token');
+
+        $this->assertTrue($this->call('prepareToken', $product));
+        $this->assertSame('seller-own-token', $this->call('effectiveToken'));
+    }
+
+    public function test_admin_product_uses_global_token(): void
+    {
+        // seller_id null -> produto do admin/legado pode usar o token global.
+        $product = $this->product(null, null);
+
+        $this->assertTrue($this->call('prepareToken', $product));
+        $this->assertSame('admin-global-token', $this->call('effectiveToken'));
     }
 }

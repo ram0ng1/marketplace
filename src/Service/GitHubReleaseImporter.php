@@ -99,8 +99,12 @@ class GitHubReleaseImporter
         [$owner, $repo] = $this->splitRepo($product->github_repo);
         if (! $owner || ! $repo) return $result;
 
-        // Produto de vendedor importa com o token DELE; produto do admin usa o global.
-        $this->tokenOverride = $this->resolveSellerToken($product);
+        // Produto de vendedor importa com o token DELE; produto do admin usa o
+        // global. Vendedor sem token NÃO cai no global do admin (deputado
+        // confuso) — aborta sem tocar a API.
+        if (! $this->prepareToken($product)) {
+            return $result;
+        }
 
         $releases = $this->fetchReleases($owner, $repo);
         if ($releases === null) return $result;
@@ -247,6 +251,13 @@ class GitHubReleaseImporter
         [$owner, $repo] = $this->splitRepo($product->github_repo);
         if (! $owner || ! $repo) return null;
 
+        // Mesmo guard do importReleases: produto de vendedor sem token não busca
+        // o README com o token do admin (antes este caminho usava sempre o
+        // global, pois nunca definia tokenOverride).
+        if (! $this->prepareToken($product)) {
+            return null;
+        }
+
         $response = $this->request('GET', self::API . "/repos/{$owner}/{$repo}/readme", [
             'Accept' => 'application/vnd.github.raw',
         ]);
@@ -312,6 +323,31 @@ class GitHubReleaseImporter
         $token = $this->cipher->decrypt((string) $seller->getAttribute('github_token'));
 
         return $token !== '' ? $token : null;
+    }
+
+    /**
+     * Fixa o token da operação corrente e diz se ela pode prosseguir.
+     *
+     * Produto de vendedor (`seller_id != null`) SÓ pode ser sincronizado com o
+     * token do próprio vendedor — nunca com o global do admin. O `github_repo`
+     * é controlado pelo vendedor (sem checagem de posse), então emprestar o
+     * token admin é um deputado confuso: o vendedor apontaria para um repo
+     * privado legível pelo admin e exfiltraria releases/README por baixo da
+     * credencial dele. Só produto do admin/legado (`seller_id == null`) usa o
+     * token global. Espelha o guard que o import on-demand já aplica.
+     */
+    protected function prepareToken(Product $product): bool
+    {
+        $sellerToken = $this->resolveSellerToken($product);
+        if ($product->seller_id !== null && $sellerToken === null) {
+            $this->tokenOverride = null;
+
+            return false;
+        }
+
+        $this->tokenOverride = $sellerToken;
+
+        return true;
     }
 
     /**
