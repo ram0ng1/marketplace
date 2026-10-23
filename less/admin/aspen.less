@@ -85,11 +85,11 @@ body.MarketplaceAdmin--takeover .App-content,
 //  Sidebar — Aspen: cartão claro, item ativo em pílula com tint da marca,
 //  seções espaçadas, rodapé de perfil.
 // ══════════════════════════════════════════════════════════════════
-@aspen-side-w: 274px;
-.MpAdminMain { margin-left: @aspen-side-w; }
-
+// Sem override de largura/margem aqui: a largura e o deslocamento do conteúdo
+// (incluindo o modo gaveta no mobile) continuam governados por shell.less, que
+// já é responsivo. Mexer nisso sem a mesma media query empurrava o conteúdo e
+// deixava a sidebar sobreposta em telas estreitas.
 .MpAdminSidebar {
-  width: @aspen-side-w;
   background: var(--mp-surface-raised);
   border-right: 1px solid var(--mp-border);
   padding: 14px 13px;
