@@ -368,37 +368,43 @@ export default class PlanFormModal extends Modal<Attrs> {
                 <p className="helpText">{this.t('form_webhook_hint')}</p>
               </div>
 
-              <div className="Form-group">
-                <label>{this.t('webhook_secret_label')}</label>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <input
-                    className="FormControl"
-                    maxlength={120}
-                    style={{ flex: 1 }}
-                    value={this.form.plan_webhook_secret}
-                    oninput={(e: InputEvent) => (this.form.plan_webhook_secret = (e.target as HTMLInputElement).value)}
-                  />
-                  <Button className="Button" type="button" onclick={() => this.generateSecret()}>
-                    {this.t('webhook_secret_generate')}
-                  </Button>
-                </div>
-                <p className="helpText">{this.t('webhook_secret_hint')}</p>
-              </div>
+              {/* Segredo e eventos só fazem sentido com uma URL de webhook:
+                  revelados quando o campo acima está preenchido. */}
+              {this.form.plan_webhook_url.trim() !== '' ? (
+                <div className="MpReveal">
+                  <div className="Form-group">
+                    <label>{this.t('webhook_secret_label')}</label>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <input
+                        className="FormControl"
+                        maxlength={120}
+                        style={{ flex: 1 }}
+                        value={this.form.plan_webhook_secret}
+                        oninput={(e: InputEvent) => (this.form.plan_webhook_secret = (e.target as HTMLInputElement).value)}
+                      />
+                      <Button className="Button" type="button" onclick={() => this.generateSecret()}>
+                        {this.t('webhook_secret_generate')}
+                      </Button>
+                    </div>
+                    <p className="helpText">{this.t('webhook_secret_hint')}</p>
+                  </div>
 
-              <div className="Form-group">
-                <label>{this.t('webhook_events_label')}</label>
-                {WEBHOOK_EVENTS.map((ev) => (
-                  <label key={ev} style={{ display: 'block' }}>
-                    <input
-                      type="checkbox"
-                      checked={this.form.plan_webhook_events.includes(ev)}
-                      onchange={(e: Event) => this.toggleEvent(ev, (e.target as HTMLInputElement).checked)}
-                    />{' '}
-                    {this.t('webhook_event_' + ev)}
-                  </label>
-                ))}
-                <p className="helpText">{this.t('webhook_events_hint')}</p>
-              </div>
+                  <div className="Form-group">
+                    <label>{this.t('webhook_events_label')}</label>
+                    {WEBHOOK_EVENTS.map((ev) => (
+                      <label key={ev} style={{ display: 'block' }}>
+                        <input
+                          type="checkbox"
+                          checked={this.form.plan_webhook_events.includes(ev)}
+                          onchange={(e: Event) => this.toggleEvent(ev, (e.target as HTMLInputElement).checked)}
+                        />{' '}
+                        {this.t('webhook_event_' + ev)}
+                      </label>
+                    ))}
+                    <p className="helpText">{this.t('webhook_events_hint')}</p>
+                  </div>
+                </div>
+              ) : null}
             </fieldset>
 
             <div className="Form-group">
@@ -483,7 +489,7 @@ export default class PlanFormModal extends Modal<Attrs> {
               </div>
 
               {this.form.plan_welcome_discussion ? (
-                <div>
+                <div className="MpReveal">
                   <div className="Form-group">
                     <label>{this.t('welcome_title_label')}</label>
                     <input
