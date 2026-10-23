@@ -176,7 +176,7 @@ class GitHubReleaseImporter
                 $this->bus->dispatch(new ProcessUploadedZipJob(
                     $digital->id,
                     $relPath,
-                    true,
+                    $product->shouldEncryptPackage(),
                     $product->package_name ?: null,
                     $product->isSaas(),
                 ));

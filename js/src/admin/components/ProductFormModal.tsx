@@ -77,6 +77,7 @@ type ProductForm = {
   version: string;
   changelog: string;
   package_name: string;
+  package_encrypt: boolean;
   course_id: number | null;
   discussion_id: number | null;
   book_authors: string;
@@ -163,6 +164,7 @@ export default class ProductFormModal extends Modal<Attrs> {
     version: '',
     changelog: '',
     package_name: '',
+    package_encrypt: true,
     course_id: null,
     discussion_id: null,
     book_authors: '',
@@ -1394,6 +1396,21 @@ export default class ProductFormModal extends Modal<Attrs> {
                     <span className="MarketplaceToggle-label">
                       {this.t('is_saas')}
                       <small>{this.t('is_saas_hint')}</small>
+                    </span>
+                  </label>
+                </div>
+
+                <div className="Form-group">
+                  <label className="MarketplaceToggle">
+                    <input
+                      type="checkbox"
+                      checked={this.form.package_encrypt}
+                      onchange={(e: Event) => (this.form.package_encrypt = (e.target as HTMLInputElement).checked)}
+                    />
+                    <span className="MarketplaceToggle-track" />
+                    <span className="MarketplaceToggle-label">
+                      {this.t('package_encrypt') || 'Criptografar o código do pacote'}
+                      <small>{this.t('package_encrypt_hint') || 'Ofusca o PHP entregue ao comprador. Desligue para entregar o código-fonte legível.'}</small>
                     </span>
                   </label>
                 </div>

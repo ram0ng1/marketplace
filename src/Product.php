@@ -67,7 +67,7 @@ class Product extends AbstractModel
         'sale_price', 'sale_active', 'sale_starts_at', 'sale_ends_at', 'shipping_cost', 'stock',
         'type', 'image', 'screenshots', 'description', 'features', 'active', 'visibility',
         'is_open_source', 'is_saas', 'unique_per_buyer', 'manual_activation', 'featured', 'order_bump',
-        'package_name', 'course_id', 'book_id', 'github_repo', 'github_permission',
+        'package_name', 'package_encrypt', 'course_id', 'book_id', 'github_repo', 'github_permission',
         'billing_cycle', 'stripe_price_id', 'stripe_price_id_yearly', 'stripe_product_id',
         'grants_group_id', 'plan_webhook_url', 'is_plan', 'plan_notify',
         'plan_notify_admin', 'plan_email_subject', 'plan_email_body',
@@ -93,6 +93,7 @@ class Product extends AbstractModel
         'order_bump'       => 'bool',
         'is_open_source'   => 'bool',
         'is_saas'          => 'bool',
+        'package_encrypt'  => 'bool',
         'unique_per_buyer'   => 'bool',
         'manual_activation'  => 'bool',
         'is_plan'            => 'bool',
@@ -296,6 +297,16 @@ class Product extends AbstractModel
     public function isSaas(): bool
     {
         return (bool) $this->is_saas;
+    }
+
+    /**
+     * Se o ZIP entregue deve passar pela ofuscação/cifragem de PHP. Default
+     * `true` quando a coluna está ausente/null (linhas anteriores à migração
+     * `package_encrypt`), preservando o comportamento legado.
+     */
+    public function shouldEncryptPackage(): bool
+    {
+        return $this->package_encrypt === null ? true : (bool) $this->package_encrypt;
     }
 
     public function isFree(): bool
