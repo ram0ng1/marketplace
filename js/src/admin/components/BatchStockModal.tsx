@@ -36,7 +36,7 @@ export default class BatchStockModal extends Modal<BatchStockAttrs> {
   }
 
   className() {
-    return 'Modal--large BatchStockModal';
+    return 'Modal--large MpAdminModal MpAdminModal--lg BatchStockModal';
   }
 
   title() {

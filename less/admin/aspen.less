@@ -362,7 +362,6 @@ body.MarketplaceAdmin--takeover .App-content,
 .MpForm-field select,
 .MpForm-field textarea,
 .MarketplaceComposerField input,
-.Modal-body .FormControl,
 .MarketplaceProductModal-panel .FormControl,
 .MpAdminModal .FormControl {
   border-radius: var(--mp-radius-sm);
@@ -381,7 +380,6 @@ body.MarketplaceAdmin--takeover .App-content,
 
 // ── Botões ─────────────────────────────────────────────────────────
 .MarketplaceAdminPage,
-.Modal-content,
 .MpAdminModal,
 .MarketplaceProductModal {
   .Button {
@@ -412,10 +410,11 @@ body.MarketplaceAdmin--takeover .App-content,
 }
 
 // ══ MODAIS ═════════════════════════════════════════════════════════
-// Backdrop com blur, cartão arredondado, header/body/footer com respiro,
-// botão de fechar circular. Tamanhos padrão do Flarum mantidos.
-.Modal-backdrop { backdrop-filter: blur(2px); }
-.Modal-content,
+// Cartão arredondado, header/body/footer com respiro, botão de fechar
+// circular. Escopado às raízes de modal da extensão (.MpAdminModal /
+// .MarketplaceProductModal-panel) para NÃO vazar nos modais do core ou de
+// outras extensões — o admin.css do Flarum concatena o LESS de todas elas.
+.MpAdminModal .Modal-content,
 .MpAdminModal,
 .MarketplaceProductModal-panel {
   border-radius: var(--mp-radius-lg);
@@ -423,14 +422,14 @@ body.MarketplaceAdmin--takeover .App-content,
   background: var(--mp-surface-raised);
   overflow: hidden;
 }
-.Modal-header,
+.MpAdminModal .Modal-header,
 .MpAdminModal-header {
   padding: 20px 22px 16px;
   border-bottom: 1px solid var(--mp-border-soft);
   h3, .Modal-title { font-size: var(--mp-fs-lg); font-weight: 700; letter-spacing: -0.01em; }
 }
-.Modal-body { padding: 20px 22px; }
-.Modal-footer,
+.MpAdminModal .Modal-body { padding: 20px 22px; }
+.MpAdminModal .Modal-footer,
 .MpAdminModal-footer {
   padding: 16px 22px;
   border-top: 1px solid var(--mp-border-soft);
@@ -439,7 +438,7 @@ body.MarketplaceAdmin--takeover .App-content,
   gap: 10px;
   justify-content: flex-end;
 }
-.Modal-close .Button {
+.MpAdminModal .Modal-close .Button {
   border-radius: var(--mp-radius-full);
   background: var(--mp-surface-hover);
   width: 32px; height: 32px;
@@ -468,7 +467,8 @@ body.MarketplaceAdmin--takeover .App-content,
   color: var(--mp-text-soft);
 }
 .MpForm-hint,
-.helpText {
+.MarketplaceAdminPage .helpText,
+.MpAdminModal .helpText {
   color: var(--mp-muted);
   font-size: var(--mp-fs-xs);
   line-height: 1.5;
@@ -529,5 +529,6 @@ body.MarketplaceAdmin--takeover .App-content,
   .MpAdminSidebar-link,
   .MpSubNav-tab,
   .MarketplaceToggle,
-  .Button { transition: none !important; }
+  .MarketplaceAdminPage .Button,
+  .MpAdminModal .Button { transition: none !important; }
 }

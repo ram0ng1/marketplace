@@ -263,7 +263,7 @@ export default class ProductFormModal extends Modal<Attrs> {
   }
 
   className() {
-    return 'Modal--large MarketplaceProductModal';
+    return 'Modal--large MpAdminModal MarketplaceProductModal';
   }
 
   title() {
