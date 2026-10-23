@@ -191,40 +191,55 @@ body.MarketplaceAdmin--takeover .App-content,
 }
 .MarketplaceAdmin-body { padding: 6px 28px 40px; }
 
+
 // ══════════════════════════════════════════════════════════════════
-//  Primitivos — cantos/bordas/sombras Aspen sobre as classes existentes.
+//  COMPONENTES — novo design sobre as classes existentes (re-skina
+//  todas as views e modais de uma vez). Reaproveita os padrões do
+//  design system do tema Canela.
 // ══════════════════════════════════════════════════════════════════
+
+// ── Tabelas ────────────────────────────────────────────────────────
 .MarketplaceAdmin-table {
   th {
-    font-size: 10px;
+    font-size: 10.5px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--mp-muted);
     font-weight: 700;
+    padding-bottom: 12px;
   }
   td { border-top: 1px solid var(--mp-border-soft); }
+  tbody tr {
+    transition: background var(--mp-t-fast, .15s);
+    &:hover { background: var(--mp-surface); }
+  }
 }
 
-// Cabeçalho de seção de view (Produtos, Pedidos…)
-.MarketplaceAdmin-header {
-  h2 { font-size: var(--mp-fs-xl); font-weight: 700; letter-spacing: -0.02em; }
+// ── Cabeçalho de view ──────────────────────────────────────────────
+.MarketplaceAdmin-header h2 {
+  font-size: var(--mp-fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
-// Sub-navegação (Produtos/Pool/Categorias) — vira pílulas
+// ── Sub-navegação (Produtos/Pool/Categorias) — pílulas ─────────────
 .MpSubNav {
   gap: 4px;
+  border-bottom: 0;
   &-tab {
     border-radius: var(--mp-radius-sm);
     font-weight: 600;
     color: var(--mp-muted);
-    &.is-active {
-      background: var(--mp-accent-soft);
-      color: var(--mp-accent-strong);
-    }
+    border: 0;
+    padding: 8px 14px;
+    transition: background var(--mp-t-fast, .15s), color var(--mp-t-fast, .15s);
+    &::after { display: none; }
+    &:hover { background: var(--mp-surface-hover); color: var(--mp-text); }
+    &.is-active { background: var(--mp-accent-soft); color: var(--mp-accent-strong); }
   }
 }
 
-// Badges de tipo/estado (vendedor, privado, pool…)
+// ── Badges de tipo/estado ──────────────────────────────────────────
 .MarketplaceBadge {
   border-radius: var(--mp-radius-xs);
   font-weight: 700;
@@ -232,60 +247,130 @@ body.MarketplaceAdmin--takeover .App-content,
   letter-spacing: 0.01em;
 }
 
-// Cards de settings e formulários herdam o raio/borda novos via tokens.
+// ── Cards (settings, dashboard, stats) ─────────────────────────────
 .MpAdminCard,
 .MpSettings-pane,
 .MarketplaceDash-panel,
-.MarketplaceStats-card {
+.MarketplaceStats-card,
+.MpReportCard,
+.MpCollections-row {
   border-radius: var(--mp-radius);
   border-color: var(--mp-border);
 }
 
-// Toggles (both padrões) — pílula com acento do tema.
-.MarketplaceToggle input[type="checkbox"]:checked,
-.MpToggle input[type="checkbox"]:checked,
-.MpToggle input:checked ~ .MpToggle-track {
-  background: var(--mp-accent);
-}
-.MarketplaceToggle,
-.MpToggle {
-  border-radius: var(--mp-radius-sm);
-}
+// ══ SWITCHES ═══════════════════════════════════════════════════════
+// Unifica os dois padrões (.MarketplaceToggle shadcn + .MpToggle) num
+// switch moderno: trilho 44×24, thumb 18 com sombra, acento do tema no
+// ON, anel de foco. O card .MarketplaceToggle ganha realce quando ligado.
 
-// Botões primários seguem o acento do tema.
-.Button--primary,
-.MpAdminBtn--primary,
-.MarketplaceSettings-saveBar .Button--primary {
-  background: var(--mp-accent);
-  border-color: var(--mp-accent);
-  color: var(--mp-accent-contrast);
-  &:hover,
-  &:focus-visible {
-    background: var(--mp-accent-strong);
-    border-color: var(--mp-accent-strong);
+.MarketplaceToggle {
+  border-radius: var(--mp-radius-sm);
+  border-color: var(--mp-border);
+  background: var(--mp-surface-raised);
+  align-items: center;
+  transition: border-color var(--mp-t-fast, .15s), background var(--mp-t-fast, .15s), box-shadow var(--mp-t-fast, .15s);
+
+  &:hover { border-color: var(--mp-border-strong); }
+
+  // Realce quando o switch dentro do card está ligado.
+  &:has(input[type="checkbox"]:checked) {
+    border-color: color-mix(in srgb, var(--mp-accent) 45%, var(--mp-border));
+    background: color-mix(in srgb, var(--mp-accent) 4%, var(--mp-surface-raised));
+  }
+
+  input[type="checkbox"] {
+    width: 44px;
+    height: 24px;
+    background: color-mix(in srgb, var(--mp-text) 22%, transparent);
+    transition: background .2s;
+    &::before {
+      width: 18px; height: 18px; top: 3px; left: 3px;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,.25);
+    }
+    &:checked { background: var(--mp-accent); }
+    &:checked::before { transform: translateX(20px); }
+    &:focus-visible { box-shadow: 0 0 0 3px var(--mp-accent-soft); }
   }
 }
 
-// ── Modais: cartão arredondado, cabeçalho e rodapé com respiro ─────
-.Modal-content,
-.MpAdminModal,
-.MarketplaceProductModal {
-  border-radius: var(--mp-radius-lg);
-  box-shadow: var(--mp-shadow-hover);
-}
-.Modal-close .Button {
-  border-radius: var(--mp-radius-full);
+.MpToggle {
+  .MpToggle-track {
+    width: 44px; height: 24px;
+    background: color-mix(in srgb, var(--mp-text) 22%, transparent);
+    &::after { width: 18px; height: 18px; top: 3px; left: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  }
+  > input:checked + .MpToggle-track {
+    background: var(--mp-accent);
+    &::after { transform: translateX(20px); }
+  }
+  > input:focus-visible + .MpToggle-track { box-shadow: 0 0 0 3px var(--mp-accent-soft); }
+  .MpToggle-label small { color: var(--mp-muted); font-weight: 400; }
 }
 
-// Campos de formulário em modais/settings — altura e raio consistentes.
-.FormControl,
+// ══ REVELAÇÃO PROGRESSIVA ══════════════════════════════════════════
+// Sub-opções que só aparecem quando o switch "pai" está ligado.
+// Visual: bloco indentado com barra de acento à esquerda, animado.
+// Comportamento CSS: um .MpReveal logo após um .MarketplaceToggle
+// desligado fica oculto (:has). Onde o TSX já renderiza condicionalmente,
+// o mesmo visual se aplica ao .MarketplaceAdmin-subPanel.
+.MarketplaceAdmin-subPanel,
+.MpReveal {
+  position: relative;
+  margin: 10px 0 2px;
+  padding: 14px 16px;
+  border-radius: var(--mp-radius-sm);
+  background: var(--mp-surface);
+  border: 1px solid var(--mp-border-soft);
+  border-left: 3px solid var(--mp-accent);
+  animation: mpReveal .22s ease;
+}
+@keyframes mpReveal {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+// Esconde o bloco dependente quando o switch imediatamente anterior está OFF.
+.MarketplaceToggle:has(input[type="checkbox"]:not(:checked)) + .MpReveal,
+.MpToggle:has(> input:not(:checked)) + .MpReveal { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .MarketplaceAdmin-subPanel, .MpReveal { animation: none; }
+}
+
+// ══ CAIXAS DE SELEÇÃO (select) ═════════════════════════════════════
+// Seta própria em TODO select do admin + foco no acento.
+.MarketplaceAdminPage select.FormControl,
+.MarketplaceAdmin-modal select.FormControl,
+.MarketplaceProductModal-panel select.FormControl,
+.MpAdminModal select.FormControl,
+.MpForm-field select,
+.MpSettings-pane select.FormControl {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M3 4.5L6 7.5L9 4.5'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 12px;
+  cursor: pointer;
+}
+
+// ── Inputs / textarea / select — altura, raio, foco ────────────────
+.MarketplaceAdminPage .FormControl,
 .MpForm-field input,
 .MpForm-field select,
 .MpForm-field textarea,
-.MarketplaceComposerField input {
+.MarketplaceComposerField input,
+.Modal-body .FormControl,
+.MarketplaceProductModal-panel .FormControl,
+.MpAdminModal .FormControl {
   border-radius: var(--mp-radius-sm);
   border-color: var(--mp-input-border);
   background: var(--mp-surface-raised);
+  color: var(--mp-text);
+  transition: border-color var(--mp-t-fast, .15s), box-shadow var(--mp-t-fast, .15s);
+  &:hover:not(:focus) { border-color: var(--mp-input-border-hover); }
   &:focus,
   &:focus-visible {
     border-color: var(--mp-accent);
@@ -294,9 +379,155 @@ body.MarketplaceAdmin--takeover .App-content,
   }
 }
 
-// Respeita quem prefere menos movimento.
+// ── Botões ─────────────────────────────────────────────────────────
+.MarketplaceAdminPage,
+.Modal-content,
+.MpAdminModal,
+.MarketplaceProductModal {
+  .Button {
+    border-radius: var(--mp-radius-sm);
+    font-weight: 600;
+    transition: background var(--mp-t-fast, .15s), border-color var(--mp-t-fast, .15s), color var(--mp-t-fast, .15s);
+  }
+  .Button:not(.Button--primary):not(.Button--danger):not(.Button--link):not(.Button--text) {
+    background: var(--mp-surface-raised);
+    border: 1px solid var(--mp-border);
+    color: var(--mp-text);
+    &:hover { background: var(--mp-surface-hover); border-color: var(--mp-border-strong); }
+  }
+  .Button--primary,
+  .MpAdminBtn--primary {
+    background: var(--mp-accent);
+    border-color: var(--mp-accent);
+    color: var(--mp-accent-contrast);
+    &:hover, &:focus-visible { background: var(--mp-accent-strong); border-color: var(--mp-accent-strong); }
+  }
+  .Button:focus-visible { outline: 2px solid var(--mp-accent); outline-offset: 2px; }
+  .Button--icon { border-radius: 50%; }
+}
+.MarketplaceSettings-saveBar .Button--primary {
+  background: var(--mp-accent);
+  border-color: var(--mp-accent);
+  color: var(--mp-accent-contrast);
+}
+
+// ══ MODAIS ═════════════════════════════════════════════════════════
+// Backdrop com blur, cartão arredondado, header/body/footer com respiro,
+// botão de fechar circular. Tamanhos padrão do Flarum mantidos.
+.Modal-backdrop { backdrop-filter: blur(2px); }
+.Modal-content,
+.MpAdminModal,
+.MarketplaceProductModal-panel {
+  border-radius: var(--mp-radius-lg);
+  box-shadow: var(--mp-shadow-hover);
+  background: var(--mp-surface-raised);
+  overflow: hidden;
+}
+.Modal-header,
+.MpAdminModal-header {
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--mp-border-soft);
+  h3, .Modal-title { font-size: var(--mp-fs-lg); font-weight: 700; letter-spacing: -0.01em; }
+}
+.Modal-body { padding: 20px 22px; }
+.Modal-footer,
+.MpAdminModal-footer {
+  padding: 16px 22px;
+  border-top: 1px solid var(--mp-border-soft);
+  background: var(--mp-surface);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.Modal-close .Button {
+  border-radius: var(--mp-radius-full);
+  background: var(--mp-surface-hover);
+  width: 32px; height: 32px;
+  &:focus-visible { outline: 2px solid var(--mp-accent); }
+}
+// Abas dentro de modais — sublinhado no acento.
+.MarketplaceProductModal-tabs,
+.MpAdminModal-tabs {
+  gap: 2px;
+  button, a {
+    border-radius: var(--mp-radius-sm) var(--mp-radius-sm) 0 0;
+    font-weight: 600;
+    color: var(--mp-muted);
+    &.is-active, &.active {
+      color: var(--mp-accent-strong);
+      box-shadow: inset 0 -2px 0 var(--mp-accent);
+    }
+  }
+}
+
+// ── Form fields (modais/settings) — rótulo + ajuda ─────────────────
+.MpForm-field label,
+.MarketplaceProductModal-panel label {
+  font-size: var(--mp-fs-xs);
+  font-weight: 600;
+  color: var(--mp-text-soft);
+}
+.MpForm-hint,
+.helpText {
+  color: var(--mp-muted);
+  font-size: var(--mp-fs-xs);
+  line-height: 1.5;
+}
+.MpForm-hint--warn { color: var(--mp-warning-strong); }
+
+// ── Settings: nav lateral das seções ───────────────────────────────
+.MpSettings-nav {
+  .MpSettings-navItem {
+    border-radius: var(--mp-radius-sm);
+    color: var(--mp-text-soft);
+    font-weight: 500;
+    &:hover { background: var(--mp-surface-hover); }
+    &.active {
+      background: var(--mp-accent-soft);
+      color: var(--mp-accent-strong);
+      font-weight: 600;
+    }
+  }
+}
+
+// ── Estados vazios ─────────────────────────────────────────────────
+.MpReports-empty,
+.MarketplaceAdmin-empty,
+.MpCollections-empty {
+  border: 1px dashed var(--mp-border);
+  border-radius: var(--mp-radius);
+  padding: 32px;
+  text-align: center;
+  color: var(--mp-muted);
+}
+
+// ── Dropdowns / menus flutuantes ───────────────────────────────────
+.MarketplaceAdminPage .Dropdown-menu {
+  border-radius: var(--mp-radius-sm);
+  border: 1px solid var(--mp-border);
+  box-shadow: var(--mp-shadow);
+  padding: 6px;
+  background: var(--mp-surface-raised);
+}
+
+// ── Scrollbar discreta na sidebar ──────────────────────────────────
+.MpAdminSidebar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mp-border-strong) transparent;
+  &::-webkit-scrollbar { width: 8px; }
+  &::-webkit-scrollbar-thumb { background: var(--mp-border-strong); border-radius: 999px; }
+}
+
+// ── Foco visível global no admin ───────────────────────────────────
+.MarketplaceAdminPage a:focus-visible,
+.MarketplaceAdminPage button:focus-visible {
+  outline: 2px solid var(--mp-accent);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .MpAdminSidebar-link,
   .MpSubNav-tab,
+  .MarketplaceToggle,
   .Button { transition: none !important; }
 }
