@@ -149,6 +149,14 @@ class RegenerateLicenseController implements RequestHandlerInterface
             return new JsonResponse(['error' => 'admin_revoked'], 422);
         }
 
+        // Entitlement expirado (trial/one-time) é auto-revogado pelo
+        // SyncLicensesCommand SEM `revoked_by_admin`; sem este gate o comprador
+        // zeraria `license_revoked_at` pela regeneração e restauraria o acesso
+        // até a próxima passada do cron. Expiração é lifecycle, não auto-serviço.
+        if ($item->expires_at !== null && $item->expires_at->isPast()) {
+            return new JsonResponse(['error' => 'license_expired'], 422);
+        }
+
         $item->license_key        = OrderItem::generateLicenseKey();
         $item->license_revoked_at = null;
         $item->license_domain     = null;

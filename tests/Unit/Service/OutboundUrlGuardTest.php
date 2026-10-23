@@ -53,7 +53,10 @@ final class OutboundUrlGuardTest extends TestCase
             ['http://[fc00::1]/check'],          // ULA
             ['http://[fd12:3456::1]/check'],     // ULA
             ['http://[fe80::1]/check'],          // link-local v6
-            ['http://[::ffff:127.0.0.1]/check'], // IPv4-mapped loopback
+            ['http://[::ffff:127.0.0.1]/check'],       // IPv4-mapped loopback
+            ['http://[::ffff:169.254.169.254]/latest'],// IPv4-mapped metadata
+            ['http://[::ffff:10.0.0.1]/check'],        // IPv4-mapped RFC1918
+            ['http://[::7f00:1]/check'],               // IPv4-compat 127.0.0.1
             ['http://[64:ff9b::a00:1]/check'],   // NAT64 embutindo 10.0.0.1
             ['http://[64:ff9b::a9fe:a9fe]/x'],   // NAT64 embutindo 169.254.169.254
             ['http://[2002:7f00:1::1]/check'],   // 6to4 embutindo 127.0.0.1

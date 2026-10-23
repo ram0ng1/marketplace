@@ -51,6 +51,13 @@ class SaveMyProductController implements RequestHandlerInterface
         if ($seller === null) {
             return new JsonResponse(['error' => 'no_store'], 422);
         }
+        // Loja suspensa/pendente não executa ações de escrita de seller — mesmo
+        // gate de SaveMyCouponController/SendMessageController. Sem isto, um
+        // vendedor suspenso pelo admin ainda criaria/editaria produtos próprios
+        // (preço, `active`, `package_name`, arquivo), retendo a capacidade.
+        if (! $seller->isActive()) {
+            throw new PermissionDeniedException();
+        }
 
         $existing = $this->resolveTarget($actor, (int) ($request->getQueryParams()['id'] ?? 0));
 

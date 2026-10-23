@@ -43,7 +43,22 @@ class ListProductsAdminController extends AbstractAdminController
 
         /** @var \Illuminate\Support\Collection<int, Product> $products */
         $products = $query->orderByDesc('created_at')->offset($offset)->limit($limit)->get();
-        $rows = array_map(fn (Product $p) => [
+        $rows = array_map(fn (Product $p) => $this->serializeRow($p), $products->all());
+
+        return new JsonResponse(['data' => $rows]);
+    }
+
+    /**
+     * Serializa uma linha da lista admin. O modal de edição é populado por esta
+     * linha (não por um GET individual), então todo campo editável do produto
+     * precisa estar aqui — senão o form cai no default e sobrescreve o valor
+     * salvo ao salvar (ex.: `package_encrypt`).
+     *
+     * @return array<string, mixed>
+     */
+    protected function serializeRow(Product $p): array
+    {
+        return [
             'id'            => $p->id,
             'name'          => $p->name,
             'slug'          => $p->slug,
@@ -79,6 +94,7 @@ class ListProductsAdminController extends AbstractAdminController
             'price_yearly'    => $p->price_yearly !== null ? (float) $p->price_yearly : null,
             'stripe_price_id_yearly' => $p->stripe_price_id_yearly,
             'package_name'    => $p->package_name,
+            'package_encrypt' => $p->shouldEncryptPackage(),
             'github_repo'     => $p->github_repo,
             'course_id'       => $p->course_id,
             'book_id'         => $p->book_id !== null ? (int) $p->book_id : null,
@@ -98,8 +114,6 @@ class ListProductsAdminController extends AbstractAdminController
             'version'        => $p->digital?->version,
             'changelog'      => $p->digital?->changelog,
             'version_updated_at' => $p->digital?->version_updated_at?->toIso8601String(),
-        ], $products->all());
-
-        return new JsonResponse(['data' => $rows]);
+        ];
     }
 }

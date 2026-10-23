@@ -3,6 +3,7 @@
 namespace Ramon\Marketplace\Api\Controller;
 
 use Flarum\Foundation\Config;
+use Flarum\Http\RequestUtil;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Laminas\Diactoros\Response\RedirectResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -14,10 +15,14 @@ use Ramon\Marketplace\Service\TokenCipher;
 
 /**
  * Callback do OAuth GitHub por-vendedor: o GitHub redireciona o browser do
- * vendedor para cá com `code`+`state`. O `state` (single-use, do cache) prova a
- * identidade — padrão OAuth (GET com state, sem CSRF token). Troca o code,
- * resolve o login e grava o token CIFRADO (§49) na linha do vendedor. Redireciona
- * de volta para "Meus produtos" com um flag de resultado.
+ * vendedor para cá com `code`+`state`. O `state` (single-use, do cache) carrega
+ * o id de quem iniciou o fluxo, mas NÃO basta como prova de identidade: o `code`
+ * e o `state` podem vir de partes diferentes (injeção de código de autorização).
+ * Por isso o `state→userId` é confrontado com o actor da sessão, exatamente como
+ * {@see StripeConnectCallbackController} e {@see GithubCallbackController} fazem —
+ * sem isso, B inicia o fluxo e completa com o `code` da vítima A, gravando o
+ * token `repo` de A na linha de B. Troca o code, resolve o login e grava o token
+ * CIFRADO (§49) na linha do vendedor. Redireciona de volta para "Meus produtos".
  */
 class SellerGithubCallbackController implements RequestHandlerInterface
 {
@@ -44,6 +49,14 @@ class SellerGithubCallbackController implements RequestHandlerInterface
         $userId = (int) ($this->cache->get($cacheKey) ?? 0);
         $this->cache->forget($cacheKey);
         if ($userId <= 0) {
+            return new RedirectResponse($back.'?github=error');
+        }
+
+        // O cookie de sessão acompanha o redirect de topo do GitHub, então o
+        // vendedor legítimo chega aqui autenticado. Exigir que o dono do state
+        // seja o actor atual rejeita um `code` completado sob state de terceiro.
+        $actor = RequestUtil::getActor($request);
+        if ($actor->isGuest() || (int) $userId !== (int) $actor->id) {
             return new RedirectResponse($back.'?github=error');
         }
 

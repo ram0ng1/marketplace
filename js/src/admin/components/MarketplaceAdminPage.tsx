@@ -190,7 +190,7 @@ export default class MarketplaceAdminPage extends ExtensionPage {
     return (
       <div className={'MarketplaceAdmin MarketplaceAdminPage MpAdminShell' + (this.navOpen ? ' is-navOpen' : '')}>
         <div className="MpAdminShell-scrim" onclick={() => this.toggleNav(false)} />
-        {AdminNav(tab, { onNavigate: () => this.toggleNav(false) })}
+        <AdminNav current={tab} onNavigate={() => this.toggleNav(false)} />
         <div className="MpAdminMain">
           <header className="MpAdminTopbar">
             <button

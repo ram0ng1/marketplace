@@ -103,6 +103,9 @@ class CreateProductController extends AbstractAdminController
             'unique_per_buyer'=> (bool) ($body['unique_per_buyer'] ?? false),
             'manual_activation' => filter_var($body['manual_activation'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'package_name'    => $packageName,
+            'package_encrypt' => array_key_exists('package_encrypt', $body)
+                ? filter_var($body['package_encrypt'], FILTER_VALIDATE_BOOLEAN)
+                : true,
             'course_id'       => !empty($body['course_id']) ? (int) $body['course_id'] : null,
             'discussion_id'   => (isset($body['discussion_id']) && (int) $body['discussion_id'] > 0
                 && \Flarum\Discussion\Discussion::query()->whereKey((int) $body['discussion_id'])->exists())

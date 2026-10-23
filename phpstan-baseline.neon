@@ -2322,11 +2322,6 @@ parameters:
 			count: 1
 			path: src/Gdpr/MarketplaceUserData.php
 
-		-
-			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$expires_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Gdpr/MarketplaceUserData.php
 
 		-
 			message: '#^Access to an undefined property Ramon\\Marketplace\\OrderItem\:\:\$license_domain\.$#'

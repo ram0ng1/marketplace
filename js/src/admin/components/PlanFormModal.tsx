@@ -368,61 +368,73 @@ export default class PlanFormModal extends Modal<Attrs> {
                 <p className="helpText">{this.t('form_webhook_hint')}</p>
               </div>
 
-              <div className="Form-group">
-                <label>{this.t('webhook_secret_label')}</label>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <input
-                    className="FormControl"
-                    maxlength={120}
-                    style={{ flex: 1 }}
-                    value={this.form.plan_webhook_secret}
-                    oninput={(e: InputEvent) => (this.form.plan_webhook_secret = (e.target as HTMLInputElement).value)}
-                  />
-                  <Button className="Button" type="button" onclick={() => this.generateSecret()}>
-                    {this.t('webhook_secret_generate')}
-                  </Button>
-                </div>
-                <p className="helpText">{this.t('webhook_secret_hint')}</p>
-              </div>
+              {/* Segredo e eventos só fazem sentido com uma URL de webhook:
+                  revelados quando o campo acima está preenchido. */}
+              {this.form.plan_webhook_url.trim() !== '' ? (
+                <div className="MpReveal">
+                  <div className="Form-group">
+                    <label>{this.t('webhook_secret_label')}</label>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <input
+                        className="FormControl"
+                        maxlength={120}
+                        style={{ flex: 1 }}
+                        value={this.form.plan_webhook_secret}
+                        oninput={(e: InputEvent) => (this.form.plan_webhook_secret = (e.target as HTMLInputElement).value)}
+                      />
+                      <Button className="Button" type="button" onclick={() => this.generateSecret()}>
+                        {this.t('webhook_secret_generate')}
+                      </Button>
+                    </div>
+                    <p className="helpText">{this.t('webhook_secret_hint')}</p>
+                  </div>
 
-              <div className="Form-group">
-                <label>{this.t('webhook_events_label')}</label>
-                {WEBHOOK_EVENTS.map((ev) => (
-                  <label key={ev} style={{ display: 'block' }}>
-                    <input
-                      type="checkbox"
-                      checked={this.form.plan_webhook_events.includes(ev)}
-                      onchange={(e: Event) => this.toggleEvent(ev, (e.target as HTMLInputElement).checked)}
-                    />{' '}
-                    {this.t('webhook_event_' + ev)}
-                  </label>
-                ))}
-                <p className="helpText">{this.t('webhook_events_hint')}</p>
-              </div>
+                  <div className="Form-group">
+                    <label>{this.t('webhook_events_label')}</label>
+                    {WEBHOOK_EVENTS.map((ev) => (
+                      <label key={ev} style={{ display: 'block' }}>
+                        <input
+                          type="checkbox"
+                          checked={this.form.plan_webhook_events.includes(ev)}
+                          onchange={(e: Event) => this.toggleEvent(ev, (e.target as HTMLInputElement).checked)}
+                        />{' '}
+                        {this.t('webhook_event_' + ev)}
+                      </label>
+                    ))}
+                    <p className="helpText">{this.t('webhook_events_hint')}</p>
+                  </div>
+                </div>
+              ) : null}
             </fieldset>
 
             <div className="Form-group">
-              <label>
+              <label className="MarketplaceToggle">
                 <input
                   type="checkbox"
                   checked={this.form.plan_notify}
                   onchange={(e: Event) => (this.form.plan_notify = (e.target as HTMLInputElement).checked)}
-                />{' '}
-                {this.t('notify_label')}
+                />
+                <span className="MarketplaceToggle-track" />
+                <span className="MarketplaceToggle-label">
+                  {this.t('notify_label')}
+                  <small>{this.t('notify_hint')}</small>
+                </span>
               </label>
-              <p className="helpText">{this.t('notify_hint')}</p>
             </div>
 
             <div className="Form-group">
-              <label>
+              <label className="MarketplaceToggle">
                 <input
                   type="checkbox"
                   checked={this.form.plan_notify_admin}
                   onchange={(e: Event) => (this.form.plan_notify_admin = (e.target as HTMLInputElement).checked)}
-                />{' '}
-                {this.t('notify_admin_label')}
+                />
+                <span className="MarketplaceToggle-track" />
+                <span className="MarketplaceToggle-label">
+                  {this.t('notify_admin_label')}
+                  <small>{this.t('notify_admin_hint')}</small>
+                </span>
               </label>
-              <p className="helpText">{this.t('notify_admin_hint')}</p>
             </div>
 
             <fieldset className="Form-group">
@@ -471,19 +483,22 @@ export default class PlanFormModal extends Modal<Attrs> {
               </div>
 
               <div className="Form-group">
-                <label>
+                <label className="MarketplaceToggle">
                   <input
                     type="checkbox"
                     checked={this.form.plan_welcome_discussion}
                     onchange={(e: Event) => (this.form.plan_welcome_discussion = (e.target as HTMLInputElement).checked)}
-                  />{' '}
-                  {this.t('welcome_discussion_label')}
+                  />
+                  <span className="MarketplaceToggle-track" />
+                  <span className="MarketplaceToggle-label">
+                    {this.t('welcome_discussion_label')}
+                    <small>{this.t('welcome_discussion_hint')}</small>
+                  </span>
                 </label>
-                <p className="helpText">{this.t('welcome_discussion_hint')}</p>
               </div>
 
               {this.form.plan_welcome_discussion ? (
-                <div>
+                <div className="MpReveal">
                   <div className="Form-group">
                     <label>{this.t('welcome_title_label')}</label>
                     <input
@@ -559,15 +574,18 @@ export default class PlanFormModal extends Modal<Attrs> {
             </fieldset>
 
             <div className="Form-group">
-              <label>
+              <label className="MarketplaceToggle">
                 <input
                   type="checkbox"
                   checked={this.form.active}
                   onchange={(e: Event) => (this.form.active = (e.target as HTMLInputElement).checked)}
-                />{' '}
-                {this.t('form_active')}
+                />
+                <span className="MarketplaceToggle-track" />
+                <span className="MarketplaceToggle-label">
+                  {this.t('form_active')}
+                  <small>{this.t('form_active_hint')}</small>
+                </span>
               </label>
-              <p className="helpText">{this.t('form_active_hint')}</p>
             </div>
           </div>
         </div>
