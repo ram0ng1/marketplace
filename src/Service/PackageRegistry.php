@@ -190,9 +190,11 @@ class PackageRegistry
                 if ($embedded) {
                     foreach (['require', 'require-dev', 'autoload', 'autoload-dev', 'extra', 'description', 'keywords', 'license', 'authors'] as $k) {
                         if (isset($embedded[$k])) {
-                            $packages[$packageName][$version][$k] = $k === 'extra'
-                                ? $this->sanitizeExtra($embedded[$k])
-                                : $embedded[$k];
+                            $packages[$packageName][$version][$k] = match ($k) {
+                                'extra' => $this->sanitizeExtra($embedded[$k]),
+                                'autoload', 'autoload-dev' => $this->sanitizeAutoload($embedded[$k]),
+                                default => $embedded[$k],
+                            };
                         }
                     }
                     // O `type` do vendedor passa pela allowlist: nunca servimos
@@ -307,5 +309,29 @@ class PackageRegistry
         }
 
         return $extra;
+    }
+
+    /**
+     * Remove `autoload.files`/`autoload-dev.files` do composer.json do vendedor
+     * antes de servir: o autoloader do comprador inclui esses arquivos em TODO
+     * boot da app (execução de PHP do vendedor antes de qualquer uso da lib),
+     * driblando a allowlist de `type`. `psr-4`/`psr-0`/`classmap` apenas
+     * registram caminhos (carregamento preguiçoso por classe) e são preservados.
+     *
+     * @param mixed $autoload
+     * @return mixed
+     */
+    protected function sanitizeAutoload($autoload)
+    {
+        if (! is_array($autoload)) {
+            return $autoload;
+        }
+        foreach (array_keys($autoload) as $k) {
+            if (strcasecmp((string) $k, 'files') === 0) {
+                unset($autoload[$k]);
+            }
+        }
+
+        return $autoload;
     }
 }
