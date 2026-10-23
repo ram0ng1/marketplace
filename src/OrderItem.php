@@ -21,6 +21,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?string $stripe_transfer_id
  * @property int $download_count
  * @property int $download_limit
+ * @property ?string $license_key
+ * @property ?string $license_domain
+ * @property bool $revoked_by_admin
+ * @property ?\Carbon\Carbon $license_revoked_at
+ * @property ?\Carbon\Carbon $last_checked_at
+ * @property ?\Carbon\Carbon $expires_at
  */
 class OrderItem extends AbstractModel
 {
