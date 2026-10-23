@@ -1,0 +1,302 @@
+// ══════════════════════════════════════════════════════════════════
+//  Aspen — repaginação do admin (importado por ÚLTIMO para vencer as
+//  camadas antigas por ordem de origem). Em vez de reescrever cada view,
+//  redefine os tokens --mp-* (de que os --sc-* já são alias) derivando-os
+//  das variáveis do PRÓPRIO tema do Flarum (--primary-color, --body-bg,
+//  --text-color, --muted-color), no estilo "Aspen": superfícies quentes,
+//  cantos generosos, bordas por color-mix (claro/escuro de graça) e muito
+//  respiro. Assim o painel veste automaticamente a cor e o esquema
+//  configurados em Aparência do Flarum.
+//
+//  O color-mix sobre --text-color/--primary-color é theme-agnóstico: as
+//  mesmas fórmulas servem claro e escuro, como o admin do tema Canela faz.
+// ══════════════════════════════════════════════════════════════════
+
+// Raízes que recebem os tokens: a página da extensão E os modais (que o
+// Flarum monta no nível do <body>, fora da página).
+.MarketplaceAdminPage,
+.MarketplaceProductModal,
+.PlanFormModal,
+.MpAdminModal,
+.MarketplaceProductInvitesModal,
+.SigningKeyRevealModal,
+.MarketplaceAdmin-modal,
+.BookFormModal,
+.BundleFormModal,
+.CourseFormModal {
+  // ── Acento: a cor do tema do Flarum ──────────────────────────────
+  --mp-accent:          var(--primary-color, #2f7d55);
+  --mp-accent-strong:   color-mix(in srgb, var(--primary-color, #2f7d55) 78%, var(--text-color, #1a1b21));
+  --mp-accent-soft:     color-mix(in srgb, var(--primary-color, #2f7d55) 12%, transparent);
+  --mp-accent-contrast: #fff;
+
+  // ── Superfícies: carta = fundo do tema; app = fundo com um toque
+  //    quente da marca (o "Aspen" sem fixar bege) ────────────────────
+  --mp-surface-raised:  var(--body-bg, #fff);
+  --mp-surface:         color-mix(in srgb, var(--primary-color, #2f7d55) 3%, var(--body-bg, #fff));
+  --mp-surface-alt:     color-mix(in srgb, var(--primary-color, #2f7d55) 5%, var(--body-bg, #fff));
+  --mp-surface-2:       var(--mp-surface);
+  --mp-surface-3:       var(--mp-surface-alt);
+  --mp-surface-hover:   color-mix(in srgb, var(--text-color, #1a1b21) 6%, transparent);
+
+  // ── Bordas por color-mix (seguem claro/escuro) ───────────────────
+  --mp-border:          color-mix(in srgb, var(--text-color, #1a1b21) 10%, transparent);
+  --mp-border-soft:     color-mix(in srgb, var(--text-color, #1a1b21) 6%, transparent);
+  --mp-border-strong:   color-mix(in srgb, var(--text-color, #1a1b21) 15%, transparent);
+  --mp-border-2:        var(--mp-border-strong);
+  --mp-input-border:        color-mix(in srgb, var(--text-color, #1a1b21) 16%, transparent);
+  --mp-input-border-hover:  color-mix(in srgb, var(--text-color, #1a1b21) 30%, transparent);
+
+  // ── Texto: direto do tema ────────────────────────────────────────
+  --mp-text:            var(--heading-color, var(--text-color, #1a1b21));
+  --mp-text-soft:       var(--text-color, #3a3b44);
+  --mp-muted:           var(--muted-color, color-mix(in srgb, var(--text-color, #1a1b21) 55%, transparent));
+  --mp-muted-2:         var(--mp-muted);
+  --mp-muted-strong:    color-mix(in srgb, var(--text-color, #1a1b21) 70%, transparent);
+  --mp-title:           var(--mp-text);
+  --mp-body:            var(--mp-text-soft);
+
+  // ── Cantos mais generosos (Aspen) ────────────────────────────────
+  --mp-radius-xs:       8px;
+  --mp-radius-sm:       11px;
+  --mp-radius:          16px;
+  --mp-radius-lg:       22px;
+
+  // ── Sombras suaves ───────────────────────────────────────────────
+  --mp-shadow-sm:       0 1px 2px color-mix(in srgb, var(--text-color, #000) 6%, transparent);
+  --mp-shadow:          0 10px 30px color-mix(in srgb, var(--text-color, #000) 7%, transparent);
+  --mp-shadow-hover:    0 14px 38px color-mix(in srgb, var(--text-color, #000) 12%, transparent);
+
+  // Status soft/strong recalibrados sobre o texto do tema (chips legíveis
+  // em claro e escuro sem override por componente).
+  --mp-success-strong:  color-mix(in srgb, var(--mp-success) 62%, var(--text-color, #1a1b21));
+  --mp-warning-strong:  color-mix(in srgb, var(--mp-warning) 66%, var(--text-color, #1a1b21));
+  --mp-danger-strong:   color-mix(in srgb, var(--mp-danger) 60%, var(--text-color, #1a1b21));
+}
+
+// ── App: fundo quente, tipografia mais apertada ────────────────────
+body.MarketplaceAdmin--takeover .App-content,
+.MarketplaceAdminPage {
+  background: var(--mp-surface);
+}
+.MpAdminMain { background: var(--mp-surface); }
+
+// ══════════════════════════════════════════════════════════════════
+//  Sidebar — Aspen: cartão claro, item ativo em pílula com tint da marca,
+//  seções espaçadas, rodapé de perfil.
+// ══════════════════════════════════════════════════════════════════
+@aspen-side-w: 274px;
+.MpAdminMain { margin-left: @aspen-side-w; }
+
+.MpAdminSidebar {
+  width: @aspen-side-w;
+  background: var(--mp-surface-raised);
+  border-right: 1px solid var(--mp-border);
+  padding: 14px 13px;
+  gap: 2px;
+
+  &-brand {
+    gap: 11px;
+    padding: 8px 8px 14px;
+  }
+  &-brandMark {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    box-shadow: var(--mp-shadow-sm);
+  }
+  &-brandText {
+    font-size: var(--mp-fs-md);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  &-search {
+    border-radius: var(--mp-radius-sm);
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-border);
+    &:focus-within {
+      border-color: var(--mp-accent);
+      box-shadow: 0 0 0 3px var(--mp-accent-soft);
+    }
+  }
+
+  &-nav { padding: 2px 2px 14px; }
+  &-group { margin-top: 14px; }
+  &-groupTitle {
+    font-size: 10px;
+    letter-spacing: 0.09em;
+    padding: 4px 11px 5px;
+    color: var(--mp-muted);
+  }
+  &-groupCount {
+    background: var(--mp-surface-hover);
+    color: var(--mp-muted);
+    border-radius: var(--mp-radius-xs);
+    font-size: 10.5px;
+    min-width: 22px;
+    text-align: center;
+  }
+
+  &-link {
+    padding: 9px 11px;
+    border-radius: var(--mp-radius-sm);
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--mp-text-soft);
+    gap: 11px;
+
+    &:hover { background: var(--mp-surface-hover); color: var(--mp-text); }
+    &:focus-visible { outline: 2px solid var(--mp-accent); outline-offset: -2px; }
+
+    &.active {
+      background: var(--mp-accent-soft);
+      color: var(--mp-accent-strong);
+      font-weight: 650;
+      &::before { display: none; } // sem a barrinha lateral antiga — pílula cheia
+    }
+  }
+  &-icon { opacity: 0.9; font-size: 13.5px; }
+  &-link.active &-icon { opacity: 1; color: var(--mp-accent); }
+
+  &-foot {
+    border-top: 1px solid var(--mp-border-soft);
+    padding: 10px 2px 2px;
+  }
+  &-back {
+    border-radius: var(--mp-radius-sm);
+    &:hover { background: var(--mp-surface-hover); }
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  Topbar — Aspen: breadcrumb + título, ações à direita.
+// ══════════════════════════════════════════════════════════════════
+.MpAdminTopbar {
+  padding: 15px 28px;
+  background: transparent;
+  border-bottom: 1px solid var(--mp-border-soft);
+
+  &-crumb {
+    gap: 9px;
+    b { color: var(--mp-text); font-weight: 700; letter-spacing: -0.01em; }
+    span { color: var(--mp-muted); }
+    i { color: var(--mp-muted); opacity: 0.6; }
+  }
+  &-burger {
+    border-radius: var(--mp-radius-sm);
+    border: 1px solid var(--mp-border);
+    background: var(--mp-surface-raised);
+  }
+}
+.MarketplaceAdmin-body { padding: 6px 28px 40px; }
+
+// ══════════════════════════════════════════════════════════════════
+//  Primitivos — cantos/bordas/sombras Aspen sobre as classes existentes.
+// ══════════════════════════════════════════════════════════════════
+.MarketplaceAdmin-table {
+  th {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mp-muted);
+    font-weight: 700;
+  }
+  td { border-top: 1px solid var(--mp-border-soft); }
+}
+
+// Cabeçalho de seção de view (Produtos, Pedidos…)
+.MarketplaceAdmin-header {
+  h2 { font-size: var(--mp-fs-xl); font-weight: 700; letter-spacing: -0.02em; }
+}
+
+// Sub-navegação (Produtos/Pool/Categorias) — vira pílulas
+.MpSubNav {
+  gap: 4px;
+  &-tab {
+    border-radius: var(--mp-radius-sm);
+    font-weight: 600;
+    color: var(--mp-muted);
+    &.is-active {
+      background: var(--mp-accent-soft);
+      color: var(--mp-accent-strong);
+    }
+  }
+}
+
+// Badges de tipo/estado (vendedor, privado, pool…)
+.MarketplaceBadge {
+  border-radius: var(--mp-radius-xs);
+  font-weight: 700;
+  font-size: 10.5px;
+  letter-spacing: 0.01em;
+}
+
+// Cards de settings e formulários herdam o raio/borda novos via tokens.
+.MpAdminCard,
+.MpSettings-pane,
+.MarketplaceDash-panel,
+.MarketplaceStats-card {
+  border-radius: var(--mp-radius);
+  border-color: var(--mp-border);
+}
+
+// Toggles (both padrões) — pílula com acento do tema.
+.MarketplaceToggle input[type="checkbox"]:checked,
+.MpToggle input[type="checkbox"]:checked,
+.MpToggle input:checked ~ .MpToggle-track {
+  background: var(--mp-accent);
+}
+.MarketplaceToggle,
+.MpToggle {
+  border-radius: var(--mp-radius-sm);
+}
+
+// Botões primários seguem o acento do tema.
+.Button--primary,
+.MpAdminBtn--primary,
+.MarketplaceSettings-saveBar .Button--primary {
+  background: var(--mp-accent);
+  border-color: var(--mp-accent);
+  color: var(--mp-accent-contrast);
+  &:hover,
+  &:focus-visible {
+    background: var(--mp-accent-strong);
+    border-color: var(--mp-accent-strong);
+  }
+}
+
+// ── Modais: cartão arredondado, cabeçalho e rodapé com respiro ─────
+.Modal-content,
+.MpAdminModal,
+.MarketplaceProductModal {
+  border-radius: var(--mp-radius-lg);
+  box-shadow: var(--mp-shadow-hover);
+}
+.Modal-close .Button {
+  border-radius: var(--mp-radius-full);
+}
+
+// Campos de formulário em modais/settings — altura e raio consistentes.
+.FormControl,
+.MpForm-field input,
+.MpForm-field select,
+.MpForm-field textarea,
+.MarketplaceComposerField input {
+  border-radius: var(--mp-radius-sm);
+  border-color: var(--mp-input-border);
+  background: var(--mp-surface-raised);
+  &:focus,
+  &:focus-visible {
+    border-color: var(--mp-accent);
+    box-shadow: 0 0 0 3px var(--mp-accent-soft);
+    outline: none;
+  }
+}
+
+// Respeita quem prefere menos movimento.
+@media (prefers-reduced-motion: reduce) {
+  .MpAdminSidebar-link,
+  .MpSubNav-tab,
+  .Button { transition: none !important; }
+}
