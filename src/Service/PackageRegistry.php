@@ -13,6 +13,19 @@ use Ramon\Marketplace\Subscription;
 
 class PackageRegistry
 {
+    /**
+     * Tipos de pacote que o marketplace serve. O `type` do composer.json é
+     * controlado pelo vendedor e dirige execução no `composer require/update`
+     * do comprador: `composer-plugin`/`composer-installer` (e variantes
+     * `*-plugin`) rodam o `activate()` da classe em `extra.class` ANTES de
+     * qualquer runtime, inclusive em CI com segredos. Tudo fora desta allowlist
+     * vira `library` (inerte na instalação).
+     */
+    private const ALLOWED_PACKAGE_TYPES = ['library', 'metapackage'];
+
+    /** Chaves de `extra` que dirigem instaladores/plugins (neutralizadas). */
+    private const UNSAFE_EXTRA_KEYS = ['class', 'plugin-modifies-downloads', 'plugin-modifies-install-path'];
+
     public function __construct(
         protected Config $config,
         protected Paths $paths,
@@ -163,7 +176,7 @@ class PackageRegistry
                 $packages[$packageName][$version] = [
                     'name'    => $packageName,
                     'version' => $version,
-                    'type'    => $this->detectComposerType($filePath) ?: 'library',
+                    'type'    => $this->sanitizePackageType($this->detectComposerType($filePath)),
                     'dist'    => [
                         'type' => 'zip',
                         'url'  => $downloadUrl,
@@ -177,11 +190,16 @@ class PackageRegistry
                 if ($embedded) {
                     foreach (['require', 'require-dev', 'autoload', 'autoload-dev', 'extra', 'description', 'keywords', 'license', 'authors'] as $k) {
                         if (isset($embedded[$k])) {
-                            $packages[$packageName][$version][$k] = $embedded[$k];
+                            $packages[$packageName][$version][$k] = $k === 'extra'
+                                ? $this->sanitizeExtra($embedded[$k])
+                                : $embedded[$k];
                         }
                     }
+                    // O `type` do vendedor passa pela allowlist: nunca servimos
+                    // um pacote como plugin/installer (execução no composer do
+                    // comprador).
                     if (isset($embedded['type'])) {
-                        $packages[$packageName][$version]['type'] = $embedded['type'];
+                        $packages[$packageName][$version]['type'] = $this->sanitizePackageType((string) $embedded['type']);
                     }
                 }
             }
@@ -259,5 +277,35 @@ class PackageRegistry
     {
         $data = $this->readComposerJson($zipPath);
         return $data['type'] ?? null;
+    }
+
+    /**
+     * Coage o `type` do vendedor para a allowlist; qualquer outro valor
+     * (incluindo `composer-plugin`, `composer-installer` e `*-plugin`) cai em
+     * `library`, inerte na instalação do comprador.
+     */
+    protected function sanitizePackageType(?string $type): string
+    {
+        return in_array($type, self::ALLOWED_PACKAGE_TYPES, true) ? $type : 'library';
+    }
+
+    /**
+     * Remove de `extra` as chaves que dirigem instaladores/plugins. Como o
+     * `type` já é forçado a `library`, o `extra.class` seria inerte, mas tirá-lo
+     * evita anunciar um entrypoint de plugin (defesa em profundidade).
+     *
+     * @param mixed $extra
+     * @return mixed
+     */
+    protected function sanitizeExtra($extra)
+    {
+        if (! is_array($extra)) {
+            return $extra;
+        }
+        foreach (self::UNSAFE_EXTRA_KEYS as $k) {
+            unset($extra[$k]);
+        }
+
+        return $extra;
     }
 }
