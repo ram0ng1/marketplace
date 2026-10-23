@@ -74,10 +74,14 @@ class OutboundUrlGuard
     }
 
     /**
-     * Fora das faixas privadas/reservadas. O filtro do PHP já cobre loopback,
-     * ULA (fc00::/7), link-local e IPv4-mapped (::ffff:0:0/96), mas não os
-     * prefixos que EMBUTEM um IPv4 roteável pelo gateway: NAT64 (64:ff9b::/96)
-     * e 6to4 (2002::/16). Nesses, o IPv4 embutido também precisa ser público.
+     * Fora das faixas privadas/reservadas. O `FILTER_FLAG_NO_RES_RANGE` do PHP
+     * cobre loopback, ULA (fc00::/7) e link-local, mas NÃO decodifica os prefixos
+     * que EMBUTEM um IPv4 roteável pelo gateway/stack dual-stack — verificado no
+     * PHP 8.3: `::ffff:0:0/96` (IPv4-mapped), `::/96` (IPv4-compat), NAT64
+     * (64:ff9b::/96) e 6to4 (2002::/16) passam como públicos mesmo embutindo
+     * 127.0.0.1 / 169.254.169.254 / RFC1918. Em todos eles o IPv4 embutido
+     * também precisa ser público, senão `::ffff:127.0.0.1` vira SSRF a loopback
+     * num socket dual-stack.
      */
     private static function isPublicIp(string $ip): bool
     {
@@ -91,7 +95,13 @@ class OutboundUrlGuard
         }
 
         $embedded = null;
-        if (substr($bin, 0, 12) === hex2bin('0064ff9b0000000000000000')) {
+        if (substr($bin, 0, 12) === hex2bin('00000000000000000000ffff')) {
+            // IPv4-mapped ::ffff:a.b.c.d
+            $embedded = substr($bin, 12, 4);
+        } elseif (substr($bin, 0, 12) === hex2bin('000000000000000000000000')) {
+            // IPv4-compat ::a.b.c.d (:: e ::1 já caíram no filtro acima).
+            $embedded = substr($bin, 12, 4);
+        } elseif (substr($bin, 0, 12) === hex2bin('0064ff9b0000000000000000')) {
             $embedded = substr($bin, 12, 4);
         } elseif (substr($bin, 0, 2) === hex2bin('2002')) {
             $embedded = substr($bin, 2, 4);
