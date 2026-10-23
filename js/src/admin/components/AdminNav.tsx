@@ -83,8 +83,6 @@ export interface AdminNavAttrs {
   current: string;
   /** Chamado ao navegar (fecha o drawer no mobile). */
   onNavigate?: () => void;
-  /** Nó extra no rodapé da sidebar (ex.: o toggle de tema). */
-  trailing?: Mithril.Children;
 }
 
 export default class AdminNav extends Component<AdminNavAttrs> {
@@ -195,7 +193,6 @@ export default class AdminNav extends Component<AdminNavAttrs> {
             <i className="fas fa-arrow-left" aria-hidden="true" />
             <span>{this.t('back_to_flarum')}</span>
           </a>
-          {this.attrs.trailing}
         </div>
       </aside>
     );

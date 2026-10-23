@@ -408,27 +408,33 @@ export default class PlanFormModal extends Modal<Attrs> {
             </fieldset>
 
             <div className="Form-group">
-              <label>
+              <label className="MarketplaceToggle">
                 <input
                   type="checkbox"
                   checked={this.form.plan_notify}
                   onchange={(e: Event) => (this.form.plan_notify = (e.target as HTMLInputElement).checked)}
-                />{' '}
-                {this.t('notify_label')}
+                />
+                <span className="MarketplaceToggle-track" />
+                <span className="MarketplaceToggle-label">
+                  {this.t('notify_label')}
+                  <small>{this.t('notify_hint')}</small>
+                </span>
               </label>
-              <p className="helpText">{this.t('notify_hint')}</p>
             </div>
 
             <div className="Form-group">
-              <label>
+              <label className="MarketplaceToggle">
                 <input
                   type="checkbox"
                   checked={this.form.plan_notify_admin}
                   onchange={(e: Event) => (this.form.plan_notify_admin = (e.target as HTMLInputElement).checked)}
-                />{' '}
-                {this.t('notify_admin_label')}
+                />
+                <span className="MarketplaceToggle-track" />
+                <span className="MarketplaceToggle-label">
+                  {this.t('notify_admin_label')}
+                  <small>{this.t('notify_admin_hint')}</small>
+                </span>
               </label>
-              <p className="helpText">{this.t('notify_admin_hint')}</p>
             </div>
 
             <fieldset className="Form-group">
@@ -477,15 +483,18 @@ export default class PlanFormModal extends Modal<Attrs> {
               </div>
 
               <div className="Form-group">
-                <label>
+                <label className="MarketplaceToggle">
                   <input
                     type="checkbox"
                     checked={this.form.plan_welcome_discussion}
                     onchange={(e: Event) => (this.form.plan_welcome_discussion = (e.target as HTMLInputElement).checked)}
-                  />{' '}
-                  {this.t('welcome_discussion_label')}
+                  />
+                  <span className="MarketplaceToggle-track" />
+                  <span className="MarketplaceToggle-label">
+                    {this.t('welcome_discussion_label')}
+                    <small>{this.t('welcome_discussion_hint')}</small>
+                  </span>
                 </label>
-                <p className="helpText">{this.t('welcome_discussion_hint')}</p>
               </div>
 
               {this.form.plan_welcome_discussion ? (
@@ -565,15 +574,18 @@ export default class PlanFormModal extends Modal<Attrs> {
             </fieldset>
 
             <div className="Form-group">
-              <label>
+              <label className="MarketplaceToggle">
                 <input
                   type="checkbox"
                   checked={this.form.active}
                   onchange={(e: Event) => (this.form.active = (e.target as HTMLInputElement).checked)}
-                />{' '}
-                {this.t('form_active')}
+                />
+                <span className="MarketplaceToggle-track" />
+                <span className="MarketplaceToggle-label">
+                  {this.t('form_active')}
+                  <small>{this.t('form_active_hint')}</small>
+                </span>
               </label>
-              <p className="helpText">{this.t('form_active_hint')}</p>
             </div>
           </div>
         </div>
