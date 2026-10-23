@@ -50,6 +50,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property ?int $book_id
  * @property bool $featured
  * @property bool $order_bump
+ * @property ?bool $package_encrypt
  * @property ?\Carbon\Carbon $bumped_at
  * @property ?int $discussion_id
  * @property bool $plan_premium_bump
