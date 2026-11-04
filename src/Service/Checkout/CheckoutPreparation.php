@@ -35,5 +35,7 @@ class CheckoutPreparation
         public readonly bool $hasPhysical,
         public readonly bool $isFreeOrder,
         public readonly ?User $actor,
+        public readonly ?\DateTimeInterface $ageConfirmedAt = null,
+        public readonly ?string $ageConfirmedIp = null,
     ) {}
 }

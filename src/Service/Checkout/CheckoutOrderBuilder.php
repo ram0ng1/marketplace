@@ -46,11 +46,14 @@ class CheckoutOrderBuilder
         Collection $checkoutFields,
         array $activationValuesByField,
         ?User $actor,
+        ?\DateTimeInterface $ageConfirmedAt = null,
+        ?string $ageConfirmedIp = null,
     ): Order {
         return Order::query()->getConnection()->transaction(function () use (
             $items, $billing, $notes, $totals, $coupon, $discountAmount,
             $giftCardCode, $giftApplied,
-            $checkoutFields, $activationValuesByField, $actor
+            $checkoutFields, $activationValuesByField, $actor,
+            $ageConfirmedAt, $ageConfirmedIp
         ): Order {
             $order = Order::create([
                 'user_id'        => ($actor && ! $actor->isGuest()) ? $actor->id : null,
@@ -76,6 +79,8 @@ class CheckoutOrderBuilder
                 'payment_method' => 'stripe',
                 'payment_status' => 'pending',
                 'status'         => 'Pending',
+                'age_confirmed_at' => $ageConfirmedAt,
+                'age_confirmed_ip' => $ageConfirmedIp,
             ]);
 
             foreach ($items as $it) {

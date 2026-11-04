@@ -45,6 +45,7 @@ class Order extends AbstractModel
         'payment_method', 'payment_status',
         'stripe_session_id', 'stripe_payment_intent', 'last_webhook_event_id',
         'status', 'paid_at', 'shipped_at', 'delivered_at', 'cancelled_at',
+        'age_confirmed_at', 'age_confirmed_ip',
     ];
 
     protected $casts = [
@@ -62,6 +63,7 @@ class Order extends AbstractModel
         'shipped_at'     => 'datetime',
         'delivered_at'   => 'datetime',
         'cancelled_at'   => 'datetime',
+        'age_confirmed_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
