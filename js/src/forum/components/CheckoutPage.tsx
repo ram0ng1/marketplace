@@ -583,12 +583,7 @@ export default class CheckoutPage extends Page {
                   {this.t('checkout.age_confirm')}
                 </label>
 
-                <Button
-                  type="submit"
-                  className="MpBtn MpBtn--primary MpCheckout-payBtn"
-                  loading={this.submitting}
-                  disabled={!this.ageConfirmed}
-                >
+                <Button type="submit" className="MpBtn MpBtn--primary MpCheckout-payBtn" loading={this.submitting} disabled={!this.ageConfirmed}>
                   {/*
                     Pedido grátis (todos itens open-source ou cupom 100%):
                     botão diz "Finalizar" — não há cartão envolvido.
