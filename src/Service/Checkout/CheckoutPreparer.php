@@ -243,6 +243,8 @@ class CheckoutPreparer
 
     /**
      * Declaração de 18+ obrigatória. Só `true` booleano ou "1"/"true" vale.
+     *
+     * @param array<string,mixed> $body
      */
     protected function isAgeConfirmed(array $body): bool
     {
