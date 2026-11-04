@@ -26,6 +26,7 @@ export default class CheckoutPage extends Page {
     country: '',
   };
   notes = '';
+  ageConfirmed = false;
   // Cupom
   couponInput = '';
   couponApplied: { code: string; discount_amount: number } | null = null;
@@ -572,7 +573,22 @@ export default class CheckoutPage extends Page {
                   </div>
                 )}
 
-                <Button type="submit" className="MpBtn MpBtn--primary MpCheckout-payBtn" loading={this.submitting}>
+                <label className="MpCheckout-age">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={this.ageConfirmed}
+                    onchange={(e: Event) => (this.ageConfirmed = (e.target as HTMLInputElement).checked)}
+                  />{' '}
+                  {this.t('checkout.age_confirm')}
+                </label>
+
+                <Button
+                  type="submit"
+                  className="MpBtn MpBtn--primary MpCheckout-payBtn"
+                  loading={this.submitting}
+                  disabled={!this.ageConfirmed}
+                >
                   {/*
                     Pedido grátis (todos itens open-source ou cupom 100%):
                     botão diz "Finalizar" — não há cartão envolvido.
@@ -789,6 +805,7 @@ export default class CheckoutPage extends Page {
         gift_card_code: this.giftApplied?.code,
         billing: this.billing,
         notes: this.notes,
+        age_confirmed: this.ageConfirmed,
         activation_values,
       });
       // Defesa contra open-redirect: só aceita Stripe Checkout (HTTPS) e

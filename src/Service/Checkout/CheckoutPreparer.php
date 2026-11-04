@@ -2,6 +2,7 @@
 
 namespace Ramon\Marketplace\Service\Checkout;
 
+use Carbon\Carbon;
 use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Illuminate\Support\Collection;
@@ -54,6 +55,12 @@ class CheckoutPreparer
         if ($missing = BillingValidator::missingField($billing, $items)) {
             throw CheckoutValidationException::badRequest('missing_field', ['field' => $missing]);
         }
+
+        if (! $this->isAgeConfirmed($body)) {
+            throw CheckoutValidationException::badRequest('age_confirmation_required');
+        }
+        $ageConfirmedAt = Carbon::now();
+        $ageConfirmedIp = $this->clientIp($request);
 
         $notes = $this->extractNotes($body);
 
@@ -111,6 +118,8 @@ class CheckoutPreparer
                 hasPhysical: $hasPhysical,
                 isFreeOrder: $isFreeOrder,
                 actor: $actor,
+                ageConfirmedAt: $ageConfirmedAt,
+                ageConfirmedIp: $ageConfirmedIp,
             );
         } catch (\Throwable $e) {
             if ($coupon) {
@@ -230,6 +239,21 @@ class CheckoutPreparer
                 ]);
             }
         }
+    }
+
+    /**
+     * Declaração de 18+ obrigatória. Só `true` booleano ou "1"/"true" vale.
+     */
+    protected function isAgeConfirmed(array $body): bool
+    {
+        return filter_var($body['age_confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    protected function clientIp(ServerRequestInterface $request): ?string
+    {
+        $ip = $request->getAttribute('ipAddress') ?? ($request->getServerParams()['REMOTE_ADDR'] ?? null);
+
+        return is_string($ip) && $ip !== '' ? mb_substr($ip, 0, 45) : null;
     }
 
     protected function extractNotes(array $body): string
