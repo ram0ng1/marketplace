@@ -66,6 +66,20 @@ final class CheckoutPreparerTest extends TestCase
         }
     }
 
+    public function test_missing_age_confirmation_throws_422(): void
+    {
+        $preparer = $this->makePreparer();
+        $request  = (new ServerRequest())->withParsedBody(['billing' => ['email' => 'a@example.com']]);
+
+        try {
+            $preparer->prepare($request, new Collection());
+            $this->fail('Esperava CheckoutValidationException');
+        } catch (CheckoutValidationException $e) {
+            $this->assertSame('age_confirmation_required', $e->payload()['error']);
+            $this->assertSame(422, $e->status());
+        }
+    }
+
     public function test_subscription_in_cart_without_logged_actor_throws_login_required(): void
     {
         $settings = Mockery::mock(SettingsRepositoryInterface::class);
@@ -92,6 +106,7 @@ final class CheckoutPreparerTest extends TestCase
         $preparer = $this->makePreparer($cart, null, $settings);
         $request  = (new ServerRequest())->withParsedBody([
             'billing' => ['email' => 'guest@example.com'],
+            'age_confirmed' => true,
         ]);
 
         $this->expectException(CheckoutValidationException::class);
@@ -147,6 +162,7 @@ final class CheckoutPreparerTest extends TestCase
         $request  = (new ServerRequest())->withParsedBody([
             'billing'     => ['email' => 'x@example.com'],
             'coupon_code' => 'SAVE5',
+            'age_confirmed' => true,
         ]);
 
         try {

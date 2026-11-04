@@ -64,6 +64,8 @@ class CreateCheckoutController implements RequestHandlerInterface
                 $prep->checkoutFields,
                 $prep->activationValuesByField,
                 $prep->actor,
+                $prep->ageConfirmedAt,
+                $prep->ageConfirmedIp,
             );
         } catch (CheckoutValidationException $e) {
             // Estoque físico esgotado entre o add-to-cart e o checkout: a
